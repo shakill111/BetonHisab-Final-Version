@@ -131,9 +131,14 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      await signUp({ email: trimmed, password });
-      toast.success(t('auth.signupSuccess'));
-      navigate('/onboarding', { replace: true });
+      const result = await signUp({ email: trimmed, password });
+      if (result.needsEmailConfirmation) {
+        toast.success(t('auth.confirmEmailRequired'), { duration: 6000 });
+        switchMode('login');
+      } else {
+        toast.success(t('auth.signupSuccess'));
+        navigate('/onboarding', { replace: true });
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('auth.invalidCreds');
       toast.error(msg);

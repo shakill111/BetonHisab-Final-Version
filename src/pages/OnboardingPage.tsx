@@ -11,7 +11,7 @@ import { LanguageToggle } from '../components/LanguageToggle';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
-import { useOverlayLayer } from '../context/OverlayHistoryContext';
+import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
@@ -38,9 +38,11 @@ export const OnboardingPage: React.FC = () => {
     addCustomCompany,
     completeOnboarding,
   } = useApp();
+  const overlayHistory = useOverlayHistory();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [submitting, setSubmitting] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [workerId, setWorkerId] = useState('');
@@ -115,6 +117,15 @@ export const OnboardingPage: React.FC = () => {
       setOtRate(String(calculateHourlyOtRate(selectedGrade.basic_wage)));
     }
   }, [selectedGrade, otManuallyEdited]);
+
+  useEffect(() => {
+    if (companies.length === 0) return;
+    const exists = companies.some((c) => c.id === selectedCompanyId);
+    if (!exists) {
+      setSelectedCompanyId(companies[0].id);
+      setBranch((prev) => prev.trim() ? prev : (companies[0].branches[0] ?? ''));
+    }
+  }, [companies, selectedCompanyId]);
 
   const selectedCompany = useMemo(
     () => companies.find((c) => c.id === selectedCompanyId) ?? null,
@@ -252,32 +263,42 @@ export const OnboardingPage: React.FC = () => {
   };
 
   const handleFinish = async () => {
+    if (submitting) return;
     const baseNum = Number(baseSalary);
     const otNum = Number(otRate);
     const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
     const defaultRate = selectedGrade ? calculateHourlyOtRate(selectedGrade.basic_wage) : otNum;
     const isCustomOt = Math.abs(otNum - defaultRate) > 0.01;
 
-    await completeOnboarding({
-      full_name: fullName.trim(),
-      worker_id: workerId.trim(),
-      join_date: joinDate,
-      company_id: selectedCompanyId,
-      branch: branch.trim(),
-      wage_schedule_id: wageScheduleId,
-      grade_id: selectedGradeId,
-      designation: resolvedDesignationValue,
-      blood_group: (bloodGroup as BloodGroup | '') ?? '',
-      base_salary: baseNum,
-      custom_ot_rate: isCustomOt ? otNum : null,
-      attendance_bonus: bonusNum,
-      festival_bonus: selectedGrade ? selectedGrade.basic_wage : baseNum,
-      snack_bill_rate: 40,
-      night_bill_rate: 100,
-      dearness_allowance: 0,
-    });
-    toast.success(t('onboarding.savedToast'));
-    navigate('/', { replace: true });
+    setSubmitting(true);
+    try {
+      overlayHistory?.prepareRouteExit();
+      await completeOnboarding({
+        full_name: fullName.trim(),
+        worker_id: workerId.trim(),
+        join_date: joinDate,
+        company_id: selectedCompanyId,
+        branch: branch.trim(),
+        wage_schedule_id: wageScheduleId,
+        grade_id: selectedGradeId,
+        designation: resolvedDesignationValue,
+        blood_group: (bloodGroup as BloodGroup | '') ?? '',
+        base_salary: baseNum,
+        custom_ot_rate: isCustomOt ? otNum : null,
+        attendance_bonus: bonusNum,
+        festival_bonus: selectedGrade ? selectedGrade.basic_wage : baseNum,
+        snack_bill_rate: 40,
+        night_bill_rate: 100,
+        dearness_allowance: 0,
+      });
+      toast.success(t('onboarding.savedToast'));
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t('common.networkError');
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const progressPct = (step / 4) * 100;
@@ -781,8 +802,9 @@ export const OnboardingPage: React.FC = () => {
             ) : (
               <button
                 type="button"
+                disabled={submitting}
                 onClick={handleFinish}
-                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.finishBtn')}</span>

@@ -32,6 +32,7 @@ interface OverlayHistoryContextValue {
     isOpen: boolean,
     meta?: Record<string, unknown>
   ) => void;
+  prepareRouteExit: () => void;
 }
 
 const OverlayHistoryContext = createContext<OverlayHistoryContextValue | null>(null);
@@ -69,6 +70,8 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
   const pendingSelfNavRef = useRef<PendingSelfNavigation | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
   const reconcileScheduledRef = useRef<boolean>(false);
+  const suppressUnmountReconcileRef = useRef<boolean>(false);
+  const suppressTimerRef = useRef<number | null>(null);
 
   const clearPendingSelfNav = useCallback(() => {
     pendingSelfNavRef.current = null;
@@ -79,9 +82,12 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
   }, []);
 
   const runReconcile = useCallback(() => {
+    if (!reconcileScheduledRef.current) {
+      return;
+    }
     reconcileScheduledRef.current = false;
 
-    if (pendingSelfNavRef.current !== null) {
+    if (suppressUnmountReconcileRef.current || pendingSelfNavRef.current !== null) {
       return;
     }
 
@@ -121,10 +127,24 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
   }, [clearPendingSelfNav]);
 
   const scheduleReconcile = useCallback(() => {
-    if (reconcileScheduledRef.current) return;
+    if (suppressUnmountReconcileRef.current || reconcileScheduledRef.current) return;
     reconcileScheduledRef.current = true;
     queueMicrotask(runReconcile);
   }, [runReconcile]);
+
+  const prepareRouteExit = useCallback(() => {
+    suppressUnmountReconcileRef.current = true;
+    reconcileScheduledRef.current = false;
+    desiredMapRef.current.clear();
+    clearPendingSelfNav();
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+    }
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressUnmountReconcileRef.current = false;
+      suppressTimerRef.current = null;
+    }, 500);
+  }, [clearPendingSelfNav]);
 
   // Handle browser Back / Forward (popstate) and route changes
   useEffect(() => {
@@ -150,6 +170,12 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
 
     if (transition.kind === 'route_change') {
       clearPendingSelfNav();
+      reconcileScheduledRef.current = false;
+      suppressUnmountReconcileRef.current = false;
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = null;
+      }
       suppressedPushIdsRef.current.clear();
       suppressedPopIdsRef.current.clear();
       // Dismiss any open layers belonging to persistent layout (e.g. AppShell) without mutating history
@@ -215,6 +241,9 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       if (pendingTimerRef.current !== null) {
         window.clearTimeout(pendingTimerRef.current);
       }
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
     };
   }, []);
 
@@ -231,7 +260,9 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
         }
         if (desiredMapRef.current.has(id)) {
           desiredMapRef.current.delete(id);
-          scheduleReconcile();
+          if (!suppressUnmountReconcileRef.current) {
+            scheduleReconcile();
+          }
         }
       };
     },
@@ -240,6 +271,9 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
 
   const syncLayerState = useCallback(
     (id: string, isOpen: boolean, meta?: Record<string, unknown>) => {
+      if (suppressUnmountReconcileRef.current) {
+        return;
+      }
       if (isOpen) {
         suppressedPopIdsRef.current.delete(id);
         if (suppressedPushIdsRef.current.has(id)) {
@@ -265,8 +299,9 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       hasCommittedLayer,
       registerHandlers,
       syncLayerState,
+      prepareRouteExit,
     }),
-    [hasCommittedLayer, registerHandlers, syncLayerState]
+    [hasCommittedLayer, prepareRouteExit, registerHandlers, syncLayerState]
   );
 
   return (

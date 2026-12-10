@@ -72,6 +72,7 @@
     "shortPasswordError": "Password must be at least 6 characters.",
     "wrongCredentials": "Invalid credentials.",
     "signupSuccess": "Signup successful!",
+    "confirmEmailRequired": "Account created! Please check your email and click the confirmation link, then sign in.",
     "loginSuccess": "Welcome back! Signed in successfully.",
     "resetSent": "Password reset link sent to your email.",
     "googleError": "Could not start Google sign-in.",

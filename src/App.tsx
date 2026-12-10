@@ -17,15 +17,11 @@ import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 
-const LoginPage = lazy(() =>
-  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
-);
-const OnboardingPage = lazy(() =>
-  import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
-);
-const DashboardPage = lazy(() =>
-  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
-);
+import { DashboardPage } from './pages/DashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { NotFound404Page } from './pages/NotFound404Page';
+import { OnboardingPage } from './pages/OnboardingPage';
+
 const HistoryPage = lazy(() =>
   import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
 );
@@ -49,9 +45,6 @@ const CalculatorPage = lazy(() =>
 );
 const FinalSettlementPage = lazy(() =>
   import('./pages/FinalSettlementPage').then((m) => ({ default: m.FinalSettlementPage }))
-);
-const NotFound404Page = lazy(() =>
-  import('./pages/NotFound404Page').then((m) => ({ default: m.NotFound404Page }))
 );
 const PrivacyPolicyPage = lazy(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))

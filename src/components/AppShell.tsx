@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
@@ -49,6 +49,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { OfflineIndicator } from './OfflineIndicator';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
+import { SkeletonLoader } from './SkeletonLoader';
 import { ThemeToggle } from './ThemeToggle';
 
 interface SidebarToggleRowProps {
@@ -742,7 +743,9 @@ export const AppShell: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
             >
-              <Outlet />
+              <Suspense fallback={<SkeletonLoader />}>
+                <Outlet />
+              </Suspense>
             </motion.div>
           </main>
 
