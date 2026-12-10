@@ -26,7 +26,12 @@
     "installGuideAndroid": "অ্যান্ড্রয়েড Chrome-এ ডানদিকের ৩-ডট মেনু (⋮) থেকে \"Install app\" বা \"Add to Home screen\" চাপুন।",
     "installGuideIos": "আইফোন Safari-তে নিচের Share বাটনে ট্যাপ করে \"Add to Home Screen\" চাপুন।",
     "loginSignup": "লগইন / সাইন-আপ",
-    "switchAccount": "অ্যাকাউন্ট পরিবর্তন / লগইন"
+    "switchAccount": "অ্যাকাউন্ট পরিবর্তন / লগইন",
+    "shareApp": "শেয়ার",
+    "shareMessage": "শ্রমসাথী অ্যাপ দিয়ে সহজেই প্রতিদিনের হাজিরা, ওভারটাইম এবং বেতনের হিসাব রাখুন!",
+    "linkCopiedToast": "অ্যাপের লিংক কপি হয়েছে!",
+    "shareSheetTitle": "অ্যাপ শেয়ার করুন",
+    "copyLinkBtn": "লিংক কপি করুন"
   },
   "auth": {
     "welcomeTitle": "আপনার ন্যায্য বেতন ও হিসাব সুরক্ষিত",

@@ -11,6 +11,7 @@ import {
   CalendarOff,
   CheckCircle2,
   ChevronRight,
+  Copy,
   Download,
   Eye,
   EyeOff,
@@ -22,7 +23,9 @@ import {
   LogIn,
   LogOut,
   Menu,
+  MessageCircle,
   PhoneCall,
+  Share2,
   Shield,
   Smartphone,
   SunMoon,
@@ -106,6 +109,7 @@ export const AppShell: React.FC = () => {
   const [passwordSheetOpen, setPasswordSheetOpen] = useState(false);
   const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const [logoutSheetOpen, setLogoutSheetOpen] = useState(false);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -159,6 +163,60 @@ export const AppShell: React.FC = () => {
     }
     setSidebarOpen(false);
     setInstallGuideOpen(true);
+  };
+
+  const copyAppLink = async (shareUrl: string) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareUrl;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return copied;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleShareApp = async () => {
+    const shareUrl = window.location.origin;
+    const shareTitle = t('appName');
+    const shareText = t('nav.shareMessage');
+
+    void copyAppLink(shareUrl).then((ok) => {
+      if (ok) toast.success(t('nav.linkCopiedToast'));
+    });
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        setSidebarOpen(false);
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    setSidebarOpen(false);
+    setShareSheetOpen(true);
   };
 
   const handleLoginOrSwitch = async () => {
@@ -448,24 +506,35 @@ export const AppShell: React.FC = () => {
                 <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               </button>
 
-              {isInstalled ? (
-                <div className="min-h-[44px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3.5 py-2 flex items-center gap-2.5 text-sm font-extrabold text-accent-neon">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t('nav.appInstalled')}</span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleInstallClick}
-                  className="w-full min-h-[46px] rounded-2xl liquid-orange-btn px-3.5 py-2 flex items-center justify-between gap-2 text-sm font-extrabold"
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2">
+                {isInstalled ? (
+                  <div className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3 py-2 flex items-center gap-2 text-[13px] font-extrabold text-accent-neon">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('nav.appInstalled')}</span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleInstallClick}
+                    className="flex-1 min-w-0 min-h-[42px] rounded-2xl liquid-orange-btn px-3 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold"
+                  >
                     <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.installApp')}</span>
-                  </span>
-                  <Smartphone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleShareApp();
+                  }}
+                  aria-label={t('nav.shareApp')}
+                  className="shrink-0 min-h-[42px] rounded-2xl liquid-neon-btn px-3.5 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold"
+                >
+                  <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('nav.shareApp')}</span>
                 </button>
-              )}
+              </div>
             </div>
           </div>
         </section>
@@ -850,6 +919,47 @@ export const AppShell: React.FC = () => {
           >
             {t('profile.confirmLogoutBtn')}
           </button>
+        </div>
+      </BottomSheet>
+
+      {/* BottomSheet: Fallback Share Sheet (when native Web Share API is unavailable) */}
+      <BottomSheet
+        isOpen={shareSheetOpen}
+        onClose={() => setShareSheetOpen(false)}
+        title={t('nav.shareSheetTitle')}
+      >
+        <div className="space-y-3">
+          <div className="rounded-2xl glossy-subcard px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
+            {typeof window !== 'undefined' ? window.location.origin : ''}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `${t('nav.shareMessage')} ${typeof window !== 'undefined' ? window.location.origin : ''}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setShareSheetOpen(false)}
+              className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>WhatsApp</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await copyAppLink(window.location.origin);
+                if (ok) toast.success(t('nav.linkCopiedToast'));
+                setShareSheetOpen(false);
+              }}
+              className="min-h-[46px] rounded-2xl bg-[#090D0A] dark:bg-white text-white dark:text-[#090D0A] px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform"
+            >
+              <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{t('nav.copyLinkBtn')}</span>
+            </button>
+          </div>
         </div>
       </BottomSheet>
 

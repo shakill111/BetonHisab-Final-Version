@@ -26,7 +26,12 @@
     "installGuideAndroid": "On Android Chrome: tap the 3-dot menu (⋮) and choose \"Install app\" or \"Add to Home screen\".",
     "installGuideIos": "On iPhone Safari: tap the Share button and choose \"Add to Home Screen\".",
     "loginSignup": "Login / Sign Up",
-    "switchAccount": "Switch / New Account"
+    "switchAccount": "Switch / New Account",
+    "shareApp": "Share",
+    "shareMessage": "Track your daily attendance, overtime, and RMG salary easily with ShromikMate!",
+    "linkCopiedToast": "App link copied!",
+    "shareSheetTitle": "Share App",
+    "copyLinkBtn": "Copy Link"
   },
   "auth": {
     "welcomeTitle": "Your Wage, Clear & Protected",
