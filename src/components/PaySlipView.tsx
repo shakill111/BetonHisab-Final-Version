@@ -1,7 +1,5 @@
 import React, { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, FileCheck2, Loader2, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from './InfoHintButton';
@@ -105,6 +103,11 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
       if (typeof document !== 'undefined' && 'fonts' in document) {
         await document.fonts.ready;
       }
+
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
 
       const isIOS =
         typeof window !== 'undefined' &&

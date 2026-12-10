@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { Suspense, useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -17,19 +17,45 @@ import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 
-import { CalculatorPage } from './pages/CalculatorPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { FinalSettlementPage } from './pages/FinalSettlementPage';
-import { HistoryPage } from './pages/HistoryPage';
-import { InfoHubPage } from './pages/InfoHubPage';
-import { LeavesPage } from './pages/LeavesPage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFound404Page } from './pages/NotFound404Page';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ReportsPage } from './pages/ReportsPage';
-import { SalaryPage } from './pages/SalaryPage';
+const CalculatorPage = lazy(() =>
+  import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const FinalSettlementPage = lazy(() =>
+  import('./pages/FinalSettlementPage').then((m) => ({ default: m.FinalSettlementPage }))
+);
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const InfoHubPage = lazy(() =>
+  import('./pages/InfoHubPage').then((m) => ({ default: m.InfoHubPage }))
+);
+const LeavesPage = lazy(() =>
+  import('./pages/LeavesPage').then((m) => ({ default: m.LeavesPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const NotFound404Page = lazy(() =>
+  import('./pages/NotFound404Page').then((m) => ({ default: m.NotFound404Page }))
+);
+const OnboardingPage = lazy(() =>
+  import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+);
+const SalaryPage = lazy(() =>
+  import('./pages/SalaryPage').then((m) => ({ default: m.SalaryPage }))
+);
 
 export default function App() {
   useEffect(() => {
