@@ -69,6 +69,9 @@ export interface WorkerProfile {
   grade_id: string | null;
   designation?: string;
   blood_group?: BloodGroup | '';
+  height?: string;
+  weight?: number | null;
+  address?: string;
   base_salary: number;
   custom_ot_rate: number | null;
   dearness_allowance?: number;

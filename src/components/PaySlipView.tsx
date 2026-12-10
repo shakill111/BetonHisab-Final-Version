@@ -4,6 +4,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { ArrowLeft, Download, FileCheck2, Loader2, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from './InfoHintButton';
 import type { LanguagePref } from '../types/rmg';
 import {
   formatCurrencyBDT,
@@ -799,9 +800,16 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
       ) : (
         <section className="rounded-3xl glossy-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-              {t('salary.adjustmentsTitle')}
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                {t('salary.adjustmentsTitle')}
+              </h2>
+              <InfoHintButton
+                title={t('salary.adjustmentsInfoTitle')}
+                body={t('salary.adjustmentsInfoBody')}
+                ariaLabel={t('salary.adjustmentsInfoTitle')}
+              />
+            </div>
             <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
               {t('salary.attendanceBonusRule', {
                 present: formatNumberLocalized(data.presentDays, language),

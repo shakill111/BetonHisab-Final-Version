@@ -255,6 +255,12 @@ function loadInitialState(): PersistedState {
       wage_schedule_id: inferredScheduleId,
       designation:
         parsedProfile?.designation ?? getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
+      height: typeof parsedProfile?.height === 'string' ? parsedProfile.height : '',
+      weight:
+        typeof parsedProfile?.weight === 'number' && Number.isFinite(parsedProfile.weight)
+          ? parsedProfile.weight
+          : null,
+      address: typeof parsedProfile?.address === 'string' ? parsedProfile.address : '',
       snack_bill_rate:
         typeof parsedProfile?.snack_bill_rate === 'number' ? parsedProfile.snack_bill_rate : DEFAULT_SNACK_BILL_BDT,
       night_bill_rate:
@@ -892,14 +898,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const nextScheduleId = patch.wage_schedule_id ?? prev.profile.wage_schedule_id ?? 'rmg-2026';
         const nextGrades = getGradesForSchedule(nextScheduleId);
         const nextGradeId = patch.grade_id ?? prev.profile.grade_id;
+        const gradeOrScheduleChanged =
+          (patch.wage_schedule_id !== undefined && patch.wage_schedule_id !== prev.profile.wage_schedule_id) ||
+          (patch.grade_id !== undefined && patch.grade_id !== prev.profile.grade_id);
         const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
-        const computedBase = nextGrade
-          ? nextGrade.basic_wage +
-            nextGrade.house_rent +
-            nextGrade.medical +
-            nextGrade.conveyance +
-            nextGrade.food
-          : prev.profile.base_salary;
+        const computedBase =
+          gradeOrScheduleChanged && nextGrade
+            ? nextGrade.basic_wage +
+              nextGrade.house_rent +
+              nextGrade.medical +
+              nextGrade.conveyance +
+              nextGrade.food
+            : prev.profile.base_salary;
 
         nextProfileSnapshot = {
           ...prev.profile,

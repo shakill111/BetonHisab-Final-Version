@@ -158,3 +158,101 @@ export function getRelativeDayLabel(
   return formatDateLocalized(isoDate, lang);
 }
 
+export interface ServiceTenure {
+  years: number;
+  months: number;
+  days: number;
+  totalDays: number;
+  isValid: boolean;
+}
+
+function addMonthsClamped(
+  year: number,
+  month: number,
+  day: number,
+  monthsToAdd: number
+): { year: number; month: number; day: number } {
+  const zeroBasedMonth = month - 1 + monthsToAdd;
+  const targetYear = year + Math.floor(zeroBasedMonth / 12);
+  const targetMonth = (((zeroBasedMonth % 12) + 12) % 12) + 1;
+  const maxDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  return {
+    year: targetYear,
+    month: targetMonth,
+    day: Math.min(day, maxDay),
+  };
+}
+
+export function calculateServiceTenure(
+  joinDateIso: string,
+  referenceIso = getTodayIsoDate()
+): ServiceTenure {
+  const start = parseIsoDateParts(joinDateIso);
+  const end = parseIsoDateParts(referenceIso);
+  if (!start || !end) {
+    return { years: 0, months: 0, days: 0, totalDays: 0, isValid: false };
+  }
+
+  const msStart = Date.UTC(start.year, start.month - 1, start.day);
+  const msEnd = Date.UTC(end.year, end.month - 1, end.day);
+  if (msEnd < msStart) {
+    return { years: 0, months: 0, days: 0, totalDays: 0, isValid: false };
+  }
+
+  const totalDays = Math.floor((msEnd - msStart) / 86400000);
+  let totalMonths = (end.year - start.year) * 12 + (end.month - start.month);
+
+  let anchor = addMonthsClamped(start.year, start.month, start.day, totalMonths);
+  let msAnchor = Date.UTC(anchor.year, anchor.month - 1, anchor.day);
+  if (msAnchor > msEnd && totalMonths > 0) {
+    totalMonths -= 1;
+    anchor = addMonthsClamped(start.year, start.month, start.day, totalMonths);
+    msAnchor = Date.UTC(anchor.year, anchor.month - 1, anchor.day);
+  }
+
+  const days = Math.max(0, Math.round((msEnd - msAnchor) / 86400000));
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+
+  return {
+    years,
+    months,
+    days,
+    totalDays,
+    isValid: true,
+  };
+}
+
+export function formatServiceTenure(
+  joinDateIso: string,
+  lang: LanguagePref,
+  referenceIso = getTodayIsoDate()
+): string {
+  const tenure = calculateServiceTenure(joinDateIso, referenceIso);
+  if (!tenure.isValid) return '';
+
+  const parts: string[] = [];
+  if (tenure.years > 0) {
+    parts.push(
+      lang === 'bn'
+        ? `${toBengaliDigits(tenure.years)} বছর`
+        : `${tenure.years} ${tenure.years === 1 ? 'yr' : 'yrs'}`
+    );
+  }
+  if (tenure.months > 0) {
+    parts.push(
+      lang === 'bn'
+        ? `${toBengaliDigits(tenure.months)} মাস`
+        : `${tenure.months} ${tenure.months === 1 ? 'mo' : 'mos'}`
+    );
+  }
+  if (parts.length === 0) {
+    parts.push(
+      lang === 'bn'
+        ? `${toBengaliDigits(tenure.days)} দিন`
+        : `${tenure.days} ${tenure.days === 1 ? 'day' : 'days'}`
+    );
+  }
+  return parts.join(lang === 'bn' ? ' ' : ' ');
+}
+

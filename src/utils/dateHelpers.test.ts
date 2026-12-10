@@ -36,7 +36,12 @@ test('countInclusiveDays, isFridayIsoDate, and calendar generation work accurate
   assert.equal(getMonthCalendarDays('2024-02').length, 29);
 });
 
-import { getRelativeDayLabel, getTimeOfDayGreetingKey } from './dateHelpers';
+import {
+  calculateServiceTenure,
+  formatServiceTenure,
+  getRelativeDayLabel,
+  getTimeOfDayGreetingKey,
+} from './dateHelpers';
 
 test('getTimeOfDayGreetingKey and getRelativeDayLabel return accurate localized keys', () => {
   assert.equal(getTimeOfDayGreetingKey(8), 'morning');
@@ -45,5 +50,26 @@ test('getTimeOfDayGreetingKey and getRelativeDayLabel return accurate localized 
   assert.equal(getRelativeDayLabel('2026-12-04', 'en', '2026-12-04'), 'Today');
   assert.equal(getRelativeDayLabel('2026-12-03', 'en', '2026-12-04'), 'Yesterday');
   assert.equal(getRelativeDayLabel('2026-12-03', 'bn', '2026-12-04'), 'গতকাল');
+});
+
+test('calculateServiceTenure and formatServiceTenure compute exact tenure cleanly', () => {
+  const t1 = calculateServiceTenure('2024-02-01', '2026-12-10');
+  assert.deepEqual({ years: t1.years, months: t1.months, days: t1.days, isValid: t1.isValid }, {
+    years: 2,
+    months: 10,
+    days: 9,
+    isValid: true,
+  });
+  assert.equal(formatServiceTenure('2024-02-01', 'en', '2026-12-10'), '2 yrs 10 mos');
+  assert.equal(formatServiceTenure('2024-02-01', 'bn', '2026-12-10'), '২ বছর ১০ মাস');
+
+  const leap = calculateServiceTenure('2024-01-31', '2024-03-01');
+  assert.equal(leap.years, 0);
+  assert.equal(leap.months, 1);
+  assert.equal(leap.days, 1);
+
+  const future = calculateServiceTenure('2027-01-01', '2026-12-10');
+  assert.equal(future.isValid, false);
+  assert.equal(formatServiceTenure('2027-01-01', 'en', '2026-12-10'), '');
 });
 

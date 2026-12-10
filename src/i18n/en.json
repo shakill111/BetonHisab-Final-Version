@@ -161,7 +161,9 @@
     "helplineDesc": "DIFE 16357 · Women Helpline 109 · Emergency 999",
     "viewPayslip": "Inspect Full Pay Slip",
     "openCalculator": "OT & Salary Calculator",
-    "ruleNote": "208-Hour OT Rule: (Basic Wage ÷ 208) × 2"
+    "ruleNote": "208-Hour OT Rule: (Basic Wage ÷ 208) × 2",
+    "paydayInfoTitle": "7-Working-Day Payday Rule",
+    "paydayInfoBody": "Under Section 123(1) of the Bangladesh Labour Act, factories must pay monthly wages within 7 working days after the end of the wage month."
   },
   "overtimePage": {
     "title": "Overtime Tracker",
@@ -203,7 +205,11 @@
     "saveDailyLog": "Save Daily Log",
     "savedToast": "Daily log saved successfully!",
     "quickDailyLogBtn": "Daily Log",
-    "viewHistory": "View History"
+    "viewHistory": "View History",
+    "attendanceInfoTitle": "Duty Types Explained",
+    "attendanceInfoBody": "Present: regular workday. Friday Duty: pays extra (Basic ÷ 30) plus OT. Holiday Adjust: counts toward Eid/festival makeup days without extra daily base pay. Absent: deducts Basic ÷ 30 and forfeits Attendance Bonus.",
+    "otInfoTitle": "Shift, 208-Hr OT & Bills",
+    "otInfoBody": "Standard RMG duty runs 8:00 AM–5:00 PM. Hours after 5:00 PM earn 2× OT ((Basic ÷ 208) × 2). Working until 8:00 PM (≥3h OT) auto-enables Snack bill, and 12:00 AM (≥7h OT) auto-enables Night bill."
   },
   "history": {
     "title": "Daily History",
@@ -223,7 +229,9 @@
     "baseShareLabel": "Daily Wage Share",
     "otShareLabel": "OT Pay",
     "leaveAppLink": "Leaves",
-    "daysLogged": "{{count}} days"
+    "daysLogged": "{{count}} days",
+    "legendInfoTitle": "Calendar Colors & Flame Badges",
+    "legendInfoBody": "Green = Present, Orange = Friday Duty, Red = Absent, Dark/Lime = Govt Holiday Duty. A glowing Flame icon marks 5+ hours of Overtime on that day."
   },
   "attendance": {
     "title": "Attendance & Overtime",
@@ -307,7 +315,11 @@
     "attendanceBonusRule": "Requires 0 absences & ≥ 26 present days ({{present}} days, {{absent}} absent)",
     "lockedNotice": "This historical pay slip is locked and preserved against future salary changes.",
     "backToMonths": "All Months",
-    "openEstimatorBtn": "OT & Wage Calculator"
+    "openEstimatorBtn": "OT & Wage Calculator",
+    "slipInfoTitle": "Estimated vs Locked Pay Slip",
+    "slipInfoBody": "Monthly cards show live wage estimates from your daily attendance & OT logs. Locking a month freezes its exact wages as an official record and enables PDF download even if your future salary changes.",
+    "adjustmentsInfoTitle": "Bonuses & Attendance Rule",
+    "adjustmentsInfoBody": "Monthly Attendance Bonus requires 0 unapproved absences and ≥26 present days. Add Production Target Bonus, Eid/Festival Bonus, or Advance deductions before locking your slip."
   },
   "leaves": {
     "title": "Leave Management",
@@ -335,7 +347,9 @@
     "cancelLeave": "Delete",
     "emptyHistory": "No leave records logged yet.",
     "invalidDates": "End date must be on or after start date.",
-    "reasonRequired": "Please enter a short reason for your leave."
+    "reasonRequired": "Please enter a short reason for your leave.",
+    "quotaInfoTitle": "Bangladesh Labour Act Leave Quotas",
+    "quotaInfoBody": "Statutory paid annual entitlements: Casual Leave 10 days (does not carry forward), Sick Leave 14 days (with medical verification), Annual Earned Leave (1 day per 18 workdays after 1 year of service), and Maternity Leave 112 days (16 weeks)."
   },
   "holidayComp": {
     "title": "Holiday Adjustments",
@@ -348,7 +362,9 @@
     "logAdjustmentBtn": "Log Holiday Adjustment Day",
     "saveTargetBtn": "Save Target",
     "targetSavedToast": "Holiday compensation target updated!",
-    "daysSuffix": "days"
+    "daysSuffix": "days",
+    "ruleInfoTitle": "How Holiday Adjustment Works",
+    "ruleInfoBody": "When a factory grants extra Eid or festival days beyond government holidays, workers often make them up on scheduled Fridays. Set your owed target days here to track each completed makeup Friday."
   },
   "profile": {
     "title": "Worker Profile",
@@ -365,12 +381,29 @@
     "customDesignationOption": "Other (Type custom role)",
     "bloodGroupLabel": "Blood Group",
     "bloodGroupUnset": "Not selected",
+    "optionalTag": "Optional",
+    "heightLabel": "Height",
+    "heightPlaceholder": "e.g. 5'4\" or 163 cm",
+    "weightLabel": "Weight (kg)",
+    "weightPlaceholder": "e.g. 56",
+    "weightUnit": "kg",
+    "addressLabel": "Current Address",
+    "addressPlaceholder": "House / Road / Area / Thana / District",
+    "serviceTenureLabel": "Service Length",
     "gradeInfoTitle": "Grade & Role Auto-Sync",
     "gradeInfoBody": "Picking a Wage Grade (e.g. Grade 2) automatically suggests the matching default Role. You can still change either your Grade or Designation independently anytime.",
     "designationInfoTitle": "Independent Role Selection",
     "designationInfoBody": "Choose the exact factory role on your appointment letter or ID card (Junior Operator, Senior Operator, Sewing Operator, or custom). Grade changes suggest a default role, but never lock your manual choice.",
+    "joinDateInfoTitle": "Why Join Date Matters",
+    "joinDateInfoBody": "Your Join Date calculates your exact Service Length and determines eligibility for Annual Earned Leave (after 1 year of service) and future service/gratuity benefits.",
+    "customOtInfoTitle": "Statutory 208-Hr OT vs Custom Rate",
+    "customOtInfoBody": "Leave blank to auto-calculate Bangladesh Labour Act Rule 102 rate: (Basic Wage ÷ 208) × 2. Enter a number only if your factory pays a different agreed hourly OT rate.",
+    "attendanceBonusInfoTitle": "Attendance Bonus Eligibility",
+    "attendanceBonusInfoBody": "Paid when you record 0 unapproved absences and at least 26 present days in a month. Any unapproved absence forfeits that month's attendance bonus.",
     "factoryPolicyHeading": "Factory Allowance Policy",
     "factoryPolicyHint": "Snack/Tiffin and Night bills are employer-policy allowances (not universal statutory entitlements) — edit rates to match your factory.",
+    "factoryPolicyInfoTitle": "Factory Tiffin & Night Policy",
+    "factoryPolicyInfoBody": "Unlike statutory Basic Wage & 2× OT, Tiffin/Snack and Night bills vary by factory policy (commonly triggered at ≥3 hrs and ≥7 hrs OT). Set your factory's actual rates here.",
     "snackBillRateLabel": "Snack / Tiffin Bill (৳/day)",
     "nightBillRateLabel": "Night Bill (৳/night)",
     "language": "App Language",
@@ -404,8 +437,11 @@
       "appointment_letter": "Appointment Letter",
       "bank_account": "Bank / bKash Details"
     },
-    "jobDetailsHeading": "Job & Personal Details",
+    "personalDetailsHeading": "Personal Details",
+    "editPersonalTitle": "Edit Personal Details",
+    "jobDetailsHeading": "Job Details",
     "editDetailsBtn": "Edit",
+    "editJobTitle": "Edit Job Details",
     "editDetailsTitle": "Edit Job & Personal Details",
     "baseSalaryField": "Base Gross Salary (৳)",
     "customOtField": "Custom OT Rate (৳/hr)",
@@ -532,7 +568,11 @@
     "monthlyAllowances": "Snack, Night & Holiday Pay",
     "monthlyAttendanceBonus": "Attendance Bonus",
     "monthlyDeductions": "Absence & Advance Deductions",
-    "ruleBadge": "Labour Act Sec. 108 · (Basic ÷ 208) × 2"
+    "ruleBadge": "Labour Act Sec. 108 · (Basic ÷ 208) × 2",
+    "otFormulaInfoTitle": "How Hourly OT Is Calculated",
+    "otFormulaInfoBody": "Under Labour Act Sec. 108 & Rule 102, hourly OT = ((Basic Wage + Dearness) ÷ 208) × 2. House rent, medical, transport, and food allowances are excluded from the OT rate.",
+    "absentRuleInfoTitle": "Absence Deduction Formula",
+    "absentRuleInfoBody": "For each absent day, only (Basic Wage ÷ 30) is deducted — never Gross Salary ÷ 30. However, unapproved absences forfeit your Monthly Attendance Bonus."
   },
   "reports": {
     "title": "Financial Reports",
@@ -565,7 +605,9 @@
     "presentDaysLabel": "Present Days",
     "noLogLabel": "No log",
     "lockedLabel": "Locked slip",
-    "estimatedLabel": "Estimated"
+    "estimatedLabel": "Estimated",
+    "summaryInfoTitle": "How Yearly Reports Work",
+    "summaryInfoBody": "Charts combine locked monthly Pay Slips with live estimates from your daily attendance & OT logs. Export CSV anytime to keep a personal backup of your yearly wages."
   },
   "common": {
     "close": "Close",

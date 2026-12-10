@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import type { AttendanceStatus } from '../types/rmg';
 import {
@@ -221,11 +222,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     }
   }, [isOpen, targetDate, initialStep, initialHasOt, attendance, overtime]);
 
-  // Escape key closes sheet
+  // Escape key closes sheet (unless an InfoHintButton popover is open)
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (document.querySelector('[data-floating-overlay="true"]')) return;
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -382,9 +386,16 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent-neon">
-                    {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-accent-neon">
+                      {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
+                    </span>
+                    <InfoHintButton
+                      title={step === 1 ? t('dailyLog.attendanceInfoTitle') : t('dailyLog.otInfoTitle')}
+                      body={step === 1 ? t('dailyLog.attendanceInfoBody') : t('dailyLog.otInfoBody')}
+                      ariaLabel={step === 1 ? t('dailyLog.attendanceInfoTitle') : t('dailyLog.otInfoTitle')}
+                    />
+                  </div>
                   <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
                     {t('dailyLog.title')}
                   </h2>
@@ -518,9 +529,16 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       /* Present/Friday/Holiday Path: Overtime Toggle + Smart Expandable Section */
                       <div className="space-y-3">
                         <div>
-                          <p className="text-xs font-bold text-[var(--text-primary)] mb-2">
-                            {t('dailyLog.didWorkOtQuestion')}
-                          </p>
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <p className="text-xs font-bold text-[var(--text-primary)]">
+                              {t('dailyLog.didWorkOtQuestion')}
+                            </p>
+                            <InfoHintButton
+                              title={t('dailyLog.otInfoTitle')}
+                              body={t('dailyLog.otInfoBody')}
+                              ariaLabel={t('dailyLog.otInfoTitle')}
+                            />
+                          </div>
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"

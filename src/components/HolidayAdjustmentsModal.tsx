@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { CalendarHeart, CheckCircle2, Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from './BottomSheet';
+import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import { formatDateLocalized, formatNumberLocalized } from '../utils/dateHelpers';
 
@@ -89,12 +90,19 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
 
         {/* Target Compensation Days Form */}
         <form onSubmit={handleSaveTarget} className="space-y-3">
-          <label
-            htmlFor="holiday-comp-target"
-            className="block text-xs font-bold text-[var(--text-secondary)]"
-          >
-            {t('holidayComp.targetLabel')}
-          </label>
+          <div className="flex items-center gap-1.5">
+            <label
+              htmlFor="holiday-comp-target"
+              className="text-xs font-bold text-[var(--text-secondary)]"
+            >
+              {t('holidayComp.targetLabel')}
+            </label>
+            <InfoHintButton
+              title={t('holidayComp.ruleInfoTitle')}
+              body={t('holidayComp.ruleInfoBody')}
+              ariaLabel={t('holidayComp.ruleInfoTitle')}
+            />
+          </div>
           <div className="flex items-center gap-2.5">
             <button
               type="button"

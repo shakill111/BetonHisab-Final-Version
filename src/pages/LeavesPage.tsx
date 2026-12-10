@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { useApp } from '../context/AppContext';
 import type { LeaveStatus, LeaveType } from '../types/rmg';
 import {
@@ -70,9 +71,16 @@ export const LeavesPage: React.FC = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 px-1">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-            {t('leaves.title')}
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              {t('leaves.title')}
+            </h1>
+            <InfoHintButton
+              title={t('leaves.quotaInfoTitle')}
+              body={t('leaves.quotaInfoBody')}
+              ariaLabel={t('leaves.quotaInfoTitle')}
+            />
+          </div>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
             {t('leaves.subtitle')}
           </p>

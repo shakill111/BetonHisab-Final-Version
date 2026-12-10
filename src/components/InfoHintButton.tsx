@@ -96,13 +96,13 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
           if (!open) updatePosition();
           setOpen((v) => !v);
         }}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-all active:scale-90 ${
+        className={`inline-flex h-[18px] w-[18px] items-center justify-center rounded-full align-middle shrink-0 transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
           open
-            ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
-            : 'border-[#75E900]/45 dark:border-[#B8FF35]/45 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon hover:bg-[#75E900]/25'
+            ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
+            : 'text-accent-neon hover:bg-[#75E900]/15 dark:hover:bg-[#B8FF35]/15'
         }`}
       >
-        <Info className="h-3.5 w-3.5 stroke-[2.4]" aria-hidden="true" />
+        <Info className="h-3.5 w-3.5 stroke-[2.3]" aria-hidden="true" />
       </button>
 
       {typeof document !== 'undefined' &&

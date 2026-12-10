@@ -513,7 +513,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                  <div className="flex items-center gap-1.5 mb-1.5">
                     <label
                       htmlFor="ob-grade"
                       className="text-xs font-bold text-[var(--text-secondary)]"
@@ -536,7 +536,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                  <div className="flex items-center gap-1.5 mb-1.5">
                     <label
                       htmlFor="ob-designation"
                       className="text-xs font-bold text-[var(--text-secondary)]"

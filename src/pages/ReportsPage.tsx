@@ -30,6 +30,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
@@ -282,9 +283,16 @@ export const ReportsPage: React.FC = () => {
       {/* Top Header with Year Selector & CSV Export */}
       <header className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-            {t('reports.title')}
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              {t('reports.title')}
+            </h1>
+            <InfoHintButton
+              title={t('reports.summaryInfoTitle')}
+              body={t('reports.summaryInfoBody')}
+              ariaLabel={t('reports.summaryInfoTitle')}
+            />
+          </div>
           <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
             {t('reports.subtitle')}
           </p>

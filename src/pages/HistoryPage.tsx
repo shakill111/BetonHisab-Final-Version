@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
@@ -330,10 +331,17 @@ export const HistoryPage: React.FC = () => {
         {/* Collapsible Month-Grouped Daily Feed */}
         <section className="space-y-3 xl:col-span-7">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-            <CalendarDays className="w-4 h-4 text-accent-neon" aria-hidden="true" />
-            <span>{t('history.recentFeedTitle')}</span>
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-accent-neon" aria-hidden="true" />
+              <span>{t('history.recentFeedTitle')}</span>
+            </h2>
+            <InfoHintButton
+              title={t('history.legendInfoTitle')}
+              body={t('history.legendInfoBody')}
+              ariaLabel={t('history.legendInfoTitle')}
+            />
+          </div>
           <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
             {formatNumberLocalized(totalLoggedDaysCount, language)}
           </span>

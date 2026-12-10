@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView';
 import { SkeletonLoader } from '../components/SkeletonLoader';
@@ -328,9 +329,16 @@ export const SalaryPage: React.FC = () => {
       {/* Header + Year Switcher */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-            {t('salary.title')}
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              {t('salary.title')}
+            </h1>
+            <InfoHintButton
+              title={t('salary.slipInfoTitle')}
+              body={t('salary.slipInfoBody')}
+              ariaLabel={t('salary.slipInfoTitle')}
+            />
+          </div>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
             {t('salary.subtitle')}
           </p>

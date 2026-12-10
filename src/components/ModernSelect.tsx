@@ -23,6 +23,7 @@ interface ModernSelectProps {
   ariaLabel?: string;
   disabled?: boolean;
   className?: string;
+  showSelectedCheck?: boolean;
 }
 
 interface DropdownRect {
@@ -45,6 +46,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   ariaLabel,
   disabled = false,
   className = '',
+  showSelectedCheck = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -182,12 +184,22 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
             <span className="text-[var(--text-muted)] font-normal">{placeholder}</span>
           )}
         </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${
-            open ? 'rotate-180 text-accent-neon' : ''
-          }`}
-          aria-hidden="true"
-        />
+        <span className="flex items-center gap-1.5 shrink-0">
+          {showSelectedCheck && Boolean(value) && (
+            <span
+              className="flex h-4 w-4 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]"
+              aria-hidden="true"
+            >
+              <Check className="h-2.5 w-2.5 stroke-[3]" />
+            </span>
+          )}
+          <ChevronDown
+            className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-150 ${
+              open ? 'rotate-180 text-accent-neon' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </span>
       </button>
 
       {typeof document !== 'undefined' &&

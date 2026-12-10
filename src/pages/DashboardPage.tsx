@@ -17,6 +17,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
 import { HolidayAdjustmentsModal } from '../components/HolidayAdjustmentsModal';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { NotificationsSheet } from '../components/NotificationsSheet';
 import { SkeletonLoader } from '../components/SkeletonLoader';
@@ -284,7 +285,7 @@ export const DashboardPage: React.FC = () => {
             </span>
           </button>
 
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF8A24]/40 bg-[#FF8A24]/16 px-2.5 py-1.5 text-xs font-extrabold text-[#FFA754] tabular-nums">
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF8A24]/40 bg-[#FF8A24]/16 px-2.5 py-1.5 text-xs font-extrabold text-[#FFA754] tabular-nums">
             <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
               {paydayInfo.isWindow
@@ -293,7 +294,12 @@ export const DashboardPage: React.FC = () => {
                     days: formatNumberLocalized(paydayInfo.daysLeft, language),
                   })}
             </span>
-          </span>
+            <InfoHintButton
+              title={t('dashboard.paydayInfoTitle')}
+              body={t('dashboard.paydayInfoBody')}
+              ariaLabel={t('dashboard.paydayInfoTitle')}
+            />
+          </div>
         </div>
       </section>
 

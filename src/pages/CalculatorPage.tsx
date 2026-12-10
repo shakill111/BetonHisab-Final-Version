@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
 import { WAGE_SCHEDULES_METADATA, getGradesForSchedule } from '../data/rmgReference';
@@ -409,9 +410,16 @@ export const CalculatorPage: React.FC = () => {
           <div className="rounded-2xl glossy-subcard p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-[var(--text-secondary)]">
-                  {t('calculator.otRateLabel')}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-[var(--text-secondary)]">
+                    {t('calculator.otRateLabel')}
+                  </p>
+                  <InfoHintButton
+                    title={t('calculator.otFormulaInfoTitle')}
+                    body={t('calculator.otFormulaInfoBody')}
+                    ariaLabel={t('calculator.otFormulaInfoTitle')}
+                  />
+                </div>
                 <p className="text-base font-extrabold text-accent-neon tabular-nums">
                   {formatCurrencyBDT(effectiveHourlyOtRate, language, 2)}/{t('attendance.hoursSuffix')}
                 </p>
@@ -593,12 +601,19 @@ export const CalculatorPage: React.FC = () => {
               </div>
 
               <div>
-                <label
-                  htmlFor="calc-absentdays"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-                >
-                  {t('calculator.absentDaysLabel')}
-                </label>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <label
+                    htmlFor="calc-absentdays"
+                    className="text-xs font-bold text-[var(--text-secondary)]"
+                  >
+                    {t('calculator.absentDaysLabel')}
+                  </label>
+                  <InfoHintButton
+                    title={t('calculator.absentRuleInfoTitle')}
+                    body={t('calculator.absentRuleInfoBody')}
+                    ariaLabel={t('calculator.absentRuleInfoTitle')}
+                  />
+                </div>
                 <input
                   id="calc-absentdays"
                   type="number"
