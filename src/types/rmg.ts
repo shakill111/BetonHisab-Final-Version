@@ -1,0 +1,176 @@
+export type UserRole = 'worker' | 'admin';
+export type LanguagePref = 'bn' | 'en';
+export type AttendanceStatus = 'present' | 'absent' | 'friday_duty' | 'holiday_duty';
+export type LeaveType = 'casual' | 'sick' | 'annual' | 'maternity';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+
+export interface AppUser {
+  id: string;
+  email: string;
+  role: UserRole;
+  language_pref: LanguagePref;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  branches: string[];
+  min_wage_grade: string;
+}
+
+export interface WageGrade {
+  id: string;
+  grade_name: string;
+  grade_name_bn?: string;
+  basic_wage: number;
+  house_rent: number;
+  medical: number;
+  conveyance: number;
+  food: number;
+  default_ot_rate: number;
+}
+
+export interface WorkerProfile {
+  id: string;
+  full_name: string;
+  company_id: string | null;
+  branch: string;
+  worker_id: string;
+  join_date: string;
+  grade_id: string | null;
+  base_salary: number;
+  custom_ot_rate: number | null;
+  attendance_bonus: number;
+  target_bonus: number;
+  festival_bonus: number;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  photo_url?: string;
+}
+
+export type DocumentCategory = 'nid' | 'appointment_letter' | 'bank_account';
+
+export interface WorkerDocument {
+  id: string;
+  user_id: string;
+  category: DocumentCategory;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  preview_url: string;
+  storage_path?: string;
+  uploaded_at: string;
+}
+
+export type NotificationType = 'general' | 'ot' | 'salary' | 'attendance' | 'holiday';
+
+export interface NotificationPreferences {
+  pushEnabled: boolean;
+  dailyLogReminder: boolean;
+  paydayAlert: boolean;
+  holidayCompAlert: boolean;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  user_id: string;
+  date: string; // YYYY-MM-DD
+  status: AttendanceStatus;
+  note: string;
+  is_holiday_adjustment: boolean;
+}
+
+export interface OvertimeRecord {
+  id: string;
+  user_id: string;
+  date: string; // YYYY-MM-DD
+  hours: number;
+  snack_bill: boolean;
+  night_bill: boolean;
+  calculated_amount: number;
+}
+
+export interface LeaveRequest {
+  id: string;
+  user_id: string;
+  leave_type: LeaveType;
+  start_date: string; // YYYY-MM-DD
+  end_date: string; // YYYY-MM-DD
+  status: LeaveStatus;
+  reason: string;
+}
+
+export interface PaySlip {
+  id: string;
+  user_id: string;
+  month_year: string; // YYYY-MM
+  basic_salary: number;
+  ot_amount: number;
+  allowances: number;
+  festival_bonus: number;
+  attendance_bonus: number;
+  deductions: number;
+  net_salary: number;
+  target_bonus?: number;
+  advance_deduction?: number;
+  other_deduction?: number;
+  ot_hours?: number;
+  present_days?: number;
+  absent_days?: number;
+  company_name?: string;
+  worker_name?: string;
+  worker_id?: string;
+  grade_name?: string;
+  join_date?: string;
+  locked?: boolean;
+  generated_at?: string;
+}
+
+export type AdPlacementSlot = 'dashboard' | 'history' | 'payslip';
+
+export interface AdPlacement {
+  id: string;
+  title?: string;
+  description?: string;
+  image_url: string;
+  target_url: string;
+  placement: string;
+  is_active: boolean;
+}
+
+export interface ManagedUserRecord {
+  id: string;
+  email: string;
+  role: UserRole;
+  is_banned: boolean;
+  created_at: string;
+  full_name: string;
+  company_id: string | null;
+  branch: string;
+  grade_id: string | null;
+  join_date: string;
+  monthly_ot_hours: number;
+}
+
+export interface Helpline {
+  id: string;
+  title: string;
+  title_bn?: string;
+  number: string;
+  category: string;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id?: string | null;
+  title: string;
+  title_bn?: string;
+  message: string;
+  message_bn?: string;
+  type: NotificationType;
+  is_read: boolean;
+  is_global?: boolean;
+  created_at: string;
+}
+
+

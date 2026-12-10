@@ -1,0 +1,190 @@
+import type {
+  AttendanceRecord,
+  OvertimeRecord,
+  WageGrade,
+  WorkerProfile,
+} from '../types/rmg';
+import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
+  calculateGrossFromGrade,
+  calculateHourlyOtRate,
+  roundCurrency,
+} from './calculations';
+
+export interface SalaryEngineDataSources {
+  profile: WorkerProfile;
+  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  attendance: AttendanceRecord[];
+  overtime: OvertimeRecord[];
+  manualTargetBonus?: number;
+  advanceDeduction?: number;
+  otherDeduction?: number;
+  includeFestivalBonus?: boolean;
+}
+
+export interface CalculatedMonthSalary {
+  userId: string;
+  month: number;
+  year: number;
+  monthYear: string;
+  baseSalary: number;
+  basicWage: number;
+  otHours: number;
+  hourlyOtRate: number;
+  otAmount: number;
+  snackBillCount: number;
+  nightBillCount: number;
+  snackAllowance: number;
+  nightAllowance: number;
+  allowances: number;
+  presentDays: number;
+  absentDays: number;
+  attendanceBonusEligible: boolean;
+  attendanceBonus: number;
+  targetBonus: number;
+  festivalBonus: number;
+  advanceDeduction: number;
+  otherDeduction: number;
+  deductions: number;
+  grossEarnings: number;
+  netPay: number;
+}
+
+/**
+ * Master Financial Calculation Engine for Bangladesh RMG Pay Slips.
+ * - Base Salary: profiles.base_salary (fallback to grade gross if unset)
+ * - OT & Allowances: sums OT pay + snack_bill (40 Tk) + night_bill (100 Tk) without double-counting
+ * - Attendance Bonus: adds profiles.attendance_bonus (default 300 Tk) iff absent_days == 0 AND present_days >= 26
+ * - Net Pay: Base + Total OT + Allowances + Attendance Bonus + Target Bonus + Festival Bonus - Deductions
+ */
+export function calculateMonthSalary(
+  userId: string,
+  month: number,
+  year: number,
+  sources: SalaryEngineDataSources
+): CalculatedMonthSalary {
+  const {
+    profile,
+    grade,
+    attendance,
+    overtime,
+    manualTargetBonus = 0,
+    advanceDeduction = 0,
+    otherDeduction = 0,
+    includeFestivalBonus = false,
+  } = sources;
+
+  const safeMonth = Math.max(1, Math.min(12, Math.round(month)));
+  const monthYear = `${year}-${String(safeMonth).padStart(2, '0')}`;
+
+  const baseSalary =
+    typeof profile.base_salary === 'number' && profile.base_salary > 0
+      ? roundCurrency(profile.base_salary)
+      : grade
+      ? calculateGrossFromGrade(grade)
+      : 0;
+
+  const basicWage = grade ? roundCurrency(grade.basic_wage) : roundCurrency(baseSalary * 0.536);
+  const hourlyOtRate = calculateHourlyOtRate(basicWage, profile.custom_ot_rate);
+
+  const monthAttendance = attendance.filter(
+    (a) => a.user_id === userId && a.date.startsWith(monthYear)
+  );
+  const monthOvertime = overtime.filter(
+    (o) => o.user_id === userId && o.date.startsWith(monthYear)
+  );
+
+  let otHours = 0;
+  let otAmount = 0;
+  let snackBillCount = 0;
+  let nightBillCount = 0;
+
+  for (const entry of monthOvertime) {
+    const hrs = Math.max(0, Number(entry.hours) || 0);
+    otHours += hrs;
+
+    const rowSnack = entry.snack_bill ? DEFAULT_SNACK_BILL_BDT : 0;
+    const rowNight = entry.night_bill ? DEFAULT_NIGHT_BILL_BDT : 0;
+    const rowAllowances = rowSnack + rowNight;
+    if (entry.snack_bill) snackBillCount += 1;
+    if (entry.night_bill) nightBillCount += 1;
+
+    const storedAmount = Math.max(0, Number(entry.calculated_amount) || 0);
+    const expectedPureOt = roundCurrency(hrs * hourlyOtRate);
+
+    // If stored calculated_amount already includes snack/night allowances, strip them cleanly so we don't double-count
+    if (
+      grade &&
+      rowAllowances > 0 &&
+      Math.abs(storedAmount - (expectedPureOt + rowAllowances)) < 1.5
+    ) {
+      otAmount += Math.max(0, roundCurrency(storedAmount - rowAllowances));
+    } else if (storedAmount > 0) {
+      otAmount += storedAmount;
+    } else {
+      otAmount += expectedPureOt;
+    }
+  }
+
+  otHours = roundCurrency(otHours);
+  otAmount = roundCurrency(otAmount);
+
+  const snackAllowance = roundCurrency(snackBillCount * DEFAULT_SNACK_BILL_BDT);
+  const nightAllowance = roundCurrency(nightBillCount * DEFAULT_NIGHT_BILL_BDT);
+  const allowances = roundCurrency(snackAllowance + nightAllowance);
+
+  const presentDays = monthAttendance.filter(
+    (a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty'
+  ).length;
+  const absentDays = monthAttendance.filter((a) => a.status === 'absent').length;
+
+  const attendanceBonusEligible = absentDays === 0 && presentDays >= 26;
+  const configuredBonus =
+    typeof profile.attendance_bonus === 'number' && Number.isFinite(profile.attendance_bonus)
+      ? Math.max(0, profile.attendance_bonus)
+      : 300;
+  const attendanceBonus = attendanceBonusEligible ? roundCurrency(configuredBonus) : 0;
+
+  const targetBonus = Math.max(0, roundCurrency(Number(manualTargetBonus) || 0));
+  const festivalBonus = includeFestivalBonus
+    ? Math.max(0, roundCurrency(Number(profile.festival_bonus) || 0))
+    : 0;
+
+  const cleanAdvance = Math.max(0, roundCurrency(Number(advanceDeduction) || 0));
+  const cleanOther = Math.max(0, roundCurrency(Number(otherDeduction) || 0));
+  const deductions = roundCurrency(cleanAdvance + cleanOther);
+
+  const grossEarnings = roundCurrency(
+    baseSalary + otAmount + allowances + attendanceBonus + targetBonus + festivalBonus
+  );
+  const netPay = roundCurrency(Math.max(0, grossEarnings - deductions));
+
+  return {
+    userId,
+    month: safeMonth,
+    year,
+    monthYear,
+    baseSalary,
+    basicWage,
+    otHours,
+    hourlyOtRate,
+    otAmount,
+    snackBillCount,
+    nightBillCount,
+    snackAllowance,
+    nightAllowance,
+    allowances,
+    presentDays,
+    absentDays,
+    attendanceBonusEligible,
+    attendanceBonus,
+    targetBonus,
+    festivalBonus,
+    advanceDeduction: cleanAdvance,
+    otherDeduction: cleanOther,
+    deductions,
+    grossEarnings,
+    netPay,
+  };
+}

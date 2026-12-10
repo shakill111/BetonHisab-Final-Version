@@ -1,0 +1,141 @@
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronDown, Scale, Search, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useApp } from '../context/AppContext';
+import { LABOR_LAWS } from '../data/infoHubData';
+import { formatNumberLocalized } from '../utils/dateHelpers';
+import { filterLaborLaws } from '../utils/infoHubHelpers';
+
+export const InfoHubLaborLawsTab: React.FC = () => {
+  const { t } = useTranslation();
+  const { language } = useApp();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(LABOR_LAWS[0]?.id ?? null);
+
+  const filteredLaws = useMemo(
+    () => filterLaborLaws(LABOR_LAWS, searchQuery),
+    [searchQuery]
+  );
+
+  const handleToggle = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  return (
+    <div className="space-y-3.5">
+      {/* Search Bar */}
+      <div className="relative">
+        <label htmlFor="labor-laws-search" className="sr-only">
+          {t('infoHub.lawsSearchPlaceholder')}
+        </label>
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          aria-hidden="true"
+        />
+        <input
+          id="labor-laws-search"
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t('infoHub.lawsSearchPlaceholder')}
+          className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white pl-10 pr-10 text-sm text-[#1E293B] placeholder:text-slate-400 shadow-xs focus:border-[#00C853] focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label={t('infoHub.lawsClearSearch')}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-[#1E293B]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <p className="px-1 text-xs font-medium text-slate-500">
+        {t('infoHub.lawsCountLabel', {
+          count: formatNumberLocalized(filteredLaws.length, language),
+        })}
+      </p>
+
+      {/* Accordion List */}
+      {filteredLaws.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-6 text-center space-y-3">
+          <Scale className="mx-auto h-7 w-7 text-slate-400" aria-hidden="true" />
+          <p className="text-sm font-medium text-slate-600">{t('infoHub.lawsEmpty')}</p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="inline-flex min-h-[40px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 text-xs font-semibold text-[#1E293B] hover:bg-slate-100 active:scale-95 transition-transform"
+          >
+            {t('infoHub.lawsClearSearch')}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {filteredLaws.map((law) => {
+            const isOpen = expandedId === law.id;
+            const title = language === 'bn' ? law.title_bn : law.title_en;
+            const sectionTag = language === 'bn' ? law.sectionTag_bn : law.sectionTag_en;
+            const summary = language === 'bn' ? law.summary_bn : law.summary_en;
+            const details = language === 'bn' ? law.details_bn : law.details_en;
+
+            return (
+              <div
+                key={law.id}
+                className="rounded-3xl border border-slate-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`law-panel-${law.id}`}
+                  onClick={() => handleToggle(law.id)}
+                  className="w-full min-h-[64px] px-5 py-4 text-left flex items-start justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-[#008f3b]">{sectionTag}</p>
+                    <h2 className="mt-0.5 text-base font-bold text-[#1E293B] leading-snug">
+                      {title}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500 leading-relaxed">{summary}</p>
+                  </div>
+
+                  <motion.span
+                    animate={{ rotate: isOpen ? 180 : 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"
+                    aria-hidden="true"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </motion.span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={`law-panel-${law.id}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-3.5">
+                        <ul className="list-disc space-y-2 pl-4 text-xs sm:text-sm text-slate-700 leading-relaxed marker:text-[#008f3b]">
+                          {details.map((point, idx) => (
+                            <li key={idx}>{point}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

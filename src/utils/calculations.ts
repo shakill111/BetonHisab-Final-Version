@@ -1,0 +1,343 @@
+import type { AttendanceRecord, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
+
+export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (Bangladesh Labour Act Sec. 108)
+export const DEFAULT_SNACK_BILL_BDT = 40;
+export const DEFAULT_NIGHT_BILL_BDT = 100;
+export const STANDARD_SHIFT_END_MINUTES = 17 * 60; // 5:00 PM standard RMG off-time
+
+/**
+ * Standard Bangladesh RMG Overtime Formula:
+ * hourly_ot_rate = (basic_wage / 208) * 2
+ * Excludes house rent, medical, conveyance, and food allowances from the OT base.
+ */
+export function calculateHourlyOtRate(basicWage: number, customOtRate?: number | null): number {
+  if (typeof customOtRate === 'number' && Number.isFinite(customOtRate) && customOtRate > 0) {
+    return roundCurrency(customOtRate);
+  }
+  if (!Number.isFinite(basicWage) || basicWage <= 0) {
+    return 0;
+  }
+  const rate = (basicWage / RMG_MONTHLY_OT_DIVISOR) * 2;
+  return roundCurrency(rate);
+}
+
+export function roundCurrency(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Calculates OT hours from a HH:mm (24h) end time relative to 17:00 (5:00 PM) off-time.
+ * Times between 00:00 and 06:00 are treated as post-midnight shift extensions (+24h).
+ */
+export function calculateOtFromEndTime(endTimeHHMM: string): {
+  hours: number;
+  endsAfter8Pm: boolean;
+  endsAfterMidnight: boolean;
+} {
+  const match = /^(\d{2}):(\d{2})$/.exec(endTimeHHMM.trim());
+  if (!match) {
+    return { hours: 0, endsAfter8Pm: false, endsAfterMidnight: false };
+  }
+  const hh = Number(match[1]);
+  const mm = Number(match[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return { hours: 0, endsAfter8Pm: false, endsAfterMidnight: false };
+  }
+
+  let totalMinutes = hh * 60 + mm;
+  const endsAfterMidnight = hh < 6 || (hh === 0 && mm > 0);
+  if (hh < 6) {
+    // Overnight OT past 12:00 AM (e.g. 00:30 -> 24:30, 02:00 -> 26:00)
+    totalMinutes += 24 * 60;
+  }
+
+  const otMinutes = Math.max(0, totalMinutes - STANDARD_SHIFT_END_MINUTES);
+  const hours = roundCurrency(otMinutes / 60);
+  const endsAfter8Pm = totalMinutes > 20 * 60; // Strictly after 8:00 PM
+
+  return { hours, endsAfter8Pm, endsAfterMidnight };
+}
+
+/**
+ * Smart RMG allowance defaults:
+ * - Ends after 8 PM (or > 3 hrs OT from 5 PM) -> Snacks auto-enabled
+ * - Ends after 12 AM (or > 7 hrs OT from 5 PM) -> Night Bill + Snacks auto-enabled
+ */
+export function getSmartAllowancesForOt(params: {
+  mode: 'hours' | 'endTime';
+  hours: number;
+  endTime?: string;
+}): { snackBill: boolean; nightBill: boolean } {
+  if (params.mode === 'endTime' && params.endTime) {
+    const parsed = calculateOtFromEndTime(params.endTime);
+    if (parsed.endsAfterMidnight) {
+      return { snackBill: true, nightBill: true };
+    }
+    return { snackBill: parsed.endsAfter8Pm, nightBill: false };
+  }
+
+  const safeHours = Math.max(0, Number(params.hours) || 0);
+  if (safeHours > 7) {
+    return { snackBill: true, nightBill: true };
+  }
+  if (safeHours > 3) {
+    return { snackBill: true, nightBill: false };
+  }
+  return { snackBill: false, nightBill: false };
+}
+
+export interface DailyEarningBreakdown {
+  formulaType: 'present' | 'friday_or_holiday' | 'holiday_adjustment' | 'absent';
+  baseWageComponent: number;
+  otComponent: number;
+  total: number;
+}
+
+export function calculateDailyEarningBreakdown(params: {
+  status?: AttendanceRecord['status'];
+  isHolidayAdjustment?: boolean;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  otEarned?: number;
+}): DailyEarningBreakdown {
+  const { status, isHolidayAdjustment = false, grade, otEarned = 0 } = params;
+  const safeOt = roundCurrency(Math.max(0, otEarned));
+
+  if (!status || status === 'absent') {
+    return {
+      formulaType: 'absent',
+      baseWageComponent: 0,
+      otComponent: 0,
+      total: 0,
+    };
+  }
+
+  if (isHolidayAdjustment) {
+    return {
+      formulaType: 'holiday_adjustment',
+      baseWageComponent: 0,
+      otComponent: safeOt,
+      total: safeOt,
+    };
+  }
+
+  if (status === 'friday_duty' || status === 'holiday_duty') {
+    const fridayDailyWage = roundCurrency(grade.basic_wage / 30);
+    return {
+      formulaType: 'friday_or_holiday',
+      baseWageComponent: fridayDailyWage,
+      otComponent: safeOt,
+      total: roundCurrency(fridayDailyWage + safeOt),
+    };
+  }
+
+  const gross = calculateGrossFromGrade(grade);
+  const baseDaily = roundCurrency(gross / 26);
+  return {
+    formulaType: 'present',
+    baseWageComponent: baseDaily,
+    otComponent: safeOt,
+    total: roundCurrency(baseDaily + safeOt),
+  };
+}
+
+export function calculateDailyTotalEarned(params: {
+  status?: AttendanceRecord['status'];
+  isHolidayAdjustment?: boolean;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  otEarned?: number;
+}): number {
+  return calculateDailyEarningBreakdown(params).total;
+}
+
+export function countCompletedHolidayAdjustments(
+  attendance: AttendanceRecord[],
+  monthYear?: string
+): number {
+  return attendance.filter(
+    (a) => a.is_holiday_adjustment && (!monthYear || a.date.startsWith(monthYear))
+  ).length;
+}
+
+export function calculateGrossFromGrade(grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>): number {
+  return roundCurrency(
+    Math.max(0, grade.basic_wage) +
+      Math.max(0, grade.house_rent) +
+      Math.max(0, grade.medical) +
+      Math.max(0, grade.conveyance) +
+      Math.max(0, grade.food)
+  );
+}
+
+export function calculateDailyOtAmount(params: {
+  hours: number;
+  hourlyOtRate: number;
+  snackBill?: boolean;
+  nightBill?: boolean;
+  snackAmount?: number;
+  nightAmount?: number;
+}): {
+  otPay: number;
+  allowancePay: number;
+  total: number;
+} {
+  const safeHours = Math.max(0, Math.min(16, Number.isFinite(params.hours) ? params.hours : 0));
+  const safeRate = Math.max(0, Number.isFinite(params.hourlyOtRate) ? params.hourlyOtRate : 0);
+  const otPay = roundCurrency(safeHours * safeRate);
+  const snackAllowance = params.snackBill ? (params.snackAmount ?? DEFAULT_SNACK_BILL_BDT) : 0;
+  const nightAllowance = params.nightBill ? (params.nightAmount ?? DEFAULT_NIGHT_BILL_BDT) : 0;
+  const allowancePay = roundCurrency(snackAllowance + nightAllowance);
+
+  return {
+    otPay,
+    allowancePay,
+    total: roundCurrency(otPay + allowancePay),
+  };
+}
+
+export interface MonthlyPayrollSummary {
+  monthYear: string;
+  basicSalary: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  food: number;
+  grossBaseSalary: number;
+  hourlyOtRate: number;
+  totalOtHours: number;
+  otAmount: number;
+  snackBillCount: number;
+  nightBillCount: number;
+  otAllowancePay: number;
+  presentDays: number;
+  absentDays: number;
+  fridayDutyDays: number;
+  holidayDutyDays: number;
+  unadjustedHolidayDutyDays: number;
+  holidayDutyBonus: number;
+  attendanceBonusEarned: number;
+  targetBonus: number;
+  festivalBonus: number;
+  absenceDeduction: number;
+  netSalary: number;
+}
+
+export function calculateMonthlyPayroll(params: {
+  monthYear: string;
+  profile: WorkerProfile;
+  grade: WageGrade;
+  attendance: AttendanceRecord[];
+  overtime: OvertimeRecord[];
+  includeFestivalBonus?: boolean;
+}): MonthlyPayrollSummary {
+  const { monthYear, profile, grade, attendance, overtime, includeFestivalBonus = false } = params;
+
+  const monthAttendance = attendance.filter((a) => a.date.startsWith(monthYear));
+  const monthOvertime = overtime.filter((o) => o.date.startsWith(monthYear));
+
+  const presentDays = monthAttendance.filter((a) => a.status === 'present').length;
+  const absentDays = monthAttendance.filter((a) => a.status === 'absent').length;
+  const fridayDutyDays = monthAttendance.filter((a) => a.status === 'friday_duty').length;
+  const holidayDutyDays = monthAttendance.filter((a) => a.status === 'holiday_duty').length;
+
+  // Working a Friday or Govt holiday without taking a compensatory leave day yields 1x daily basic substitute/duty pay
+  const unadjustedHolidayDutyDays = monthAttendance.filter(
+    (a) => (a.status === 'friday_duty' || a.status === 'holiday_duty') && !a.is_holiday_adjustment
+  ).length;
+
+  const hourlyOtRate = calculateHourlyOtRate(grade.basic_wage, profile.custom_ot_rate);
+
+  let totalOtHours = 0;
+  let otPayOnly = 0;
+  let otAllowancePay = 0;
+  let snackBillCount = 0;
+  let nightBillCount = 0;
+
+  for (const entry of monthOvertime) {
+    const hrs = Math.max(0, entry.hours);
+    totalOtHours += hrs;
+    if (entry.snack_bill) snackBillCount += 1;
+    if (entry.night_bill) nightBillCount += 1;
+    const daily = calculateDailyOtAmount({
+      hours: hrs,
+      hourlyOtRate,
+      snackBill: entry.snack_bill,
+      nightBill: entry.night_bill,
+    });
+    otPayOnly += daily.otPay;
+    otAllowancePay += daily.allowancePay;
+  }
+
+  totalOtHours = roundCurrency(totalOtHours);
+  otPayOnly = roundCurrency(otPayOnly);
+  otAllowancePay = roundCurrency(otAllowancePay);
+
+  // Under BD RMG norms, attendance bonus requires zero unapproved absences in the month
+  const attendanceBonusEarned = absentDays === 0 ? Math.max(0, profile.attendance_bonus) : 0;
+
+  // Daily deduction for unapproved absence is basic_wage / 30 (per Bangladesh Labour Act wage rules)
+  const absenceDeduction = roundCurrency((grade.basic_wage / 30) * absentDays);
+
+  // Unadjusted holiday/Friday duty adds 1 day of basic wage per duty day (on top of monthly gross)
+  const holidayDutyBonus = roundCurrency((grade.basic_wage / 30) * unadjustedHolidayDutyDays);
+
+  const grossBaseSalary = calculateGrossFromGrade(grade);
+  const nonBasicAllowances = roundCurrency(grade.house_rent + grade.medical + grade.conveyance + grade.food);
+  const targetBonus = Math.max(0, profile.target_bonus);
+  const festivalBonus = includeFestivalBonus ? Math.max(0, profile.festival_bonus) : 0;
+
+  const netSalary = roundCurrency(
+    Math.max(
+      0,
+      grossBaseSalary +
+        otPayOnly +
+        otAllowancePay +
+        holidayDutyBonus +
+        attendanceBonusEarned +
+        targetBonus +
+        festivalBonus -
+        absenceDeduction
+    )
+  );
+
+  return {
+    monthYear,
+    basicSalary: grade.basic_wage,
+    houseRent: grade.house_rent,
+    medical: grade.medical,
+    conveyance: grade.conveyance,
+    food: grade.food,
+    grossBaseSalary,
+    hourlyOtRate,
+    totalOtHours,
+    otAmount: otPayOnly,
+    snackBillCount,
+    nightBillCount,
+    otAllowancePay: roundCurrency(nonBasicAllowances + otAllowancePay),
+    presentDays,
+    absentDays,
+    fridayDutyDays,
+    holidayDutyDays,
+    unadjustedHolidayDutyDays,
+    holidayDutyBonus,
+    attendanceBonusEarned,
+    targetBonus,
+    festivalBonus,
+    absenceDeduction,
+    netSalary,
+  };
+}
+
+export function calculateLifetimeOtHours(overtime: OvertimeRecord[]): number {
+  const total = overtime.reduce((sum, entry) => sum + Math.max(0, Number(entry.hours) || 0), 0);
+  return roundCurrency(total);
+}
+
+export function calculatePresentDaysForMonth(attendance: AttendanceRecord[], monthYear: string): number {
+  return attendance.filter(
+    (a) =>
+      a.date.startsWith(monthYear) &&
+      (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+  ).length;
+}
+

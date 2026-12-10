@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  countInclusiveDays,
+  formatCurrencyBDT,
+  formatDateLocalized,
+  formatMonthYearLocalized,
+  getMonthCalendarDays,
+  isFridayIsoDate,
+  toBengaliDigits,
+} from './dateHelpers';
+
+test('toBengaliDigits converts ASCII digits into Bengali numerals', () => {
+  assert.equal(toBengaliDigits('2026-12-04'), '২০২৬-১২-০৪');
+  assert.equal(toBengaliDigits(12500), '১২৫০০');
+});
+
+test('formatCurrencyBDT formats commas and Bengali digits cleanly', () => {
+  assert.equal(formatCurrencyBDT(12500, 'en'), '৳12,500');
+  assert.equal(formatCurrencyBDT(12500, 'bn'), '৳১২,৫০০');
+  assert.equal(formatCurrencyBDT(64.42, 'bn', 2), '৳৬৪.৪২');
+});
+
+test('formatDateLocalized and formatMonthYearLocalized switch cleanly between bn and en', () => {
+  assert.equal(formatDateLocalized('2026-12-04', 'en'), '4 Dec 2026');
+  assert.equal(formatDateLocalized('2026-12-04', 'bn'), '৪ ডিসেম্বর, ২০২৬');
+  assert.equal(formatMonthYearLocalized('2026-12', 'bn'), 'ডিসেম্বর ২০২৬');
+  assert.equal(formatMonthYearLocalized('2026-12', 'en'), 'December 2026');
+});
+
+test('countInclusiveDays, isFridayIsoDate, and calendar generation work accurately', () => {
+  assert.equal(countInclusiveDays('2026-12-01', '2026-12-03'), 3);
+  assert.equal(countInclusiveDays('2026-12-05', '2026-12-01'), 0);
+  assert.equal(isFridayIsoDate('2026-12-04'), true); // Dec 4, 2026 is Friday
+  assert.equal(getMonthCalendarDays('2026-12').length, 31);
+  assert.equal(getMonthCalendarDays('2024-02').length, 29);
+});
+
+import { getRelativeDayLabel, getTimeOfDayGreetingKey } from './dateHelpers';
+
+test('getTimeOfDayGreetingKey and getRelativeDayLabel return accurate localized keys', () => {
+  assert.equal(getTimeOfDayGreetingKey(8), 'morning');
+  assert.equal(getTimeOfDayGreetingKey(14), 'afternoon');
+  assert.equal(getTimeOfDayGreetingKey(20), 'evening');
+  assert.equal(getRelativeDayLabel('2026-12-04', 'en', '2026-12-04'), 'Today');
+  assert.equal(getRelativeDayLabel('2026-12-03', 'en', '2026-12-04'), 'Yesterday');
+  assert.equal(getRelativeDayLabel('2026-12-03', 'bn', '2026-12-04'), 'গতকাল');
+});
+

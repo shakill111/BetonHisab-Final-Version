@@ -1,0 +1,97 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, FileLock2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../components/LanguageToggle';
+
+export const PrivacyPolicyPage: React.FC = () => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <header className="flex items-center justify-between gap-3">
+          <Link
+            to="/login"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-[#1E293B] hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>{isBn ? 'ফিরে যান' : 'Back to App'}</span>
+          </Link>
+          <LanguageToggle />
+        </header>
+
+        <article className="rounded-3xl border border-slate-100 bg-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.05)] space-y-6">
+          <div className="flex items-start gap-3.5 border-b border-slate-100 pb-5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#00C853]/12 text-[#008f3b]">
+              <FileLock2 className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-[#1E293B]">
+                {isBn ? 'গোপনীয়তা নীতি (Privacy Policy)' : 'ShromikMate Privacy Policy'}
+              </h1>
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                {isBn
+                  ? 'সর্বশেষ হালনাগাদ: ডিসেম্বর ২০২৬ · গুগল প্লে ও অ্যাপ স্টোর মানদণ্ড অনুযায়ী'
+                  : 'Last Updated: December 2026 · Google Play & App Store Compliance'}
+              </p>
+            </div>
+          </div>
+
+          <section className="space-y-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#1E293B]">
+              <ShieldCheck className="h-4 w-4 text-[#00C853]" aria-hidden="true" />
+              <span>{isBn ? '১. আমরা কী কী তথ্য সংগ্রহ করি' : '1. Information We Collect'}</span>
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              {isBn
+                ? 'শ্রমসাথী শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা ও গ্রেড) সংরক্ষণ করে। আপনি চাইলে ডকুমেন্ট ওয়ালেটে এনআইডি বা নিয়োগপত্র ব্যক্তিগতভাবে সংরক্ষণ করতে পারেন।'
+                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2023 minimum wage grade, daily attendance and overtime logs, leave requests, pay slips, and optional documents you upload to your private Document Wallet.'}
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-[#1E293B]">
+              <Lock className="h-4 w-4 text-[#00C853]" aria-hidden="true" />
+              <span>
+                {isBn ? '২. ডেটা সুরক্ষা ও ব্যক্তিগত মালিকানা' : '2. Data Security & Strict Ownership'}
+              </span>
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              {isBn
+                ? 'আপনার সব তথ্য এনক্রিপ্টেড অবস্থায় থাকে এবং Row-Level Security (RLS) দ্বারা সুরক্ষিত। আপনার অনুমতি ছাড়া কোনো কারখানা, নিয়োগকর্তা বা তৃতীয় পক্ষের সাথে আপনার ব্যক্তিগত নথি বা হিসাব বিক্রি বা শেয়ার করা হয় না।'
+                : 'All cloud records are encrypted in transit and protected with strict per-user Row-Level Security (RLS). Your personal documents, attendance records, and wage slips belong exclusively to you and are never sold or shared with employers or third parties.'}
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#1E293B]">
+              {isBn ? '৩. স্থানীয় নোটিফিকেশন ও অফলাইন মোড' : '3. Local Reminders & Offline Mode'}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              {isBn
+                ? 'সন্ধ্যা ৬:০০ টার হাজিরা রিমাইন্ডার এবং মাসের ১ তারিখের বেতন সতর্কতা সম্পূর্ণ আপনার ডিভাইসের অনুমতি সাপেক্ষে পরিচালিত হয়। আপনি প্রোফাইল সেটিংস থেকে যেকোনো সময় এটি চালু বা বন্ধ করতে পারেন।'
+                : 'Automated 6:00 PM attendance reminders and 1st-of-month salary alerts run locally based on your explicit toggle preferences in Profile Settings. You can turn push notifications on or off at any time.'}
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-[#1E293B]">
+              {isBn ? '৪. তথ্য মুছে ফেলা ও যোগাযোগ' : '4. Data Deletion & Contact'}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              {isBn
+                ? 'আপনি অ্যাপের ডকুমেন্ট ওয়ালেট থেকে যেকোনো ফাইল সরাসরি মুছে ফেলতে পারেন অথবা অ্যাকাউন্ট ও ডেটা সম্পূর্ণ মুছে ফেলার অনুরোধ করতে আমাদের ইমেইলে যোগাযোগ করতে পারেন।'
+                : 'You may delete uploaded documents directly from your Document Wallet at any time, or request full account deletion by contacting our worker privacy desk.'}
+            </p>
+            <div className="mt-3 flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-[#1E293B]">
+              <Mail className="h-4 w-4 text-[#008f3b] shrink-0" aria-hidden="true" />
+              <span>support@shromikmate.bd</span>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  );
+};

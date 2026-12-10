@@ -1,0 +1,6 @@
+{
+  "name": "ShromikMate — RMG Worker Companion",
+  "description": "Bangladesh garment worker companion PWA for 2023 minimum wage tracking, 208-hour overtime calculation, attendance, leaves, and pay slips.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

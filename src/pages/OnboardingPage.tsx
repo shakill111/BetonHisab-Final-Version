@@ -1,0 +1,579 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, Building2, Check, Plus, Search } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import { BottomSheet } from '../components/BottomSheet';
+import { LanguageToggle } from '../components/LanguageToggle';
+import { useApp } from '../context/AppContext';
+import { calculateGrossFromGrade } from '../utils/calculations';
+import { formatCurrencyBDT, formatDateLocalized, formatNumberLocalized, getTodayIsoDate } from '../utils/dateHelpers';
+
+export const OnboardingPage: React.FC = () => {
+  const { t } = useTranslation();
+  const {
+    language,
+    companies,
+    grades,
+    addCustomCompany,
+    completeOnboarding,
+  } = useApp();
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Step 1: Identity
+  const [fullName, setFullName] = useState('');
+  const [workerId, setWorkerId] = useState('');
+  const [joinDate, setJoinDate] = useState(getTodayIsoDate());
+
+  // Step 2: Job Details
+  const [companySearch, setCompanySearch] = useState('');
+  const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
+  const [selectedCompanyId, setSelectedCompanyId] = useState(companies[0]?.id ?? '');
+  const [branch, setBranch] = useState(companies[0]?.branches[0] ?? '');
+  const [selectedGradeId, setSelectedGradeId] = useState(grades[3]?.id ?? grades[0]?.id ?? '');
+
+  // Custom Company Modal
+  const [customSheetOpen, setCustomSheetOpen] = useState(false);
+  const [customCompName, setCustomCompName] = useState('');
+  const [customCompBranch, setCustomCompBranch] = useState('');
+
+  // Step 3: Financials
+  const selectedGrade = useMemo(
+    () => grades.find((g) => g.id === selectedGradeId) ?? grades[grades.length - 1],
+    [grades, selectedGradeId]
+  );
+
+  const [baseSalary, setBaseSalary] = useState<string>(
+    selectedGrade ? String(calculateGrossFromGrade(selectedGrade)) : '12500'
+  );
+  const [otRate, setOtRate] = useState<string>(
+    selectedGrade ? String(selectedGrade.default_ot_rate) : '64.42'
+  );
+  const [otManuallyEdited, setOtManuallyEdited] = useState(false);
+  const [attendanceBonus, setAttendanceBonus] = useState<string>('300');
+
+  // Auto-fill Base Salary & default OT rate when grade changes (unless manually overridden)
+  useEffect(() => {
+    if (!selectedGrade) return;
+    setBaseSalary(String(calculateGrossFromGrade(selectedGrade)));
+    if (!otManuallyEdited) {
+      setOtRate(String(selectedGrade.default_ot_rate));
+    }
+  }, [selectedGrade, otManuallyEdited]);
+
+  const selectedCompany = useMemo(
+    () => companies.find((c) => c.id === selectedCompanyId) ?? null,
+    [companies, selectedCompanyId]
+  );
+
+  const filteredCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter((c) => c.name.toLowerCase().includes(q));
+  }, [companies, companySearch]);
+
+  const handleSaveCustomCompany = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customCompName.trim() || !customCompBranch.trim()) {
+      toast.error(t('onboarding.step2Error'));
+      return;
+    }
+    const created = await addCustomCompany({
+      name: customCompName,
+      branch: customCompBranch,
+    });
+    setSelectedCompanyId(created.id);
+    setBranch(created.branches[0] ?? customCompBranch.trim());
+    setCompanySearch(created.name);
+    setCustomCompName('');
+    setCustomCompBranch('');
+    setCustomSheetOpen(false);
+    setCompanyDropdownOpen(false);
+    toast.success(created.name);
+  };
+
+  const handleNext = () => {
+    if (step === 1) {
+      if (!fullName.trim() || !workerId.trim() || !joinDate) {
+        toast.error(t('onboarding.step1Error'));
+        return;
+      }
+      setStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      if (!selectedCompanyId || !branch.trim() || !selectedGradeId) {
+        toast.error(t('onboarding.step2Error'));
+        return;
+      }
+      setStep(3);
+      return;
+    }
+
+    if (step === 3) {
+      const baseNum = Number(baseSalary);
+      const otNum = Number(otRate);
+      if (!Number.isFinite(baseNum) || baseNum <= 0 || !Number.isFinite(otNum) || otNum < 0) {
+        toast.error(t('onboarding.step3Error'));
+        return;
+      }
+      setStep(4);
+    }
+  };
+
+  const handleFinish = async () => {
+    const baseNum = Number(baseSalary);
+    const otNum = Number(otRate);
+    const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
+    const isCustomOt = selectedGrade ? Math.abs(otNum - selectedGrade.default_ot_rate) > 0.01 : true;
+
+    await completeOnboarding({
+      full_name: fullName.trim(),
+      worker_id: workerId.trim(),
+      join_date: joinDate,
+      company_id: selectedCompanyId,
+      branch: branch.trim(),
+      grade_id: selectedGradeId,
+      base_salary: baseNum,
+      custom_ot_rate: isCustomOt ? otNum : null,
+      attendance_bonus: bonusNum,
+    });
+    toast.success(t('onboarding.savedToast'));
+    navigate('/', { replace: true });
+  };
+
+  const progressPct = (step / 4) * 100;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-green-50 px-4 py-6 safe-pb">
+      <div className="max-w-md mx-auto">
+        {/* Top Header + Progress Bar */}
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="text-xs font-semibold text-[#008f3b]">
+              {t('onboarding.stepLabel', { current: step, total: 4 })}
+            </p>
+            <h1 className="text-lg font-bold text-[#1E293B]">{t('onboarding.progressTitle')}</h1>
+          </div>
+          <LanguageToggle />
+        </div>
+
+        <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden mb-5">
+          <motion.div
+            className="h-full rounded-full bg-[#00C853]"
+            initial={false}
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          />
+        </div>
+
+        {/* Main Step Card */}
+        <div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.05)]">
+          <AnimatePresence mode="wait" initial={false}>
+            {step === 1 && (
+              <motion.div
+                key="onboard-step-1"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-4"
+              >
+                <div>
+                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step1Title')}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step1Desc')}</p>
+                </div>
+
+                <div>
+                  <label htmlFor="ob-fullname" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.fullName')}
+                  </label>
+                  <input
+                    id="ob-fullname"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={t('onboarding.fullNamePlaceholder')}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="ob-workerid" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.workerId')}
+                  </label>
+                  <input
+                    id="ob-workerid"
+                    type="text"
+                    value={workerId}
+                    onChange={(e) => setWorkerId(e.target.value)}
+                    placeholder={t('onboarding.workerIdPlaceholder')}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="ob-joindate" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.joinDate')}
+                  </label>
+                  <input
+                    id="ob-joindate"
+                    type="date"
+                    value={joinDate}
+                    onChange={(e) => setJoinDate(e.target.value)}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                  />
+                </div>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="onboard-step-2"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-4"
+              >
+                <div>
+                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step2Title')}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step2Desc')}</p>
+                </div>
+
+                {/* Searchable Company Dropdown */}
+                <div className="relative">
+                  <label htmlFor="ob-company-search" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.companyLabel')}
+                  </label>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <input
+                      id="ob-company-search"
+                      type="text"
+                      value={companyDropdownOpen ? companySearch : (selectedCompany?.name ?? companySearch)}
+                      onFocus={() => {
+                        setCompanyDropdownOpen(true);
+                        setCompanySearch('');
+                      }}
+                      onChange={(e) => {
+                        setCompanySearch(e.target.value);
+                        setCompanyDropdownOpen(true);
+                      }}
+                      placeholder={t('onboarding.searchCompanyPlaceholder')}
+                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 pl-10 pr-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    />
+                  </div>
+
+                  {companyDropdownOpen && (
+                    <div className="mt-1.5 rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] max-h-56 overflow-y-auto divide-y divide-slate-100">
+                      {filteredCompanies.length === 0 ? (
+                        <p className="px-4 py-3 text-xs text-slate-500">{t('onboarding.noCompanyFound')}</p>
+                      ) : (
+                        filteredCompanies.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCompanyId(c.id);
+                              setBranch(c.branches[0] ?? '');
+                              setCompanySearch(c.name);
+                              setCompanyDropdownOpen(false);
+                            }}
+                            className="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-[#1E293B] hover:bg-slate-50 flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate font-medium">{c.name}</span>
+                            {selectedCompanyId === c.id && (
+                              <Check className="w-4 h-4 text-[#00C853] shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setCustomSheetOpen(true)}
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#008f3b] hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('onboarding.addCustomCompany')}</span>
+                  </button>
+                </div>
+
+                {/* Branch Location */}
+                <div>
+                  <label htmlFor="ob-branch" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.branchLabel')}
+                  </label>
+                  {selectedCompany && selectedCompany.branches.length > 0 ? (
+                    <select
+                      id="ob-branch"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    >
+                      {selectedCompany.branches.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id="ob-branch"
+                      type="text"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      placeholder={t('onboarding.branchPlaceholder')}
+                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    />
+                  )}
+                </div>
+
+                {/* Grade Dropdown */}
+                <div>
+                  <label htmlFor="ob-grade" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.gradeLabel')}
+                  </label>
+                  <select
+                    id="ob-grade"
+                    value={selectedGradeId}
+                    onChange={(e) => {
+                      setSelectedGradeId(e.target.value);
+                      setOtManuallyEdited(false);
+                    }}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                  >
+                    {grades.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name} —{' '}
+                        {formatCurrencyBDT(calculateGrossFromGrade(g), language)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="onboard-step-3"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-4"
+              >
+                <div>
+                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step3Title')}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step3Desc')}</p>
+                </div>
+
+                <div>
+                  <label htmlFor="ob-basesalary" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.baseSalaryLabel')}
+                  </label>
+                  <input
+                    id="ob-basesalary"
+                    type="number"
+                    min="0"
+                    value={baseSalary}
+                    onChange={(e) => setBaseSalary(e.target.value)}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="ob-otrate" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.otRateLabel')}
+                  </label>
+                  <input
+                    id="ob-otrate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={otRate}
+                    onChange={(e) => {
+                      setOtManuallyEdited(true);
+                      setOtRate(e.target.value);
+                    }}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                  />
+                  {selectedGrade && (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      {t('onboarding.otRateHint', {
+                        rate: formatCurrencyBDT(selectedGrade.default_ot_rate, language, 2),
+                      })}{' '}
+                      · {t('onboarding.otOverrideNote')}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="ob-attbonus" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    {t('onboarding.attendanceBonusLabel')}
+                  </label>
+                  <input
+                    id="ob-attbonus"
+                    type="number"
+                    min="0"
+                    value={attendanceBonus}
+                    onChange={(e) => setAttendanceBonus(e.target.value)}
+                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                  />
+                </div>
+              </motion.div>
+            )}
+
+            {step === 4 && (
+              <motion.div
+                key="onboard-step-4"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-4"
+              >
+                <div>
+                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step4Title')}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step4Desc')}</p>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 space-y-2.5 text-sm">
+                  <SummaryRow label={t('onboarding.fullName')} value={fullName} />
+                  <SummaryRow label={t('onboarding.workerId')} value={workerId} />
+                  <SummaryRow
+                    label={t('onboarding.joinDate')}
+                    value={formatDateLocalized(joinDate, language)}
+                  />
+                  <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
+                    <SummaryRow label={t('onboarding.companyLabel')} value={selectedCompany?.name ?? ''} />
+                    <SummaryRow label={t('onboarding.branchLabel')} value={branch} />
+                    <SummaryRow
+                      label={t('onboarding.gradeLabel')}
+                      value={
+                        selectedGrade
+                          ? language === 'bn' && selectedGrade.grade_name_bn
+                            ? selectedGrade.grade_name_bn
+                            : selectedGrade.grade_name
+                          : ''
+                      }
+                    />
+                  </div>
+                  <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
+                    <SummaryRow
+                      label={t('onboarding.baseSalaryLabel')}
+                      value={formatCurrencyBDT(Number(baseSalary) || 0, language)}
+                    />
+                    <SummaryRow
+                      label={t('onboarding.otRateLabel')}
+                      value={formatCurrencyBDT(Number(otRate) || 0, language, 2)}
+                    />
+                    <SummaryRow
+                      label={t('onboarding.attendanceBonusLabel')}
+                      value={formatCurrencyBDT(Number(attendanceBonus) || 0, language)}
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Navigation Controls */}
+          <div className="mt-6 flex items-center gap-3">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
+                className="min-h-[48px] px-4 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-[#1E293B] hover:bg-slate-50 active:scale-95 transition-transform flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('onboarding.backBtn')}</span>
+              </button>
+            )}
+
+            {step < 4 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="flex-1 min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+              >
+                <span>{t('onboarding.nextBtn')}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleFinish}
+                className="flex-1 min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+              >
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('onboarding.finishBtn')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Add Custom Company Bottom Sheet */}
+      <BottomSheet
+        isOpen={customSheetOpen}
+        onClose={() => setCustomSheetOpen(false)}
+        title={t('onboarding.customCompanyTitle')}
+      >
+        <form onSubmit={handleSaveCustomCompany} className="space-y-4">
+          <div>
+            <label htmlFor="custom-comp-name" className="block text-xs font-semibold text-slate-600 mb-1.5">
+              {t('onboarding.customCompanyName')}
+            </label>
+            <div className="relative">
+              <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                id="custom-comp-name"
+                type="text"
+                value={customCompName}
+                onChange={(e) => setCustomCompName(e.target.value)}
+                placeholder={t('onboarding.customCompanyNamePlaceholder')}
+                className="w-full min-h-[46px] rounded-2xl border border-slate-200 pl-10 pr-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="custom-comp-branch" className="block text-xs font-semibold text-slate-600 mb-1.5">
+              {t('onboarding.customCompanyBranch')}
+            </label>
+            <input
+              id="custom-comp-branch"
+              type="text"
+              value={customCompBranch}
+              onChange={(e) => setCustomCompBranch(e.target.value)}
+              placeholder={t('onboarding.customCompanyBranchPlaceholder')}
+              className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform"
+          >
+            {t('onboarding.saveCompany')}
+          </button>
+        </form>
+      </BottomSheet>
+    </div>
+  );
+};
+
+const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div className="flex items-start justify-between gap-4">
+    <span className="text-xs text-slate-500 shrink-0">{label}</span>
+    <span className="text-xs font-semibold text-[#1E293B] text-right tabular-nums">{value}</span>
+  </div>
+);

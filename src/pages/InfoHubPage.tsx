@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { BookOpen, PhoneCall, Scale, TableProperties } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { InfoHubHelplinesTab } from '../components/InfoHubHelplinesTab';
+import { InfoHubLaborLawsTab } from '../components/InfoHubLaborLawsTab';
+import { InfoHubWageBoardTab } from '../components/InfoHubWageBoardTab';
+
+export type InfoHubTabKey = 'helplines' | 'laws' | 'wage-board';
+
+const TABS: Array<{
+  key: InfoHubTabKey;
+  labelKey: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { key: 'helplines', labelKey: 'infoHub.tabs.helplines', icon: PhoneCall },
+  { key: 'laws', labelKey: 'infoHub.tabs.laws', icon: Scale },
+  { key: 'wage-board', labelKey: 'infoHub.tabs.wageBoard', icon: TableProperties },
+];
+
+export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
+  defaultTab = 'helplines',
+}) => {
+  const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+
+  const resolvedInitial: InfoHubTabKey =
+    paramTab === 'laws' || paramTab === 'wage-board' || paramTab === 'helplines'
+      ? paramTab
+      : defaultTab;
+
+  const [activeTab, setActiveTab] = useState<InfoHubTabKey>(resolvedInitial);
+
+  useEffect(() => {
+    if (paramTab === 'laws' || paramTab === 'wage-board' || paramTab === 'helplines') {
+      setActiveTab(paramTab);
+    }
+  }, [paramTab]);
+
+  const handleSelectTab = (tab: InfoHubTabKey) => {
+    setActiveTab(tab);
+    setSearchParams({ tab }, { replace: true });
+  };
+
+  return (
+    <div className="space-y-4 pb-4">
+      {/* Top Header */}
+      <header className="px-1">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#00C853]/12 text-[#008f3b]"
+            aria-hidden="true"
+          >
+            <BookOpen className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-[#1E293B] leading-tight">
+              {t('infoHub.title')}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">
+              {t('infoHub.subtitle')}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* Segmented Control (3 Tabs) */}
+      <div
+        role="tablist"
+        aria-label={t('infoHub.title')}
+        className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-100/90 p-1"
+      >
+        {TABS.map(({ key, labelKey, icon: Icon }) => {
+          const isActive = activeTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleSelectTab(key)}
+              className={`relative min-h-[42px] rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+                isActive ? 'text-[#1E293B]' : 'text-slate-600 hover:text-[#1E293B]'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="info-hub-active-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-xl bg-white shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="relative z-10 truncate">{t(labelKey)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Animated Tab Panel */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          role="tabpanel"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.16 }}
+        >
+          {activeTab === 'helplines' && <InfoHubHelplinesTab />}
+          {activeTab === 'laws' && <InfoHubLaborLawsTab />}
+          {activeTab === 'wage-board' && <InfoHubWageBoardTab />}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+};
