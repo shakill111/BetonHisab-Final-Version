@@ -18,6 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import type { AttendanceStatus } from '../types/rmg';
 import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
   calculateDailyOtAmount,
   calculateHourlyOtRate,
   calculateOtFromEndTime,
@@ -229,7 +231,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  const hourlyRate = calculateHourlyOtRate(activeGrade.basic_wage, profile.custom_ot_rate);
+  const hourlyRate = calculateHourlyOtRate(
+    activeGrade.basic_wage,
+    profile.custom_ot_rate,
+    profile.dearness_allowance ?? 0
+  );
+  const snackAmount = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
+  const nightAmount = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
 
   const computedOtHours = useMemo(() => {
     if (status === 'absent' || !hasOt) return 0;
@@ -245,8 +253,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       hourlyOtRate: hourlyRate,
       snackBill: hasOt && status !== 'absent' ? snackBill : false,
       nightBill: hasOt && status !== 'absent' ? nightBill : false,
+      snackAmount,
+      nightAmount,
     });
-  }, [computedOtHours, hasOt, hourlyRate, nightBill, snackBill, status]);
+  }, [computedOtHours, hasOt, hourlyRate, nightAmount, nightBill, snackAmount, snackBill, status]);
 
   const shiftEndTimeLabel = useMemo(() => {
     if (inputMethod === 'endTime') {
@@ -664,7 +674,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-1.5">
                                         <p className="text-xs font-bold text-[var(--text-primary)] truncate">
-                                          {t('dailyLog.snacksLabel')}
+                                          {t('dailyLog.snacksLabel', {
+                                            amount: formatCurrencyBDT(snackAmount, language),
+                                          })}
                                         </p>
                                         {isAutoSnackActive && (
                                           <span className="px-1.5 py-0.5 rounded-md bg-[#75E900]/20 dark:bg-[#B8FF35]/20 text-accent-neon text-[10px] font-extrabold leading-none shrink-0">
@@ -681,7 +693,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     type="button"
                                     role="switch"
                                     aria-checked={snackBill}
-                                    aria-label={t('dailyLog.snacksLabel')}
+                                    aria-label={t('dailyLog.snacksLabel', {
+                                      amount: formatCurrencyBDT(snackAmount, language),
+                                    })}
                                     onClick={() => setSnackBill((prev) => !prev)}
                                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                                       snackBill
@@ -707,7 +721,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-1.5">
                                         <p className="text-xs font-bold text-[var(--text-primary)] truncate">
-                                          {t('dailyLog.nightLabel')}
+                                          {t('dailyLog.nightLabel', {
+                                            amount: formatCurrencyBDT(nightAmount, language),
+                                          })}
                                         </p>
                                         {isAutoNightActive && (
                                           <span className="px-1.5 py-0.5 rounded-md bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[10px] font-extrabold leading-none shrink-0">
@@ -724,7 +740,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     type="button"
                                     role="switch"
                                     aria-checked={nightBill}
-                                    aria-label={t('dailyLog.nightLabel')}
+                                    aria-label={t('dailyLog.nightLabel', {
+                                      amount: formatCurrencyBDT(nightAmount, language),
+                                    })}
                                     onClick={() => setNightBill((prev) => !prev)}
                                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none ${
                                       nightBill

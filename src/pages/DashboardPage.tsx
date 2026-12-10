@@ -158,8 +158,8 @@ export const DashboardPage: React.FC = () => {
 
   const monthOtTotalTaka =
     payroll.otAmount +
-    payroll.snackBillCount * DEFAULT_SNACK_BILL_BDT +
-    payroll.nightBillCount * DEFAULT_NIGHT_BILL_BDT;
+    payroll.snackBillCount * (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT) +
+    payroll.nightBillCount * (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT);
 
   const todayAttendance = useMemo(
     () => attendance.find((a) => a.date === today) ?? null,

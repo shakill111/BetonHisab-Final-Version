@@ -3,6 +3,34 @@ export type LanguagePref = 'bn' | 'en';
 export type AttendanceStatus = 'present' | 'absent' | 'friday_duty' | 'holiday_duty';
 export type LeaveType = 'casual' | 'sick' | 'annual' | 'maternity';
 export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type WageScheduleId = 'rmg-2026' | 'rmg-2023';
+export type WageVerificationStatus = 'gazetted_verified' | 'board_finalized_sro_pending';
+export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'O+' | 'O-' | 'AB+' | 'AB-';
+
+export interface WageScheduleMetadata {
+  id: WageScheduleId;
+  year: number;
+  label_en: string;
+  label_bn: string;
+  source_en: string;
+  source_bn: string;
+  published_date: string;
+  effective_date: string;
+  verification_status: WageVerificationStatus;
+  verification_note_en: string;
+  verification_note_bn: string;
+  revision_history_en: string[];
+  revision_history_bn: string[];
+}
+
+export interface RoleDesignationOption {
+  id: string;
+  label_en: string;
+  label_bn: string;
+  default_grade_id: string;
+  category_en: string;
+  category_bn: string;
+}
 
 export interface AppUser {
   id: string;
@@ -37,9 +65,15 @@ export interface WorkerProfile {
   branch: string;
   worker_id: string;
   join_date: string;
+  wage_schedule_id?: WageScheduleId;
   grade_id: string | null;
+  designation?: string;
+  blood_group?: BloodGroup | '';
   base_salary: number;
   custom_ot_rate: number | null;
+  dearness_allowance?: number;
+  snack_bill_rate?: number;
+  night_bill_rate?: number;
   attendance_bonus: number;
   target_bonus: number;
   festival_bonus: number;
@@ -121,6 +155,7 @@ export interface PaySlip {
   worker_name?: string;
   worker_id?: string;
   grade_name?: string;
+  designation?: string;
   join_date?: string;
   locked?: boolean;
   generated_at?: string;

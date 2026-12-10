@@ -215,4 +215,76 @@ test('Friday Duty calculates (Basic/30) + OT and Holiday Adjustment counts accur
   assert.equal(countCompletedHolidayAdjustments(records), 1);
 });
 
+import {
+  RMG_2026_GRADES,
+  getDefaultDesignationIdForGrade,
+  getGradesForSchedule,
+  resolveDesignationLabel,
+} from '../data/rmgReference';
+import { calculateMonthSalary } from './salaryEngine';
+
+test('2026 RMG Wage Schedule covers Grades 1–4 with ৳17,000 entry floor and Rule 102 OT rate', () => {
+  const grades2026 = getGradesForSchedule('rmg-2026');
+  assert.equal(grades2026.length, 4);
+  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[0]), 21500);
+  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[1]), 20000);
+  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[2]), 19200);
+  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[3]), 17000);
+  assert.equal(RMG_2026_GRADES[3].basic_wage, 9180);
+  assert.equal(calculateHourlyOtRate(9180), 88.27);
+  // Sec. 108 / Rule 102: Basic + Dearness Allowance
+  assert.equal(calculateHourlyOtRate(9180, null, 1000), 97.88);
+});
+
+test('Configurable factory snack/night bill rates override defaults in payroll and salaryEngine', () => {
+  const customProfile: WorkerProfile = {
+    ...baseProfile,
+    wage_schedule_id: 'rmg-2026',
+    grade_id: 'grade-4',
+    base_salary: 17000,
+    snack_bill_rate: 60,
+    night_bill_rate: 150,
+    dearness_allowance: 500,
+  };
+  const att: AttendanceRecord[] = [
+    { id: 'a1', user_id: 'u1', date: '2026-12-01', status: 'present', note: '', is_holiday_adjustment: false },
+  ];
+  const ot: OvertimeRecord[] = [
+    { id: 'o1', user_id: 'u1', date: '2026-12-01', hours: 4, snack_bill: true, night_bill: true, calculated_amount: 0 },
+  ];
+
+  const payroll = calculateMonthlyPayroll({
+    monthYear: '2026-12',
+    profile: customProfile,
+    grade: RMG_2026_GRADES[3],
+    attendance: att,
+    overtime: ot,
+    includeFestivalBonus: false,
+  });
+  // Hourly OT = (9180 + 500) / 208 * 2 = 93.08; 4 hrs = 372.32; Snack+Night = 60 + 150 = 210
+  // Non-basic allowances in Grade 4 (4590 + 900 + 600 + 1730 = 7820) + 210 = 8030
+  assert.equal(payroll.hourlyOtRate, 93.08);
+  assert.equal(payroll.otAmount, 372.32);
+  assert.equal(payroll.otAllowancePay, 8030);
+
+  const salary = calculateMonthSalary('u1', 12, 2026, {
+    profile: customProfile,
+    grade: RMG_2026_GRADES[3],
+    attendance: att,
+    overtime: ot,
+  });
+  assert.equal(salary.otAmount, 372.32);
+  assert.equal(salary.allowances, 210);
+});
+
+test('Grade-to-designation default sync maps Grades 1-4 and resolves custom labels', () => {
+  assert.equal(getDefaultDesignationIdForGrade('grade-1'), 'senior-operator');
+  assert.equal(getDefaultDesignationIdForGrade('grade-2'), 'sewing-operator');
+  assert.equal(getDefaultDesignationIdForGrade('grade-3'), 'junior-operator');
+  assert.equal(getDefaultDesignationIdForGrade('grade-4'), 'general-helper');
+  assert.equal(resolveDesignationLabel('sewing-operator', 'grade-1', 'en'), 'Sewing Operator');
+  assert.equal(resolveDesignationLabel('Line Leader', 'grade-2', 'bn'), 'Line Leader');
+});
+
+
 

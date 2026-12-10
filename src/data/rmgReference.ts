@@ -1,14 +1,173 @@
 import type {
   AdPlacement,
   AttendanceRecord,
+  BloodGroup,
   Company,
   Helpline,
+  LanguagePref,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
+  RoleDesignationOption,
   WageGrade,
+  WageScheduleId,
+  WageScheduleMetadata,
   WorkerProfile,
 } from '../types/rmg';
+
+export const BLOOD_GROUPS: BloodGroup[] = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+
+export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
+  {
+    id: 'senior-operator',
+    label_en: 'Senior Operator / Master',
+    label_bn: 'সিনিয়র অপারেটর / মাস্টার',
+    default_grade_id: 'grade-1',
+    category_en: 'Grade 1 Default',
+    category_bn: 'গ্রেড ১ ডিফল্ট',
+  },
+  {
+    id: 'pattern-master',
+    label_en: 'Pattern / Sample Maker',
+    label_bn: 'প্যাটার্ন / স্যাম্পল মেকার',
+    default_grade_id: 'grade-1',
+    category_en: 'Technical / Pattern',
+    category_bn: 'টেকনিক্যাল / প্যাটার্ন',
+  },
+  {
+    id: 'sewing-operator',
+    label_en: 'Sewing Operator',
+    label_bn: 'সুইং অপারেটর',
+    default_grade_id: 'grade-2',
+    category_en: 'Grade 2 Default',
+    category_bn: 'গ্রেড ২ ডিফল্ট',
+  },
+  {
+    id: 'quality-inspector',
+    label_en: 'Quality Inspector / Checker',
+    label_bn: 'কোয়ালিটি ইন্সপেক্টর / চেকার',
+    default_grade_id: 'grade-2',
+    category_en: 'Quality Control',
+    category_bn: 'কোয়ালিটি কন্ট্রোল',
+  },
+  {
+    id: 'cutting-operator',
+    label_en: 'Cutting Operator',
+    label_bn: 'কাটিং অপারেটর',
+    default_grade_id: 'grade-2',
+    category_en: 'Cutting Section',
+    category_bn: 'কাটিং সেকশন',
+  },
+  {
+    id: 'junior-operator',
+    label_en: 'Junior Operator',
+    label_bn: 'জুনিয়র অপারেটর',
+    default_grade_id: 'grade-3',
+    category_en: 'Grade 3 Default',
+    category_bn: 'গ্রেড ৩ ডিফল্ট',
+  },
+  {
+    id: 'finishing-ironman',
+    label_en: 'Finishing / Ironman',
+    label_bn: 'ফিনিশিং / আয়রনম্যান',
+    default_grade_id: 'grade-3',
+    category_en: 'Finishing Section',
+    category_bn: 'ফিনিশিং সেকশন',
+  },
+  {
+    id: 'general-helper',
+    label_en: 'General Helper',
+    label_bn: 'সাধারণ হেল্পার',
+    default_grade_id: 'grade-4',
+    category_en: 'Grade 4 Default',
+    category_bn: 'গ্রেড ৪ ডিফল্ট',
+  },
+  {
+    id: 'packer-folder',
+    label_en: 'Packer / Folder',
+    label_bn: 'প্যাকার / ফোল্ডার',
+    default_grade_id: 'grade-4',
+    category_en: 'Packing Section',
+    category_bn: 'প্যাকিং সেকশন',
+  },
+];
+
+export const GRADE_DEFAULT_DESIGNATION: Record<string, string> = {
+  'grade-1': 'senior-operator',
+  'grade-2': 'sewing-operator',
+  'grade-3': 'junior-operator',
+  'grade-4': 'general-helper',
+};
+
+export function getDefaultDesignationIdForGrade(gradeId: string | null | undefined): string {
+  if (gradeId && GRADE_DEFAULT_DESIGNATION[gradeId]) {
+    return GRADE_DEFAULT_DESIGNATION[gradeId];
+  }
+  return 'general-helper';
+}
+
+export function resolveDesignationLabel(
+  designation: string | undefined,
+  gradeId: string | null | undefined,
+  language: LanguagePref
+): string {
+  const target = designation?.trim() || getDefaultDesignationIdForGrade(gradeId);
+  const matched = RMG_DESIGNATIONS.find((d) => d.id === target);
+  if (matched) {
+    return language === 'bn' ? matched.label_bn : matched.label_en;
+  }
+  return target;
+}
+
+// 2026 RMG Minimum Wage Board Schedule (Board finalized Nov 25, 2026; Effective Dec 1, 2026)
+// Note: Gross totals (21,500 / 20,000 / 19,200 / 17,000) & ~54% Grade-4 basic (9,180) reflect Board decision;
+// exact allowance line items can be edited manually to match each factory's pay slip / SRO confirmation.
+export const RMG_2026_GRADES: WageGrade[] = [
+  {
+    id: 'grade-1',
+    grade_name: 'Grade 1 — Senior Operator / Master',
+    grade_name_bn: 'গ্রেড ১ — সিনিয়র অপারেটর / মাস্টার',
+    basic_wage: 11900,
+    house_rent: 5950,
+    medical: 950,
+    conveyance: 700,
+    food: 2000,
+    default_ot_rate: 114.42,
+  },
+  {
+    id: 'grade-2',
+    grade_name: 'Grade 2 — Sewing / Knitting Operator',
+    grade_name_bn: 'গ্রেড ২ — সুইং / নিটিং অপারেটর',
+    basic_wage: 11000,
+    house_rent: 5500,
+    medical: 950,
+    conveyance: 650,
+    food: 1900,
+    default_ot_rate: 105.77,
+  },
+  {
+    id: 'grade-3',
+    grade_name: 'Grade 3 — Junior Operator / Ironman',
+    grade_name_bn: 'গ্রেড ৩ — জুনিয়র অপারেটর / আয়রনম্যান',
+    basic_wage: 10500,
+    house_rent: 5250,
+    medical: 950,
+    conveyance: 650,
+    food: 1850,
+    default_ot_rate: 100.96,
+  },
+  {
+    id: 'grade-4',
+    grade_name: 'Grade 4 — General Helper (2026 Minimum Floor)',
+    grade_name_bn: 'গ্রেড ৪ — সাধারণ হেল্পার (২০২৬ ন্যূনতম মজুরি)',
+    basic_wage: 9180,
+    house_rent: 4590,
+    medical: 900,
+    conveyance: 600,
+    food: 1730,
+    default_ot_rate: 88.27,
+  },
+];
 
 // Official 2023 Bangladesh RMG Minimum Wage Gazette (Effective December 2023)
 export const OFFICIAL_2023_GRADES: WageGrade[] = [
@@ -57,6 +216,57 @@ export const OFFICIAL_2023_GRADES: WageGrade[] = [
     default_ot_rate: 64.42,
   },
 ];
+
+export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadata> = {
+  'rmg-2026': {
+    id: 'rmg-2026',
+    year: 2026,
+    label_en: '2026 RMG Wage Board (৳17,000 Floor)',
+    label_bn: '২০২৬ মজুরি বোর্ড (সর্বনিম্ন ৳১৭,০০০)',
+    source_en: 'Bangladesh RMG Minimum Wage Board Final Decision & Dec 2026 Notification',
+    source_bn: 'বাংলাদেশ গার্মেন্টস ন্যূনতম মজুরি বোর্ড চূড়ান্ত সিদ্ধান্ত ও ডিসেম্বর ২০২৬ বিজ্ঞপ্তি',
+    published_date: '2026-11-25',
+    effective_date: '2026-12-01',
+    verification_status: 'board_finalized_sro_pending',
+    verification_note_en:
+      'Board-finalized gross minimums (৳17,000–৳21,500) & ~54% Grade-4 basic (৳9,180) effective Dec 1, 2026. Allowance line items (House Rent, Medical, Transport, Food) are indicative pending full SRO schedule — edit Basic/Gross anytime to match your factory pay slip.',
+    verification_note_bn:
+      'মজুরি বোর্ড কর্তৃক চূড়ান্ত মোট মজুরি (৳১৭,০০০–৳২১,৫০০) ও গ্রেড-৪ মূল বেতন ~৫৪% (৳৯,১৮০), কার্যকর ১ ডিসেম্বর ২০২৬। পূর্ণাঙ্গ এসআরও গেজেটের ভাতা বিভাজন কারখানাভেদে ভিন্ন হতে পারে—তাই আপনার পে-স্লিপ অনুযায়ী মূল বেতন ও মোট বেতন সম্পাদনা করতে পারবেন।',
+    revision_history_en: [
+      'Dec 20, 2023: Ministry Gazette fixed 4 grades with ৳12,500 minimum floor.',
+      'Nov 25, 2026: Minimum Wage Board raised entry floor 36% to ৳17,000 (Grades 1–4: ৳21,500 / ৳20,000 / ৳19,200 / ৳17,000) effective Dec 1, 2026.',
+    ],
+    revision_history_bn: [
+      '২০ ডিসেম্বর ২০২৩: শ্রম মন্ত্রণালয়ের গেজেটে ৪ গ্রেডে সর্বনিম্ন ৳১২,৫০০ নির্ধারণ।',
+      '২৫ নভেম্বর ২০২৬: মজুরি বোর্ড ৩৬% বাড়িয়ে সর্বনিম্ন ৳১৭,০০০ (গ্রেড ১–৪: ৳২১,৫০০ / ৳২০,০০০ / ৳১৯,২০০ / ৳১৭,০০০) ঘোষণা করে, যা ১ ডিসেম্বর ২০২৬ থেকে কার্যকর।',
+    ],
+  },
+  'rmg-2023': {
+    id: 'rmg-2023',
+    year: 2023,
+    label_en: '2023 RMG Gazette (৳12,500 Floor)',
+    label_bn: '২০২৩ গেজেট (সর্বনিম্ন ৳১২,৫০০)',
+    source_en: 'Ministry of Labour & Employment SRO Gazette (Dec 20, 2023)',
+    source_bn: 'শ্রম ও কর্মসংস্থান মন্ত্রণালয় এসআরও গেজেট (২০ ডিসেম্বর ২০২৩)',
+    published_date: '2023-12-20',
+    effective_date: '2023-12-01',
+    verification_status: 'gazetted_verified',
+    verification_note_en:
+      'Official published SRO Gazette rates (Basic, 50% House Rent, ৳750 Medical, ৳450 Transport, ৳1,250 Food). Kept for historical pay slip verification and comparison.',
+    verification_note_bn:
+      'সরকারি এসআরও গেজেটে প্রকাশিত পূর্ণাঙ্গ হার (মূল বেতন, ৫০% বাড়ি ভাড়া, চিকিৎসা ৳৭৫০, যাতায়াত ৳৪৫০, খাদ্য ৳১,২৫০)। পূর্বের মাসের পে-স্লিপ ও তুলনার জন্য সংরক্ষিত।',
+    revision_history_en: [
+      'Dec 20, 2023: Official SRO Gazette published consolidating legacy Grades 5–7 into Grade 4 (৳12,500).',
+    ],
+    revision_history_bn: [
+      '২০ ডিসেম্বর ২০২৩: পূর্বের ৫–৭ গ্রেড একীভূত করে গ্রেড ৪ (৳১২,৫০০) সহ সরকারি গেজেট প্রকাশ।',
+    ],
+  },
+};
+
+export function getGradesForSchedule(scheduleId?: WageScheduleId): WageGrade[] {
+  return scheduleId === 'rmg-2023' ? OFFICIAL_2023_GRADES : RMG_2026_GRADES;
+}
 
 export const INITIAL_COMPANIES: Company[] = [
   {
@@ -156,12 +366,18 @@ export function createInitialSeedData(monthYear: string): {
       branch: 'Gazipur Unit-1',
       worker_id: 'DKL-2024-4082',
       join_date: '2024-02-01',
+      wage_schedule_id: 'rmg-2026',
       grade_id: 'grade-4',
-      base_salary: 12500,
+      designation: 'general-helper',
+      blood_group: 'O+',
+      base_salary: 17000,
       custom_ot_rate: null,
+      dearness_allowance: 0,
+      snack_bill_rate: 40,
+      night_bill_rate: 100,
       attendance_bonus: 300,
       target_bonus: 250,
-      festival_bonus: 6700,
+      festival_bonus: 9180,
       emergency_contact_name: 'করিম মিয়া / Karim Mia',
       emergency_contact_phone: '01711-004521',
     },
@@ -171,9 +387,9 @@ export function createInitialSeedData(monthYear: string): {
       { id: 'att-3', user_id: 'worker-local-01', date: d(3), status: 'present', note: 'Shipment Prep', is_holiday_adjustment: false },
     ],
     overtime: [
-      { id: 'ot-1', user_id: 'worker-local-01', date: d(1), hours: 2, snack_bill: true, night_bill: false, calculated_amount: 168.84 },
-      { id: 'ot-2', user_id: 'worker-local-01', date: d(2), hours: 3, snack_bill: true, night_bill: false, calculated_amount: 233.26 },
-      { id: 'ot-3', user_id: 'worker-local-01', date: d(3), hours: 2.5, snack_bill: true, night_bill: false, calculated_amount: 201.05 },
+      { id: 'ot-1', user_id: 'worker-local-01', date: d(1), hours: 2, snack_bill: true, night_bill: false, calculated_amount: 216.54 },
+      { id: 'ot-2', user_id: 'worker-local-01', date: d(2), hours: 3, snack_bill: true, night_bill: false, calculated_amount: 304.81 },
+      { id: 'ot-3', user_id: 'worker-local-01', date: d(3), hours: 2.5, snack_bill: true, night_bill: false, calculated_amount: 260.68 },
     ],
     leaves: [
       {
@@ -208,6 +424,7 @@ export function createInitialSeedData(monthYear: string): {
         worker_name: 'রহিমা আক্তার / Rahima Akter',
         worker_id: 'DKL-2024-4082',
         grade_name: 'Grade 4 — General Helper (2023 Minimum Wage)',
+        designation: 'General Helper',
         join_date: '2024-02-01',
         locked: true,
         generated_at: `${prevMonthYear}-30T18:00:00.000Z`,

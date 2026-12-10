@@ -6,22 +6,34 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { BrandLogo } from '../components/BrandLogo';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
-import { calculateGrossFromGrade } from '../utils/calculations';
+import {
+  BLOOD_GROUPS,
+  RMG_DESIGNATIONS,
+  WAGE_SCHEDULES_METADATA,
+  getDefaultDesignationIdForGrade,
+  getGradesForSchedule,
+  resolveDesignationLabel,
+} from '../data/rmgReference';
+import type { BloodGroup, WageScheduleId } from '../types/rmg';
+import { calculateGrossFromGrade, calculateHourlyOtRate } from '../utils/calculations';
 import {
   formatCurrencyBDT,
   formatDateLocalized,
   getTodayIsoDate,
 } from '../utils/dateHelpers';
 
+const CUSTOM_DESIGNATION_KEY = '__custom__';
+
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
   const {
     language,
     companies,
-    grades,
     addCustomCompany,
     completeOnboarding,
   } = useApp();
@@ -32,27 +44,37 @@ export const OnboardingPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [workerId, setWorkerId] = useState('');
   const [joinDate, setJoinDate] = useState(getTodayIsoDate());
+  const [bloodGroup, setBloodGroup] = useState<string>('O+');
 
   const [companySearch, setCompanySearch] = useState('');
   const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState(companies[0]?.id ?? '');
   const [branch, setBranch] = useState(companies[0]?.branches[0] ?? '');
-  const [selectedGradeId, setSelectedGradeId] = useState(grades[3]?.id ?? grades[0]?.id ?? '');
+
+  const [wageScheduleId, setWageScheduleId] = useState<WageScheduleId>('rmg-2026');
+  const scheduleGrades = useMemo(() => getGradesForSchedule(wageScheduleId), [wageScheduleId]);
+  const [selectedGradeId, setSelectedGradeId] = useState<string>('grade-4');
+  const [designationChoice, setDesignationChoice] = useState<string>(
+    getDefaultDesignationIdForGrade('grade-4')
+  );
+  const [customDesignation, setCustomDesignation] = useState<string>('');
 
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
   const [customCompName, setCustomCompName] = useState('');
   const [customCompBranch, setCustomCompBranch] = useState('');
 
   const selectedGrade = useMemo(
-    () => grades.find((g) => g.id === selectedGradeId) ?? grades[grades.length - 1],
-    [grades, selectedGradeId]
+    () => scheduleGrades.find((g) => g.id === selectedGradeId) ?? scheduleGrades[scheduleGrades.length - 1],
+    [scheduleGrades, selectedGradeId]
   );
 
   const [baseSalary, setBaseSalary] = useState<string>(
-    selectedGrade ? String(calculateGrossFromGrade(selectedGrade)) : '12500'
+    selectedGrade ? String(calculateGrossFromGrade(selectedGrade)) : '17000'
   );
   const [otRate, setOtRate] = useState<string>(
-    selectedGrade ? String(selectedGrade.default_ot_rate) : '64.42'
+    selectedGrade
+      ? String(calculateHourlyOtRate(selectedGrade.basic_wage))
+      : '88.27'
   );
   const [otManuallyEdited, setOtManuallyEdited] = useState(false);
   const [attendanceBonus, setAttendanceBonus] = useState<string>('300');
@@ -61,7 +83,7 @@ export const OnboardingPage: React.FC = () => {
     if (!selectedGrade) return;
     setBaseSalary(String(calculateGrossFromGrade(selectedGrade)));
     if (!otManuallyEdited) {
-      setOtRate(String(selectedGrade.default_ot_rate));
+      setOtRate(String(calculateHourlyOtRate(selectedGrade.basic_wage)));
     }
   }, [selectedGrade, otManuallyEdited]);
 
@@ -75,6 +97,86 @@ export const OnboardingPage: React.FC = () => {
     if (!q) return companies;
     return companies.filter((c) => c.name.toLowerCase().includes(q));
   }, [companies, companySearch]);
+
+  const branchOptions = useMemo<ModernSelectOption[]>(() => {
+    const list = selectedCompany?.branches ?? [];
+    return list.map((b) => ({ value: b, label: b }));
+  }, [selectedCompany]);
+
+  const scheduleOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      {
+        value: 'rmg-2026',
+        label: language === 'bn' ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
+        hint: language === 'bn' ? '১ ডিসেম্বর ২০২৬ থেকে কার্যকর' : 'Effective Dec 1, 2026',
+        badge: '2026',
+      },
+      {
+        value: 'rmg-2023',
+        label: language === 'bn' ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
+        hint: language === 'bn' ? '২০ ডিসেম্বর ২০২৩ এসআরও গেজেট' : 'Dec 20, 2023 SRO Gazette',
+        badge: '2023',
+      },
+    ],
+    [language]
+  );
+
+  const gradeOptions = useMemo<ModernSelectOption[]>(
+    () =>
+      scheduleGrades.map((g) => ({
+        value: g.id,
+        label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
+        hint: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
+        badge: formatCurrencyBDT(calculateGrossFromGrade(g), language),
+      })),
+    [language, scheduleGrades, t]
+  );
+
+  const designationOptions = useMemo<ModernSelectOption[]>(() => {
+    const base: ModernSelectOption[] = RMG_DESIGNATIONS.map((d) => ({
+      value: d.id,
+      label: language === 'bn' ? d.label_bn : d.label_en,
+      hint: language === 'bn' ? d.category_bn : d.category_en,
+    }));
+    base.push({
+      value: CUSTOM_DESIGNATION_KEY,
+      label: t('profile.customDesignationOption'),
+    });
+    return base;
+  }, [language, t]);
+
+  const bloodGroupOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      { value: '', label: t('profile.bloodGroupUnset') },
+      ...BLOOD_GROUPS.map((bg) => ({ value: bg, label: bg })),
+    ],
+    [t]
+  );
+
+  const resolvedDesignationValue = useMemo(() => {
+    if (designationChoice === CUSTOM_DESIGNATION_KEY) {
+      return customDesignation.trim() || getDefaultDesignationIdForGrade(selectedGradeId);
+    }
+    return designationChoice;
+  }, [customDesignation, designationChoice, selectedGradeId]);
+
+  const handleScheduleChange = (nextSched: string) => {
+    const sched = (nextSched === 'rmg-2023' ? 'rmg-2023' : 'rmg-2026') as WageScheduleId;
+    setWageScheduleId(sched);
+    const nextList = getGradesForSchedule(sched);
+    const targetGrade = nextList.find((g) => g.id === selectedGradeId) ?? nextList[nextList.length - 1];
+    if (targetGrade) {
+      setSelectedGradeId(targetGrade.id);
+      setOtManuallyEdited(false);
+    }
+  };
+
+  const handleGradeChange = (nextGradeId: string) => {
+    setSelectedGradeId(nextGradeId);
+    setOtManuallyEdited(false);
+    // Smart auto-sync: update Role/Designation to match newly selected grade while staying independently editable
+    setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+  };
 
   const handleSaveCustomCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,7 +232,8 @@ export const OnboardingPage: React.FC = () => {
     const baseNum = Number(baseSalary);
     const otNum = Number(otRate);
     const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
-    const isCustomOt = selectedGrade ? Math.abs(otNum - selectedGrade.default_ot_rate) > 0.01 : true;
+    const defaultRate = selectedGrade ? calculateHourlyOtRate(selectedGrade.basic_wage) : otNum;
+    const isCustomOt = Math.abs(otNum - defaultRate) > 0.01;
 
     await completeOnboarding({
       full_name: fullName.trim(),
@@ -138,16 +241,24 @@ export const OnboardingPage: React.FC = () => {
       join_date: joinDate,
       company_id: selectedCompanyId,
       branch: branch.trim(),
+      wage_schedule_id: wageScheduleId,
       grade_id: selectedGradeId,
+      designation: resolvedDesignationValue,
+      blood_group: (bloodGroup as BloodGroup | '') ?? '',
       base_salary: baseNum,
       custom_ot_rate: isCustomOt ? otNum : null,
       attendance_bonus: bonusNum,
+      festival_bonus: selectedGrade ? selectedGrade.basic_wage : baseNum,
+      snack_bill_rate: 40,
+      night_bill_rate: 100,
+      dearness_allowance: 0,
     });
     toast.success(t('onboarding.savedToast'));
     navigate('/', { replace: true });
   };
 
   const progressPct = (step / 4) * 100;
+  const activeScheduleMeta = WAGE_SCHEDULES_METADATA[wageScheduleId];
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-6 safe-pb">
@@ -194,7 +305,9 @@ export const OnboardingPage: React.FC = () => {
                   <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step1Title')}
                   </h2>
-                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step1Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    {t('onboarding.step1Desc')}
+                  </p>
                 </div>
 
                 <div>
@@ -231,20 +344,38 @@ export const OnboardingPage: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="ob-joindate"
-                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
-                  >
-                    {t('onboarding.joinDate')}
-                  </label>
-                  <input
-                    id="ob-joindate"
-                    type="date"
-                    value={joinDate}
-                    onChange={(e) => setJoinDate(e.target.value)}
-                    className="app-input"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="ob-joindate"
+                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                    >
+                      {t('onboarding.joinDate')}
+                    </label>
+                    <input
+                      id="ob-joindate"
+                      type="date"
+                      value={joinDate}
+                      onChange={(e) => setJoinDate(e.target.value)}
+                      className="app-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="ob-bloodgroup"
+                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                    >
+                      {t('profile.bloodGroupLabel')}
+                    </label>
+                    <ModernSelect
+                      id="ob-bloodgroup"
+                      value={bloodGroup}
+                      onChange={setBloodGroup}
+                      options={bloodGroupOptions}
+                      ariaLabel={t('profile.bloodGroupLabel')}
+                    />
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -262,7 +393,9 @@ export const OnboardingPage: React.FC = () => {
                   <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step2Title')}
                   </h2>
-                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step2Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    {t('onboarding.step2Desc')}
+                  </p>
                 </div>
 
                 <div className="relative">
@@ -341,18 +474,13 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.branchLabel')}
                   </label>
                   {selectedCompany && selectedCompany.branches.length > 0 ? (
-                    <select
+                    <ModernSelect
                       id="ob-branch"
                       value={branch}
-                      onChange={(e) => setBranch(e.target.value)}
-                      className="app-input"
-                    >
-                      {selectedCompany.branches.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setBranch}
+                      options={branchOptions}
+                      ariaLabel={t('onboarding.branchLabel')}
+                    />
                   ) : (
                     <input
                       id="ob-branch"
@@ -367,28 +495,89 @@ export const OnboardingPage: React.FC = () => {
 
                 <div>
                   <label
-                    htmlFor="ob-grade"
+                    htmlFor="ob-schedule"
                     className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
-                    {t('onboarding.gradeLabel')}
+                    {t('profile.wageSchedule')}
                   </label>
-                  <select
+                  <ModernSelect
+                    id="ob-schedule"
+                    value={wageScheduleId}
+                    onChange={handleScheduleChange}
+                    options={scheduleOptions}
+                    ariaLabel={t('profile.wageSchedule')}
+                  />
+                  <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+                    {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
+                  </p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <label
+                      htmlFor="ob-grade"
+                      className="text-xs font-bold text-[var(--text-secondary)]"
+                    >
+                      {t('onboarding.gradeLabel')}
+                    </label>
+                    <InfoHintButton
+                      title={t('profile.gradeInfoTitle')}
+                      body={t('profile.gradeInfoBody')}
+                      ariaLabel={t('profile.gradeInfoTitle')}
+                    />
+                  </div>
+                  <ModernSelect
                     id="ob-grade"
                     value={selectedGradeId}
-                    onChange={(e) => {
-                      setSelectedGradeId(e.target.value);
-                      setOtManuallyEdited(false);
-                    }}
-                    className="app-input"
-                  >
-                    {grades.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name} —{' '}
-                        {formatCurrencyBDT(calculateGrossFromGrade(g), language)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={handleGradeChange}
+                    options={gradeOptions}
+                    ariaLabel={t('onboarding.gradeLabel')}
+                  />
                 </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <label
+                      htmlFor="ob-designation"
+                      className="text-xs font-bold text-[var(--text-secondary)]"
+                    >
+                      {t('profile.designationLabel')}
+                    </label>
+                    <InfoHintButton
+                      title={t('profile.designationInfoTitle')}
+                      body={t('profile.designationInfoBody')}
+                      ariaLabel={t('profile.designationInfoTitle')}
+                    />
+                  </div>
+                  <ModernSelect
+                    id="ob-designation"
+                    value={designationChoice}
+                    onChange={setDesignationChoice}
+                    options={designationOptions}
+                    searchable
+                    searchPlaceholder={t('profile.designationLabel')}
+                    ariaLabel={t('profile.designationLabel')}
+                  />
+                </div>
+
+                {designationChoice === CUSTOM_DESIGNATION_KEY && (
+                  <div>
+                    <label
+                      htmlFor="ob-custom-designation"
+                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                    >
+                      {t('profile.customDesignationLabel')}
+                    </label>
+                    <input
+                      id="ob-custom-designation"
+                      type="text"
+                      value={customDesignation}
+                      onChange={(e) => setCustomDesignation(e.target.value)}
+                      placeholder={t('profile.customDesignationPlaceholder')}
+                      className="app-input"
+                    />
+                  </div>
+                )}
               </motion.div>
             )}
 
@@ -405,7 +594,9 @@ export const OnboardingPage: React.FC = () => {
                   <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step3Title')}
                   </h2>
-                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step3Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    {t('onboarding.step3Desc')}
+                  </p>
                 </div>
 
                 <div>
@@ -447,7 +638,7 @@ export const OnboardingPage: React.FC = () => {
                   {selectedGrade && (
                     <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                       {t('onboarding.otRateHint', {
-                        rate: formatCurrencyBDT(selectedGrade.default_ot_rate, language, 2),
+                        rate: formatCurrencyBDT(calculateHourlyOtRate(selectedGrade.basic_wage), language, 2),
                       })}{' '}
                       · {t('onboarding.otOverrideNote')}
                     </p>
@@ -486,7 +677,9 @@ export const OnboardingPage: React.FC = () => {
                   <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step4Title')}
                   </h2>
-                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step4Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    {t('onboarding.step4Desc')}
+                  </p>
                 </div>
 
                 <div className="rounded-2xl glossy-subcard p-4 space-y-2.5 text-sm">
@@ -496,9 +689,17 @@ export const OnboardingPage: React.FC = () => {
                     label={t('onboarding.joinDate')}
                     value={formatDateLocalized(joinDate, language)}
                   />
+                  <SummaryRow
+                    label={t('profile.bloodGroupLabel')}
+                    value={bloodGroup || t('profile.bloodGroupUnset')}
+                  />
                   <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
                     <SummaryRow label={t('onboarding.companyLabel')} value={selectedCompany?.name ?? ''} />
                     <SummaryRow label={t('onboarding.branchLabel')} value={branch} />
+                    <SummaryRow
+                      label={t('profile.wageSchedule')}
+                      value={language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+                    />
                     <SummaryRow
                       label={t('onboarding.gradeLabel')}
                       value={
@@ -508,6 +709,10 @@ export const OnboardingPage: React.FC = () => {
                             : selectedGrade.grade_name
                           : ''
                       }
+                    />
+                    <SummaryRow
+                      label={t('profile.designationLabel')}
+                      value={resolveDesignationLabel(resolvedDesignationValue, selectedGradeId, language)}
                     />
                   </div>
                   <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">

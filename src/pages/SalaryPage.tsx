@@ -16,6 +16,7 @@ import { NativeAdBanner } from '../components/NativeAdBanner';
 import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
+import { resolveDesignationLabel } from '../data/rmgReference';
 import { calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
@@ -67,6 +68,11 @@ export const SalaryPage: React.FC = () => {
       ? activeGrade.grade_name_bn
       : activeGrade.grade_name;
   }, [activeGrade.grade_name, activeGrade.grade_name_bn, language]);
+
+  const designationLabel = useMemo(
+    () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
+    [language, profile.designation, profile.grade_id]
+  );
 
   const slipByMonth = useMemo(() => {
     const map = new Map<string, (typeof paySlips)[number]>();
@@ -176,7 +182,9 @@ export const SalaryPage: React.FC = () => {
         branchName: profile.branch,
         workerName: saved.worker_name ?? profile.full_name,
         workerId: saved.worker_id ?? profile.worker_id,
-        gradeName: saved.grade_name ?? gradeName,
+        gradeName: saved.designation
+          ? `${saved.designation} · ${saved.grade_name ?? gradeName}`
+          : (saved.grade_name ?? gradeName),
         joinDate: saved.join_date ?? profile.join_date,
         baseSalary: saved.basic_salary,
         otHours: saved.ot_hours ?? 0,
@@ -216,7 +224,7 @@ export const SalaryPage: React.FC = () => {
       branchName: profile.branch,
       workerName: profile.full_name,
       workerId: profile.worker_id,
-      gradeName,
+      gradeName: `${designationLabel} · ${gradeName}`,
       joinDate: profile.join_date,
       baseSalary: calc.baseSalary,
       otHours: calc.otHours,
@@ -272,7 +280,8 @@ export const SalaryPage: React.FC = () => {
       company_name: activeSlipData.companyName,
       worker_name: activeSlipData.workerName,
       worker_id: activeSlipData.workerId,
-      grade_name: activeSlipData.gradeName,
+      grade_name: gradeName,
+      designation: designationLabel,
       join_date: activeSlipData.joinDate,
       locked: true,
       generated_at: new Date().toISOString(),

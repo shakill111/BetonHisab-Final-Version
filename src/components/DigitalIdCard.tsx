@@ -1,8 +1,9 @@
 import React, { useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Camera, Share2, ShieldCheck } from 'lucide-react';
+import { Camera, Droplets, Share2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { resolveDesignationLabel } from '../data/rmgReference';
 import type { LanguagePref, WorkerProfile } from '../types/rmg';
 import { formatDateLocalized, toBengaliDigits } from '../utils/dateHelpers';
 
@@ -80,12 +81,20 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
   const displayWorkerId =
     language === 'bn' ? toBengaliDigits(profile.worker_id || 'N/A') : profile.worker_id || 'N/A';
 
+  const designationLabel = resolveDesignationLabel(
+    profile.designation,
+    profile.grade_id,
+    language
+  );
+
   const initial = (profile.full_name.trim().charAt(0) || 'W').toUpperCase();
 
   const handleShare = async () => {
     const shareText = [
       `${profile.full_name}`,
       `${t('profile.workerId')}: ${profile.worker_id}`,
+      `${t('profile.designationLabel')}: ${designationLabel}`,
+      ...(profile.blood_group ? [`${t('profile.bloodGroupLabel')}: ${profile.blood_group}`] : []),
       `${t('profile.factory')}: ${companyName} (${profile.branch})`,
       `${t('profile.grade')}: ${gradeName}`,
       `${t('profile.joinDate')}: ${formatDateLocalized(profile.join_date, language)}`,
@@ -206,11 +215,19 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-extrabold leading-snug text-white">
-            {profile.full_name || 'RMG Worker'}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-lg font-extrabold leading-snug text-white">
+              {profile.full_name || 'RMG Worker'}
+            </h2>
+            {profile.blood_group && (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#FF4545]/45 bg-[#FF4545]/18 px-1.5 py-0.5 text-[10px] font-extrabold text-[#FF9B9B] shrink-0">
+                <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
+                <span>{profile.blood_group}</span>
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-xs font-bold text-[#B8FF35] tabular-nums">
-            {t('profile.workerId')}: {displayWorkerId}
+            {designationLabel} · {displayWorkerId}
           </p>
           <p className="mt-1 truncate text-xs text-white/75">
             {companyName} · {profile.branch}

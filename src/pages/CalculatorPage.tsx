@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
-import type { AttendanceStatus } from '../types/rmg';
+import { WAGE_SCHEDULES_METADATA, getGradesForSchedule } from '../data/rmgReference';
+import type { AttendanceStatus, WageScheduleId } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -41,11 +43,19 @@ export const CalculatorPage: React.FC = () => {
     language,
     profile,
     activeGrade,
-    grades,
     upsertAttendanceAndOt,
   } = useApp();
 
+  const snackRate = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
+  const nightRate = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
+  const dearnessAllowance = profile.dearness_allowance ?? 0;
+
   const [mode, setMode] = useState<CalcMode>('daily');
+  const [scheduleId, setScheduleId] = useState<WageScheduleId>(
+    profile.wage_schedule_id ?? 'rmg-2026'
+  );
+  const scheduleGrades = useMemo(() => getGradesForSchedule(scheduleId), [scheduleId]);
+
   const [gradeId, setGradeId] = useState<string>(activeGrade.id);
   const [basicWageInput, setBasicWageInput] = useState<string>(String(activeGrade.basic_wage));
   const [useCustomOtRate, setUseCustomOtRate] = useState<boolean>(
@@ -54,7 +64,7 @@ export const CalculatorPage: React.FC = () => {
   const [customOtInput, setCustomOtInput] = useState<string>(
     profile.custom_ot_rate != null
       ? String(profile.custom_ot_rate)
-      : String(calculateHourlyOtRate(activeGrade.basic_wage))
+      : String(calculateHourlyOtRate(activeGrade.basic_wage, null, dearnessAllowance))
   );
 
   // Daily mode state
@@ -75,16 +85,63 @@ export const CalculatorPage: React.FC = () => {
   const [advanceInput, setAdvanceInput] = useState<string>('0');
 
   const selectedGrade = useMemo(
-    () => grades.find((g) => g.id === gradeId) ?? activeGrade,
-    [activeGrade, gradeId, grades]
+    () => scheduleGrades.find((g) => g.id === gradeId) ?? scheduleGrades[scheduleGrades.length - 1] ?? activeGrade,
+    [activeGrade, gradeId, scheduleGrades]
   );
 
   useEffect(() => {
     setBasicWageInput(String(selectedGrade.basic_wage));
     if (!useCustomOtRate) {
-      setCustomOtInput(String(calculateHourlyOtRate(selectedGrade.basic_wage)));
+      setCustomOtInput(
+        String(calculateHourlyOtRate(selectedGrade.basic_wage, null, dearnessAllowance))
+      );
     }
-  }, [selectedGrade, useCustomOtRate]);
+  }, [dearnessAllowance, selectedGrade, useCustomOtRate]);
+
+  const scheduleOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      {
+        value: 'rmg-2026',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
+        hint: language === 'bn' ? '১ ডিসেম্বর ২০২৬ থেকে কার্যকর' : 'Effective Dec 1, 2026',
+        badge: '2026',
+      },
+      {
+        value: 'rmg-2023',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
+        hint: language === 'bn' ? '২০ ডিসেম্বর ২০২৩ এসআরও গেজেট' : 'Dec 20, 2023 SRO Gazette',
+        badge: '2023',
+      },
+    ],
+    [language]
+  );
+
+  const gradeOptions = useMemo<ModernSelectOption[]>(
+    () =>
+      scheduleGrades.map((g) => ({
+        value: g.id,
+        label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
+        hint: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
+        badge: formatCurrencyBDT(calculateGrossFromGrade(g), language),
+      })),
+    [language, scheduleGrades, t]
+  );
+
+  const handleScheduleChange = (nextSched: string) => {
+    const sched = (nextSched === 'rmg-2023' ? 'rmg-2023' : 'rmg-2026') as WageScheduleId;
+    setScheduleId(sched);
+    const nextList = getGradesForSchedule(sched);
+    const matched = nextList.find((g) => g.id === gradeId) ?? nextList[nextList.length - 1];
+    if (matched) {
+      setGradeId(matched.id);
+    }
+  };
 
   const numericBasicWage = Math.max(0, Number(basicWageInput) || 0);
   const numericGrossSalary = useMemo(() => {
@@ -98,8 +155,8 @@ export const CalculatorPage: React.FC = () => {
 
   const effectiveHourlyOtRate = useMemo(() => {
     const customVal = useCustomOtRate ? Math.max(0, Number(customOtInput) || 0) : null;
-    return calculateHourlyOtRate(numericBasicWage, customVal);
-  }, [customOtInput, numericBasicWage, useCustomOtRate]);
+    return calculateHourlyOtRate(numericBasicWage, customVal, dearnessAllowance);
+  }, [customOtInput, dearnessAllowance, numericBasicWage, useCustomOtRate]);
 
   const handleDailyHoursChange = (nextHoursStr: string) => {
     setDailyOtHours(nextHoursStr);
@@ -116,6 +173,8 @@ export const CalculatorPage: React.FC = () => {
       hourlyOtRate: effectiveHourlyOtRate,
       snackBill: dailySnackBill,
       nightBill: dailyNightBill,
+      snackAmount: snackRate,
+      nightAmount: nightRate,
     });
     const holidayShare =
       dutyType === 'friday_duty' || dutyType === 'holiday_duty'
@@ -129,7 +188,16 @@ export const CalculatorPage: React.FC = () => {
       holidayShare,
       totalExtra,
     };
-  }, [dailyNightBill, dailyOtHours, dailySnackBill, dutyType, effectiveHourlyOtRate, numericBasicWage]);
+  }, [
+    dailyNightBill,
+    dailyOtHours,
+    dailySnackBill,
+    dutyType,
+    effectiveHourlyOtRate,
+    nightRate,
+    numericBasicWage,
+    snackRate,
+  ]);
 
   const monthlySummary = useMemo(() => {
     const presentDays = Math.max(0, Math.min(31, Math.round(Number(workDaysInput) || 0)));
@@ -142,9 +210,7 @@ export const CalculatorPage: React.FC = () => {
     const advanceDeduction = Math.max(0, Number(advanceInput) || 0);
 
     const otPay = roundCurrency(totalOtHours * effectiveHourlyOtRate);
-    const snackNightPay = roundCurrency(
-      snackCount * DEFAULT_SNACK_BILL_BDT + nightCount * DEFAULT_NIGHT_BILL_BDT
-    );
+    const snackNightPay = roundCurrency(snackCount * snackRate + nightCount * nightRate);
     const holidayDutyPay = roundCurrency((numericBasicWage / 30) * fridayDays);
     const totalAllowances = roundCurrency(snackNightPay + holidayDutyPay);
 
@@ -183,10 +249,12 @@ export const CalculatorPage: React.FC = () => {
     fridayDaysInput,
     monthlyOtInput,
     nightCountInput,
+    nightRate,
     numericBasicWage,
     numericGrossSalary,
     profile.attendance_bonus,
     snackCountInput,
+    snackRate,
     workDaysInput,
   ]);
 
@@ -207,6 +275,8 @@ export const CalculatorPage: React.FC = () => {
       setSavingToday(false);
     }
   };
+
+  const activeScheduleMeta = WAGE_SCHEDULES_METADATA[scheduleId];
 
   return (
     <div className="space-y-4 pb-4">
@@ -280,6 +350,26 @@ export const CalculatorPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
         <section className="lg:col-span-7 rounded-3xl glossy-card p-5 space-y-4">
+          {/* Wage Schedule Selector */}
+          <div>
+            <label
+              htmlFor="calc-schedule"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+            >
+              {t('calculator.schedulePreset')}
+            </label>
+            <ModernSelect
+              id="calc-schedule"
+              value={scheduleId}
+              onChange={handleScheduleChange}
+              options={scheduleOptions}
+              ariaLabel={t('calculator.schedulePreset')}
+            />
+            <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+              {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
@@ -288,19 +378,13 @@ export const CalculatorPage: React.FC = () => {
               >
                 {t('calculator.gradePreset')}
               </label>
-              <select
+              <ModernSelect
                 id="calc-grade"
                 value={gradeId}
-                onChange={(e) => setGradeId(e.target.value)}
-                className="app-input"
-              >
-                {grades.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name} —{' '}
-                    {formatCurrencyBDT(calculateGrossFromGrade(g), language)}
-                  </option>
-                ))}
-              </select>
+                onChange={setGradeId}
+                options={gradeOptions}
+                ariaLabel={t('calculator.gradePreset')}
+              />
             </div>
 
             <div>
@@ -355,7 +439,7 @@ export const CalculatorPage: React.FC = () => {
               />
             ) : (
               <p className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
-                ({formatCurrencyBDT(numericBasicWage, language)} ÷{' '}
+                ({formatCurrencyBDT(numericBasicWage + dearnessAllowance, language)} ÷{' '}
                 {formatNumberLocalized(RMG_MONTHLY_OT_DIVISOR, language)}) ×{' '}
                 {formatNumberLocalized(2, language)} · {t('calculator.grossSalaryLabel')}:{' '}
                 <span className="font-extrabold text-[var(--text-primary)]">
@@ -452,7 +536,9 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 text-xs sm:text-[13px] font-extrabold">
                     <Coffee className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                    <span>{t('overtimePage.snackBadge')}</span>
+                    <span>
+                      {t('dailyLog.snacksLabel', { amount: formatCurrencyBDT(snackRate, language) })}
+                    </span>
                   </span>
                   <CheckCircle2
                     className={`w-4 h-4 shrink-0 ${
@@ -473,7 +559,9 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 text-xs sm:text-[13px] font-extrabold">
                     <Moon className="w-4 h-4 text-[#C85A00] dark:text-[#FF8A24] shrink-0" aria-hidden="true" />
-                    <span>{t('overtimePage.nightBadge')}</span>
+                    <span>
+                      {t('dailyLog.nightLabel', { amount: formatCurrencyBDT(nightRate, language) })}
+                    </span>
                   </span>
                   <CheckCircle2
                     className={`w-4 h-4 shrink-0 ${
@@ -563,7 +651,9 @@ export const CalculatorPage: React.FC = () => {
                   htmlFor="calc-snack-count"
                   className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
                 >
-                  {t('calculator.snackCountLabel')}
+                  {t('calculator.snackCountLabel', {
+                    rate: formatCurrencyBDT(snackRate, language),
+                  })}
                 </label>
                 <input
                   id="calc-snack-count"
@@ -581,7 +671,9 @@ export const CalculatorPage: React.FC = () => {
                   htmlFor="calc-night-count"
                   className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
                 >
-                  {t('calculator.nightCountLabel')}
+                  {t('calculator.nightCountLabel', {
+                    rate: formatCurrencyBDT(nightRate, language),
+                  })}
                 </label>
                 <input
                   id="calc-night-count"

@@ -1,23 +1,28 @@
 import type { AttendanceRecord, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
 
-export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (Bangladesh Labour Act Sec. 108)
+export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (Bangladesh Labour Act Sec. 108 & Labour Rules 2015 Rule 102)
 export const DEFAULT_SNACK_BILL_BDT = 40;
 export const DEFAULT_NIGHT_BILL_BDT = 100;
 export const STANDARD_SHIFT_END_MINUTES = 17 * 60; // 5:00 PM standard RMG off-time
 
 /**
- * Standard Bangladesh RMG Overtime Formula:
- * hourly_ot_rate = (basic_wage / 208) * 2
+ * Standard Bangladesh RMG Overtime Formula (Sec. 108 & Rule 102):
+ * hourly_ot_rate = ((basic_wage + dearness_allowance) / 208) * 2
  * Excludes house rent, medical, conveyance, and food allowances from the OT base.
  */
-export function calculateHourlyOtRate(basicWage: number, customOtRate?: number | null): number {
+export function calculateHourlyOtRate(
+  basicWage: number,
+  customOtRate?: number | null,
+  dearnessAllowance = 0
+): number {
   if (typeof customOtRate === 'number' && Number.isFinite(customOtRate) && customOtRate > 0) {
     return roundCurrency(customOtRate);
   }
+  const safeDearness = Number.isFinite(dearnessAllowance) && dearnessAllowance > 0 ? dearnessAllowance : 0;
   if (!Number.isFinite(basicWage) || basicWage <= 0) {
     return 0;
   }
-  const rate = (basicWage / RMG_MONTHLY_OT_DIVISOR) * 2;
+  const rate = ((basicWage + safeDearness) / RMG_MONTHLY_OT_DIVISOR) * 2;
   return roundCurrency(rate);
 }
 
@@ -245,7 +250,19 @@ export function calculateMonthlyPayroll(params: {
     (a) => (a.status === 'friday_duty' || a.status === 'holiday_duty') && !a.is_holiday_adjustment
   ).length;
 
-  const hourlyOtRate = calculateHourlyOtRate(grade.basic_wage, profile.custom_ot_rate);
+  const hourlyOtRate = calculateHourlyOtRate(
+    grade.basic_wage,
+    profile.custom_ot_rate,
+    profile.dearness_allowance ?? 0
+  );
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' && Number.isFinite(profile.snack_bill_rate) && profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' && Number.isFinite(profile.night_bill_rate) && profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
 
   let totalOtHours = 0;
   let otPayOnly = 0;
@@ -263,6 +280,8 @@ export function calculateMonthlyPayroll(params: {
       hourlyOtRate,
       snackBill: entry.snack_bill,
       nightBill: entry.night_bill,
+      snackAmount: snackRate,
+      nightAmount: nightRate,
     });
     otPayOnly += daily.otPay;
     otAllowancePay += daily.allowancePay;

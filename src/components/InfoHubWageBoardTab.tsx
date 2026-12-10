@@ -1,38 +1,160 @@
-import React from 'react';
-import { FileSpreadsheet } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  CalendarCheck,
+  CheckCircle2,
+  FileSpreadsheet,
+  History,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
-import { WAGE_BOARD_2023_GRADES } from '../data/infoHubData';
-import { formatCurrencyBDT } from '../utils/dateHelpers';
+import {
+  WAGE_BOARD_2023_GRADES,
+  WAGE_BOARD_2026_GRADES,
+} from '../data/infoHubData';
+import { WAGE_SCHEDULES_METADATA } from '../data/rmgReference';
+import type { WageScheduleId } from '../types/rmg';
+import { formatCurrencyBDT, formatDateLocalized } from '../utils/dateHelpers';
 
 export const InfoHubWageBoardTab: React.FC = () => {
   const { t } = useTranslation();
-  const { language } = useApp();
+  const { language, profile } = useApp();
+  const [selectedSchedule, setSelectedSchedule] = useState<WageScheduleId>(
+    profile.wage_schedule_id ?? 'rmg-2026'
+  );
+
+  const meta = WAGE_SCHEDULES_METADATA[selectedSchedule];
+  const rows = selectedSchedule === 'rmg-2026' ? WAGE_BOARD_2026_GRADES : WAGE_BOARD_2023_GRADES;
+  const isVerifiedGazette = meta.verification_status === 'gazetted_verified';
+
+  const sourceText = language === 'bn' ? meta.source_bn : meta.source_en;
+  const verificationNote =
+    language === 'bn' ? meta.verification_note_bn : meta.verification_note_en;
+  const revisionItems =
+    language === 'bn' ? meta.revision_history_bn : meta.revision_history_en;
 
   return (
     <div className="space-y-3.5">
-      <section className="rounded-3xl glossy-card overflow-hidden">
-        {/* Financial Document Header */}
-        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-4">
-          <div className="flex items-start gap-3">
-            <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
-              aria-hidden="true"
+      {/* Schedule Year Switcher */}
+      <div
+        role="tablist"
+        aria-label={t('infoHub.wageBoardTitle')}
+        className="grid grid-cols-2 gap-1 rounded-2xl glossy-subcard p-1"
+      >
+        {(['rmg-2026', 'rmg-2023'] as WageScheduleId[]).map((sched) => {
+          const active = selectedSchedule === sched;
+          return (
+            <button
+              key={sched}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSelectedSchedule(sched)}
+              className={`min-h-[42px] rounded-xl px-3 py-2 text-xs sm:text-[13px] font-extrabold transition-all ${
+                active
+                  ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <FileSpreadsheet className="h-5 w-5" />
+              {sched === 'rmg-2026'
+                ? t('infoHub.schedule2026Btn')
+                : t('infoHub.schedule2023Btn')}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Official Source & Legal Verification Metadata Card */}
+      <section className="rounded-3xl glossy-card p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+              isVerifiedGazette
+                ? 'border-[#75E900]/45 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon'
+                : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
+            }`}
+          >
+            {isVerifiedGazette ? (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {isVerifiedGazette
+                ? t('infoHub.verificationVerifiedBadge')
+                : t('infoHub.verificationBoardBadge')}
             </span>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
-                {t('infoHub.wageBoardTitle')}
-              </h2>
-              <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
-                {t('infoHub.wageBoardSubtitle')}
-              </p>
-            </div>
+          </span>
+
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <CalendarCheck className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+              <span>
+                {t('infoHub.publishedDateLabel')}: {formatDateLocalized(meta.published_date, language)}
+              </span>
+            </span>
+            <span>·</span>
+            <span>
+              {t('infoHub.effectiveDateLabel')}: {formatDateLocalized(meta.effective_date, language)}
+            </span>
           </div>
         </div>
 
-        {/* Scrollable Financial Table (Grades 1 to 7) */}
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            {t('infoHub.sourceLabel')}
+          </p>
+          <p className="mt-0.5 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)]">
+            {sourceText}
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {verificationNote}
+          </p>
+        </div>
+
+        <div className="border-t border-[var(--border-subtle)] pt-2.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-[var(--text-muted)]">
+            <History className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+            <span>{t('infoHub.revisionHistoryLabel')}</span>
+          </p>
+          <ul className="mt-1.5 space-y-1 text-[11.5px] text-[var(--text-secondary)] list-disc pl-4 leading-relaxed">
+            {revisionItems.map((rev, i) => (
+              <li key={i}>{rev}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Financial Wage Table */}
+      <section className="rounded-3xl glossy-card overflow-hidden">
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
+                aria-hidden="true"
+              >
+                <FileSpreadsheet className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
+                  {t('infoHub.wageBoardTitle')} ({meta.year})
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
+                  {selectedSchedule === 'rmg-2026'
+                    ? t('infoHub.wageBoardSubtitle2026')
+                    : t('infoHub.wageBoardSubtitle2023')}
+                </p>
+              </div>
+            </div>
+            {selectedSchedule === 'rmg-2026' && (
+              <span className="rounded-lg border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
+                {t('infoHub.estimatedSplitBadge')}
+              </span>
+            )}
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
             <thead>
@@ -67,7 +189,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
-              {WAGE_BOARD_2023_GRADES.map((row, idx) => {
+              {rows.map((row, idx) => {
                 const gradeLabel = language === 'bn' ? row.gradeLabel_bn : row.gradeLabel_en;
                 const roleSummary = language === 'bn' ? row.roleSummary_bn : row.roleSummary_en;
                 const rowBg = row.isMinimumFloor
@@ -114,8 +236,11 @@ export const InfoHubWageBoardTab: React.FC = () => {
       </section>
 
       <p className="rounded-2xl glossy-card px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
-        {t('infoHub.wageBoardNote')}
+        {selectedSchedule === 'rmg-2026'
+          ? t('infoHub.wageBoardNote2026')
+          : t('infoHub.wageBoardNote')}
       </p>
     </div>
   );
 };
+

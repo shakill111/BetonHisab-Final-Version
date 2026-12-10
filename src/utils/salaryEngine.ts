@@ -85,8 +85,20 @@ export function calculateMonthSalary(
       ? calculateGrossFromGrade(grade)
       : 0;
 
-  const basicWage = grade ? roundCurrency(grade.basic_wage) : roundCurrency(baseSalary * 0.536);
-  const hourlyOtRate = calculateHourlyOtRate(basicWage, profile.custom_ot_rate);
+  const basicWage = grade ? roundCurrency(grade.basic_wage) : roundCurrency(baseSalary * 0.54);
+  const hourlyOtRate = calculateHourlyOtRate(
+    basicWage,
+    profile.custom_ot_rate,
+    profile.dearness_allowance ?? 0
+  );
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' && Number.isFinite(profile.snack_bill_rate) && profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' && Number.isFinite(profile.night_bill_rate) && profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
 
   const monthAttendance = attendance.filter(
     (a) => a.user_id === userId && a.date.startsWith(monthYear)
@@ -104,8 +116,8 @@ export function calculateMonthSalary(
     const hrs = Math.max(0, Number(entry.hours) || 0);
     otHours += hrs;
 
-    const rowSnack = entry.snack_bill ? DEFAULT_SNACK_BILL_BDT : 0;
-    const rowNight = entry.night_bill ? DEFAULT_NIGHT_BILL_BDT : 0;
+    const rowSnack = entry.snack_bill ? snackRate : 0;
+    const rowNight = entry.night_bill ? nightRate : 0;
     const rowAllowances = rowSnack + rowNight;
     if (entry.snack_bill) snackBillCount += 1;
     if (entry.night_bill) nightBillCount += 1;
@@ -130,8 +142,8 @@ export function calculateMonthSalary(
   otHours = roundCurrency(otHours);
   otAmount = roundCurrency(otAmount);
 
-  const snackAllowance = roundCurrency(snackBillCount * DEFAULT_SNACK_BILL_BDT);
-  const nightAllowance = roundCurrency(nightBillCount * DEFAULT_NIGHT_BILL_BDT);
+  const snackAllowance = roundCurrency(snackBillCount * snackRate);
+  const nightAllowance = roundCurrency(nightBillCount * nightRate);
   const allowances = roundCurrency(snackAllowance + nightAllowance);
 
   const presentDays = monthAttendance.filter(

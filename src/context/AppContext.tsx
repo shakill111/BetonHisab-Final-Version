@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import {
   INITIAL_ADS,
   INITIAL_COMPANIES,
-  OFFICIAL_2023_GRADES,
   OFFICIAL_HELPLINES,
+  RMG_2026_GRADES,
   createInitialSeedData,
+  getDefaultDesignationIdForGrade,
+  getGradesForSchedule,
 } from '../data/rmgReference';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -29,10 +31,13 @@ import type {
   PaySlip,
   UserRole,
   WageGrade,
+  WageScheduleId,
   WorkerDocument,
   WorkerProfile,
 } from '../types/rmg';
 import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
   calculateDailyOtAmount,
   calculateHourlyOtRate,
   countCompletedHolidayAdjustments,
@@ -130,10 +135,12 @@ function createInitialNotifications(): AppNotification[] {
     {
       id: 'notif-ot-rule',
       user_id: null,
-      title: '2023 Minimum Wage OT Rate Active',
-      title_bn: '২০২৩ ন্যূনতম মজুরি ওটি রেট সক্রিয়',
-      message: 'Your overtime pay is calculated at (Basic Wage ÷ 208) × 2 per hour under Section 108.',
-      message_bn: 'শ্রম আইন ধারা ১০৮ অনুযায়ী আপনার ওভারটাইম (মূল মজুরি ÷ ২০৮) × ২ হিসেবে হিসাব করা হচ্ছে।',
+      title: '2026 Wage Board & 208-Hr OT Active',
+      title_bn: '২০২৬ মজুরি ও ২০৮-ঘণ্টা ওটি নিয়ম সক্রিয়',
+      message:
+        'Overtime is calculated at 2× ordinary rate ((Basic + dearness if any) ÷ 208) per Sec. 108 & Rule 102.',
+      message_bn:
+        'শ্রম আইন ধারা ১০৮ ও বিধি ১০২ অনুযায়ী আপনার ওভারটাইম ২ × (মূল মজুরি ÷ ২০৮) হারে হিসাব হচ্ছে।',
       type: 'ot',
       is_read: false,
       is_global: false,
@@ -187,7 +194,7 @@ function loadInitialState(): PersistedState {
     paySlips: seed.paySlips,
     documents: [],
     companies: INITIAL_COMPANIES,
-    grades: OFFICIAL_2023_GRADES,
+    grades: RMG_2026_GRADES,
     helplines: OFFICIAL_HELPLINES,
     ads: INITIAL_ADS,
     notifications: createInitialNotifications(),
@@ -235,14 +242,38 @@ function loadInitialState(): PersistedState {
       ? parsed.registeredAccounts.map((acc) => ({ ...acc, role: 'worker' as UserRole }))
       : defaultState.registeredAccounts;
 
+    const parsedProfile = parsed.profile;
+    const inferredScheduleId: WageScheduleId = parsedProfile?.wage_schedule_id
+      ? parsedProfile.wage_schedule_id
+      : parsedProfile && typeof parsedProfile.base_salary === 'number' && parsedProfile.base_salary > 0 && parsedProfile.base_salary <= 15500
+      ? 'rmg-2023'
+      : 'rmg-2026';
+
+    const hydratedProfile: WorkerProfile = {
+      ...defaultState.profile,
+      ...(parsedProfile ?? {}),
+      wage_schedule_id: inferredScheduleId,
+      designation:
+        parsedProfile?.designation ?? getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
+      snack_bill_rate:
+        typeof parsedProfile?.snack_bill_rate === 'number' ? parsedProfile.snack_bill_rate : DEFAULT_SNACK_BILL_BDT,
+      night_bill_rate:
+        typeof parsedProfile?.night_bill_rate === 'number' ? parsedProfile.night_bill_rate : DEFAULT_NIGHT_BILL_BDT,
+      dearness_allowance:
+        typeof parsedProfile?.dearness_allowance === 'number' ? parsedProfile.dearness_allowance : 0,
+    };
+
+    const scheduleGrades = getGradesForSchedule(inferredScheduleId);
+
     return {
       ...defaultState,
       ...parsed,
       user: sanitizedUser,
       registeredAccounts: sanitizedAccounts,
+      profile: hydratedProfile,
       documents: Array.isArray(parsed.documents) ? parsed.documents : defaultState.documents,
       companies: parsed.companies?.length ? parsed.companies : defaultState.companies,
-      grades: parsed.grades?.length ? parsed.grades : defaultState.grades,
+      grades: scheduleGrades,
       helplines:
         parsed.helplines && parsed.helplines.length >= OFFICIAL_HELPLINES.length
           ? parsed.helplines
@@ -528,13 +559,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [notifyNetworkFailure]);
 
+  const resolvedGrades = useMemo(
+    () => getGradesForSchedule(state.profile.wage_schedule_id ?? 'rmg-2026'),
+    [state.profile.wage_schedule_id]
+  );
+
   const activeGrade = useMemo(() => {
     return (
-      state.grades.find((g) => g.id === state.profile.grade_id) ??
-      state.grades[state.grades.length - 1] ??
-      OFFICIAL_2023_GRADES[3]
+      resolvedGrades.find((g) => g.id === state.profile.grade_id) ??
+      resolvedGrades[resolvedGrades.length - 1] ??
+      RMG_2026_GRADES[3]
     );
-  }, [state.grades, state.profile.grade_id]);
+  }, [resolvedGrades, state.profile.grade_id]);
 
   const signIn = useCallback(
     async ({
@@ -804,15 +840,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const completeOnboarding = useCallback(
     async (patch: Partial<WorkerProfile>) => {
       const userId = state.user?.id ?? state.profile.id;
+      const scheduleId = patch.wage_schedule_id ?? state.profile.wage_schedule_id ?? 'rmg-2026';
+      const scheduleGrades = getGradesForSchedule(scheduleId);
       const selectedGrade =
-        state.grades.find((g) => g.id === patch.grade_id) ??
-        state.grades.find((g) => g.id === state.profile.grade_id) ??
-        OFFICIAL_2023_GRADES[3];
+        scheduleGrades.find((g) => g.id === patch.grade_id) ??
+        scheduleGrades.find((g) => g.id === state.profile.grade_id) ??
+        scheduleGrades[scheduleGrades.length - 1];
 
       const nextProfile: WorkerProfile = {
         ...state.profile,
         ...patch,
         id: userId,
+        wage_schedule_id: scheduleId,
+        designation: patch.designation ?? getDefaultDesignationIdForGrade(selectedGrade.id),
+        snack_bill_rate: patch.snack_bill_rate ?? state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
+        night_bill_rate: patch.night_bill_rate ?? state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
         base_salary:
           patch.base_salary ??
           selectedGrade.basic_wage +
@@ -833,22 +875,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setState((prev) => ({
         ...prev,
         hasCompletedProfile: true,
+        grades: scheduleGrades,
         profile: nextProfile,
         registeredAccounts: prev.registeredAccounts.map((acc) =>
           acc.email === prev.user?.email ? { ...acc, hasCompletedProfile: true } : acc
         ),
       }));
     },
-    [state.grades, state.profile, state.user?.id]
+    [notifyNetworkFailure, state.profile, state.user?.id]
   );
 
   const updateProfile = useCallback(
     async (patch: Partial<WorkerProfile>) => {
       let nextProfileSnapshot: WorkerProfile | null = null;
       setState((prev) => {
-        const nextGrade = patch.grade_id
-          ? prev.grades.find((g) => g.id === patch.grade_id)
-          : prev.grades.find((g) => g.id === prev.profile.grade_id);
+        const nextScheduleId = patch.wage_schedule_id ?? prev.profile.wage_schedule_id ?? 'rmg-2026';
+        const nextGrades = getGradesForSchedule(nextScheduleId);
+        const nextGradeId = patch.grade_id ?? prev.profile.grade_id;
+        const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
         const computedBase = nextGrade
           ? nextGrade.basic_wage +
             nextGrade.house_rent +
@@ -860,11 +904,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         nextProfileSnapshot = {
           ...prev.profile,
           ...patch,
+          wage_schedule_id: nextScheduleId,
           base_salary: patch.base_salary ?? computedBase,
         };
 
         return {
           ...prev,
+          grades: nextGrades,
           profile: nextProfileSnapshot,
         };
       });
@@ -891,7 +937,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    []
+    [notifyNetworkFailure]
   );
 
   const markQuickAttendance = useCallback(
@@ -959,13 +1005,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       nightBill: boolean;
     }) => {
       const userId = state.user?.id ?? state.profile.id;
-      const hourlyRate = calculateHourlyOtRate(activeGrade.basic_wage, state.profile.custom_ot_rate);
+      const hourlyRate = calculateHourlyOtRate(
+        activeGrade.basic_wage,
+        state.profile.custom_ot_rate,
+        state.profile.dearness_allowance ?? 0
+      );
       const effectiveHours = Math.max(0, params.hours);
       const otCalc = calculateDailyOtAmount({
         hours: effectiveHours,
         hourlyOtRate: hourlyRate,
         snackBill: params.snackBill,
         nightBill: params.nightBill,
+        snackAmount: state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
+        nightAmount: state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
       });
 
       if (isSupabaseConfigured && supabase) {
@@ -1263,7 +1315,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       nightBill: boolean;
     }) => {
       const userId = state.user?.id ?? state.profile.id;
-      const hourlyRate = calculateHourlyOtRate(activeGrade.basic_wage, state.profile.custom_ot_rate);
+      const hourlyRate = calculateHourlyOtRate(
+        activeGrade.basic_wage,
+        state.profile.custom_ot_rate,
+        state.profile.dearness_allowance ?? 0
+      );
       const effectiveHours = params.status === 'absent' ? 0 : Math.max(0, params.otHours);
       const effectiveSnack = params.status === 'absent' ? false : params.snackBill;
       const effectiveNight = params.status === 'absent' ? false : params.nightBill;
@@ -1272,6 +1328,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hourlyOtRate: hourlyRate,
         snackBill: effectiveSnack,
         nightBill: effectiveNight,
+        snackAmount: state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
+        nightAmount: state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
       });
 
       if (isSupabaseConfigured && supabase) {
@@ -1627,7 +1685,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       language,
       profile: state.profile,
       activeGrade,
-      grades: state.grades,
+      grades: resolvedGrades,
       companies: state.companies,
       helplines: state.helplines,
       ads: state.ads,
@@ -1684,6 +1742,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       markQuickAttendance,
       requestPasswordReset,
       requestPushPermission,
+      resolvedGrades,
       savePaySlip,
       setHolidayCompensationTarget,
       setLanguage,
@@ -1696,7 +1755,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.attendance,
       state.companies,
       state.documents,
-      state.grades,
       state.hasCompletedProfile,
       state.helplines,
       state.holidayCompensationTarget,
