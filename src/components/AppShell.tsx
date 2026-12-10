@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
@@ -87,9 +87,6 @@ export const AppShell: React.FC = () => {
   const navigate = useNavigate();
   const {
     user,
-    profile,
-    companies,
-    activeGrade,
     language,
     setLanguage,
     notificationPrefs,
@@ -150,18 +147,6 @@ export const AppShell: React.FC = () => {
       ? [{ to: '/secure-admin', label: t('nav.admin'), icon: Shield }]
       : []),
   ];
-
-  const factoryName = useMemo(() => {
-    return companies.find((c) => c.id === profile.company_id)?.name ?? '';
-  }, [companies, profile.company_id]);
-
-  const gradeTitle =
-    language === 'bn' && activeGrade.grade_name_bn
-      ? activeGrade.grade_name_bn
-      : activeGrade.grade_name;
-
-  const displayName = (profile.full_name || user?.email || t('auth.roleWorker')).trim();
-  const avatarInitial = displayName.charAt(0).toUpperCase();
 
   const handleInstallClick = async () => {
     if (isInstalled) return;
@@ -232,61 +217,28 @@ export const AppShell: React.FC = () => {
   const renderSidebarContent = (isMobileDrawer: boolean) => (
     <div className="flex flex-col h-full justify-between gap-4">
       <div className="space-y-4">
-        {/* Top Brand + Optional Mobile Close */}
-        <div className="px-1.5 pb-3.5 border-b border-[var(--border-subtle)] flex items-start justify-between gap-2">
-          <NavLink
-            to="/"
-            onClick={() => setSidebarOpen(false)}
-            className="flex items-center gap-2.5 min-w-0"
-          >
-            <BrandLogo size={38} glow />
-            <div className="min-w-0">
-              <span className="block text-lg font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-                {t('appName')}
-              </span>
-              <p className="text-[11px] text-[var(--text-muted)] leading-snug truncate">
-                {t('appTagline')}
-              </p>
-            </div>
-          </NavLink>
-
-          {isMobileDrawer && (
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              aria-label={t('nav.closeMenu')}
-              className="min-h-[40px] min-w-[40px] -mr-1 -mt-0.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-
-        {/* Worker Quick Profile Card */}
-        <NavLink
-          to="/profile"
-          onClick={() => setSidebarOpen(false)}
-          className="flex items-center gap-3 rounded-2xl glossy-subcard px-3 py-2.5 hover:border-[#75E900]/50 transition-colors"
-        >
-          <span className="h-10 w-10 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-            {avatarInitial}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
-              {displayName}
+        {/* Section 1: Main 5 Tabs (with compact Close button inline on Mobile Drawer) */}
+        <section className="space-y-1.5">
+          <div className="flex items-center justify-between px-1.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+              {t('nav.menuSection')}
             </p>
-            <p className="text-[11px] text-[var(--text-muted)] truncate">
-              {factoryName ? `${factoryName} · ${gradeTitle}` : user?.email || gradeTitle}
-            </p>
+            {isMobileDrawer && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                aria-label={t('nav.closeMenu')}
+                className="min-h-[34px] min-w-[34px] -mr-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </NavLink>
 
-        {/* Section 1: Main 5 Tabs */}
-        <div>
-          <p className="px-2 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-            {t('nav.menuSection')}
-          </p>
-          <nav className="space-y-1" aria-label={t('nav.menuSection')}>
+          <nav
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1"
+            aria-label={t('nav.menuSection')}
+          >
             {primaryNavItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -296,10 +248,10 @@ export const AppShell: React.FC = () => {
                   end={item.end}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
-                    `min-h-[42px] flex items-center gap-3 rounded-2xl px-3.5 py-2 text-sm transition-all whitespace-nowrap ${
+                    `min-h-[40px] flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-all whitespace-nowrap ${
                       isActive
                         ? 'liquid-neon-btn font-bold'
-                        : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
+                        : 'font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                     }`
                   }
                 >
@@ -309,14 +261,17 @@ export const AppShell: React.FC = () => {
               );
             })}
           </nav>
-        </div>
+        </section>
 
         {/* Section 2: Tools & Resources */}
-        <div className="pt-2.5 border-t border-[var(--border-subtle)]">
-          <p className="px-2 mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+        <section className="space-y-1.5">
+          <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
             {t('nav.toolsSection')}
           </p>
-          <nav className="space-y-1" aria-label={t('nav.toolsSection')}>
+          <nav
+            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1"
+            aria-label={t('nav.toolsSection')}
+          >
             {toolsNavItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -325,10 +280,10 @@ export const AppShell: React.FC = () => {
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
-                    `min-h-[42px] flex items-center gap-3 rounded-2xl px-3.5 py-2 text-sm transition-all whitespace-nowrap ${
+                    `min-h-[40px] flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-all whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold shadow-sm'
-                        : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold shadow-xs'
+                        : 'font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
                     }`
                   }
                 >
@@ -344,168 +299,176 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setHolidayModalOpen(true);
               }}
-              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] transition-all"
+              className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-all"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <CalendarHeart className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="text-[11px] font-bold text-[var(--text-muted)] tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
             </button>
           </nav>
-        </div>
+        </section>
 
         {/* Section 3: App & Preferences */}
-        <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2.5">
-          <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+        <section className="space-y-1.5">
+          <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
             {t('nav.appSection')}
           </p>
-
-          {isInstalled ? (
-            <div className="min-h-[42px] rounded-2xl border border-[#75E900]/40 bg-[#75E900]/10 px-3.5 py-2 flex items-center gap-2.5 text-xs font-bold text-accent-neon">
-              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{t('nav.appInstalled')}</span>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-2.5 space-y-3">
+            {/* Theme Mode (Light / Dark / System) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                <SunMoon className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                <span>{t('profile.themeHeading')}</span>
+              </div>
+              <ThemeToggle variant="segmented" />
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleInstallClick}
-              className="w-full min-h-[42px] rounded-2xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 hover:bg-[#75E900]/22 px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--text-primary)] active:scale-[0.98] transition-all"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Download className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                <span className="truncate">{t('nav.installApp')}</span>
-              </span>
-              <Smartphone className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
-            </button>
-          )}
 
-          {/* Theme Mode (Light / Dark / System) */}
-          <div className="space-y-1.5 px-0.5">
-            <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[var(--text-muted)]">
-              <SunMoon className="w-3.5 h-3.5 text-accent-neon" aria-hidden="true" />
-              <span>{t('profile.themeHeading')}</span>
+            {/* Language Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                <Globe className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                <span>{t('profile.language')}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setLanguage('bn')}
+                  className={`min-h-[38px] rounded-xl text-xs font-bold active:scale-95 transition-all ${
+                    language === 'bn'
+                      ? 'liquid-neon-btn'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  বাংলা
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`min-h-[38px] rounded-xl text-xs font-bold active:scale-95 transition-all ${
+                    language === 'en'
+                      ? 'liquid-neon-btn'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  English
+                </button>
+              </div>
             </div>
-            <ThemeToggle variant="segmented" />
-          </div>
 
-          {/* Language Selector */}
-          <div className="space-y-1.5 px-0.5">
-            <div className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[var(--text-muted)]">
-              <Globe className="w-3.5 h-3.5 text-accent-neon" aria-hidden="true" />
-              <span>{t('profile.language')}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
+            {/* Reminders & Install Rows */}
+            <div className="pt-1 border-t border-[var(--border-subtle)] space-y-1">
               <button
                 type="button"
-                onClick={() => setLanguage('bn')}
-                className={`min-h-[38px] rounded-xl border text-xs font-bold active:scale-95 transition-all ${
-                  language === 'bn'
-                    ? 'liquid-neon-btn'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
-                }`}
+                onClick={() => {
+                  setSidebarOpen(false);
+                  setRemindersSheetOpen(true);
+                }}
+                className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
               >
-                বাংলা
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Bell className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('profile.notificationsHeading')}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`min-h-[38px] rounded-xl border text-xs font-bold active:scale-95 transition-all ${
-                  language === 'en'
-                    ? 'liquid-neon-btn'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
-                }`}
-              >
-                English
-              </button>
+
+              {isInstalled ? (
+                <div className="min-h-[40px] rounded-xl bg-[#75E900]/12 border border-[#75E900]/35 px-2.5 py-2 flex items-center gap-2.5 text-xs font-bold text-accent-neon">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('nav.appInstalled')}</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleInstallClick}
+                  className="w-full min-h-[40px] rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 hover:bg-[#75E900]/20 px-2.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--text-primary)] active:scale-[0.98] transition-all"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Download className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('nav.installApp')}</span>
+                  </span>
+                  <Smartphone className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
+        </section>
+      </div>
 
-          {/* Reminders & Push Alerts */}
+      {/* Section 4: Account, Security & Support */}
+      <section className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
+        <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+          {t('nav.accountSection')}
+        </p>
+
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1">
           <button
             type="button"
             onClick={() => {
               setSidebarOpen(false);
-              setRemindersSheetOpen(true);
+              setPasswordSheetOpen(true);
             }}
-            className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <Bell className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('profile.notificationsHeading')}</span>
+              <KeyRound className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('profile.changePasswordBtn')}</span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarOpen(false);
+              setContactSheetOpen(true);
+            }}
+            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Headphones className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('profile.contactUsBtn')}</span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          </button>
+
+          <NavLink
+            to="/privacy-policy"
+            onClick={() => setSidebarOpen(false)}
+            className={({ isActive }) =>
+              `w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
+                isActive
+                  ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold'
+                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+              }`
+            }
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <FileLock2 className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('profile.privacyPolicyLink')}</span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          </NavLink>
+
+          <button
+            type="button"
+            onClick={handleLoginOrSwitch}
+            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <LogIn className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {user ? t('nav.switchAccount') : t('nav.loginSignup')}
+              </span>
             </span>
             <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      {/* Section 4: Account, Security & Support */}
-      <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
-        <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-          {t('nav.accountSection')}
-        </p>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSidebarOpen(false);
-            setPasswordSheetOpen(true);
-          }}
-          className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <KeyRound className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
-            <span className="truncate">{t('profile.changePasswordBtn')}</span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSidebarOpen(false);
-            setContactSheetOpen(true);
-          }}
-          className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <Headphones className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-            <span className="truncate">{t('profile.contactUsBtn')}</span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-        </button>
-
-        <NavLink
-          to="/privacy-policy"
-          onClick={() => setSidebarOpen(false)}
-          className={({ isActive }) =>
-            `w-full min-h-[42px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-              isActive
-                ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold'
-                : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
-            }`
-          }
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <FileLock2 className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-            <span className="truncate">{t('profile.privacyPolicyLink')}</span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-        </NavLink>
-
-        <button
-          type="button"
-          onClick={handleLoginOrSwitch}
-          className="w-full min-h-[42px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[#75E900]/50 px-3.5 py-2 flex items-center gap-2.5 text-xs font-bold text-[var(--text-primary)] active:scale-[0.98] transition-all"
-        >
-          <LogIn className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {user ? t('nav.switchAccount') : t('nav.loginSignup')}
-          </span>
-        </button>
 
         {user && (
           <button
@@ -520,7 +483,7 @@ export const AppShell: React.FC = () => {
             <span className="truncate">{t('auth.signOut')}</span>
           </button>
         )}
-      </div>
+      </section>
     </div>
   );
 
