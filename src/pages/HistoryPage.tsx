@@ -616,6 +616,13 @@ export const HistoryPage: React.FC = () => {
         isOpen={Boolean(inspectedSummary)}
         onClose={() => setInspectedDate(null)}
         title={t('history.selectedDaySummary')}
+        historyId="history-day-summary"
+        historyMeta={inspectedDate ? { date: inspectedDate } : undefined}
+        onRestore={(meta) => {
+          if (typeof meta?.date === 'string') {
+            setInspectedDate(meta.date);
+          }
+        }}
         subtitle={
           inspectedSummary
             ? `${getWeekdayShort(inspectedSummary.date, language)} · ${formatDateLocalized(
@@ -733,6 +740,10 @@ export const HistoryPage: React.FC = () => {
         isOpen={sheetOpen}
         onClose={() => setSheetOpen(false)}
         targetDate={sheetTargetDate}
+        historyId="history-daily-log"
+        onRestore={(meta) => {
+          openEditorForDate(typeof meta?.date === 'string' ? meta.date : today);
+        }}
       />
     </div>
   );

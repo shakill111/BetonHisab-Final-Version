@@ -37,12 +37,15 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
   useEffect(() => {
     if (paramTab === 'laws' || paramTab === 'wage-board' || paramTab === 'helplines') {
       setActiveTab(paramTab);
+    } else {
+      setActiveTab(defaultTab);
     }
-  }, [paramTab]);
+  }, [paramTab, defaultTab]);
 
   const handleSelectTab = (tab: InfoHubTabKey) => {
+    if (tab === activeTab) return;
     setActiveTab(tab);
-    setSearchParams({ tab }, { replace: true });
+    setSearchParams({ tab });
   };
 
   return (

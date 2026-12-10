@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   BarChart3,
@@ -42,11 +42,46 @@ export const SalaryPage: React.FC = () => {
     savePaySlip,
   } = useApp();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
   const currentMonthYear = getCurrentMonthYear();
   const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
 
-  const [selectedYear, setSelectedYear] = useState(currentYearNum);
-  const [activeMonthYear, setActiveMonthYear] = useState<string | null>(null);
+  const rawMonthParam = searchParams.get('month');
+  const activeMonthYear =
+    rawMonthParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonthParam) ? rawMonthParam : null;
+
+  const [selectedYear, setSelectedYear] = useState(() => {
+    if (activeMonthYear) {
+      return Number(activeMonthYear.slice(0, 4));
+    }
+    return currentYearNum;
+  });
+
+  const openedMonthFromListRef = useRef(false);
+
+  const handleOpenMonth = (monthYear: string) => {
+    openedMonthFromListRef.current = true;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('month', monthYear);
+      return next;
+    });
+  };
+
+  const handleCloseMonth = () => {
+    if (openedMonthFromListRef.current) {
+      openedMonthFromListRef.current = false;
+      navigate(-1);
+      return;
+    }
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('month');
+      return next;
+    });
+  };
 
   // Manual inputs for editable/un-locked pay slips
   const [targetBonusInput, setTargetBonusInput] = useState<string>(
@@ -318,7 +353,7 @@ export const SalaryPage: React.FC = () => {
           onOtherDeductionChange={setOtherDeductionInput}
           onIncludeFestivalChange={setIncludeFestivalBonus}
           onGenerateAndLock={handleGenerateAndLock}
-          onBack={() => setActiveMonthYear(null)}
+          onBack={handleCloseMonth}
         />
       </div>
     );
@@ -420,7 +455,7 @@ export const SalaryPage: React.FC = () => {
                   type="button"
                   variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => setActiveMonthYear(row.monthYear)}
+                  onClick={() => handleOpenMonth(row.monthYear)}
                   className="w-full rounded-3xl glossy-hero p-5 text-left"
                 >
                   <div className="relative z-10 flex items-start justify-between gap-3">
@@ -458,7 +493,7 @@ export const SalaryPage: React.FC = () => {
                 type="button"
                 variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => setActiveMonthYear(row.monthYear)}
+                onClick={() => handleOpenMonth(row.monthYear)}
                 className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#75E900]/45 transition-all flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">

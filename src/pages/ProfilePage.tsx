@@ -649,6 +649,8 @@ export const ProfilePage: React.FC = () => {
         isOpen={personalEditOpen}
         onClose={() => setPersonalEditOpen(false)}
         title={t('profile.editPersonalTitle')}
+        historyId="profile-personal-edit"
+        onRestore={openPersonalEditSheet}
       >
         <form onSubmit={handleSavePersonalDetails} className="space-y-3.5">
           <div>
@@ -824,6 +826,8 @@ export const ProfilePage: React.FC = () => {
         isOpen={jobEditOpen}
         onClose={() => setJobEditOpen(false)}
         title={t('profile.editJobTitle')}
+        historyId="profile-job-edit"
+        onRestore={openJobEditSheet}
       >
         <form onSubmit={handleSaveJobDetails} className="space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

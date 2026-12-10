@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   Calculator,
@@ -51,7 +51,19 @@ export const CalculatorPage: React.FC = () => {
   const nightRate = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
   const dearnessAllowance = profile.dearness_allowance ?? 0;
 
-  const [mode, setMode] = useState<CalcMode>('daily');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const modeParam = searchParams.get('mode');
+  const mode: CalcMode = modeParam === 'monthly' ? 'monthly' : 'daily';
+
+  const handleSelectMode = (nextMode: CalcMode) => {
+    if (nextMode === mode) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('mode', nextMode);
+      return next;
+    });
+  };
+
   const scheduleId = 'rmg-2026' as const;
   const scheduleGrades = useMemo(() => getGradesForSchedule(scheduleId), []);
 
@@ -296,7 +308,7 @@ export const CalculatorPage: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setMode(item)}
+              onClick={() => handleSelectMode(item)}
               className={`relative min-h-[44px] rounded-xl px-3 py-2 text-[13px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${
                 active
                   ? 'text-[#B8FF35] dark:text-[#090D0A]'

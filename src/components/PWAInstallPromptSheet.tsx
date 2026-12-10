@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import { Download, Share, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { BrandLogo } from './BrandLogo';
 
@@ -49,6 +50,21 @@ export const PWAInstallPromptSheet: React.FC = () => {
       handleDismiss();
     }
   };
+
+  const isSheetVisible = delayedVisible && shouldPromptA2HS;
+
+  useOverlayLayer({
+    id: 'pwa-install-prompt',
+    isOpen: isSheetVisible,
+    onDismiss: handleDismiss,
+  });
+
+  useOverlayLayer({
+    id: 'pwa-install-ios-steps',
+    isOpen: isSheetVisible && showIOSSteps,
+    onDismiss: () => setShowIOSSteps(false),
+    onRestore: () => setShowIOSSteps(true),
+  });
 
   return (
     <AnimatePresence>

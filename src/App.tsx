@@ -14,6 +14,7 @@ import {
 } from './components/ProtectedRoute';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { UserProvider } from './context/AuthContext';
+import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 
 const LoginPage = lazy(() =>
@@ -111,38 +112,40 @@ export default function App() {
             }}
           />
           <BrowserRouter>
-            <Suspense fallback={<SkeletonLoader />}>
-              <Routes>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+            <OverlayHistoryProvider>
+              <Suspense fallback={<SkeletonLoader />}>
+                <Routes>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
 
-                <Route element={<ProtectedRoute />}>
-                  <Route element={<OnboardingPageGuard />}>
-                    <Route path="/onboarding" element={<OnboardingPage />} />
-                  </Route>
+                  <Route element={<ProtectedRoute />}>
+                    <Route element={<OnboardingPageGuard />}>
+                      <Route path="/onboarding" element={<OnboardingPage />} />
+                    </Route>
 
-                  <Route element={<OnboardingRoute />}>
-                    <Route element={<AppShell />}>
-                      <Route path="/" element={<DashboardPage />} />
-                      <Route path="/history" element={<HistoryPage />} />
-                      <Route path="/attendance" element={<Navigate to="/history" replace />} />
-                      <Route path="/overtime" element={<Navigate to="/history" replace />} />
-                      <Route path="/payslip" element={<SalaryPage />} />
-                      <Route path="/salary" element={<Navigate to="/payslip" replace />} />
-                      <Route path="/leaves" element={<LeavesPage />} />
-                      <Route path="/profile" element={<ProfilePage />} />
-                      <Route path="/reports" element={<ReportsPage />} />
-                      <Route path="/calculator" element={<CalculatorPage />} />
-                      <Route path="/info" element={<InfoHubPage />} />
-                      <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                    <Route element={<OnboardingRoute />}>
+                      <Route element={<AppShell />}>
+                        <Route path="/" element={<DashboardPage />} />
+                        <Route path="/history" element={<HistoryPage />} />
+                        <Route path="/attendance" element={<Navigate to="/history" replace />} />
+                        <Route path="/overtime" element={<Navigate to="/history" replace />} />
+                        <Route path="/payslip" element={<SalaryPage />} />
+                        <Route path="/salary" element={<Navigate to="/payslip" replace />} />
+                        <Route path="/leaves" element={<LeavesPage />} />
+                        <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="/reports" element={<ReportsPage />} />
+                        <Route path="/calculator" element={<CalculatorPage />} />
+                        <Route path="/info" element={<InfoHubPage />} />
+                        <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                      </Route>
                     </Route>
                   </Route>
-                </Route>
 
-                <Route path="*" element={<NotFound404Page />} />
-              </Routes>
-            </Suspense>
+                  <Route path="*" element={<NotFound404Page />} />
+                </Routes>
+              </Suspense>
+            </OverlayHistoryProvider>
           </BrowserRouter>
         </UserProvider>
       </ErrorBoundary>

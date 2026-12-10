@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Info, X } from 'lucide-react';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 interface InfoHintButtonProps {
   title: string;
@@ -47,6 +48,16 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
       openUpward,
     });
   };
+
+  useOverlayLayer({
+    id: `info-hint:${popoverId}`,
+    isOpen: open,
+    onDismiss: () => setOpen(false),
+    onRestore: () => {
+      updatePosition();
+      setOpen(true);
+    },
+  });
 
   useEffect(() => {
     if (!open) return;

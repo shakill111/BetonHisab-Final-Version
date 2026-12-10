@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 export interface ModernSelectOption {
   value: string;
@@ -98,6 +99,16 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
       openUpward,
     });
   };
+
+  useOverlayLayer({
+    id: `select:${listboxId}`,
+    isOpen: open,
+    onDismiss: () => setOpen(false),
+    onRestore: () => {
+      measurePosition();
+      setOpen(true);
+    },
+  });
 
   useEffect(() => {
     if (!open) {

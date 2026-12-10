@@ -12,12 +12,16 @@ interface HolidayAdjustmentsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLogAdjustment?: () => void;
+  historyId?: string;
+  onRestore?: () => void;
 }
 
 export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = ({
   isOpen,
   onClose,
   onLogAdjustment,
+  historyId = 'holiday-adjustments-sheet',
+  onRestore,
 }) => {
   const { t } = useTranslation();
   const {
@@ -53,7 +57,13 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={t('holidayComp.title')}>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('holidayComp.title')}
+      historyId={historyId}
+      onRestore={onRestore}
+    >
       <div className="space-y-4">
         <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">{t('holidayComp.subtitle')}</p>
 

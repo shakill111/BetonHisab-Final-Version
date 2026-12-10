@@ -255,6 +255,11 @@ export const LeavesPage: React.FC = () => {
         isOpen={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={t('leaves.requestLeave')}
+        historyId="leaves-request-sheet"
+        onRestore={() => {
+          setError('');
+          setSheetOpen(true);
+        }}
       >
         <form onSubmit={handleApply} className="space-y-4">
           <div>

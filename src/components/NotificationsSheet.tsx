@@ -20,6 +20,8 @@ import { BottomSheet } from './BottomSheet';
 interface NotificationsSheetProps {
   isOpen: boolean;
   onClose: () => void;
+  historyId?: string;
+  onRestore?: () => void;
 }
 
 function getNotificationVisuals(type: NotificationType, isRead: boolean): {
@@ -66,7 +68,12 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
   };
 }
 
-export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, onClose }) => {
+export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
+  isOpen,
+  onClose,
+  historyId = 'notifications-sheet',
+  onRestore,
+}) => {
   const { t } = useTranslation();
   const {
     language,
@@ -98,6 +105,8 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
       isOpen={isOpen}
       onClose={onClose}
       title={t('dashboard.notificationsTitle')}
+      historyId={historyId}
+      onRestore={onRestore}
     >
       <div className="space-y-3 overflow-x-hidden">
         <div className="flex items-center justify-between gap-2">

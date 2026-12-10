@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import {
@@ -18,6 +18,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
+import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import type { AttendanceStatus } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
@@ -39,6 +40,8 @@ interface DailyLogBottomSheetProps {
   targetDate: string;
   initialStep?: 1 | 2;
   initialHasOt?: boolean;
+  historyId?: string;
+  onRestore?: (meta?: Record<string, unknown>) => void;
 }
 
 interface AttendanceChoice {
@@ -166,6 +169,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   targetDate,
   initialStep = 1,
   initialHasOt,
+  historyId,
+  onRestore,
 }) => {
   const { t } = useTranslation();
   const {
@@ -176,6 +181,11 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     overtime,
     upsertAttendanceAndOt,
   } = useApp();
+
+  const overlayHistory = useOverlayHistory();
+  const fallbackId = useId();
+  const baseLayerId = historyId ?? `daily-log:${fallbackId}`;
+  const step2LayerId = `${baseLayerId}:step2`;
 
   const dragControls = useDragControls();
   const [date, setDate] = useState(targetDate);
@@ -192,11 +202,29 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const [snackBill, setSnackBill] = useState(false);
   const [nightBill, setNightBill] = useState(false);
 
-  // Sync modal state on open
+  const wasOpenRef = useRef(false);
+  const prevTargetDateRef = useRef(targetDate);
+  const allowStep2PushRef = useRef(initialStep === 1);
+
+  // Sync modal state only on open transition or targetDate change while open
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+
+    const justOpened = !wasOpenRef.current;
+    const dateChanged = prevTargetDateRef.current !== targetDate;
+    if (!justOpened && !dateChanged) return;
+
+    wasOpenRef.current = true;
+    prevTargetDateRef.current = targetDate;
+
+    const restoredToStep2 = Boolean(overlayHistory?.hasCommittedLayer(step2LayerId));
+    allowStep2PushRef.current = initialStep === 1 || restoredToStep2;
+
     setDate(targetDate);
-    setStep(initialStep);
+    setStep(restoredToStep2 ? 2 : initialStep);
 
     const existingAtt = attendance.find((a) => a.date === targetDate);
     const existingOt = overtime.find((o) => o.date === targetDate);
@@ -236,7 +264,35 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       setSnackBill(false);
       setNightBill(false);
     }
-  }, [isOpen, targetDate, initialStep, initialHasOt, attendance, overtime]);
+  }, [
+    isOpen,
+    targetDate,
+    initialStep,
+    initialHasOt,
+    attendance,
+    overtime,
+    overlayHistory,
+    step2LayerId,
+  ]);
+
+  useOverlayLayer({
+    id: baseLayerId,
+    isOpen,
+    meta: { date: targetDate, initialStep, initialHasOt },
+    onDismiss: onClose,
+    onRestore,
+  });
+
+  useOverlayLayer({
+    id: step2LayerId,
+    isOpen: isOpen && step === 2 && allowStep2PushRef.current,
+    meta: { date, step: 2 },
+    onDismiss: () => setStep(1),
+    onRestore: () => {
+      allowStep2PushRef.current = true;
+      setStep(2);
+    },
+  });
 
   // Escape key closes sheet (unless an InfoHintButton popover is open)
   useEffect(() => {
@@ -297,6 +353,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       setSnackBill(false);
       setNightBill(false);
     }
+    allowStep2PushRef.current = true;
     setStep(2);
   };
 
@@ -544,7 +601,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setStep(1)}
+                        onClick={() => {
+                          allowStep2PushRef.current = true;
+                          setStep(1);
+                        }}
                         className="min-h-[36px] px-3 rounded-xl text-[13px] font-extrabold text-accent-neon hover:bg-[#B8FF35]/15 active:scale-95 transition-transform inline-flex items-center gap-1 shrink-0"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

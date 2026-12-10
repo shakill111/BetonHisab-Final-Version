@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
 import { Download, Smartphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export const PWAInstallButton: React.FC = () => {
   const { t } = useTranslation();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+
+  useOverlayLayer({
+    id: 'pwa-ios-guide',
+    isOpen: showIOSGuide,
+    onDismiss: () => setShowIOSGuide(false),
+    onRestore: () => setShowIOSGuide(true),
+  });
 
   if (isInstalled) {
     return null;

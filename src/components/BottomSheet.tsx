@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 interface BottomSheetProps {
   isOpen: boolean;
@@ -8,6 +9,9 @@ interface BottomSheetProps {
   title: string;
   subtitle?: string;
   children: React.ReactNode;
+  historyId?: string;
+  historyMeta?: Record<string, unknown>;
+  onRestore?: (meta?: Record<string, unknown>) => void;
 }
 
 export const BottomSheet: React.FC<BottomSheetProps> = ({
@@ -16,8 +20,21 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   title,
   subtitle,
   children,
+  historyId,
+  historyMeta,
+  onRestore,
 }) => {
   const dragControls = useDragControls();
+  const autoId = useId();
+  const resolvedLayerId = historyId ?? `bottom-sheet:${autoId}`;
+
+  useOverlayLayer({
+    id: resolvedLayerId,
+    isOpen,
+    meta: historyMeta,
+    onDismiss: onClose,
+    onRestore,
+  });
 
   useEffect(() => {
     if (!isOpen) return;

@@ -11,6 +11,7 @@ import { LanguageToggle } from '../components/LanguageToggle';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
@@ -62,6 +63,34 @@ export const OnboardingPage: React.FC = () => {
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
   const [customCompName, setCustomCompName] = useState('');
   const [customCompBranch, setCustomCompBranch] = useState('');
+
+  useOverlayLayer({
+    id: 'onboarding:step2',
+    isOpen: step >= 2,
+    onDismiss: () => setStep((s) => (s >= 2 ? 1 : s)),
+    onRestore: () => setStep((s) => (s < 2 ? 2 : s)),
+  });
+
+  useOverlayLayer({
+    id: 'onboarding:step3',
+    isOpen: step >= 3,
+    onDismiss: () => setStep((s) => (s >= 3 ? 2 : s)),
+    onRestore: () => setStep((s) => (s < 3 ? 3 : s)),
+  });
+
+  useOverlayLayer({
+    id: 'onboarding:step4',
+    isOpen: step >= 4,
+    onDismiss: () => setStep((s) => (s >= 4 ? 3 : s)),
+    onRestore: () => setStep((s) => (s < 4 ? 4 : s)),
+  });
+
+  useOverlayLayer({
+    id: 'onboarding-company-dropdown',
+    isOpen: companyDropdownOpen,
+    onDismiss: () => setCompanyDropdownOpen(false),
+    onRestore: () => setCompanyDropdownOpen(true),
+  });
 
   const selectedGrade = useMemo(
     () => scheduleGrades.find((g) => g.id === selectedGradeId) ?? scheduleGrades[scheduleGrades.length - 1],
@@ -767,6 +796,8 @@ export const OnboardingPage: React.FC = () => {
         isOpen={customSheetOpen}
         onClose={() => setCustomSheetOpen(false)}
         title={t('onboarding.customCompanyTitle')}
+        historyId="onboarding-custom-company"
+        onRestore={() => setCustomSheetOpen(true)}
       >
         <form onSubmit={handleSaveCustomCompany} className="space-y-4">
           <div>

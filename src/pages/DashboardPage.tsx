@@ -587,15 +587,27 @@ export const DashboardPage: React.FC = () => {
         targetDate={selectedDate}
         initialStep={dailyLogStep}
         initialHasOt={dailyLogHasOt}
+        historyId="dashboard-daily-log"
+        onRestore={(meta) => {
+          openDailyLog({
+            date: typeof meta?.date === 'string' ? meta.date : today,
+            step: meta?.initialStep === 2 ? 2 : 1,
+            hasOt: typeof meta?.initialHasOt === 'boolean' ? meta.initialHasOt : undefined,
+          });
+        }}
       />
       <NotificationsSheet
         isOpen={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
+        historyId="dashboard-notifications"
+        onRestore={() => setNotificationsOpen(true)}
       />
       <HolidayAdjustmentsModal
         isOpen={holidayModalOpen}
         onClose={() => setHolidayModalOpen(false)}
         onLogAdjustment={() => openDailyLog({ date: today, step: 1 })}
+        historyId="dashboard-holiday-adjustments"
+        onRestore={() => setHolidayModalOpen(true)}
       />
     </div>
   );

@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { formatNumberLocalized } from '../utils/dateHelpers';
 import { BottomSheet } from './BottomSheet';
@@ -116,6 +117,20 @@ export const AppShell: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPasswords, setShowPasswords] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+  useOverlayLayer({
+    id: 'app-mobile-drawer',
+    isOpen: sidebarOpen,
+    onDismiss: () => setSidebarOpen(false),
+    onRestore: () => setSidebarOpen(true),
+  });
+
+  useOverlayLayer({
+    id: 'app-install-guide',
+    isOpen: installGuideOpen,
+    onDismiss: () => setInstallGuideOpen(false),
+    onRestore: () => setInstallGuideOpen(true),
+  });
 
   // Close mobile sidebar when route changes
   useEffect(() => {
@@ -302,7 +317,13 @@ export const AppShell: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  onClick={() => setSidebarOpen(false)}
+                  replace={isMobileDrawer}
+                  onClick={(e) => {
+                    if (isMobileDrawer && location.pathname === item.to) {
+                      e.preventDefault();
+                    }
+                    setSidebarOpen(false);
+                  }}
                   className={({ isActive }) =>
                     `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
                       isActive
@@ -334,7 +355,13 @@ export const AppShell: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  onClick={() => setSidebarOpen(false)}
+                  replace={isMobileDrawer}
+                  onClick={(e) => {
+                    if (isMobileDrawer && location.pathname === item.to) {
+                      e.preventDefault();
+                    }
+                    setSidebarOpen(false);
+                  }}
                   className={({ isActive }) =>
                     `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
                       isActive
@@ -408,7 +435,13 @@ export const AppShell: React.FC = () => {
 
             <NavLink
               to="/privacy-policy"
-              onClick={() => setSidebarOpen(false)}
+              replace={isMobileDrawer}
+              onClick={(e) => {
+                if (isMobileDrawer && location.pathname === '/privacy-policy') {
+                  e.preventDefault();
+                }
+                setSidebarOpen(false);
+              }}
               className={({ isActive }) =>
                 `w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight transition-colors ${
                   isActive
@@ -760,6 +793,8 @@ export const AppShell: React.FC = () => {
         isOpen={remindersSheetOpen}
         onClose={() => setRemindersSheetOpen(false)}
         title={t('profile.notificationsHeading')}
+        historyId="app-reminders"
+        onRestore={() => setRemindersSheetOpen(true)}
       >
         <div className="divide-y divide-[var(--border-subtle)]">
           <SidebarToggleRow
@@ -800,6 +835,8 @@ export const AppShell: React.FC = () => {
         isOpen={passwordSheetOpen}
         onClose={() => setPasswordSheetOpen(false)}
         title={t('profile.changePasswordBtn')}
+        historyId="app-password"
+        onRestore={() => setPasswordSheetOpen(true)}
       >
         <form onSubmit={handleChangePassword} className="space-y-3.5">
           <div>
@@ -874,6 +911,8 @@ export const AppShell: React.FC = () => {
         isOpen={contactSheetOpen}
         onClose={() => setContactSheetOpen(false)}
         title={t('profile.contactUsBtn')}
+        historyId="app-contact"
+        onRestore={() => setContactSheetOpen(true)}
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{t('profile.contactUsDesc')}</p>
@@ -882,6 +921,7 @@ export const AppShell: React.FC = () => {
           </div>
           <Link
             to="/info"
+            replace
             onClick={() => setContactSheetOpen(false)}
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
@@ -897,6 +937,8 @@ export const AppShell: React.FC = () => {
         onClose={() => setLogoutSheetOpen(false)}
         title={t('profile.logoutConfirmTitle')}
         subtitle={t('profile.logoutConfirmDesc')}
+        historyId="app-logout"
+        onRestore={() => setLogoutSheetOpen(true)}
       >
         <div className="grid grid-cols-2 gap-3 pt-1">
           <button
@@ -925,6 +967,8 @@ export const AppShell: React.FC = () => {
         isOpen={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}
         title={t('nav.shareSheetTitle')}
+        historyId="app-share"
+        onRestore={() => setShareSheetOpen(true)}
       >
         <div className="space-y-3">
           <div className="rounded-2xl glossy-subcard px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
@@ -965,6 +1009,8 @@ export const AppShell: React.FC = () => {
       <HolidayAdjustmentsModal
         isOpen={holidayModalOpen}
         onClose={() => setHolidayModalOpen(false)}
+        historyId="app-holiday-adjustments"
+        onRestore={() => setHolidayModalOpen(true)}
       />
     </div>
   );
