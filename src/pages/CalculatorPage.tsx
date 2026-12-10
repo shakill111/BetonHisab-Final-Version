@@ -4,9 +4,11 @@ import { motion } from 'motion/react';
 import {
   Calculator,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Coffee,
   Moon,
+  Scale,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -859,6 +861,22 @@ export const CalculatorPage: React.FC = () => {
           )}
         </section>
       </div>
+
+      {/* Shortcut to Final Settlement & Gratuity Calculator */}
+      <Link
+        to="/settlement"
+        className="w-full min-h-[52px] rounded-2xl glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+            <Scale className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <span className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+            {t('settlement.openFromCalcBtn')}
+          </span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+      </Link>
     </div>
   );
 };

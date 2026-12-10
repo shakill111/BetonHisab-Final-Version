@@ -27,6 +27,7 @@ import {
   Menu,
   MessageCircle,
   PhoneCall,
+  Scale,
   Share2,
   Smartphone,
   SunMoon,
@@ -170,6 +171,7 @@ export const AppShell: React.FC = () => {
 
   const toolsNavItems = [
     { to: '/calculator', label: t('nav.calculator'), icon: Calculator },
+    { to: '/settlement', label: t('nav.settlement'), icon: Scale },
     { to: '/reports', label: t('nav.reports'), icon: BarChart3 },
     { to: '/info', label: t('nav.infoHub'), icon: BookOpen },
   ];

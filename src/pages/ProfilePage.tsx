@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Briefcase, Check, Droplets, Pencil, UserRound } from 'lucide-react';
+import { Briefcase, Check, ChevronRight, Droplets, Pencil, Scale, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
@@ -641,6 +642,23 @@ export const ProfilePage: React.FC = () => {
               </dd>
             </div>
           </dl>
+
+          <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
+            <Link
+              to="/settlement"
+              className="w-full min-h-[46px] rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                  <Scale className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
+                  {t('settlement.openFromProfileBtn')}
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
         </motion.section>
       </div>
 

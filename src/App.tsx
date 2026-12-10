@@ -47,6 +47,9 @@ const InfoHubPage = lazy(() =>
 const CalculatorPage = lazy(() =>
   import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
 );
+const FinalSettlementPage = lazy(() =>
+  import('./pages/FinalSettlementPage').then((m) => ({ default: m.FinalSettlementPage }))
+);
 const NotFound404Page = lazy(() =>
   import('./pages/NotFound404Page').then((m) => ({ default: m.NotFound404Page }))
 );
@@ -136,6 +139,7 @@ export default function App() {
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/reports" element={<ReportsPage />} />
                         <Route path="/calculator" element={<CalculatorPage />} />
+                        <Route path="/settlement" element={<FinalSettlementPage />} />
                         <Route path="/info" element={<InfoHubPage />} />
                         <Route path="/helplines" element={<Navigate to="/info" replace />} />
                       </Route>
