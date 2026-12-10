@@ -7,25 +7,27 @@ interface LanguageToggleProps {
   variant?: 'light' | 'dark';
 }
 
-export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant = 'light' }) => {
+export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant }) => {
   const { language, setLanguage } = useApp();
 
   const toggleLanguage = () => {
     setLanguage(language === 'bn' ? 'en' : 'bn');
   };
 
+  const forceDark = variant === 'dark';
+
   return (
     <button
       type="button"
       onClick={toggleLanguage}
       aria-label={language === 'bn' ? 'Switch language to English' : 'ভাষা বাংলায় পরিবর্তন করুন'}
-      className={`min-h-[40px] px-3 rounded-2xl border text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap shrink-0 ${
-        variant === 'dark'
-          ? 'border-slate-700 bg-slate-800/90 text-white hover:bg-slate-700'
-          : 'border-slate-200 bg-white text-[#1E293B] hover:bg-slate-50 shadow-xs'
+      className={`min-h-[40px] px-3 rounded-2xl border text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all whitespace-nowrap shrink-0 shadow-xs ${
+        forceDark
+          ? 'border-[#28312A] bg-[#141A16] text-white hover:border-[#B8FF35]/50'
+          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50'
       }`}
     >
-      <Globe className="w-3.5 h-3.5 text-[#00C853] shrink-0" aria-hidden="true" />
+      <Globe className="w-3.5 h-3.5 text-[#5BB800] dark:text-[#B8FF35] shrink-0" aria-hidden="true" />
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={language}

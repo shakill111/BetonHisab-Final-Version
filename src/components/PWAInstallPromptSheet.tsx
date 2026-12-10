@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Download, Share, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { BrandLogo } from './BrandLogo';
 
 export const PWAInstallPromptSheet: React.FC = () => {
   const { t } = useTranslation();
@@ -52,7 +53,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={handleDismiss}
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] pointer-events-auto"
+            className="fixed inset-0 bg-[#090D0A]/55 backdrop-blur-xs pointer-events-auto"
             aria-hidden="true"
           />
 
@@ -64,25 +65,21 @@ export const PWAInstallPromptSheet: React.FC = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.9 }}
             transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl border border-slate-100 bg-white px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_12px_40px_rgba(15,23,42,0.18)]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
-              className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden"
+              className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-[var(--border-strong)] sm:hidden"
               aria-hidden="true"
             />
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
-                <img
-                  src="/icon.svg"
-                  alt=""
-                  className="h-12 w-12 rounded-2xl shadow-sm shrink-0"
-                />
+                <BrandLogo size={48} glow className="rounded-2xl" />
                 <div className="min-w-0">
-                  <h2 className="text-base font-bold text-[#1E293B] leading-snug">
+                  <h2 className="text-base font-extrabold text-[var(--text-primary)] leading-snug">
                     {t('pwa.installPromptTitle')}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
                     {t('pwa.installPromptDesc')}
                   </p>
                 </div>
@@ -92,25 +89,25 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 type="button"
                 onClick={handleDismiss}
                 aria-label={t('pwa.notNowBtn')}
-                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-[#1E293B]"
+                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {showIOSSteps ? (
-              <div className="mt-4 space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3.5">
-                <p className="flex items-center gap-2 text-xs font-semibold text-[#1E293B]">
-                  <Share className="h-4 w-4 text-[#008f3b] shrink-0" aria-hidden="true" />
+              <div className="mt-4 space-y-3 rounded-2xl glossy-subcard p-3.5">
+                <p className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <Share className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
                   <span>{t('common.installIosStep1')}</span>
                 </p>
-                <p className="text-xs font-medium text-slate-600 pl-6">
+                <p className="text-xs font-medium text-[var(--text-secondary)] pl-6">
                   {t('common.installIosStep2')}
                 </p>
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#1E293B] text-xs font-bold text-white active:scale-95 transition-transform"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white text-xs font-bold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
                 >
                   {t('common.close')}
                 </button>
@@ -120,7 +117,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 active:scale-95 transition-transform"
+                  className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   {t('pwa.notNowBtn')}
                 </button>
@@ -129,7 +126,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                   onClick={() => {
                     void handleInstallClick();
                   }}
-                  className="min-h-[46px] rounded-2xl bg-[#00C853] px-4 text-sm font-bold text-white shadow-[0_6px_18px_rgba(0,200,83,0.28)] hover:bg-[#00b248] active:scale-95 transition-transform inline-flex items-center justify-center gap-2"
+                  className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2"
                 >
                   <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('pwa.installBtn')}</span>

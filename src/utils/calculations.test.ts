@@ -128,18 +128,35 @@ test('Lifetime OT hours and monthly present days out of 26 compute accurately', 
 });
 
 test('End-time OT and smart allowance toggles compute accurately from 5 PM off-time', () => {
+  const eightPm = calculateOtFromEndTime('20:00');
+  assert.equal(eightPm.hours, 3);
+  assert.equal(eightPm.endsAfter8Pm, true);
+  assert.equal(eightPm.endsAfterMidnight, false);
+
   const eightThirty = calculateOtFromEndTime('20:30');
   assert.equal(eightThirty.hours, 3.5);
   assert.equal(eightThirty.endsAfter8Pm, true);
   assert.equal(eightThirty.endsAfterMidnight, false);
+
+  const midnight = calculateOtFromEndTime('00:00');
+  assert.equal(midnight.hours, 7);
+  assert.equal(midnight.endsAfterMidnight, true);
 
   const afterMidnight = calculateOtFromEndTime('01:00');
   assert.equal(afterMidnight.hours, 8);
   assert.equal(afterMidnight.endsAfterMidnight, true);
 
   assert.deepEqual(
+    getSmartAllowancesForOt({ mode: 'endTime', hours: 3, endTime: '20:00' }),
+    { snackBill: true, nightBill: false }
+  );
+  assert.deepEqual(
     getSmartAllowancesForOt({ mode: 'endTime', hours: 3.5, endTime: '20:30' }),
     { snackBill: true, nightBill: false }
+  );
+  assert.deepEqual(
+    getSmartAllowancesForOt({ mode: 'endTime', hours: 7, endTime: '00:00' }),
+    { snackBill: true, nightBill: true }
   );
   assert.deepEqual(
     getSmartAllowancesForOt({ mode: 'endTime', hours: 8, endTime: '01:00' }),
@@ -148,6 +165,14 @@ test('End-time OT and smart allowance toggles compute accurately from 5 PM off-t
   assert.deepEqual(
     getSmartAllowancesForOt({ mode: 'hours', hours: 2 }),
     { snackBill: false, nightBill: false }
+  );
+  assert.deepEqual(
+    getSmartAllowancesForOt({ mode: 'hours', hours: 3 }),
+    { snackBill: true, nightBill: false }
+  );
+  assert.deepEqual(
+    getSmartAllowancesForOt({ mode: 'hours', hours: 7 }),
+    { snackBill: true, nightBill: true }
   );
 
   assert.equal(

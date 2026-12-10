@@ -18,8 +18,8 @@ export default defineConfig(() => {
           name: 'ShromikMate — RMG Worker Companion',
           short_name: 'ShromikMate',
           description: 'Bangladesh garment worker companion PWA for 2023 minimum wage tracking, 208-hour overtime calculation, attendance, leaves, and pay slips.',
-          theme_color: '#00C853',
-          background_color: '#F8FAFC',
+          theme_color: '#090D0A',
+          background_color: '#090D0A',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -108,6 +108,9 @@ export default defineConfig(() => {
       },
     },
     server: {
+      host: '0.0.0.0',
+      port: 3000,
+      allowedHosts: true as const,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

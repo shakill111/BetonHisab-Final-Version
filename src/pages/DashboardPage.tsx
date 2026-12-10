@@ -15,7 +15,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
 import { HolidayAdjustmentsModal } from '../components/HolidayAdjustmentsModal';
-import { LanguageToggle } from '../components/LanguageToggle';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { NotificationsSheet } from '../components/NotificationsSheet';
 import { SkeletonLoader } from '../components/SkeletonLoader';
@@ -171,33 +170,30 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-full bg-gradient-to-br from-[#00C853] to-emerald-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
+            className="h-11 w-11 rounded-2xl bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
           </Link>
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-[#1E293B] truncate leading-tight">
+            <h1 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] truncate leading-tight">
               {t('dashboard.hiName', { name: firstName })}
             </h1>
-            <p className="text-xs text-slate-500 truncate">{t('dashboard.welcomeBack')}</p>
+            <p className="text-xs text-[var(--text-muted)] truncate">{t('dashboard.welcomeBack')}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="lg:hidden">
-            <LanguageToggle />
-          </div>
           <button
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="relative min-h-[44px] min-w-[44px] rounded-2xl border border-slate-100 bg-white flex items-center justify-center text-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:bg-slate-50 active:scale-95 transition-transform"
+            className="relative min-h-[44px] min-w-[44px] rounded-2xl glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <Bell className="w-5 h-5" aria-hidden="true" />
             {unreadCount > 0 && (
               <span
-                className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full bg-[#EF4444] ring-2 ring-white"
+                className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full bg-[#FF4545] ring-2 ring-[var(--bg-surface)]"
                 aria-label={`${unreadCount} unread`}
               />
             )}
@@ -206,129 +202,133 @@ export const DashboardPage: React.FC = () => {
       </header>
 
       {/* Hero Card with Today's Date & Time-of-Day Dynamic Greeting */}
-      <section className="rounded-3xl border border-slate-100 bg-gradient-to-br from-[#1E293B] via-slate-800 to-slate-900 text-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-        <div className="flex items-start justify-between gap-3">
+      <section className="rounded-3xl glossy-hero text-white p-5">
+        <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
+            <p className="text-xs font-bold text-[#B8FF35] flex items-center gap-1.5 tabular-nums">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{formatDateLocalized(today, language)}</span>
             </p>
-            <h2 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight">
+            <h2 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               {t(`dashboard.good_${greetingKey}`)}
             </h2>
-            <p className="mt-1 text-xs text-slate-300 truncate">
+            <p className="mt-1 text-xs text-white/75 truncate">
               {factoryName} · {gradeTitle}
             </p>
           </div>
 
           <Link
             to="/payslip"
-            className="min-h-[40px] px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+            className="min-h-[40px] px-3 rounded-2xl border border-[#B8FF35]/35 bg-[#B8FF35]/15 hover:bg-[#B8FF35]/25 text-xs font-bold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
           >
-            <Wallet className="w-3.5 h-3.5 text-[#00C853]" aria-hidden="true" />
-            <span>{t('nav.payslip')}</span>
+            <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="whitespace-nowrap">{t('nav.payslip')}</span>
           </Link>
         </div>
       </section>
 
-      {/* 2. Live Summary Cards (2x2 Grid) */}
+      {/* 2. Live Summary Cards (2x2 Grid with Intentional Hierarchy) */}
       <section className="grid grid-cols-2 gap-3" aria-label="Live summary">
-        {/* Card 1: Emerald Green — This Month OT */}
+        {/* Card 1: Neon Highlight — This Month OT */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-green-50/60 p-4 text-left shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-colors hover:border-emerald-200"
+          className="rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/22 via-[var(--bg-surface)] to-[#75E900]/8 p-4 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#75E900]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-emerald-800 truncate">
+            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('dashboard.thisMonthOt')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#00C853]/15 text-[#008f3b] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[#1E293B] tabular-nums">
+          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
             {formatNumberLocalized(payroll.totalOtHours, language, 1)}{' '}
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
               {t('attendance.hoursSuffix')}
             </span>
           </p>
-          <p className="mt-1 text-xs font-semibold text-[#008f3b] tabular-nums">
+          <p className="mt-1 text-xs font-bold text-accent-neon tabular-nums">
             {formatCurrencyBDT(monthOtTotalTaka, language)}
           </p>
         </motion.button>
 
-        {/* Card 2: Blue — Attendance */}
+        {/* Card 2: Crisp Glossy Surface — Attendance */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-sky-50/60 p-4 text-left shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-colors hover:border-blue-200"
+          className="rounded-3xl glossy-card p-4 text-left transition-all hover:border-[#75E900]/40"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-blue-800 truncate">
+            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('dashboard.attendanceCard')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-blue-500/15 text-blue-600 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl glossy-subcard text-accent-neon flex items-center justify-center shrink-0">
               <CalendarCheck className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[#1E293B] tabular-nums">
+          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
             {t('dashboard.daysOutOf26', {
               present: formatNumberLocalized(presentDays, language),
             })}
           </p>
-          <p className="mt-1 text-xs font-medium text-blue-700 truncate">
+          <p
+            className={`mt-1 text-xs font-bold truncate ${
+              payroll.absentDays === 0 ? 'text-accent-neon' : 'text-[#FF4545]'
+            }`}
+          >
             {payroll.absentDays === 0 ? t('dashboard.bonusEligible') : t('dashboard.bonusLost')}
           </p>
         </motion.button>
 
-        {/* Card 3: Orange — Est. Salary */}
+        {/* Card 3: Vibrant Orange Accent — Est. Salary */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => navigate('/payslip')}
-          className="rounded-3xl border border-orange-100 bg-gradient-to-br from-orange-50 via-white to-amber-50/60 p-4 text-left shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-colors hover:border-orange-200"
+          className="rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/16 via-[var(--bg-surface)] to-[#FF8A24]/4 p-4 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#FF8A24]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-orange-800 truncate">
+            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('dashboard.estSalaryCard')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-orange-500/15 text-orange-600 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[#1E293B] tabular-nums truncate">
+          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums truncate">
             {formatCurrencyBDT(payroll.netSalary, language)}
           </p>
-          <p className="mt-1 text-xs font-medium text-orange-700 truncate">
+          <p className="mt-1 text-xs font-bold text-[#C85A00] dark:text-[#FF8A24] truncate">
             {t('dashboard.basePlusOt')}
           </p>
         </motion.button>
 
-        {/* Card 4: Purple — Lifetime OT */}
+        {/* Card 4: Deep Subcard — Lifetime OT */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-fuchsia-50/50 p-4 text-left shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-colors hover:border-purple-200"
+          className="rounded-3xl glossy-subcard p-4 text-left transition-all hover:border-[#75E900]/40"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-purple-800 truncate">
+            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('dashboard.lifetimeOt')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-purple-500/15 text-purple-600 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] dark:bg-white text-[#B8FF35] dark:text-[#090D0A] flex items-center justify-center shrink-0">
               <Flame className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[#1E293B] tabular-nums">
+          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
             {formatNumberLocalized(lifetimeOtHours, language, 1)}{' '}
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
               {t('attendance.hoursSuffix')}
             </span>
           </p>
-          <p className="mt-1 text-xs font-medium text-purple-700 truncate tabular-nums">
+          <p className="mt-1 text-xs font-semibold text-[var(--text-muted)] truncate tabular-nums">
             {formatCurrencyBDT(payroll.hourlyOtRate, language, 2)}/{t('attendance.hoursSuffix')}
           </p>
         </motion.button>
@@ -336,12 +336,12 @@ export const DashboardPage: React.FC = () => {
 
       {/* 3. Quick Actions — Unified Daily Log Entry */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-bold text-[#1E293B] px-1">{t('dashboard.quickActions')}</h2>
+        <h2 className="text-sm font-extrabold text-[var(--text-primary)] px-1">{t('dashboard.quickActions')}</h2>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="min-h-[58px] rounded-2xl bg-[#00C853] px-3.5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(0,200,83,0.22)] hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
           >
             <CalendarCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>
@@ -350,9 +350,9 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[58px] rounded-2xl bg-[#1E293B] px-3.5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(30,41,59,0.16)] hover:bg-slate-800 active:scale-95 transition-transform flex items-center justify-center gap-2"
+            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/30 px-3.5 py-3 text-sm font-bold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
-            <Plus className="w-5 h-5 text-[#00C853] shrink-0" aria-hidden="true" />
+            <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
           </button>
         </div>
@@ -364,16 +364,16 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-3xl border border-amber-100 bg-white p-4 text-left shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-amber-200 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#FF8A24]/50 active:scale-[0.99] transition-all space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-bold text-[#1E293B] min-w-0">
-                <span className="h-7 w-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
+                <span className="h-7 w-7 rounded-xl bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>
               </span>
-              <span className="text-xs font-bold text-[#008f3b] tabular-nums shrink-0">
+              <span className="text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
                 {t('holidayComp.progressStatus', {
                   completed: formatNumberLocalized(completedHolidayAdjustments, language),
                   target: formatNumberLocalized(holidayCompensationTarget, language),
@@ -381,7 +381,7 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
             <div
-              className="h-2 w-full rounded-full bg-amber-100 overflow-hidden"
+              className="h-2.5 w-full rounded-full bg-[var(--bg-surface-2)] overflow-hidden"
               role="progressbar"
               aria-label={t('holidayComp.progressTitle')}
               aria-valuenow={completedHolidayAdjustments}
@@ -389,7 +389,7 @@ export const DashboardPage: React.FC = () => {
               aria-valuemax={holidayCompensationTarget}
             >
               <motion.div
-                className="h-full rounded-full bg-[#00C853]"
+                className="h-full rounded-full bg-gradient-to-r from-[#FF8A24] via-[#B8FF35] to-[#75E900]"
                 initial={false}
                 animate={{
                   width: `${Math.min(
@@ -405,28 +405,28 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* 4. Recent Activity Feed (Last 3 Logs) */}
-      <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <section className="rounded-3xl glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-[#1E293B] flex items-center gap-2">
-            <Timer className="w-4 h-4 text-[#00C853]" aria-hidden="true" />
+          <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+            <Timer className="w-4 h-4 text-accent-neon" aria-hidden="true" />
             <span>{t('dashboard.recentLogs')}</span>
           </h2>
           <Link
             to="/history"
-            className="text-xs font-semibold text-[#00C853] hover:underline whitespace-nowrap"
+            className="text-xs font-bold text-accent-neon hover:underline whitespace-nowrap"
           >
             {t('dailyLog.viewHistory')}
           </Link>
         </div>
 
         {recentLogs.length === 0 ? (
-          <p className="text-xs text-slate-500 py-3">{t('attendance.noEntries')}</p>
+          <p className="text-xs text-[var(--text-muted)] py-3">{t('attendance.noEntries')}</p>
         ) : (
           <motion.ul
             initial="hidden"
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
-            className="divide-y divide-slate-100"
+            className="divide-y divide-[var(--border-subtle)]"
           >
             {recentLogs.map((item) => (
               <motion.li
@@ -442,22 +442,22 @@ export const DashboardPage: React.FC = () => {
                       hasOt: item.type === 'ot' ? true : undefined,
                     })
                   }
-                  className="w-full min-h-[52px] py-2.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 rounded-xl transition-colors"
+                  className="w-full min-h-[52px] py-2.5 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] rounded-xl transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`h-2.5 w-2.5 rounded-full shrink-0 ${
-                        item.type === 'ot' ? 'bg-[#00C853]' : 'bg-blue-500'
+                        item.type === 'ot' ? 'bg-[#75E900] dark:bg-[#B8FF35]' : 'bg-[#FF8A24]'
                       }`}
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#1E293B] truncate">{item.title}</p>
-                      <p className="text-xs text-slate-500 truncate">{item.subtitle}</p>
+                      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{item.title}</p>
+                      <p className="text-xs text-[var(--text-muted)] truncate">{item.subtitle}</p>
                     </div>
                   </div>
                   {item.valueLabel && (
-                    <span className="text-xs font-bold text-[#1E293B] tabular-nums shrink-0">
+                    <span className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
                       {item.valueLabel}
                     </span>
                   )}

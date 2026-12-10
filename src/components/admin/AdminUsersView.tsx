@@ -51,15 +51,15 @@ export const AdminUsersView: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">User Directory</h2>
-          <p className="text-xs text-slate-400 tabular-nums">
+          <h2 className="text-lg font-extrabold text-[var(--text-primary)]">User Directory</h2>
+          <p className="text-xs text-[var(--text-muted)] tabular-nums">
             Showing {paginated.items.length} of {paginated.filteredCount} matching accounts
           </p>
         </div>
 
         <div className="relative w-full sm:w-80">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
             aria-hidden="true"
           />
           <input
@@ -71,16 +71,16 @@ export const AdminUsersView: React.FC = () => {
             }}
             placeholder="Search by name, email, branch..."
             aria-label="Search users by name or email"
-            className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-[#111827] pl-10 pr-4 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00C853] focus:outline-none"
+            className="app-input pl-10 pr-4"
           />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827]">
+      <div className="glossy-card overflow-hidden rounded-3xl">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/60 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="px-4 py-3.5">Name</th>
                 <th className="px-4 py-3.5">Email</th>
                 <th className="px-4 py-3.5">Company</th>
@@ -91,10 +91,10 @@ export const AdminUsersView: React.FC = () => {
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {paginated.items.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">
                     No users match your search query.
                   </td>
                 </tr>
@@ -109,36 +109,36 @@ export const AdminUsersView: React.FC = () => {
                   const isSelfOrAdmin = row.id === currentUser?.id || row.role === 'admin';
 
                   return (
-                    <tr key={row.id} className="hover:bg-slate-800/35 transition-colors">
-                      <td className="px-4 py-3 font-medium text-slate-100">
+                    <tr key={row.id} className="hover:bg-[var(--bg-surface-2)]/65 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">
                         <div>{row.full_name}</div>
                         {row.branch && (
-                          <div className="text-xs text-slate-400">{row.branch}</div>
+                          <div className="text-xs font-normal text-[var(--text-muted)]">{row.branch}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-slate-300">{row.email}</td>
-                      <td className="px-4 py-3 text-slate-300">{companyLabel}</td>
-                      <td className="px-4 py-3 text-slate-300">{gradeLabel}</td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">{row.email}</td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">{companyLabel}</td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">{gradeLabel}</td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium capitalize ${
+                          className={`inline-flex rounded-lg px-2 py-0.5 text-xs font-bold capitalize ${
                             row.role === 'admin'
-                              ? 'bg-sky-500/15 text-sky-300'
-                              : 'bg-slate-800 text-slate-300'
+                              ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]'
+                              : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                           }`}
                         >
                           {row.role}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-300 tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-3 text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
                         {row.join_date}
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold ${
                             row.is_banned
-                              ? 'bg-red-500/15 text-red-300'
-                              : 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-[#FF4545]/15 text-[#FF4545]'
+                              : 'bg-[#B8FF35]/20 text-accent-neon'
                           }`}
                         >
                           {row.is_banned ? 'Banned' : 'Active'}
@@ -150,10 +150,10 @@ export const AdminUsersView: React.FC = () => {
                             type="button"
                             disabled={isSelfOrAdmin}
                             onClick={() => handleToggleBan(row)}
-                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                               row.is_banned
-                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-                                : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                                ? 'border-[#75E900]/45 bg-[#B8FF35]/16 text-accent-neon hover:bg-[#B8FF35]/26'
+                                : 'border-[#FF8A24]/45 bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FF8A24] hover:bg-[#FF8A24]/22'
                             }`}
                           >
                             {row.is_banned ? (
@@ -174,7 +174,7 @@ export const AdminUsersView: React.FC = () => {
                             disabled={isSelfOrAdmin}
                             onClick={() => setConfirmDeleteUser(row)}
                             aria-label={`Delete ${row.full_name}`}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 text-xs font-medium text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF4545]/35 bg-[#FF4545]/10 px-2.5 text-xs font-bold text-[#FF4545] hover:bg-[#FF4545]/20 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Delete</span>
@@ -190,8 +190,8 @@ export const AdminUsersView: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-3 text-xs text-slate-400">
-          <span className="tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-4 py-3 text-xs text-[var(--text-muted)]">
+          <span className="tabular-nums font-medium">
             Page {paginated.currentPage} of {paginated.totalPages}
           </span>
           <div className="flex items-center gap-1.5">
@@ -199,7 +199,7 @@ export const AdminUsersView: React.FC = () => {
               type="button"
               disabled={paginated.currentPage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+              className="glossy-subcard inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 font-semibold text-[var(--text-primary)] hover:border-[#75E900]/50 disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Previous</span>
@@ -208,7 +208,7 @@ export const AdminUsersView: React.FC = () => {
               type="button"
               disabled={paginated.currentPage >= paginated.totalPages}
               onClick={() => setPage((p) => Math.min(paginated.totalPages, p + 1))}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+              className="glossy-subcard inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 font-semibold text-[var(--text-primary)] hover:border-[#75E900]/50 disabled:opacity-40"
             >
               <span>Next</span>
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -223,27 +223,29 @@ export const AdminUsersView: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-user-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#090D0A]/70 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#111827] p-6 shadow-2xl">
-            <h3 id="delete-user-dialog-title" className="text-base font-semibold text-slate-100">
+          <div className="glossy-card w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 id="delete-user-dialog-title" className="text-base font-bold text-[var(--text-primary)]">
               Delete User Account?
             </h3>
-            <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-              This will permanently remove <strong className="text-slate-200">{confirmDeleteUser.full_name}</strong> ({confirmDeleteUser.email}) from the directory.
+            <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
+              This will permanently remove{' '}
+              <strong className="text-[var(--text-primary)]">{confirmDeleteUser.full_name}</strong> (
+              {confirmDeleteUser.email}) from the directory.
             </p>
             <div className="mt-5 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteUser(null)}
-                className="min-h-[40px] rounded-xl border border-slate-700 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                className="glossy-subcard min-h-[42px] rounded-2xl px-4 text-xs font-bold text-[var(--text-primary)]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleDeleteConfirmed}
-                className="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-500"
+                className="liquid-red-btn min-h-[42px] rounded-2xl px-4 text-xs font-bold"
               >
                 Delete User
               </button>

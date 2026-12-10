@@ -30,7 +30,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           {t('infoHub.lawsSearchPlaceholder')}
         </label>
         <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
           aria-hidden="true"
         />
         <input
@@ -39,21 +39,21 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('infoHub.lawsSearchPlaceholder')}
-          className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white pl-10 pr-10 text-sm text-[#1E293B] placeholder:text-slate-400 shadow-xs focus:border-[#00C853] focus:outline-none"
+          className="app-input pl-10 pr-10"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label={t('infoHub.lawsClearSearch')}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-[#1E293B]"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>
 
-      <p className="px-1 text-xs font-medium text-slate-500">
+      <p className="px-1 text-xs font-medium text-[var(--text-muted)]">
         {t('infoHub.lawsCountLabel', {
           count: formatNumberLocalized(filteredLaws.length, language),
         })}
@@ -61,13 +61,13 @@ export const InfoHubLaborLawsTab: React.FC = () => {
 
       {/* Accordion List */}
       {filteredLaws.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-6 text-center space-y-3">
-          <Scale className="mx-auto h-7 w-7 text-slate-400" aria-hidden="true" />
-          <p className="text-sm font-medium text-slate-600">{t('infoHub.lawsEmpty')}</p>
+        <div className="rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center space-y-3">
+          <Scale className="mx-auto h-7 w-7 text-[var(--text-muted)]" aria-hidden="true" />
+          <p className="text-sm font-medium text-[var(--text-secondary)]">{t('infoHub.lawsEmpty')}</p>
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="inline-flex min-h-[40px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 text-xs font-semibold text-[#1E293B] hover:bg-slate-100 active:scale-95 transition-transform"
+            className="inline-flex min-h-[40px] items-center justify-center rounded-2xl glossy-subcard px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             {t('infoHub.lawsClearSearch')}
           </button>
@@ -84,27 +84,27 @@ export const InfoHubLaborLawsTab: React.FC = () => {
             return (
               <div
                 key={law.id}
-                className="rounded-3xl border border-slate-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden"
+                className="rounded-3xl glossy-card overflow-hidden"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={`law-panel-${law.id}`}
                   onClick={() => handleToggle(law.id)}
-                  className="w-full min-h-[64px] px-5 py-4 text-left flex items-start justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+                  className="w-full min-h-[64px] px-5 py-4 text-left flex items-start justify-between gap-3 hover:bg-[var(--bg-surface-2)]/60 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-[#008f3b]">{sectionTag}</p>
-                    <h2 className="mt-0.5 text-base font-bold text-[#1E293B] leading-snug">
+                    <p className="text-xs font-bold text-accent-neon">{sectionTag}</p>
+                    <h2 className="mt-0.5 text-base font-bold text-[var(--text-primary)] leading-snug">
                       {title}
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500 leading-relaxed">{summary}</p>
+                    <p className="mt-1 text-xs text-[var(--text-muted)] leading-relaxed">{summary}</p>
                   </div>
 
                   <motion.span
                     animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.2 }}
-                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"
+                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl glossy-subcard text-[var(--text-secondary)]"
                     aria-hidden="true"
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -121,8 +121,8 @@ export const InfoHubLaborLawsTab: React.FC = () => {
                       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-3.5">
-                        <ul className="list-disc space-y-2 pl-4 text-xs sm:text-sm text-slate-700 leading-relaxed marker:text-[#008f3b]">
+                      <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-3.5">
+                        <ul className="list-disc space-y-2 pl-4 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed marker:text-[#75E900] dark:marker:text-[#B8FF35]">
                           {details.map((point, idx) => (
                             <li key={idx}>{point}</li>
                           ))}

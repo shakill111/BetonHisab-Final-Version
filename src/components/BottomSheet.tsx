@@ -36,7 +36,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
             aria-hidden="true"
           />
 
@@ -48,20 +48,20 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.8 }}
             transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-            className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-slate-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.14)] pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] pb-[env(safe-area-inset-bottom)]"
           >
-            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 pt-3 pb-3 border-b border-slate-100">
-              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
+            <div className="sticky top-0 z-10 glass-bar px-5 pt-3 pb-3 border-b border-[var(--border-subtle)]">
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--border-strong)] sm:hidden" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-lg font-bold text-[#1E293B] truncate">{title}</h2>
-                  {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">{title}</h2>
+                  {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-slate-500 hover:bg-slate-100 hover:text-[#1E293B] active:scale-95 transition-transform"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>

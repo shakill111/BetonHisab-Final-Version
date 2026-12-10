@@ -116,15 +116,15 @@ export const AdminCatalogView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. Company / Factory Management */}
-      <section className="rounded-2xl border border-slate-800 bg-[#111827] p-5 space-y-5">
+      <section className="glossy-card rounded-3xl p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#FF8A24]/30 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FF8A24] shrink-0">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Company Directory</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">Company Directory</h2>
+              <p className="text-xs text-[var(--text-muted)]">
                 Changes reflect immediately in Worker Onboarding and Profile settings.
               </p>
             </div>
@@ -133,7 +133,7 @@ export const AdminCatalogView: React.FC = () => {
 
         <form onSubmit={handleSaveCompany} className="grid grid-cols-1 gap-3 md:grid-cols-4 items-end">
           <div>
-            <label htmlFor="comp-name" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="comp-name" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Company Name
             </label>
             <input
@@ -142,12 +142,12 @@ export const AdminCatalogView: React.FC = () => {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="e.g. Padma Knitwear Ltd."
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <div>
-            <label htmlFor="comp-branches" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="comp-branches" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Branches (comma-separated)
             </label>
             <input
@@ -156,12 +156,12 @@ export const AdminCatalogView: React.FC = () => {
               value={companyBranches}
               onChange={(e) => setCompanyBranches(e.target.value)}
               placeholder="Gazipur Unit-1, Ashulia Unit-2"
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <div>
-            <label htmlFor="comp-grade" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="comp-grade" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Min Wage Grade
             </label>
             <input
@@ -170,14 +170,14 @@ export const AdminCatalogView: React.FC = () => {
               value={companyMinGrade}
               onChange={(e) => setCompanyMinGrade(e.target.value)}
               placeholder="Grade 4"
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="inline-flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#00C853] px-4 text-xs font-semibold text-slate-950 hover:bg-[#00e660]"
+              className="liquid-neon-btn inline-flex flex-1 min-h-[46px] items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{editingCompanyId ? 'Update Company' : 'Add Company'}</span>
@@ -187,7 +187,7 @@ export const AdminCatalogView: React.FC = () => {
                 type="button"
                 onClick={resetCompanyForm}
                 aria-label="Cancel editing company"
-                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                className="glossy-subcard inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-2xl text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -195,28 +195,28 @@ export const AdminCatalogView: React.FC = () => {
           </div>
         </form>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--border-subtle)]">
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/60 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="px-4 py-3">Factory Name</th>
                 <th className="px-4 py-3">Branches</th>
                 <th className="px-4 py-3">Default Grade</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {companies.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-800/35 transition-colors">
-                  <td className="px-4 py-3 font-medium text-slate-100">{c.name}</td>
-                  <td className="px-4 py-3 text-xs text-slate-300">{c.branches.join(' · ')}</td>
-                  <td className="px-4 py-3 text-slate-300">{c.min_wage_grade}</td>
+                <tr key={c.id} className="hover:bg-[var(--bg-surface-2)]/65 transition-colors">
+                  <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">{c.name}</td>
+                  <td className="px-4 py-3 text-xs text-[var(--text-secondary)]">{c.branches.join(' · ')}</td>
+                  <td className="px-4 py-3 text-[var(--text-secondary)]">{c.min_wage_grade}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => startEditCompany(c)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                        className="glossy-subcard inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 transition-colors"
                       >
                         <Pencil className="h-3 w-3" aria-hidden="true" />
                         <span>Edit</span>
@@ -224,7 +224,7 @@ export const AdminCatalogView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteComp(c)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 text-xs font-medium text-red-300 hover:bg-red-500/20"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF4545]/35 bg-[#FF4545]/10 px-2.5 text-xs font-bold text-[#FF4545] hover:bg-[#FF4545]/20 transition-colors"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />
                         <span>Delete</span>
@@ -239,17 +239,17 @@ export const AdminCatalogView: React.FC = () => {
       </section>
 
       {/* 2. Minimum Wage Grade Management */}
-      <section className="rounded-2xl border border-slate-800 bg-[#111827] p-5 space-y-5">
+      <section className="glossy-card rounded-3xl p-5 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Wage Grade Structure</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-base font-bold text-[var(--text-primary)]">Wage Grade Structure</h2>
+          <p className="text-xs text-[var(--text-muted)]">
             Update Bangladesh RMG Gazette grades and statutory 208-hour OT rates.
           </p>
         </div>
 
         <form onSubmit={handleSaveGrade} className="grid grid-cols-2 gap-3 md:grid-cols-4 items-end">
           <div className="col-span-2 md:col-span-1">
-            <label htmlFor="grade-name" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-name" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Grade Name
             </label>
             <input
@@ -258,12 +258,12 @@ export const AdminCatalogView: React.FC = () => {
               value={gradeName}
               onChange={(e) => setGradeName(e.target.value)}
               placeholder="e.g. Grade 4 (Helper)"
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-basic" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-basic" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Basic Wage (৳)
             </label>
             <input
@@ -272,12 +272,12 @@ export const AdminCatalogView: React.FC = () => {
               min="0"
               value={basicWage}
               onChange={(e) => setBasicWage(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+              className="app-input tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-rent" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-rent" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               House Rent (৳)
             </label>
             <input
@@ -286,12 +286,12 @@ export const AdminCatalogView: React.FC = () => {
               min="0"
               value={houseRent}
               onChange={(e) => setHouseRent(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+              className="app-input tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-med" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-med" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Medical (৳)
             </label>
             <input
@@ -300,12 +300,12 @@ export const AdminCatalogView: React.FC = () => {
               min="0"
               value={medical}
               onChange={(e) => setMedical(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+              className="app-input tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-conv" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-conv" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Conveyance (৳)
             </label>
             <input
@@ -314,12 +314,12 @@ export const AdminCatalogView: React.FC = () => {
               min="0"
               value={conveyance}
               onChange={(e) => setConveyance(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+              className="app-input tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-food" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-food" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               Food (৳)
             </label>
             <input
@@ -328,12 +328,12 @@ export const AdminCatalogView: React.FC = () => {
               min="0"
               value={food}
               onChange={(e) => setFood(e.target.value)}
-              className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+              className="app-input tabular-nums"
             />
           </div>
 
           <div>
-            <label htmlFor="grade-ot" className="mb-1.5 block text-xs font-medium text-slate-300">
+            <label htmlFor="grade-ot" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
               OT Rate / hr (৳)
             </label>
             <div className="flex gap-1.5">
@@ -344,15 +344,15 @@ export const AdminCatalogView: React.FC = () => {
                 step="0.01"
                 value={otRate}
                 onChange={(e) => setOtRate(e.target.value)}
-                className="w-full min-h-[42px] rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input tabular-nums"
               />
               <button
                 type="button"
                 onClick={handleAutoCalcOt}
                 title="Calculate (Basic ÷ 208) × 2"
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-2.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                className="glossy-subcard inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-2xl px-3 text-xs font-bold text-accent-neon hover:border-[#75E900]/60 transition-colors"
               >
-                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                <Calculator className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -360,7 +360,7 @@ export const AdminCatalogView: React.FC = () => {
           <div className="col-span-2 md:col-span-1 flex items-center gap-2">
             <button
               type="submit"
-              className="inline-flex flex-1 min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#00C853] px-4 text-xs font-semibold text-slate-950 hover:bg-[#00e660]"
+              className="liquid-neon-btn inline-flex flex-1 min-h-[46px] items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{editingGradeId ? 'Update Grade' : 'Add Grade'}</span>
@@ -370,7 +370,7 @@ export const AdminCatalogView: React.FC = () => {
                 type="button"
                 onClick={resetGradeForm}
                 aria-label="Cancel editing grade"
-                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                className="glossy-subcard inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-2xl text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -378,10 +378,10 @@ export const AdminCatalogView: React.FC = () => {
           </div>
         </form>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-[var(--border-subtle)]">
           <table className="w-full min-w-[740px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/60 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <th className="px-4 py-3">Grade</th>
                 <th className="px-4 py-3 text-right">Basic</th>
                 <th className="px-4 py-3 text-right">Rent</th>
@@ -391,32 +391,32 @@ export const AdminCatalogView: React.FC = () => {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {grades.map((g) => {
                 const gross = g.basic_wage + g.house_rent + g.medical + g.conveyance + g.food;
                 return (
-                  <tr key={g.id} className="hover:bg-slate-800/35 transition-colors">
-                    <td className="px-4 py-3 font-medium text-slate-100">{g.grade_name}</td>
-                    <td className="px-4 py-3 text-right text-slate-300 tabular-nums">
+                  <tr key={g.id} className="hover:bg-[var(--bg-surface-2)]/65 transition-colors">
+                    <td className="px-4 py-3 font-semibold text-[var(--text-primary)]">{g.grade_name}</td>
+                    <td className="px-4 py-3 text-right text-[var(--text-secondary)] tabular-nums">
                       ৳{g.basic_wage.toLocaleString('en-US')}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-300 tabular-nums">
+                    <td className="px-4 py-3 text-right text-[var(--text-secondary)] tabular-nums">
                       ৳{g.house_rent.toLocaleString('en-US')}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-400 tabular-nums">
+                    <td className="px-4 py-3 text-right text-[var(--text-muted)] tabular-nums">
                       ৳{(g.medical + g.conveyance + g.food).toLocaleString('en-US')}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-emerald-400 tabular-nums">
+                    <td className="px-4 py-3 text-right font-extrabold text-accent-neon tabular-nums">
                       ৳{gross.toLocaleString('en-US')}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-200 tabular-nums">
+                    <td className="px-4 py-3 text-right font-semibold text-[var(--text-primary)] tabular-nums">
                       ৳{g.default_ot_rate}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => startEditGrade(g)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                        className="glossy-subcard inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 transition-colors"
                       >
                         <Pencil className="h-3 w-3" aria-hidden="true" />
                         <span>Edit</span>
@@ -434,18 +434,18 @@ export const AdminCatalogView: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#090D0A]/70 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#111827] p-6 shadow-2xl">
-            <h3 className="text-base font-semibold text-slate-100">Delete Company?</h3>
-            <p className="mt-2 text-sm text-slate-400">
-              Remove <strong className="text-slate-200">{confirmDeleteComp.name}</strong> from the factory catalog?
+          <div className="glossy-card w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 className="text-base font-bold text-[var(--text-primary)]">Delete Company?</h3>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">
+              Remove <strong className="text-[var(--text-primary)]">{confirmDeleteComp.name}</strong> from the factory catalog?
             </p>
             <div className="mt-5 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteComp(null)}
-                className="min-h-[40px] rounded-xl border border-slate-700 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                className="glossy-subcard min-h-[42px] rounded-2xl px-4 text-xs font-bold text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -457,7 +457,7 @@ export const AdminCatalogView: React.FC = () => {
                   await deleteCompany(target.id);
                   toast.success('Company removed.');
                 }}
-                className="min-h-[40px] rounded-xl bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-500"
+                className="liquid-red-btn min-h-[42px] rounded-2xl px-4 text-xs font-bold"
               >
                 Delete Company
               </button>

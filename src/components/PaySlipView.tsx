@@ -192,7 +192,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[44px] px-3.5 rounded-2xl border border-slate-200 bg-white text-xs font-bold text-[#1E293B] inline-flex items-center gap-1.5 hover:bg-slate-50 active:scale-95 transition-transform"
+            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{t('salary.backToMonths')}</span>
@@ -205,16 +205,16 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           type="button"
           onClick={handleDownloadPdf}
           disabled={downloadingPdf}
-          className="min-h-[44px] px-4 rounded-2xl bg-[#1E293B] text-white text-xs font-bold inline-flex items-center gap-2 shadow-[0_8px_20px_rgba(30,41,59,0.16)] hover:bg-slate-800 active:scale-95 transition-transform disabled:opacity-60"
+          className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-xs font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
         >
           {downloadingPdf ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin text-[#00C853]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#090D0A]" aria-hidden="true" />
               <span>{t('salary.generatingPdfBtn')}</span>
             </>
           ) : (
             <>
-              <Download className="w-4 h-4 text-[#00C853]" aria-hidden="true" />
+              <Download className="w-4 h-4 text-[#090D0A]" aria-hidden="true" />
               <span>{t('salary.downloadPdfBtn')}</span>
             </>
           )}
@@ -256,15 +256,15 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   width: '44px',
                   height: '44px',
                   borderRadius: '10px',
-                  backgroundColor: '#0f172a',
-                  color: '#00C853',
+                  backgroundColor: '#090D0A',
+                  color: '#B8FF35',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontWeight: 800,
                   fontSize: '20px',
                   flexShrink: 0,
-                  border: '2px solid #00C853',
+                  border: '2px solid #75E900',
                 }}
               >
                 ৳
@@ -288,9 +288,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
             <div
               style={{
-                border: data.isLocked ? '1px solid #00C853' : '1px solid #cbd5e1',
-                backgroundColor: data.isLocked ? '#ecfdf5' : '#f8fafc',
-                color: data.isLocked ? '#065f46' : '#334155',
+                border: data.isLocked ? '1px solid #75E900' : '1px solid #cbd5e1',
+                backgroundColor: data.isLocked ? '#090D0A' : '#f8fafc',
+                color: data.isLocked ? '#B8FF35' : '#334155',
                 padding: '4px 8px',
                 borderRadius: '6px',
                 fontSize: '10px',
@@ -718,8 +718,8 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <div
             style={{
               marginTop: '14px',
-              backgroundColor: '#ecfdf5',
-              border: '2px solid #00C853',
+              backgroundColor: '#F3FDE4',
+              border: '2px solid #75E900',
               borderRadius: '10px',
               padding: '12px 14px',
               display: 'flex',
@@ -734,7 +734,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 fontWeight: 800,
                 textTransform: 'uppercase',
                 letterSpacing: '0.03em',
-                color: '#065f46',
+                color: '#1F4D00',
               }}
             >
               {t('salary.netPayLabel')}
@@ -744,7 +744,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 fontSize: '22px',
                 fontWeight: 800,
                 fontVariantNumeric: 'tabular-nums',
-                color: '#065f46',
+                color: '#090D0A',
               }}
             >
               {fmt(data.netPay)}
@@ -793,15 +793,15 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
       {/* Controls Card (Manual Bonus / Deductions + Generate & Lock Action) */}
       {data.isLocked ? (
-        <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-center gap-3 text-xs font-medium text-emerald-900">
-          <Lock className="w-4 h-4 text-[#008f3b] shrink-0" aria-hidden="true" />
+        <div className="rounded-3xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-semibold text-[var(--text-primary)]">
+          <Lock className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
           <span>{t('salary.lockedNotice')}</span>
         </div>
       ) : (
-        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
+        <section className="rounded-3xl glossy-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-[#1E293B]">{t('salary.adjustmentsTitle')}</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-sm font-extrabold text-[var(--text-primary)]">{t('salary.adjustmentsTitle')}</h2>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {t('salary.attendanceBonusRule', {
                 present: formatNumberLocalized(data.presentDays, language),
                 absent: formatNumberLocalized(data.absentDays, language),
@@ -813,7 +813,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div>
               <label
                 htmlFor="manual-target-bonus"
-                className="block text-xs font-semibold text-slate-500 mb-1.5"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.manualTargetBonusInput')}
               </label>
@@ -823,13 +823,13 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 min="0"
                 value={targetBonusInput}
                 onChange={(e) => onTargetBonusChange(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
             <div>
               <label
                 htmlFor="advance-deduction"
-                className="block text-xs font-semibold text-slate-500 mb-1.5"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.advanceInput')}
               </label>
@@ -839,13 +839,13 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 min="0"
                 value={advanceInput}
                 onChange={(e) => onAdvanceChange(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
             <div>
               <label
                 htmlFor="other-deduction"
-                className="block text-xs font-semibold text-slate-500 mb-1.5"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.otherDeductionInput')}
               </label>
@@ -855,22 +855,22 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 min="0"
                 value={otherDeductionInput}
                 onChange={(e) => onOtherDeductionChange(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3.5 py-2.5 cursor-pointer">
-            <span className="flex items-center gap-2.5 text-xs font-semibold text-[#1E293B]">
+          <label className="flex items-center justify-between gap-3 rounded-2xl glossy-subcard px-3.5 py-2.5 cursor-pointer">
+            <span className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
               <input
                 type="checkbox"
                 checked={includeFestivalBonus}
                 onChange={(e) => onIncludeFestivalChange(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#00C853]"
+                className="h-4 w-4 rounded accent-[#75E900]"
               />
               <span>{t('salary.includeEid')}</span>
             </span>
-            <span className="text-xs font-bold text-[#008f3b] tabular-nums">
+            <span className="text-xs font-extrabold text-accent-neon tabular-nums">
               +{formatCurrencyBDT(festivalBonusPreview, language)}
             </span>
           </label>
@@ -879,7 +879,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleLockClick}
             disabled={savingSlip}
-            className="w-full min-h-[50px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(0,200,83,0.22)] hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('salary.generatePayslipBtn')}</span>

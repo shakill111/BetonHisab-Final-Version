@@ -16,6 +16,7 @@ import {
   LogOut,
   Pencil,
   PhoneCall,
+  SunMoon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -24,15 +25,16 @@ import { DigitalIdCard } from '../components/DigitalIdCard';
 import { DocumentWalletSection } from '../components/DocumentWalletSection';
 import { HolidayAdjustmentsModal } from '../components/HolidayAdjustmentsModal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
 import { calculateHourlyOtRate } from '../utils/calculations';
 import { formatCurrencyBDT, formatNumberLocalized, toBengaliDigits } from '../utils/dateHelpers';
 
 const ProfileSkeleton: React.FC = () => (
   <div className="space-y-4 animate-pulse" aria-hidden="true">
-    <div className="h-56 rounded-3xl bg-slate-200" />
-    <div className="h-44 rounded-3xl bg-slate-200" />
-    <div className="h-52 rounded-3xl bg-slate-200" />
+    <div className="h-56 rounded-3xl bg-[var(--bg-surface-2)]" />
+    <div className="h-44 rounded-3xl bg-[var(--bg-surface-2)]" />
+    <div className="h-52 rounded-3xl bg-[var(--bg-surface-2)]" />
   </div>
 );
 
@@ -53,8 +55,8 @@ const ToggleSwitchRow: React.FC<ToggleSwitchProps> = ({
 }) => (
   <div className="flex min-h-[56px] items-center justify-between gap-3 px-2 py-2">
     <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
-      <p className="text-sm font-semibold text-[#1E293B]">{label}</p>
-      <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+      <p className="text-sm font-semibold text-[var(--text-primary)]">{label}</p>
+      <p className="mt-0.5 text-xs text-[var(--text-muted)]">{description}</p>
     </label>
     <button
       id={id}
@@ -63,12 +65,12 @@ const ToggleSwitchRow: React.FC<ToggleSwitchProps> = ({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none ${
-        checked ? 'bg-[#00C853]' : 'bg-slate-200'
+        checked ? 'bg-[#75E900] dark:bg-[#B8FF35]' : 'bg-[var(--border-strong)]'
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
-          checked ? 'translate-x-6' : 'translate-x-1'
+        className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
+          checked ? 'translate-x-6 bg-white dark:bg-[#090D0A]' : 'translate-x-1 bg-white'
         }`}
       />
     </button>
@@ -248,7 +250,7 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="space-y-4 pb-4">
       <div className="px-1">
-        <h1 className="text-xl font-bold text-[#1E293B]">{t('profile.title')}</h1>
+        <h1 className="text-xl font-extrabold text-[var(--text-primary)]">{t('profile.title')}</h1>
       </div>
 
       {/* 1. Digital ID Card Hero */}
@@ -270,78 +272,78 @@ export const ProfilePage: React.FC = () => {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, delay: 0.05 }}
-        className="rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
+        className="rounded-3xl glossy-card p-5"
       >
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-          <h2 className="text-base font-bold text-[#1E293B]">{t('profile.jobDetailsHeading')}</h2>
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <h2 className="text-base font-extrabold text-[var(--text-primary)]">{t('profile.jobDetailsHeading')}</h2>
           <button
             type="button"
             onClick={openEditSheet}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#1E293B] hover:border-[#00C853]/50 hover:bg-emerald-50/50 active:scale-95 transition-transform"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl glossy-subcard px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
-            <Pencil className="h-3.5 w-3.5 text-[#00C853]" aria-hidden="true" />
+            <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
             <span>{t('profile.editDetailsBtn')}</span>
           </button>
         </div>
 
-        <dl className="divide-y divide-slate-100 text-sm">
+        <dl className="divide-y divide-[var(--border-subtle)] text-sm">
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.fullNameLabel')}</dt>
-            <dd className="text-right font-semibold text-[#1E293B]">{profile.full_name}</dd>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.fullNameLabel')}</dt>
+            <dd className="text-right font-semibold text-[var(--text-primary)]">{profile.full_name}</dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.factory')}</dt>
-            <dd className="text-right font-semibold text-[#1E293B]">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.factory')}</dt>
+            <dd className="text-right font-semibold text-[var(--text-primary)]">
               {selectedCompany?.name} · {profile.branch}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.grade')}</dt>
-            <dd className="text-right font-semibold text-[#1E293B]">{gradeName}</dd>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.grade')}</dt>
+            <dd className="text-right font-semibold text-[var(--text-primary)]">{gradeName}</dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.baseSalaryField')}</dt>
-            <dd className="text-right font-bold text-[#1E293B] tabular-nums">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
+            <dd className="text-right font-extrabold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.base_salary, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.customOtField')}</dt>
-            <dd className="text-right font-semibold text-[#008f3b] tabular-nums">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
+            <dd className="text-right font-bold text-accent-neon tabular-nums">
               {formatCurrencyBDT(effectiveOtRate, language, 2)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">
               {t('profile.attendanceBonusLabel')}
             </dt>
-            <dd className="text-right font-semibold text-[#1E293B] tabular-nums">
+            <dd className="text-right font-semibold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.attendance_bonus, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.targetBonusField')}</dt>
-            <dd className="text-right font-semibold text-[#1E293B] tabular-nums">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
+            <dd className="text-right font-semibold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.target_bonus, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2.5">
-            <dt className="text-xs font-medium text-slate-500">{t('profile.emergencyHeading')}</dt>
-            <dd className="text-right text-xs font-semibold text-[#1E293B] tabular-nums">
+            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.emergencyHeading')}</dt>
+            <dd className="text-right text-xs font-semibold text-[var(--text-primary)] tabular-nums">
               {profile.emergency_contact_name || profile.emergency_contact_phone ? (
                 <span>
                   {profile.emergency_contact_name}{' '}
                   {displayEmergencyPhone ? `· ${displayEmergencyPhone}` : ''}
                 </span>
               ) : (
-                <span className="text-slate-500">{t('profile.notSet')}</span>
+                <span className="text-[var(--text-muted)]">{t('profile.notSet')}</span>
               )}
             </dd>
           </div>
@@ -353,26 +355,35 @@ export const ProfilePage: React.FC = () => {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, delay: 0.08 }}
-        className="rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4"
+        className="rounded-3xl glossy-card p-4 space-y-4"
       >
-        <h2 className="px-1 text-base font-bold text-[#1E293B]">
+        <h2 className="px-1 text-base font-extrabold text-[var(--text-primary)]">
           {t('profile.accountSettingsHeading')}
         </h2>
 
-        {/* Language Toggle */}
+        {/* Theme Switcher (Light / Dark / System) */}
         <div className="px-1">
-          <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-slate-500">
-            <Globe className="h-3.5 w-3.5 text-[#00C853]" aria-hidden="true" />
+          <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-[var(--text-muted)]">
+            <SunMoon className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+            <span>{t('profile.themeHeading')}</span>
+          </div>
+          <ThemeToggle variant="segmented" />
+        </div>
+
+        {/* Language Toggle */}
+        <div className="px-1 border-t border-[var(--border-subtle)] pt-3">
+          <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-[var(--text-muted)]">
+            <Globe className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
             <span>{t('profile.language')}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setLanguage('bn')}
-              className={`min-h-[44px] rounded-2xl border text-sm font-semibold active:scale-95 transition-transform ${
+              className={`min-h-[44px] rounded-2xl border text-sm font-bold active:scale-95 transition-all ${
                 language === 'bn'
-                  ? 'border-[#00C853] bg-[#00C853]/10 text-[#008f3b]'
-                  : 'border-slate-200 bg-white text-[#1E293B]'
+                  ? 'liquid-neon-btn'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
               }`}
             >
               বাংলা
@@ -380,10 +391,10 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`min-h-[44px] rounded-2xl border text-sm font-semibold active:scale-95 transition-transform ${
+              className={`min-h-[44px] rounded-2xl border text-sm font-bold active:scale-95 transition-all ${
                 language === 'en'
-                  ? 'border-[#00C853] bg-[#00C853]/10 text-[#008f3b]'
-                  : 'border-slate-200 bg-white text-[#1E293B]'
+                  ? 'liquid-neon-btn'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
               }`}
             >
               English
@@ -392,12 +403,12 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Notification Toggles */}
-        <div className="border-t border-slate-100 pt-3">
-          <div className="flex items-center gap-2 px-1 mb-1 text-xs font-semibold text-slate-500">
-            <Bell className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+        <div className="border-t border-[var(--border-subtle)] pt-3">
+          <div className="flex items-center gap-2 px-1 mb-1 text-xs font-semibold text-[var(--text-muted)]">
+            <Bell className="h-3.5 w-3.5 text-[#FF8A24]" aria-hidden="true" />
             <span>{t('profile.notificationsHeading')}</span>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[var(--border-subtle)]">
             <ToggleSwitchRow
               id="pref-push-notifications"
               label={t('profile.pushNotificationsLabel')}
@@ -432,58 +443,58 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Utility Links */}
-        <div className="border-t border-slate-100 pt-2 space-y-1">
+        <div className="border-t border-[var(--border-subtle)] pt-2 space-y-1">
           <PWAInstallButton />
 
           <Link
             to="/reports"
-            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 transition-colors"
+            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] transition-colors"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-              <BarChart3 className="w-4 h-4 text-[#00C853]" aria-hidden="true" />
+            <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+              <BarChart3 className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               <span>{t('profile.reportsLink')}</span>
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           </Link>
 
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 active:scale-95 transition-transform"
+            className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-              <CalendarHeart className="w-4 h-4 text-amber-500" aria-hidden="true" />
+            <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+              <CalendarHeart className="w-4 h-4 text-[#FF8A24]" aria-hidden="true" />
               <span>{t('profile.holidayAdjustmentsLink')}</span>
             </span>
-            <span className="flex items-center gap-2 text-xs font-bold text-slate-500 tabular-nums">
+            <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] tabular-nums">
               <span>
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
-              <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
             </span>
           </button>
 
           <Link
             to="/leaves"
-            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 transition-colors"
+            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] transition-colors"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-              <CalendarCheck className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+              <CalendarCheck className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               <span>{t('profile.leaveApplicationLink')}</span>
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           </Link>
 
           <Link
             to="/info"
-            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 transition-colors"
+            className="min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] transition-colors"
           >
-            <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-              <PhoneCall className="w-4 h-4 text-[#00C853]" aria-hidden="true" />
+            <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+              <PhoneCall className="w-4 h-4 text-[#FF8A24]" aria-hidden="true" />
               <span>{t('profile.helplinesLink')}</span>
             </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+            <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           </Link>
         </div>
       </motion.section>
@@ -493,46 +504,46 @@ export const ProfilePage: React.FC = () => {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, delay: 0.1 }}
-        className="rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-1"
+        className="rounded-3xl glossy-card p-4 space-y-1"
       >
-        <h2 className="px-2 pb-1 text-base font-bold text-[#1E293B]">
+        <h2 className="px-2 pb-1 text-base font-extrabold text-[var(--text-primary)]">
           {t('profile.securitySupportHeading')}
         </h2>
 
         <button
           type="button"
           onClick={() => setPasswordSheetOpen(true)}
-          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 active:scale-95 transition-transform"
+          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all"
         >
-          <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-            <KeyRound className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+          <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+            <KeyRound className="w-4 h-4 text-[#FF8A24]" aria-hidden="true" />
             <span>{t('profile.changePasswordBtn')}</span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
         </button>
 
         <button
           type="button"
           onClick={() => setContactSheetOpen(true)}
-          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 active:scale-95 transition-transform"
+          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all"
         >
-          <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-            <Headphones className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+          <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+            <Headphones className="w-4 h-4 text-accent-neon" aria-hidden="true" />
             <span>{t('profile.contactUsBtn')}</span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
         </button>
 
         <button
           type="button"
           onClick={() => setPrivacySheetOpen(true)}
-          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-slate-50 active:scale-95 transition-transform"
+          className="w-full min-h-[48px] flex items-center justify-between px-3 rounded-2xl hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all"
         >
-          <span className="flex items-center gap-3 text-sm font-medium text-[#1E293B]">
-            <FileLock2 className="w-4 h-4 text-slate-600" aria-hidden="true" />
+          <span className="flex items-center gap-3 text-sm font-semibold text-[var(--text-primary)]">
+            <FileLock2 className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
             <span>{t('profile.privacyPolicyLink')}</span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" aria-hidden="true" />
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
         </button>
       </motion.section>
 
@@ -540,7 +551,7 @@ export const ProfilePage: React.FC = () => {
       <button
         type="button"
         onClick={() => setLogoutSheetOpen(true)}
-        className="w-full min-h-[52px] rounded-2xl bg-[#EF4444] px-4 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(239,68,68,0.24)] hover:bg-red-600 active:scale-95 transition-transform flex items-center justify-center gap-2"
+        className="w-full min-h-[52px] rounded-2xl liquid-red-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
       >
         <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>{t('auth.signOut')}</span>
@@ -554,7 +565,7 @@ export const ProfilePage: React.FC = () => {
       >
         <form onSubmit={handleSaveDetails} className="space-y-3.5">
           <div>
-            <label htmlFor="edit-name" className="block text-xs font-semibold text-slate-500 mb-1">
+            <label htmlFor="edit-name" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               {t('profile.fullNameLabel')}
             </label>
             <input
@@ -563,7 +574,7 @@ export const ProfilePage: React.FC = () => {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
@@ -571,7 +582,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-factory"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.factory')}
               </label>
@@ -586,7 +597,7 @@ export const ProfilePage: React.FC = () => {
                     setBranch(comp.branches[0]);
                   }
                 }}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                className="app-input"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -599,7 +610,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-branch"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.branch')}
               </label>
@@ -607,7 +618,7 @@ export const ProfilePage: React.FC = () => {
                 id="edit-branch"
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white px-3 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                className="app-input"
               >
                 {(formCompany?.branches ?? []).map((b) => (
                   <option key={b} value={b}>
@@ -619,14 +630,14 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="edit-grade" className="block text-xs font-semibold text-slate-500 mb-1">
+            <label htmlFor="edit-grade" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               {t('profile.grade')}
             </label>
             <select
               id="edit-grade"
               value={gradeId}
               onChange={(e) => handleEditGradeChange(e.target.value)}
-              className="w-full min-h-[44px] rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             >
               {grades.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -641,7 +652,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-base-salary"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.baseSalaryField')}
               </label>
@@ -651,14 +662,14 @@ export const ProfilePage: React.FC = () => {
                 min="0"
                 value={baseSalary}
                 onChange={(e) => setBaseSalary(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-custom-ot"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.customOtField')}
               </label>
@@ -675,7 +686,7 @@ export const ProfilePage: React.FC = () => {
                 )}
                 value={customOtRate}
                 onChange={(e) => setCustomOtRate(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
           </div>
@@ -684,7 +695,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-att-bonus"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.attendanceBonusLabel')}
               </label>
@@ -694,14 +705,14 @@ export const ProfilePage: React.FC = () => {
                 min="0"
                 value={attendanceBonus}
                 onChange={(e) => setAttendanceBonus(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-target-bonus"
-                className="block text-xs font-semibold text-slate-500 mb-1"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.targetBonusField')}
               </label>
@@ -711,20 +722,20 @@ export const ProfilePage: React.FC = () => {
                 min="0"
                 value={targetBonus}
                 onChange={(e) => setTargetBonus(e.target.value)}
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                className="app-input font-semibold tabular-nums"
               />
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
               {t('profile.emergencyHeading')}
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="edit-emergency-name"
-                  className="block text-xs font-semibold text-slate-500 mb-1"
+                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.emergencyNameLabel')}
                 </label>
@@ -733,13 +744,13 @@ export const ProfilePage: React.FC = () => {
                   type="text"
                   value={emergencyName}
                   onChange={(e) => setEmergencyName(e.target.value)}
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                  className="app-input"
                 />
               </div>
               <div>
                 <label
                   htmlFor="edit-emergency-phone"
-                  className="block text-xs font-semibold text-slate-500 mb-1"
+                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.emergencyPhoneLabel')}
                 </label>
@@ -749,7 +760,7 @@ export const ProfilePage: React.FC = () => {
                   value={emergencyPhone}
                   onChange={(e) => setEmergencyPhone(e.target.value)}
                   placeholder="017XX-XXXXXX"
-                  className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                  className="app-input tabular-nums"
                 />
               </div>
             </div>
@@ -757,7 +768,7 @@ export const ProfilePage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-bold text-white hover:bg-[#00b248] active:scale-95 transition-transform"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
             {t('profile.saveProfile')}
           </button>
@@ -772,7 +783,7 @@ export const ProfilePage: React.FC = () => {
       >
         <form onSubmit={handleChangePassword} className="space-y-3.5">
           <div>
-            <label htmlFor="curr-pass" className="block text-xs font-semibold text-slate-500 mb-1">
+            <label htmlFor="curr-pass" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               {t('profile.currentPasswordLabel')}
             </label>
             <div className="relative">
@@ -782,13 +793,13 @@ export const ProfilePage: React.FC = () => {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
-                className="w-full min-h-[44px] rounded-2xl border border-slate-200 pl-3.5 pr-11 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                className="app-input pr-11"
               />
               <button
                 type="button"
                 onClick={() => setShowPasswords((v) => !v)}
                 aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
-                className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               >
                 {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -796,7 +807,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="new-pass" className="block text-xs font-semibold text-slate-500 mb-1">
+            <label htmlFor="new-pass" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               {t('profile.newPasswordLabel')}
             </label>
             <input
@@ -806,14 +817,14 @@ export const ProfilePage: React.FC = () => {
               onChange={(e) => setNewPassword(e.target.value)}
               minLength={6}
               required
-              className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <div>
             <label
               htmlFor="confirm-new-pass"
-              className="block text-xs font-semibold text-slate-500 mb-1"
+              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
             >
               {t('profile.confirmNewPasswordLabel')}
             </label>
@@ -824,14 +835,14 @@ export const ProfilePage: React.FC = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
               minLength={6}
               required
-              className="w-full min-h-[44px] rounded-2xl border border-slate-200 px-3.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <button
             type="submit"
             disabled={isUpdatingPassword}
-            className="w-full min-h-[48px] rounded-2xl bg-[#1E293B] px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 active:scale-95 transition-transform disabled:opacity-60"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {t('profile.changePasswordBtn')}
           </button>
@@ -845,14 +856,14 @@ export const ProfilePage: React.FC = () => {
         title={t('profile.contactUsBtn')}
       >
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-slate-600">{t('profile.contactUsDesc')}</p>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-[#1E293B]">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{t('profile.contactUsDesc')}</p>
+          <div className="rounded-2xl glossy-subcard px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">
             {t('profile.supportEmailLabel')}
           </div>
           <Link
             to="/info"
             onClick={() => setContactSheetOpen(false)}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-bold text-white hover:bg-[#00b248] active:scale-95 transition-transform"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span>{t('profile.helplinesLink')}</span>
@@ -867,18 +878,18 @@ export const ProfilePage: React.FC = () => {
         title={t('profile.privacyPolicyLink')}
       >
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-slate-600">{t('profile.privacyPolicyBody')}</p>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{t('profile.privacyPolicyBody')}</p>
           <Link
             to="/privacy-policy"
             onClick={() => setPrivacySheetOpen(false)}
-            className="flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-[#1E293B] hover:bg-slate-100"
+            className="flex min-h-[44px] w-full items-center justify-center rounded-2xl glossy-subcard px-4 text-sm font-semibold text-[var(--text-primary)] hover:border-[#75E900]/50"
           >
             {t('profile.privacyPolicyLink')} (/privacy-policy)
           </Link>
           <button
             type="button"
             onClick={() => setPrivacySheetOpen(false)}
-            className="w-full min-h-[44px] rounded-2xl bg-[#1E293B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 active:scale-95 transition-transform"
+            className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white px-4 py-2.5 text-sm font-bold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
           >
             {t('common.close')}
           </button>
@@ -896,7 +907,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="min-h-[48px] rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-[#1E293B] hover:bg-slate-50 active:scale-95 transition-transform"
+            className="min-h-[48px] rounded-2xl glossy-subcard px-4 text-sm font-semibold text-[var(--text-primary)] active:scale-95 transition-transform"
           >
             {t('common.cancel')}
           </button>
@@ -906,7 +917,7 @@ export const ProfilePage: React.FC = () => {
               setLogoutSheetOpen(false);
               await signOut();
             }}
-            className="min-h-[48px] rounded-2xl bg-[#EF4444] px-4 text-sm font-bold text-white hover:bg-red-600 active:scale-95 transition-transform"
+            className="min-h-[48px] rounded-2xl liquid-red-btn px-4 text-sm font-extrabold"
           >
             {t('profile.confirmLogoutBtn')}
           </button>

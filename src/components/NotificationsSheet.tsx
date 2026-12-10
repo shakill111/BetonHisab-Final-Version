@@ -30,39 +30,39 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
     return {
       Icon: CalendarHeart,
       badgeClass: isRead
-        ? 'bg-amber-50 text-amber-600'
-        : 'bg-amber-500/15 text-amber-700',
+        ? 'bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FF8A24]'
+        : 'bg-[#FF8A24] text-[#090D0A]',
     };
   }
   if (type === 'ot') {
     return {
       Icon: Clock,
       badgeClass: isRead
-        ? 'bg-emerald-50 text-emerald-700'
-        : 'bg-[#00C853]/15 text-[#008f3b]',
+        ? 'bg-[#75E900]/14 text-accent-neon'
+        : 'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A]',
     };
   }
   if (type === 'salary') {
     return {
       Icon: CheckCircle2,
       badgeClass: isRead
-        ? 'bg-teal-50 text-teal-700'
-        : 'bg-teal-500/15 text-teal-700',
+        ? 'bg-[#75E900]/14 text-accent-neon'
+        : 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A]',
     };
   }
   if (type === 'attendance') {
     return {
       Icon: CalendarCheck,
       badgeClass: isRead
-        ? 'bg-blue-50 text-blue-600'
-        : 'bg-blue-500/15 text-blue-700',
+        ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+        : 'bg-[#B8FF35]/20 text-accent-neon',
     };
   }
   return {
     Icon: Bell,
     badgeClass: isRead
-      ? 'bg-slate-200/70 text-slate-500'
-      : 'bg-[#00C853]/15 text-[#008f3b]',
+      ? 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
+      : 'bg-[#B8FF35]/20 text-accent-neon',
   };
 }
 
@@ -101,14 +101,14 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
     >
       <div className="space-y-3 overflow-x-hidden">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="text-[11px] font-medium text-[var(--text-muted)]">
             {t('dashboard.swipeToDismissHint')}
           </p>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-[#008f3b] bg-[#00C853]/10 hover:bg-[#00C853]/15 active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[36px] px-3 rounded-xl text-xs font-bold text-accent-neon bg-[#75E900]/12 dark:bg-[#B8FF35]/12 hover:bg-[#B8FF35]/20 active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('dashboard.markAllRead')}</span>
@@ -118,10 +118,10 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
 
         {notifications.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl glossy-subcard text-[var(--text-muted)]">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
-            <p className="text-sm font-medium text-slate-500">{t('dashboard.noNotifications')}</p>
+            <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>
           </div>
         ) : (
           <ul className="space-y-2.5">
@@ -153,12 +153,12 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
                         markNotificationRead(item.id);
                       }
                     }}
-                    className={`cursor-grab active:cursor-grabbing rounded-2xl border p-3.5 shadow-[0_6px_22px_rgba(15,23,42,0.05)] transition-colors ${
+                    className={`cursor-grab active:cursor-grabbing rounded-2xl border p-3.5 transition-colors ${
                       item.is_read
-                        ? 'border-slate-100 bg-white'
+                        ? 'glossy-card'
                         : item.type === 'holiday'
-                          ? 'border-amber-200/80 bg-amber-50/40'
-                          : 'border-emerald-200/80 bg-emerald-50/40'
+                          ? 'border-[#FF8A24]/45 bg-[#FF8A24]/8'
+                          : 'border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#75E900]/8 dark:bg-[#B8FF35]/8'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -172,12 +172,12 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <p className="text-sm font-bold text-[#1E293B] leading-snug">
+                              <p className="text-sm font-bold text-[var(--text-primary)] leading-snug">
                                 {title}
                               </p>
                               {!item.is_read && (
                                 <span
-                                  className="h-2 w-2 rounded-full bg-[#EF4444] shrink-0"
+                                  className="h-2 w-2 rounded-full bg-[#FF4545] shrink-0"
                                   aria-label="Unread"
                                 />
                               )}
@@ -191,15 +191,15 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ isOpen, 
                               void handleDismiss(item.id);
                             }}
                             aria-label={`${t('dashboard.dismissNotification')}: ${title}`}
-                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:scale-95 transition-transform"
+                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                           >
                             <X className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
 
-                        <p className="mt-1 text-xs text-slate-600 leading-relaxed">{message}</p>
+                        <p className="mt-1 text-xs text-[var(--text-secondary)] leading-relaxed">{message}</p>
 
-                        <p className="mt-1.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                        <p className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                           {item.is_global
                             ? `${t('dashboard.globalAlertBadge')} · ${dateLabel}`
                             : dateLabel}

@@ -8,10 +8,11 @@ import {
   LogOut,
   Megaphone,
   Menu,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { AdminAdsView } from '../components/admin/AdminAdsView';
 import { AdminAnalyticsView } from '../components/admin/AdminAnalyticsView';
 import { AdminCatalogView } from '../components/admin/AdminCatalogView';
@@ -46,19 +47,17 @@ export const SecureAdminPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex transition-colors">
       {/* Desktop Fixed Left Sidebar */}
-      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:flex-col lg:justify-between border-r border-slate-800 bg-[#111827] p-5">
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:flex-col lg:justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
         <div>
-          <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00C853]/15 text-[#00C853] border border-[#00C853]/30 shrink-0">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
+          <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <BrandLogo size={40} glow />
             <div className="min-w-0">
-              <p className="text-sm font-bold tracking-tight text-slate-50 truncate">
+              <p className="text-sm font-extrabold tracking-tight text-[var(--text-primary)] truncate">
                 ShromikMate Ops
               </p>
-              <p className="text-[11px] text-slate-400">Owner Console</p>
+              <p className="text-[11px] font-semibold text-accent-neon">Owner Console</p>
             </div>
           </div>
 
@@ -71,10 +70,10 @@ export const SecureAdminPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectTab(item.id)}
-                  className={`flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`flex w-full min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm transition-all ${
                     isActive
-                      ? 'bg-[#00C853]/15 text-[#00C853]'
-                      : 'text-slate-300 hover:bg-slate-800/60 hover:text-slate-50'
+                      ? 'liquid-neon-btn font-bold'
+                      : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -85,13 +84,13 @@ export const SecureAdminPage: React.FC = () => {
           </nav>
         </div>
 
-        <div className="border-t border-slate-800 pt-4 space-y-2">
+        <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2">
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex w-full min-h-[42px] items-center gap-2.5 rounded-xl border border-slate-700 px-3.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="flex w-full min-h-[44px] items-center gap-2.5 rounded-2xl border border-[#FF4545]/30 bg-[#FF4545]/10 px-3.5 text-xs font-bold text-[#FF4545] hover:bg-[#FF4545]/18 transition-colors"
           >
-            <LogOut className="h-4 w-4 text-red-400" aria-hidden="true" />
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -101,21 +100,28 @@ export const SecureAdminPage: React.FC = () => {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#090D0A]/70 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-slate-800 bg-[#111827] p-5">
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl">
             <div>
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
                 <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="h-5 w-5 text-[#00C853]" aria-hidden="true" />
-                  <span className="text-sm font-bold text-slate-50">ShromikMate Ops</span>
+                  <BrandLogo size={34} glow />
+                  <div>
+                    <span className="block text-sm font-extrabold text-[var(--text-primary)]">
+                      ShromikMate Ops
+                    </span>
+                    <span className="block text-[10px] font-semibold text-accent-neon">
+                      Owner Console
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close admin navigation"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -130,10 +136,10 @@ export const SecureAdminPage: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectTab(item.id)}
-                      className={`flex w-full min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                      className={`flex w-full min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm transition-all ${
                         isActive
-                          ? 'bg-[#00C853]/15 text-[#00C853]'
-                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-slate-50'
+                          ? 'liquid-neon-btn font-bold'
+                          : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -147,9 +153,9 @@ export const SecureAdminPage: React.FC = () => {
             <button
               type="button"
               onClick={() => signOut()}
-              className="flex w-full min-h-[42px] items-center gap-2.5 rounded-xl border border-slate-700 px-3.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+              className="flex w-full min-h-[44px] items-center gap-2.5 rounded-2xl border border-[#FF4545]/30 bg-[#FF4545]/10 px-3.5 text-xs font-bold text-[#FF4545] hover:bg-[#FF4545]/18 transition-colors"
             >
-              <LogOut className="h-4 w-4 text-red-400" aria-hidden="true" />
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </aside>
@@ -158,33 +164,35 @@ export const SecureAdminPage: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-800 bg-[#0B1120]/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b glass-bar px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open admin navigation"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-[#111827] text-slate-200 hover:bg-slate-800 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
-            <h1 className="truncate text-base font-bold text-slate-50 sm:text-lg">
+            <h1 className="truncate text-base font-extrabold tracking-tight text-[var(--text-primary)] sm:text-lg">
               {activeItem.label}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:block text-right">
-              <p className="text-xs font-semibold text-slate-200">Owner Admin</p>
-              <p className="text-[11px] text-slate-400">{user?.email}</p>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden sm:block text-right mr-1">
+              <p className="text-xs font-bold text-[var(--text-primary)]">Owner Admin</p>
+              <p className="text-[11px] text-[var(--text-muted)]">{user?.email}</p>
             </div>
+
+            <ThemeToggle variant="compact" />
 
             <Link
               to="/"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-700 bg-[#111827] px-3.5 text-xs font-semibold text-slate-100 hover:bg-slate-800"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50 transition-colors whitespace-nowrap"
             >
               <span>View User App</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#00C853]" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
             </Link>
           </div>
         </header>

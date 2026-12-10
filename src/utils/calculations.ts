@@ -54,15 +54,15 @@ export function calculateOtFromEndTime(endTimeHHMM: string): {
 
   const otMinutes = Math.max(0, totalMinutes - STANDARD_SHIFT_END_MINUTES);
   const hours = roundCurrency(otMinutes / 60);
-  const endsAfter8Pm = totalMinutes > 20 * 60; // Strictly after 8:00 PM
+  const endsAfter8Pm = totalMinutes >= 20 * 60; // At or after 8:00 PM (3+ hrs OT from 5 PM)
 
   return { hours, endsAfter8Pm, endsAfterMidnight };
 }
 
 /**
- * Smart RMG allowance defaults:
- * - Ends after 8 PM (or > 3 hrs OT from 5 PM) -> Snacks auto-enabled
- * - Ends after 12 AM (or > 7 hrs OT from 5 PM) -> Night Bill + Snacks auto-enabled
+ * Smart RMG allowance defaults (Main duty 8:00 AM – 5:00 PM):
+ * - Ends at/after 8:00 PM (or >= 3 hrs OT from 5 PM) -> Snacks auto-enabled
+ * - Ends at/after 12:00 AM (or >= 7 hrs OT from 5 PM) -> Night Bill + Snacks auto-enabled
  */
 export function getSmartAllowancesForOt(params: {
   mode: 'hours' | 'endTime';
@@ -78,10 +78,10 @@ export function getSmartAllowancesForOt(params: {
   }
 
   const safeHours = Math.max(0, Number(params.hours) || 0);
-  if (safeHours > 7) {
+  if (safeHours >= 7) {
     return { snackBill: true, nightBill: true };
   }
-  if (safeHours > 3) {
+  if (safeHours >= 3) {
     return { snackBill: true, nightBill: false };
   }
   return { snackBill: false, nightBill: false };

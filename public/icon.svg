@@ -1,34 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="sm-emerald" x1="128" y1="96" x2="896" y2="928" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00D95B"/>
-      <stop offset="100%" stop-color="#00A846"/>
+    <linearGradient id="sm-obsidian" x1="120" y1="80" x2="904" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171F19"/>
+      <stop offset="55%" stop-color="#0C110D"/>
+      <stop offset="100%" stop-color="#070A08"/>
+    </linearGradient>
+    <radialGradient id="sm-aura" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 420) rotate(90) scale(430)">
+      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#75E900" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#090D0A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sm-neon" x1="250" y1="240" x2="770" y2="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4FF7A"/>
+      <stop offset="45%" stop-color="#B8FF35"/>
+      <stop offset="100%" stop-color="#75E900"/>
+    </linearGradient>
+    <linearGradient id="sm-gloss" x1="512" y1="40" x2="512" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sm-rim" x1="160" y1="100" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#75E900" stop-opacity="0.35"/>
     </linearGradient>
   </defs>
-  <rect width="1024" height="1024" rx="224" fill="url(#sm-emerald)"/>
-  <rect x="64" y="64" width="896" height="896" rx="184" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="10"/>
-  <!-- Minimalist stylized garment shirt silhouette -->
+
+  <!-- Adaptive-safe Obsidian Base -->
+  <rect width="1024" height="1024" rx="236" fill="url(#sm-obsidian)"/>
+  <rect width="1024" height="1024" rx="236" fill="url(#sm-aura)"/>
+  <path d="M64 236C64 141.007 141.007 64 236 64H788C882.993 64 960 141.007 960 236V360C740 448 284 448 64 360V236Z" fill="url(#sm-gloss)"/>
+  <rect x="28" y="28" width="968" height="968" rx="212" stroke="url(#sm-rim)" stroke-width="6"/>
+
+  <!-- Precision Chrono-Shift Arc (Open 270deg swept time ring) -->
   <path
-    d="M366 268C392 316 446 346 512 346C578 346 632 316 658 268L796 344C816 355 824 380 813 400L752 512C742 530 719 536 701 527L664 508V736C664 762.51 642.51 784 616 784H408C381.49 784 360 762.51 360 736V508L323 527C305 536 282 530 272 512L211 400C200 380 208 355 228 344L366 268Z"
+    d="M 512 246 A 266 266 0 1 1 281.6 645"
+    stroke="url(#sm-neon)"
+    stroke-width="68"
+    stroke-linecap="round"
+  />
+
+  <!-- Secondary Punctuality Accent Track -->
+  <path
+    d="M 272 418 A 256 256 0 0 1 398 272"
     stroke="#FFFFFF"
-    stroke-width="38"
+    stroke-opacity="0.88"
+    stroke-width="34"
+    stroke-linecap="round"
+  />
+
+  <!-- Core Verified Shift / Duty Needle Check -->
+  <path
+    d="M 382 524 L 478 620 L 678 402"
+    stroke="#FFFFFF"
+    stroke-width="64"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Tailored collar + stitch thread accent -->
-  <path
-    d="M424 636C456 604 494 592 530 608C566 624 598 614 616 584"
-    stroke="#FFFFFF"
-    stroke-width="28"
-    stroke-linecap="round"
-    stroke-dasharray="4 42"
-  />
-  <!-- Minimalist needle pass -->
-  <path
-    d="M438 470L586 470"
-    stroke="#FFFFFF"
-    stroke-width="30"
-    stroke-linecap="round"
-  />
-  <circle cx="512" cy="470" r="18" fill="#FFFFFF"/>
+
+  <!-- Luminous Shift Pivot Point -->
+  <circle cx="678" cy="402" r="34" fill="#B8FF35"/>
 </svg>

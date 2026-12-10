@@ -15,13 +15,13 @@ function getDepartmentIcon(id: string, category: string) {
 function getDepartmentAccent(category: string): string {
   switch (category) {
     case 'wage_dispute':
-      return 'bg-emerald-50 text-[#008f3b] border-emerald-100';
+      return 'bg-[#75E900]/15 dark:bg-[#B8FF35]/15 text-accent-neon border-[#75E900]/35';
     case 'emergency':
-      return 'bg-rose-50 text-[#EF4444] border-rose-100';
+      return 'bg-[#FF4545]/14 text-[#FF4545] border-[#FF4545]/35';
     case 'legal_aid':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+      return 'bg-[#090D0A] dark:bg-white text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-white/25';
     default:
-      return 'bg-amber-50 text-amber-700 border-amber-100';
+      return 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border-[#FF8A24]/35';
   }
 }
 
@@ -46,7 +46,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      <p className="px-1 text-xs text-slate-500 leading-relaxed">{t('infoHub.helplinesLead')}</p>
+      <p className="px-1 text-xs text-[var(--text-muted)] leading-relaxed">{t('infoHub.helplinesLead')}</p>
 
       <ul className="space-y-3">
         {helplines.map((item, idx) => {
@@ -61,7 +61,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, delay: idx * 0.03 }}
-              className="rounded-3xl border border-slate-100 bg-white p-4 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
+              className="rounded-3xl glossy-card p-4 sm:p-5"
             >
               <div className="flex items-start gap-3.5">
                 <span
@@ -72,13 +72,13 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-slate-500">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
                     {t(`helplines.categories.${item.category}`, item.category)}
                   </p>
-                  <h2 className="mt-0.5 text-base font-bold text-[#1E293B] leading-snug">
+                  <h2 className="mt-0.5 text-base font-bold text-[var(--text-primary)] leading-snug">
                     {title}
                   </h2>
-                  <p className="mt-1.5 text-xl sm:text-2xl font-bold text-[#008f3b] tabular-nums">
+                  <p className="mt-1.5 text-xl sm:text-2xl font-extrabold text-accent-neon tabular-nums">
                     {displayNum}
                   </p>
                 </div>
@@ -88,7 +88,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCall(item.number)}
-                  className="flex-1 min-h-[44px] rounded-2xl bg-[#00C853] px-4 py-2.5 text-sm font-semibold text-white flex items-center justify-center gap-2 hover:bg-[#00b248] active:scale-95 transition-transform whitespace-nowrap"
+                  className="flex-1 min-h-[44px] rounded-2xl liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('helplines.callNow')}</span>
@@ -96,16 +96,16 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="min-h-[44px] px-4 rounded-2xl border border-slate-200 bg-white text-sm font-medium text-[#1E293B] flex items-center gap-1.5 hover:bg-slate-50 active:scale-95 transition-transform whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-2xl glossy-subcard text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>
-                      <Check className="w-4 h-4 text-[#00C853]" aria-hidden="true" />
+                      <Check className="w-4 h-4 text-accent-neon" aria-hidden="true" />
                       <span>{t('helplines.copied')}</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                      <Copy className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
                       <span>{t('helplines.copyNumber')}</span>
                     </>
                   )}

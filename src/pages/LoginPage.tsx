@@ -4,8 +4,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../components/BrandLogo';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
@@ -145,51 +147,68 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-green-50 flex flex-col justify-center px-4 py-6 safe-pb">
-      {/* Top Right Globe Language Toggle */}
-      <div className="w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <span className="h-9 w-9 rounded-2xl bg-[#00C853] text-white font-bold flex items-center justify-center text-lg shadow-xs">
-            ৳
+    <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col justify-center px-4 py-6 safe-pb relative overflow-hidden">
+      {/* Subtle Ambient Brand Aura */}
+      <div
+        className="pointer-events-none absolute -top-28 -right-24 h-72 w-72 rounded-full bg-[#B8FF35]/18 blur-3xl dark:bg-[#B8FF35]/12"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-[#FF8A24]/12 blur-3xl dark:bg-[#75E900]/10"
+        aria-hidden="true"
+      />
+
+      {/* Top Header Bar */}
+      <div className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2.5">
+          <BrandLogo size={38} glow />
+          <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
+            {t('appName')}
           </span>
-          <span className="text-lg font-bold tracking-tight text-[#1E293B]">{t('appName')}</span>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle variant="compact" />
+          <LanguageToggle />
+        </div>
       </div>
 
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-md lg:max-w-4xl mx-auto lg:grid lg:grid-cols-2 lg:gap-8 items-stretch"
+        className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto lg:grid lg:grid-cols-2 lg:gap-7 items-stretch"
       >
         {/* Left Brand & RMG Summary Panel */}
-        <div className="rounded-3xl border border-slate-100 bg-[#1E293B] text-white p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.06)] flex flex-col justify-between mb-5 lg:mb-0">
-          <div>
-            <p className="text-xs font-medium text-[#00C853]">{t('appTagline')}</p>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-balance leading-snug">
+        <div className="rounded-3xl glossy-hero p-6 sm:p-8 flex flex-col justify-between mb-5 lg:mb-0">
+          <div className="relative z-10">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+              {t('appTagline')}
+            </p>
+            <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
               {t('auth.welcomeTitle')}
             </h1>
-            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+            <p className="mt-3 text-sm text-[#D4DCD5] leading-relaxed">
               {t('auth.welcomeSubtitle')}
             </p>
           </div>
 
-          <div className="mt-8 pt-5 border-t border-slate-700/70 space-y-2 text-xs text-slate-300">
-            <p>{t('dashboard.ruleNote')}</p>
-            <p className="text-slate-400">{t('salary.subtitle')}</p>
+          <div className="relative z-10 mt-8 pt-5 border-t border-[#28312A] space-y-2 text-xs">
+            <p className="font-semibold text-[#B8FF35]">{t('dashboard.ruleNote')}</p>
+            <p className="text-[#879188]">{t('salary.subtitle')}</p>
           </div>
         </div>
 
         {/* Right Immersive Auth Card */}
-        <div className="rounded-3xl border border-slate-100 bg-white/95 backdrop-blur-md p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.05)] flex flex-col justify-center overflow-hidden">
+        <div className="rounded-3xl glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {mode !== 'forgot' && (
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 mb-5">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[42px] rounded-xl text-sm font-semibold transition-all ${
-                  mode === 'login' ? 'bg-white text-[#1E293B] shadow-xs' : 'text-slate-600'
+                className={`min-h-[42px] rounded-xl text-sm font-bold transition-all ${
+                  mode === 'login'
+                    ? 'liquid-neon-btn'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t('auth.loginTab')}
@@ -197,8 +216,10 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[42px] rounded-xl text-sm font-semibold transition-all ${
-                  mode === 'signup' ? 'bg-white text-[#1E293B] shadow-xs' : 'text-slate-600'
+                className={`min-h-[42px] rounded-xl text-sm font-bold transition-all ${
+                  mode === 'signup'
+                    ? 'liquid-neon-btn'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t('auth.signupTab')}
@@ -219,7 +240,10 @@ export const LoginPage: React.FC = () => {
                 noValidate
               >
                 <div>
-                  <label htmlFor="login-email" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="login-email"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('auth.emailLabel')}
                   </label>
                   <input
@@ -228,19 +252,22 @@ export const LoginPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="worker@factory.bd"
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-password" className="text-xs font-semibold text-slate-600">
+                    <label
+                      htmlFor="login-password"
+                      className="text-xs font-semibold text-[var(--text-secondary)]"
+                    >
                       {t('auth.passwordLabel')}
                     </label>
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
-                      className="text-xs font-semibold text-[#008f3b] hover:underline"
+                      className="text-xs font-bold text-[#FF8A24] hover:underline"
                     >
                       {t('auth.forgotPasswordLink')}
                     </button>
@@ -252,13 +279,13 @@ export const LoginPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••"
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white pl-4 pr-12 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input pr-12"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#1E293B]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -268,7 +295,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signInBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -288,7 +315,10 @@ export const LoginPage: React.FC = () => {
                 noValidate
               >
                 <div>
-                  <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="signup-email"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('auth.emailLabel')}
                   </label>
                   <input
@@ -297,12 +327,15 @@ export const LoginPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="worker@factory.bd"
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="signup-password"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('auth.passwordLabel')}
                   </label>
                   <div className="relative">
@@ -312,13 +345,13 @@ export const LoginPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••"
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white pl-4 pr-12 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input pr-12"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#1E293B]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -326,7 +359,10 @@ export const LoginPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="signup-confirm-password"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('auth.confirmPasswordLabel')}
                   </label>
                   <div className="relative">
@@ -336,13 +372,13 @@ export const LoginPage: React.FC = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••"
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white pl-4 pr-12 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input pr-12"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:text-[#1E293B]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -352,7 +388,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signUpBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -374,19 +410,24 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1E293B]"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('auth.backToLogin')}</span>
                 </button>
 
                 <div>
-                  <h2 className="text-lg font-bold text-[#1E293B]">{t('auth.forgotTitle')}</h2>
-                  <p className="text-xs text-slate-500 mt-1">{t('auth.forgotSubtitle')}</p>
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                    {t('auth.forgotTitle')}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">{t('auth.forgotSubtitle')}</p>
                 </div>
 
                 <div>
-                  <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="forgot-email"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('auth.emailLabel')}
                   </label>
                   <input
@@ -395,14 +436,14 @@ export const LoginPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="worker@factory.bd"
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#1E293B] px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 active:scale-95 transition-transform"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
                 >
                   {t('auth.sendResetBtn')}
                 </button>
@@ -412,18 +453,14 @@ export const LoginPage: React.FC = () => {
 
           {mode !== 'forgot' && (
             <>
-              <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-100" />
-                <span className="text-xs text-slate-500">·</span>
-                <div className="h-px flex-1 bg-slate-100" />
-              </div>
+              <div className="my-4 h-px bg-[var(--border-subtle)]" />
 
               <div className="space-y-2.5">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={handleGoogleAuth}
-                  className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#1E293B] hover:bg-slate-50 active:scale-95 transition-transform flex items-center justify-center gap-2.5"
+                  className="w-full min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all flex items-center justify-center gap-2.5"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -450,7 +487,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleQuickDemoWorker}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#1E293B] px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 active:scale-95 transition-transform flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white px-3 py-2 text-xs font-bold text-[#B8FF35] dark:text-[#090D0A] hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('auth.demoWorkerBtn')}</span>
@@ -462,7 +499,7 @@ export const LoginPage: React.FC = () => {
           )}
 
           {!isSupabaseReady && (
-            <p className="mt-4 text-xs text-slate-500 text-center leading-relaxed">
+            <p className="mt-4 text-xs text-[var(--text-muted)] text-center leading-relaxed">
               {t('auth.localModeNotice')}
             </p>
           )}
@@ -470,7 +507,7 @@ export const LoginPage: React.FC = () => {
           <div className="mt-4 text-center">
             <Link
               to="/privacy-policy"
-              className="text-xs font-medium text-slate-500 hover:text-[#008f3b] underline underline-offset-4"
+              className="text-xs font-semibold text-[var(--text-muted)] hover:text-accent-neon underline underline-offset-4"
             >
               {t('profile.privacyPolicyLink')}
             </Link>

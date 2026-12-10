@@ -34,12 +34,12 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
   const subtitle = activeAd.description?.trim() || t('dashboard.adFallbackDesc');
 
   const content = (
-    <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-slate-200 transition-colors">
+    <div className="rounded-3xl glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           {t('dashboard.sponsored')}
         </span>
-        <ArrowUpRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+        <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
       </div>
 
       {showImage ? (
@@ -48,32 +48,32 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
             src={activeAd.image_url}
             alt={headline}
             onError={() => setImgFailed(true)}
-            className="w-full h-28 object-cover rounded-2xl bg-slate-100"
+            className="w-full h-28 object-cover rounded-2xl bg-[var(--bg-surface-2)]"
           />
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#1E293B] truncate">{headline}</p>
+              <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
               {activeAd.description && (
-                <p className="text-xs text-slate-500 truncate">{subtitle}</p>
+                <p className="text-xs text-[var(--text-muted)] truncate">{subtitle}</p>
               )}
             </div>
-            <span className="text-xs font-semibold text-[#008f3b] shrink-0">
+            <span className="text-xs font-bold text-accent-neon shrink-0">
               {t('dashboard.adFallbackCta')}
             </span>
           </div>
         </div>
       ) : (
         <div className="flex items-center gap-3.5">
-          <span className="h-11 w-11 rounded-2xl bg-gradient-to-br from-emerald-50 to-green-100 text-[#008f3b] flex items-center justify-center shrink-0">
+          <span className="h-11 w-11 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-[#1E293B] truncate">{headline}</p>
-            <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+            <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
               {subtitle}
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#008f3b] shrink-0">
+          <span className="text-xs font-bold text-accent-neon shrink-0">
             {t('dashboard.adFallbackCta')}
           </span>
         </div>

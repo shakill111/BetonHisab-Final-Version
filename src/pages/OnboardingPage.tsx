@@ -5,10 +5,16 @@ import { ArrowLeft, ArrowRight, Building2, Check, Plus, Search } from 'lucide-re
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
+import { BrandLogo } from '../components/BrandLogo';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
 import { calculateGrossFromGrade } from '../utils/calculations';
-import { formatCurrencyBDT, formatDateLocalized, formatNumberLocalized, getTodayIsoDate } from '../utils/dateHelpers';
+import {
+  formatCurrencyBDT,
+  formatDateLocalized,
+  getTodayIsoDate,
+} from '../utils/dateHelpers';
 
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
@@ -23,24 +29,20 @@ export const OnboardingPage: React.FC = () => {
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1: Identity
   const [fullName, setFullName] = useState('');
   const [workerId, setWorkerId] = useState('');
   const [joinDate, setJoinDate] = useState(getTodayIsoDate());
 
-  // Step 2: Job Details
   const [companySearch, setCompanySearch] = useState('');
   const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState(companies[0]?.id ?? '');
   const [branch, setBranch] = useState(companies[0]?.branches[0] ?? '');
   const [selectedGradeId, setSelectedGradeId] = useState(grades[3]?.id ?? grades[0]?.id ?? '');
 
-  // Custom Company Modal
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
   const [customCompName, setCustomCompName] = useState('');
   const [customCompBranch, setCustomCompBranch] = useState('');
 
-  // Step 3: Financials
   const selectedGrade = useMemo(
     () => grades.find((g) => g.id === selectedGradeId) ?? grades[grades.length - 1],
     [grades, selectedGradeId]
@@ -55,7 +57,6 @@ export const OnboardingPage: React.FC = () => {
   const [otManuallyEdited, setOtManuallyEdited] = useState(false);
   const [attendanceBonus, setAttendanceBonus] = useState<string>('300');
 
-  // Auto-fill Base Salary & default OT rate when grade changes (unless manually overridden)
   useEffect(() => {
     if (!selectedGrade) return;
     setBaseSalary(String(calculateGrossFromGrade(selectedGrade)));
@@ -149,30 +150,36 @@ export const OnboardingPage: React.FC = () => {
   const progressPct = (step / 4) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-green-50 px-4 py-6 safe-pb">
+    <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-6 safe-pb">
       <div className="max-w-md mx-auto">
-        {/* Top Header + Progress Bar */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-xs font-semibold text-[#008f3b]">
-              {t('onboarding.stepLabel', { current: step, total: 4 })}
-            </p>
-            <h1 className="text-lg font-bold text-[#1E293B]">{t('onboarding.progressTitle')}</h1>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandLogo size={36} glow />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-accent-neon">
+                {t('onboarding.stepLabel', { current: step, total: 4 })}
+              </p>
+              <h1 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
+                {t('onboarding.progressTitle')}
+              </h1>
+            </div>
           </div>
-          <LanguageToggle />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggle variant="compact" />
+            <LanguageToggle />
+          </div>
         </div>
 
-        <div className="h-2 w-full rounded-full bg-slate-200/80 overflow-hidden mb-5">
+        <div className="h-2.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] overflow-hidden mb-5">
           <motion.div
-            className="h-full rounded-full bg-[#00C853]"
+            className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35] shadow-[0_0_12px_rgba(184,255,53,0.45)]"
             initial={false}
             animate={{ width: `${progressPct}%` }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           />
         </div>
 
-        {/* Main Step Card */}
-        <div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.05)]">
+        <div className="rounded-3xl glossy-card p-6">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 && (
               <motion.div
@@ -184,12 +191,17 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step1Title')}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step1Desc')}</p>
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                    {t('onboarding.step1Title')}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step1Desc')}</p>
                 </div>
 
                 <div>
-                  <label htmlFor="ob-fullname" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-fullname"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.fullName')}
                   </label>
                   <input
@@ -198,12 +210,15 @@ export const OnboardingPage: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder={t('onboarding.fullNamePlaceholder')}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="ob-workerid" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-workerid"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.workerId')}
                   </label>
                   <input
@@ -212,12 +227,15 @@ export const OnboardingPage: React.FC = () => {
                     value={workerId}
                     onChange={(e) => setWorkerId(e.target.value)}
                     placeholder={t('onboarding.workerIdPlaceholder')}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="ob-joindate" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-joindate"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.joinDate')}
                   </label>
                   <input
@@ -225,7 +243,7 @@ export const OnboardingPage: React.FC = () => {
                     type="date"
                     value={joinDate}
                     onChange={(e) => setJoinDate(e.target.value)}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   />
                 </div>
               </motion.div>
@@ -241,17 +259,24 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step2Title')}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step2Desc')}</p>
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                    {t('onboarding.step2Title')}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step2Desc')}</p>
                 </div>
 
-                {/* Searchable Company Dropdown */}
                 <div className="relative">
-                  <label htmlFor="ob-company-search" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-company-search"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.companyLabel')}
                   </label>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <Search
+                      className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
                     <input
                       id="ob-company-search"
                       type="text"
@@ -265,14 +290,16 @@ export const OnboardingPage: React.FC = () => {
                         setCompanyDropdownOpen(true);
                       }}
                       placeholder={t('onboarding.searchCompanyPlaceholder')}
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 pl-10 pr-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input pl-10"
                     />
                   </div>
 
                   {companyDropdownOpen && (
-                    <div className="mt-1.5 rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] max-h-56 overflow-y-auto divide-y divide-slate-100">
+                    <div className="mt-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl max-h-56 overflow-y-auto divide-y divide-[var(--border-subtle)]">
                       {filteredCompanies.length === 0 ? (
-                        <p className="px-4 py-3 text-xs text-slate-500">{t('onboarding.noCompanyFound')}</p>
+                        <p className="px-4 py-3 text-xs text-[var(--text-muted)]">
+                          {t('onboarding.noCompanyFound')}
+                        </p>
                       ) : (
                         filteredCompanies.map((c) => (
                           <button
@@ -284,11 +311,11 @@ export const OnboardingPage: React.FC = () => {
                               setCompanySearch(c.name);
                               setCompanyDropdownOpen(false);
                             }}
-                            className="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-[#1E293B] hover:bg-slate-50 flex items-center justify-between gap-2"
+                            className="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] flex items-center justify-between gap-2"
                           >
                             <span className="truncate font-medium">{c.name}</span>
                             {selectedCompanyId === c.id && (
-                              <Check className="w-4 h-4 text-[#00C853] shrink-0" aria-hidden="true" />
+                              <Check className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
                             )}
                           </button>
                         ))
@@ -299,16 +326,18 @@ export const OnboardingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCustomSheetOpen(true)}
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#008f3b] hover:underline"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#FF8A24] hover:underline"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('onboarding.addCustomCompany')}</span>
                   </button>
                 </div>
 
-                {/* Branch Location */}
                 <div>
-                  <label htmlFor="ob-branch" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-branch"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.branchLabel')}
                   </label>
                   {selectedCompany && selectedCompany.branches.length > 0 ? (
@@ -316,7 +345,7 @@ export const OnboardingPage: React.FC = () => {
                       id="ob-branch"
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input"
                     >
                       {selectedCompany.branches.map((b) => (
                         <option key={b} value={b}>
@@ -331,14 +360,16 @@ export const OnboardingPage: React.FC = () => {
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
                       placeholder={t('onboarding.branchPlaceholder')}
-                      className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                      className="app-input"
                     />
                   )}
                 </div>
 
-                {/* Grade Dropdown */}
                 <div>
-                  <label htmlFor="ob-grade" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-grade"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.gradeLabel')}
                   </label>
                   <select
@@ -348,7 +379,7 @@ export const OnboardingPage: React.FC = () => {
                       setSelectedGradeId(e.target.value);
                       setOtManuallyEdited(false);
                     }}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 bg-white px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                    className="app-input"
                   >
                     {grades.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -371,12 +402,17 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step3Title')}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step3Desc')}</p>
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                    {t('onboarding.step3Title')}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step3Desc')}</p>
                 </div>
 
                 <div>
-                  <label htmlFor="ob-basesalary" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-basesalary"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.baseSalaryLabel')}
                   </label>
                   <input
@@ -385,12 +421,15 @@ export const OnboardingPage: React.FC = () => {
                     min="0"
                     value={baseSalary}
                     onChange={(e) => setBaseSalary(e.target.value)}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                    className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="ob-otrate" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-otrate"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.otRateLabel')}
                   </label>
                   <input
@@ -403,10 +442,10 @@ export const OnboardingPage: React.FC = () => {
                       setOtManuallyEdited(true);
                       setOtRate(e.target.value);
                     }}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                    className="app-input text-base font-bold tabular-nums"
                   />
                   {selectedGrade && (
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-[var(--text-muted)]">
                       {t('onboarding.otRateHint', {
                         rate: formatCurrencyBDT(selectedGrade.default_ot_rate, language, 2),
                       })}{' '}
@@ -416,7 +455,10 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="ob-attbonus" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  <label
+                    htmlFor="ob-attbonus"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                  >
                     {t('onboarding.attendanceBonusLabel')}
                   </label>
                   <input
@@ -425,7 +467,7 @@ export const OnboardingPage: React.FC = () => {
                     min="0"
                     value={attendanceBonus}
                     onChange={(e) => setAttendanceBonus(e.target.value)}
-                    className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-base font-semibold text-[#1E293B] tabular-nums focus:border-[#00C853] focus:outline-none"
+                    className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
               </motion.div>
@@ -441,18 +483,20 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-bold text-[#1E293B]">{t('onboarding.step4Title')}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">{t('onboarding.step4Desc')}</p>
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                    {t('onboarding.step4Title')}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step4Desc')}</p>
                 </div>
 
-                <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 space-y-2.5 text-sm">
+                <div className="rounded-2xl glossy-subcard p-4 space-y-2.5 text-sm">
                   <SummaryRow label={t('onboarding.fullName')} value={fullName} />
                   <SummaryRow label={t('onboarding.workerId')} value={workerId} />
                   <SummaryRow
                     label={t('onboarding.joinDate')}
                     value={formatDateLocalized(joinDate, language)}
                   />
-                  <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
+                  <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
                     <SummaryRow label={t('onboarding.companyLabel')} value={selectedCompany?.name ?? ''} />
                     <SummaryRow label={t('onboarding.branchLabel')} value={branch} />
                     <SummaryRow
@@ -466,7 +510,7 @@ export const OnboardingPage: React.FC = () => {
                       }
                     />
                   </div>
-                  <div className="pt-2 border-t border-slate-200/70 space-y-2.5">
+                  <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
                     <SummaryRow
                       label={t('onboarding.baseSalaryLabel')}
                       value={formatCurrencyBDT(Number(baseSalary) || 0, language)}
@@ -485,13 +529,12 @@ export const OnboardingPage: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Navigation Controls */}
           <div className="mt-6 flex items-center gap-3">
             {step > 1 && (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="min-h-[48px] px-4 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-[#1E293B] hover:bg-slate-50 active:scale-95 transition-transform flex items-center gap-1.5"
+                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-semibold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -502,7 +545,7 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNext}
-                className="flex-1 min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
               >
                 <span>{t('onboarding.nextBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -511,7 +554,7 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleFinish}
-                className="flex-1 min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
               >
                 <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.finishBtn')}</span>
@@ -521,7 +564,6 @@ export const OnboardingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Add Custom Company Bottom Sheet */}
       <BottomSheet
         isOpen={customSheetOpen}
         onClose={() => setCustomSheetOpen(false)}
@@ -529,24 +571,33 @@ export const OnboardingPage: React.FC = () => {
       >
         <form onSubmit={handleSaveCustomCompany} className="space-y-4">
           <div>
-            <label htmlFor="custom-comp-name" className="block text-xs font-semibold text-slate-600 mb-1.5">
+            <label
+              htmlFor="custom-comp-name"
+              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+            >
               {t('onboarding.customCompanyName')}
             </label>
             <div className="relative">
-              <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <Building2
+                className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
               <input
                 id="custom-comp-name"
                 type="text"
                 value={customCompName}
                 onChange={(e) => setCustomCompName(e.target.value)}
                 placeholder={t('onboarding.customCompanyNamePlaceholder')}
-                className="w-full min-h-[46px] rounded-2xl border border-slate-200 pl-10 pr-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+                className="app-input pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="custom-comp-branch" className="block text-xs font-semibold text-slate-600 mb-1.5">
+            <label
+              htmlFor="custom-comp-branch"
+              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+            >
               {t('onboarding.customCompanyBranch')}
             </label>
             <input
@@ -555,13 +606,13 @@ export const OnboardingPage: React.FC = () => {
               value={customCompBranch}
               onChange={(e) => setCustomCompBranch(e.target.value)}
               placeholder={t('onboarding.customCompanyBranchPlaceholder')}
-              className="w-full min-h-[46px] rounded-2xl border border-slate-200 px-4 text-sm text-[#1E293B] focus:border-[#00C853] focus:outline-none"
+              className="app-input"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl bg-[#00C853] px-4 py-3 text-sm font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
             {t('onboarding.saveCompany')}
           </button>
@@ -573,7 +624,7 @@ export const OnboardingPage: React.FC = () => {
 
 const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex items-start justify-between gap-4">
-    <span className="text-xs text-slate-500 shrink-0">{label}</span>
-    <span className="text-xs font-semibold text-[#1E293B] text-right tabular-nums">{value}</span>
+    <span className="text-xs text-[var(--text-muted)] shrink-0">{label}</span>
+    <span className="text-xs font-bold text-[var(--text-primary)] text-right tabular-nums">{value}</span>
   </div>
 );

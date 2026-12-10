@@ -15,6 +15,7 @@ import {
 } from './components/ProtectedRoute';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { UserProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
@@ -55,13 +56,11 @@ const PrivacyPolicyPage = lazy(() =>
 
 export default function App() {
   useEffect(() => {
-    // Ensure Capacitor SplashScreen dismisses cleanly after React hydration in native shells
     const win = window as unknown as {
       Capacitor?: { Plugins?: { SplashScreen?: { hide?: () => Promise<void> } } };
     };
     void win.Capacitor?.Plugins?.SplashScreen?.hide?.();
 
-    // Prevent mobile soft keyboard from covering focused form inputs
     let focusTimer: number | undefined;
     const handleFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
@@ -82,59 +81,75 @@ export default function App() {
   }, []);
 
   return (
-    <ErrorBoundary>
-      <UserProvider>
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 3000,
-            style: {
-              borderRadius: '16px',
-              background: '#1E293B',
-              color: '#FFFFFF',
-              fontSize: '13px',
-              fontWeight: 500,
-            },
-          }}
-        />
-        <BrowserRouter>
-          <Suspense fallback={<SkeletonLoader />}>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+    <ThemeProvider>
+      <ErrorBoundary>
+        <UserProvider>
+          <Toaster
+            position="top-center"
+            toastOptions={{
+              duration: 3000,
+              style: {
+                borderRadius: '16px',
+                background: '#090D0A',
+                color: '#FFFFFF',
+                border: '1px solid rgba(184, 255, 53, 0.28)',
+                boxShadow: '0 14px 30px rgba(0, 0, 0, 0.35)',
+                fontSize: '13px',
+                fontWeight: 600,
+              },
+              success: {
+                iconTheme: {
+                  primary: '#B8FF35',
+                  secondary: '#090D0A',
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: '#FF4545',
+                  secondary: '#FFFFFF',
+                },
+              },
+            }}
+          />
+          <BrowserRouter>
+            <Suspense fallback={<SkeletonLoader />}>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
-              {/* Hidden Owner Admin Route — renders 404 to non-admin or unauthenticated visitors */}
-              <Route element={<AdminRoute />}>
-                <Route path="/secure-admin" element={<SecureAdminPage />} />
-              </Route>
-
-              <Route element={<ProtectedRoute />}>
-                <Route element={<OnboardingPageGuard />}>
-                  <Route path="/onboarding" element={<OnboardingPage />} />
+                {/* Hidden Owner Admin Route — renders 404 to non-admin or unauthenticated visitors */}
+                <Route element={<AdminRoute />}>
+                  <Route path="/secure-admin" element={<SecureAdminPage />} />
                 </Route>
 
-                <Route element={<OnboardingRoute />}>
-                  <Route element={<AppShell />}>
-                    <Route path="/" element={<DashboardPage />} />
-                    <Route path="/history" element={<HistoryPage />} />
-                    <Route path="/attendance" element={<Navigate to="/history" replace />} />
-                    <Route path="/overtime" element={<Navigate to="/history" replace />} />
-                    <Route path="/payslip" element={<SalaryPage />} />
-                    <Route path="/salary" element={<Navigate to="/payslip" replace />} />
-                    <Route path="/leaves" element={<LeavesPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/reports" element={<ReportsPage />} />
-                    <Route path="/info" element={<InfoHubPage />} />
-                    <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<OnboardingPageGuard />}>
+                    <Route path="/onboarding" element={<OnboardingPage />} />
+                  </Route>
+
+                  <Route element={<OnboardingRoute />}>
+                    <Route element={<AppShell />}>
+                      <Route path="/" element={<DashboardPage />} />
+                      <Route path="/history" element={<HistoryPage />} />
+                      <Route path="/attendance" element={<Navigate to="/history" replace />} />
+                      <Route path="/overtime" element={<Navigate to="/history" replace />} />
+                      <Route path="/payslip" element={<SalaryPage />} />
+                      <Route path="/salary" element={<Navigate to="/payslip" replace />} />
+                      <Route path="/leaves" element={<LeavesPage />} />
+                      <Route path="/profile" element={<ProfilePage />} />
+                      <Route path="/reports" element={<ReportsPage />} />
+                      <Route path="/info" element={<InfoHubPage />} />
+                      <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                    </Route>
                   </Route>
                 </Route>
-              </Route>
 
-              <Route path="*" element={<NotFound404Page />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-      </UserProvider>
-    </ErrorBoundary>
+                <Route path="*" element={<NotFound404Page />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </UserProvider>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }

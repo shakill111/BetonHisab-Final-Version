@@ -23,13 +23,21 @@ const CATEGORY_META: Array<{
   icon: React.ComponentType<{ className?: string }>;
   accent: string;
 }> = [
-  { key: 'nid', icon: CreditCard, accent: 'text-blue-600 bg-blue-50 border-blue-100' },
+  {
+    key: 'nid',
+    icon: CreditCard,
+    accent: 'text-accent-neon bg-[#75E900]/14 dark:bg-[#B8FF35]/14 border-[#75E900]/30',
+  },
   {
     key: 'appointment_letter',
     icon: FileBadge2,
-    accent: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+    accent: 'text-[#C85A00] dark:text-[#FF8A24] bg-[#FF8A24]/14 border-[#FF8A24]/30',
   },
-  { key: 'bank_account', icon: Landmark, accent: 'text-amber-600 bg-amber-50 border-amber-100' },
+  {
+    key: 'bank_account',
+    icon: Landmark,
+    accent: 'text-[var(--text-primary)] bg-[var(--bg-surface)] border-[var(--border-strong)]',
+  },
 ];
 
 export const DocumentWalletSection: React.FC = () => {
@@ -84,17 +92,17 @@ export const DocumentWalletSection: React.FC = () => {
   };
 
   return (
-    <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
+    <section className="rounded-3xl glossy-card p-5 space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-[#1E293B]">{t('profile.myDocumentsTitle')}</h2>
-          <p className="mt-0.5 text-xs text-slate-500">{t('profile.myDocumentsSubtitle')}</p>
+          <h2 className="text-base font-extrabold text-[var(--text-primary)]">{t('profile.myDocumentsTitle')}</h2>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">{t('profile.myDocumentsSubtitle')}</p>
         </div>
         <button
           type="button"
           disabled={isUploading}
           onClick={() => triggerUpload(selectedCategory)}
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl bg-[#00C853]/10 px-3 py-2 text-xs font-semibold text-[#008f3b] hover:bg-[#00C853]/15 active:scale-95 transition-transform disabled:opacity-60"
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl bg-[#75E900]/15 dark:bg-[#B8FF35]/15 border border-[#75E900]/35 px-3 py-2 text-xs font-bold text-accent-neon hover:bg-[#B8FF35]/25 active:scale-95 transition-all disabled:opacity-60"
         >
           <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{isUploading ? t('profile.uploadingDoc') : t('profile.uploadDocBtn')}</span>
@@ -120,18 +128,18 @@ export const DocumentWalletSection: React.FC = () => {
               type="button"
               disabled={isUploading}
               onClick={() => triggerUpload(key)}
-              className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-2 text-center hover:border-[#00C853]/40 hover:bg-emerald-50/40 active:scale-95 transition-all"
+              className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl glossy-subcard p-2 text-center hover:border-[#75E900]/50 active:scale-95 transition-all"
             >
               <div className={`relative flex h-8 w-8 items-center justify-center rounded-xl border ${accent}`}>
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {count > 0 && (
                   <CheckCircle2
-                    className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full bg-white text-[#00C853]"
+                    className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full bg-[var(--bg-surface)] text-accent-neon"
                     aria-hidden="true"
                   />
                 )}
               </div>
-              <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-[#1E293B]">
+              <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-[var(--text-primary)]">
                 {t(`profile.docCategory.${key}`)}
               </span>
             </button>
@@ -141,9 +149,9 @@ export const DocumentWalletSection: React.FC = () => {
 
       {/* Uploaded Document Cards Grid */}
       {documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-5 text-center">
-          <FolderOpen className="h-6 w-6 text-slate-400" aria-hidden="true" />
-          <p className="mt-1.5 text-xs text-slate-500">{t('profile.noDocsYet')}</p>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-5 text-center">
+          <FolderOpen className="h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
+          <p className="mt-1.5 text-xs text-[var(--text-muted)]">{t('profile.noDocsYet')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -155,10 +163,10 @@ export const DocumentWalletSection: React.FC = () => {
                 layout
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3"
+                className="flex flex-col justify-between gap-2.5 rounded-2xl glossy-subcard p-3"
               >
                 <div className="flex items-start gap-2.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                     {isImage ? (
                       <img
                         src={doc.preview_url}
@@ -166,17 +174,17 @@ export const DocumentWalletSection: React.FC = () => {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <FileText className="h-5 w-5 text-rose-500" aria-hidden="true" />
+                      <FileText className="h-5 w-5 text-[#FF4545]" aria-hidden="true" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="inline-block rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#008f3b]">
+                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-accent-neon">
                       {t(`profile.docCategory.${doc.category}`)}
                     </span>
-                    <p className="mt-1 truncate text-xs font-semibold text-[#1E293B]">
+                    <p className="mt-0.5 truncate text-xs font-bold text-[var(--text-primary)]">
                       {doc.file_name}
                     </p>
-                    <p className="text-[11px] text-slate-500 tabular-nums">
+                    <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
                       {formatDateLocalized(doc.uploaded_at.slice(0, 10), language)} ·{' '}
                       {formatSizeKb(doc.file_size)}
                     </p>
@@ -187,7 +195,7 @@ export const DocumentWalletSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPreviewDoc(doc)}
-                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#1E293B] hover:bg-slate-100 active:scale-95 transition-transform"
+                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t('profile.previewDoc')}</span>
@@ -196,7 +204,7 @@ export const DocumentWalletSection: React.FC = () => {
                     type="button"
                     onClick={() => handleDelete(doc.id)}
                     aria-label={t('profile.deleteDoc')}
-                    className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-[#EF4444] hover:bg-rose-100 active:scale-95 transition-transform"
+                    className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#FF4545]/35 bg-[#FF4545]/10 text-[#FF4545] hover:bg-[#FF4545]/20 active:scale-95 transition-all"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -217,7 +225,7 @@ export const DocumentWalletSection: React.FC = () => {
         {previewDoc && (
           <div className="space-y-4">
             {previewDoc.file_type.startsWith('image/') ? (
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+              <div className="overflow-hidden rounded-2xl glossy-subcard">
                 <img
                   src={previewDoc.preview_url}
                   alt={previewDoc.file_name}
@@ -225,16 +233,16 @@ export const DocumentWalletSection: React.FC = () => {
                 />
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-                <FileText className="h-12 w-12 text-rose-500" aria-hidden="true" />
-                <p className="mt-2 text-sm font-semibold text-[#1E293B]">{previewDoc.file_name}</p>
-                <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              <div className="flex flex-col items-center justify-center rounded-2xl glossy-subcard p-6 text-center">
+                <FileText className="h-12 w-12 text-[#FF4545]" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{previewDoc.file_name}</p>
+                <p className="mt-1 text-xs text-[var(--text-muted)] tabular-nums">
                   {formatSizeKb(previewDoc.file_size)}
                 </p>
                 <a
                   href={previewDoc.preview_url}
                   download={previewDoc.file_name}
-                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl bg-[#00C853] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00b248] active:scale-95 transition-transform"
+                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl liquid-neon-btn px-4 py-2 text-xs font-extrabold"
                 >
                   {previewDoc.file_name}
                 </a>
@@ -245,7 +253,7 @@ export const DocumentWalletSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleDelete(previewDoc.id)}
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-[#EF4444] hover:bg-rose-100 active:scale-95 transition-transform"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#FF4545]/35 bg-[#FF4545]/10 px-4 text-sm font-bold text-[#FF4545] hover:bg-[#FF4545]/20 active:scale-95 transition-all"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 <span>{t('profile.deleteDoc')}</span>
@@ -253,7 +261,7 @@ export const DocumentWalletSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPreviewDoc(null)}
-                className="flex min-h-[44px] flex-1 items-center justify-center rounded-2xl bg-[#1E293B] px-4 text-sm font-semibold text-white hover:bg-slate-800 active:scale-95 transition-transform"
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-2xl bg-[#090D0A] dark:bg-white px-4 text-sm font-bold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
               >
                 {t('common.close')}
               </button>

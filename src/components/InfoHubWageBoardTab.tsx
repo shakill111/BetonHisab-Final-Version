@@ -11,21 +11,21 @@ export const InfoHubWageBoardTab: React.FC = () => {
 
   return (
     <div className="space-y-3.5">
-      <section className="rounded-3xl border border-slate-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+      <section className="rounded-3xl glossy-card overflow-hidden">
         {/* Financial Document Header */}
-        <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4">
+        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-4">
           <div className="flex items-start gap-3">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1E293B] text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
               aria-hidden="true"
             >
               <FileSpreadsheet className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#1E293B] leading-snug">
+              <h2 className="text-base font-extrabold text-[var(--text-primary)] leading-snug">
                 {t('infoHub.wageBoardTitle')}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
+              <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
                 {t('infoHub.wageBoardSubtitle')}
               </p>
             </div>
@@ -36,10 +36,10 @@ export const InfoHubWageBoardTab: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#1E293B] text-white">
+              <tr className="border-b border-[#28312A] bg-[#090D0A] text-white">
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 bg-[#1E293B] px-4 py-3 font-semibold whitespace-nowrap border-r border-slate-700"
+                  className="sticky left-0 z-10 bg-[#090D0A] px-4 py-3 font-semibold whitespace-nowrap border-r border-[#28312A]"
                 >
                   {t('infoHub.wageColumns.grade')}
                 </th>
@@ -60,51 +60,49 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-right font-bold whitespace-nowrap bg-emerald-950/60"
+                  className="px-4 py-3 text-right font-extrabold whitespace-nowrap bg-[#141A16] text-[#B8FF35]"
                 >
                   {t('infoHub.wageColumns.totalGross')}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {WAGE_BOARD_2023_GRADES.map((row, idx) => {
                 const gradeLabel = language === 'bn' ? row.gradeLabel_bn : row.gradeLabel_en;
                 const roleSummary = language === 'bn' ? row.roleSummary_bn : row.roleSummary_en;
                 const rowBg = row.isMinimumFloor
-                  ? 'bg-emerald-50'
+                  ? 'bg-[#EEF9D8] dark:bg-[#1A2611]'
                   : idx % 2 === 0
-                  ? 'bg-white'
-                  : 'bg-slate-50';
-
-                const stickyBg = rowBg;
+                  ? 'bg-[var(--bg-surface)]'
+                  : 'bg-[var(--bg-surface-2)]';
 
                 return (
                   <tr key={row.gradeNumber} className={`${rowBg} transition-colors`}>
                     <th
                       scope="row"
-                      className={`sticky left-0 z-10 ${stickyBg} px-4 py-3 border-r border-slate-200 align-top min-w-[165px]`}
+                      className={`sticky left-0 z-10 ${rowBg} px-4 py-3 border-r border-[var(--border-subtle)] align-top min-w-[165px]`}
                     >
-                      <div className="font-bold text-[#1E293B] whitespace-nowrap">{gradeLabel}</div>
-                      <div className="mt-0.5 text-[11px] font-normal text-slate-500 leading-snug">
+                      <div className="font-bold text-[var(--text-primary)] whitespace-nowrap">{gradeLabel}</div>
+                      <div className="mt-0.5 text-[11px] font-normal text-[var(--text-muted)] leading-snug">
                         {roleSummary}
                       </div>
                     </th>
-                    <td className="px-3.5 py-3 text-right font-medium text-[#1E293B] tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.basic, language)}
                     </td>
-                    <td className="px-3.5 py-3 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right font-medium text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.houseRent, language)}
                     </td>
-                    <td className="px-3.5 py-3 text-right text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.medical, language)}
                     </td>
-                    <td className="px-3.5 py-3 text-right text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.transport, language)}
                     </td>
-                    <td className="px-3.5 py-3 text-right text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="px-3.5 py-3 text-right text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.food, language)}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-[#008f3b] tabular-nums whitespace-nowrap bg-emerald-50/40">
+                    <td className="px-4 py-3 text-right font-extrabold text-accent-neon tabular-nums whitespace-nowrap bg-[#75E900]/8 dark:bg-[#B8FF35]/8">
                       {formatCurrencyBDT(row.totalGross, language)}
                     </td>
                   </tr>
@@ -115,7 +113,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
         </div>
       </section>
 
-      <p className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 leading-relaxed">
+      <p className="rounded-2xl glossy-card px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
         {t('infoHub.wageBoardNote')}
       </p>
     </div>

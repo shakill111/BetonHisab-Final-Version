@@ -1,41 +1,70 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732" fill="none">
-  <rect width="2732" height="2732" fill="#F8FAFC"/>
   <defs>
-    <linearGradient id="splash-emerald" x1="1080" y1="980" x2="1652" y2="1552" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00D95B"/>
-      <stop offset="100%" stop-color="#00A846"/>
+    <radialGradient id="sp-bg-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1366 1210) rotate(90) scale(1100)">
+      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#75E900" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#090D0A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sp-obsidian" x1="1080" y1="940" x2="1652" y2="1520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A241D"/>
+      <stop offset="100%" stop-color="#0B100C"/>
+    </linearGradient>
+    <linearGradient id="sp-neon" x1="1190" y1="1050" x2="1540" y2="1410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4FF7A"/>
+      <stop offset="50%" stop-color="#B8FF35"/>
+      <stop offset="100%" stop-color="#75E900"/>
     </linearGradient>
   </defs>
-  <rect x="1086" y="966" width="560" height="560" rx="136" fill="url(#splash-emerald)"/>
+
+  <rect width="2732" height="2732" fill="#090D0A"/>
+  <rect width="2732" height="2732" fill="url(#sp-bg-glow)"/>
+
+  <!-- Centered Brand Icon Container -->
+  <rect x="1086" y="936" width="560" height="560" rx="138" fill="url(#sp-obsidian)" stroke="#B8FF35" stroke-opacity="0.4" stroke-width="5"/>
   <path
-    d="M1286 1113C1300 1139 1330 1156 1366 1156C1402 1156 1432 1139 1446 1113L1522 1155C1533 1161 1537 1175 1531 1186L1498 1247C1492 1257 1480 1260 1470 1255L1449 1245V1370C1449 1384 1437 1396 1423 1396H1309C1295 1396 1283 1384 1283 1370V1245L1262 1255C1252 1260 1240 1257 1234 1247L1201 1186C1195 1175 1199 1161 1210 1155L1286 1113Z"
+    d="M 1366 1068 A 148 148 0 1 1 1237.8 1290"
+    stroke="url(#sp-neon)"
+    stroke-width="38"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 1232 1164 A 142 142 0 0 1 1302 1082"
     stroke="#FFFFFF"
-    stroke-width="22"
+    stroke-opacity="0.9"
+    stroke-width="19"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 1294 1223 L 1347 1276 L 1458 1154"
+    stroke="#FFFFFF"
+    stroke-width="36"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <path d="M1325 1225H1407" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="1458" cy="1154" r="19" fill="#B8FF35"/>
+
   <text
     x="1366"
-    y="1645"
+    y="1636"
     text-anchor="middle"
-    fill="#1E293B"
-    font-family="Inter, system-ui, -apple-system, sans-serif"
-    font-size="84"
-    font-weight="700"
-    letter-spacing="-1.5"
+    fill="#FFFFFF"
+    font-family="Plus Jakarta Sans, Manrope, system-ui, sans-serif"
+    font-size="88"
+    font-weight="800"
+    letter-spacing="-2"
   >
     ShromikMate
   </text>
   <text
     x="1366"
-    y="1720"
+    y="1712"
     text-anchor="middle"
-    fill="#64748B"
-    font-family="Inter, system-ui, -apple-system, sans-serif"
-    font-size="40"
-    font-weight="500"
+    fill="#B8FF35"
+    font-family="Plus Jakarta Sans, Manrope, system-ui, sans-serif"
+    font-size="36"
+    font-weight="600"
+    letter-spacing="1.5"
   >
-    RMG Worker Wage &amp; Duty Companion
+    WAGE &amp; DUTY PRECISION
   </text>
 </svg>
