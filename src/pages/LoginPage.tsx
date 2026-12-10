@@ -1,14 +1,28 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, UserCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/BrandLogo';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
+import {
+  getPasswordMatchState,
+  isValidEmailAddress,
+} from '../utils/passwordStrength';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
@@ -32,6 +46,14 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+
+  const loginEmailRef = useRef<HTMLInputElement | null>(null);
+  const loginPasswordRef = useRef<HTMLInputElement | null>(null);
+  const signupEmailRef = useRef<HTMLInputElement | null>(null);
+  const signupPasswordRef = useRef<HTMLInputElement | null>(null);
+  const signupConfirmRef = useRef<HTMLInputElement | null>(null);
+  const forgotEmailRef = useRef<HTMLInputElement | null>(null);
 
   if (user) {
     if (!hasCompletedProfile) {
@@ -40,19 +62,40 @@ export const LoginPage: React.FC = () => {
     return <Navigate to="/" replace />;
   }
 
+  const emailIsValid = isValidEmailAddress(email);
+  const matchState = getPasswordMatchState(password, confirmPassword);
+
+  const focusNextOnEnter = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    nextInput: HTMLInputElement | null
+  ) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      nextInput?.focus();
+    }
+  };
+
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
     setShowConfirmPassword(false);
+    setAttemptedSubmit(false);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAttemptedSubmit(true);
     const trimmed = email.trim();
-    if (!trimmed.includes('@') || password.trim().length < 6) {
-      toast.error(t('auth.invalidCreds'));
+    if (!isValidEmailAddress(trimmed)) {
+      toast.error(t('auth.invalidEmailError'));
+      loginEmailRef.current?.focus();
+      return;
+    }
+    if (password.trim().length < 6) {
+      toast.error(t('auth.shortPasswordError'));
+      loginPasswordRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -69,13 +112,21 @@ export const LoginPage: React.FC = () => {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAttemptedSubmit(true);
     const trimmed = email.trim();
-    if (!trimmed.includes('@') || password.trim().length < 6) {
-      toast.error(t('auth.invalidCreds'));
+    if (!isValidEmailAddress(trimmed)) {
+      toast.error(t('auth.invalidEmailError'));
+      signupEmailRef.current?.focus();
+      return;
+    }
+    if (password.trim().length < 6) {
+      toast.error(t('auth.shortPasswordError'));
+      signupPasswordRef.current?.focus();
       return;
     }
     if (password !== confirmPassword) {
       toast.error(t('auth.passwordMismatch'));
+      signupConfirmRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -93,9 +144,11 @@ export const LoginPage: React.FC = () => {
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAttemptedSubmit(true);
     const trimmed = email.trim();
-    if (!trimmed.includes('@')) {
-      toast.error(t('auth.invalidCreds'));
+    if (!isValidEmailAddress(trimmed)) {
+      toast.error(t('auth.invalidEmailError'));
+      forgotEmailRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -240,14 +293,39 @@ export const LoginPage: React.FC = () => {
                   >
                     {t('auth.emailLabel')}
                   </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="worker@factory.bd"
-                    className="app-input"
-                  />
+                  <div className="relative">
+                    <input
+                      ref={loginEmailRef}
+                      id="login-email"
+                      type="email"
+                      autoComplete="email"
+                      enterKeyHint="next"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (attemptedSubmit) setAttemptedSubmit(false);
+                      }}
+                      onKeyDown={(e) => focusNextOnEnter(e, loginPasswordRef.current)}
+                      placeholder="worker@factory.bd"
+                      className={`app-input pr-10 ${
+                        attemptedSubmit && !emailIsValid
+                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          : ''
+                      }`}
+                    />
+                    {emailIsValid && (
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  {attemptedSubmit && !emailIsValid && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.invalidEmailError')}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -268,12 +346,22 @@ export const LoginPage: React.FC = () => {
                   </div>
                   <div className="relative">
                     <input
+                      ref={loginPasswordRef}
                       id="login-password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      enterKeyHint="go"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (attemptedSubmit) setAttemptedSubmit(false);
+                      }}
                       placeholder="••••••"
-                      className="app-input pr-12"
+                      className={`app-input pr-12 ${
+                        attemptedSubmit && password.trim().length < 6
+                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          : ''
+                      }`}
                     />
                     <button
                       type="button"
@@ -284,6 +372,12 @@ export const LoginPage: React.FC = () => {
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {attemptedSubmit && password.trim().length < 6 && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.shortPasswordError')}</span>
+                    </p>
+                  )}
                 </div>
 
                 <button
@@ -315,14 +409,39 @@ export const LoginPage: React.FC = () => {
                   >
                     {t('auth.emailLabel')}
                   </label>
-                  <input
-                    id="signup-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="worker@factory.bd"
-                    className="app-input"
-                  />
+                  <div className="relative">
+                    <input
+                      ref={signupEmailRef}
+                      id="signup-email"
+                      type="email"
+                      autoComplete="email"
+                      enterKeyHint="next"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (attemptedSubmit) setAttemptedSubmit(false);
+                      }}
+                      onKeyDown={(e) => focusNextOnEnter(e, signupPasswordRef.current)}
+                      placeholder="worker@factory.bd"
+                      className={`app-input pr-10 ${
+                        attemptedSubmit && !emailIsValid
+                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          : ''
+                      }`}
+                    />
+                    {emailIsValid && (
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  {attemptedSubmit && !emailIsValid && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.invalidEmailError')}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -334,12 +453,23 @@ export const LoginPage: React.FC = () => {
                   </label>
                   <div className="relative">
                     <input
+                      ref={signupPasswordRef}
                       id="signup-password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      enterKeyHint="next"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (attemptedSubmit) setAttemptedSubmit(false);
+                      }}
+                      onKeyDown={(e) => focusNextOnEnter(e, signupConfirmRef.current)}
                       placeholder="••••••"
-                      className="app-input pr-12"
+                      className={`app-input pr-12 ${
+                        attemptedSubmit && password.trim().length < 6
+                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          : ''
+                      }`}
                     />
                     <button
                       type="button"
@@ -350,6 +480,13 @@ export const LoginPage: React.FC = () => {
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {attemptedSubmit && password.trim().length < 6 && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.shortPasswordError')}</span>
+                    </p>
+                  )}
+                  <PasswordStrengthMeter password={password} />
                 </div>
 
                 <div>
@@ -361,13 +498,37 @@ export const LoginPage: React.FC = () => {
                   </label>
                   <div className="relative">
                     <input
+                      ref={signupConfirmRef}
                       id="signup-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      enterKeyHint="done"
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (attemptedSubmit) setAttemptedSubmit(false);
+                      }}
                       placeholder="••••••"
-                      className="app-input pr-12"
+                      className={`app-input ${matchState !== 'idle' ? 'pr-20' : 'pr-12'} ${
+                        matchState === 'match'
+                          ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                          : matchState === 'mismatch' || (attemptedSubmit && !confirmPassword)
+                            ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                            : ''
+                      }`}
                     />
+                    {matchState === 'match' && (
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {matchState === 'mismatch' && (
+                      <XCircle
+                        className="w-4 h-4 text-[#FF4545] absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
@@ -377,6 +538,35 @@ export const LoginPage: React.FC = () => {
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+
+                  <AnimatePresence initial={false}>
+                    {matchState !== 'idle' && (
+                      <motion.p
+                        key={matchState}
+                        initial={{ opacity: 0, y: -3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -3 }}
+                        transition={{ duration: 0.14 }}
+                        aria-live="polite"
+                        className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
+                          matchState === 'match'
+                            ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                            : 'text-[#FF4545]'
+                        }`}
+                      >
+                        {matchState === 'match' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          {matchState === 'match'
+                            ? t('auth.passwordsMatch')
+                            : t('auth.passwordsDoNotMatch')}
+                        </span>
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 <button
@@ -425,13 +615,29 @@ export const LoginPage: React.FC = () => {
                     {t('auth.emailLabel')}
                   </label>
                   <input
+                    ref={forgotEmailRef}
                     id="forgot-email"
                     type="email"
+                    autoComplete="email"
+                    enterKeyHint="send"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (attemptedSubmit) setAttemptedSubmit(false);
+                    }}
                     placeholder="worker@factory.bd"
-                    className="app-input"
+                    className={`app-input ${
+                      attemptedSubmit && !emailIsValid
+                        ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                        : ''
+                    }`}
                   />
+                  {attemptedSubmit && !emailIsValid && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.invalidEmailError')}</span>
+                    </p>
+                  )}
                 </div>
 
                 <button

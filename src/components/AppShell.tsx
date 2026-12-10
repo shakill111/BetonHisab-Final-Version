@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
+  AlertCircle,
   BarChart3,
   Bell,
   BookOpen,
@@ -32,17 +33,20 @@ import {
   UserCircle,
   Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { formatNumberLocalized } from '../utils/dateHelpers';
+import { getPasswordMatchState } from '../utils/passwordStrength';
 import { BottomSheet } from './BottomSheet';
 import { BrandLogo } from './BrandLogo';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineIndicator } from './OfflineIndicator';
+import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -117,6 +121,11 @@ export const AppShell: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPasswords, setShowPasswords] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+  const currPassInputRef = useRef<HTMLInputElement | null>(null);
+  const newPassInputRef = useRef<HTMLInputElement | null>(null);
+  const confirmNewPassInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordMatchState = getPasswordMatchState(newPassword, confirmPassword);
 
   useOverlayLayer({
     id: 'app-mobile-drawer',
@@ -845,10 +854,19 @@ export const AppShell: React.FC = () => {
             </label>
             <div className="relative">
               <input
+                ref={currPassInputRef}
                 id="sidebar-curr-pass"
                 type={showPasswords ? 'text' : 'password'}
+                autoComplete="current-password"
+                enterKeyHint="next"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    newPassInputRef.current?.focus();
+                  }
+                }}
                 required
                 className="app-input pr-11"
               />
@@ -868,14 +886,24 @@ export const AppShell: React.FC = () => {
               {t('profile.newPasswordLabel')}
             </label>
             <input
+              ref={newPassInputRef}
               id="sidebar-new-pass"
               type={showPasswords ? 'text' : 'password'}
+              autoComplete="new-password"
+              enterKeyHint="next"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  confirmNewPassInputRef.current?.focus();
+                }
+              }}
               minLength={6}
               required
               className="app-input"
             />
+            <PasswordStrengthMeter password={newPassword} />
           </div>
 
           <div>
@@ -885,15 +913,59 @@ export const AppShell: React.FC = () => {
             >
               {t('profile.confirmNewPasswordLabel')}
             </label>
-            <input
-              id="sidebar-confirm-new-pass"
-              type={showPasswords ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={6}
-              required
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                ref={confirmNewPassInputRef}
+                id="sidebar-confirm-new-pass"
+                type={showPasswords ? 'text' : 'password'}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                minLength={6}
+                required
+                className={`app-input ${passwordMatchState !== 'idle' ? 'pr-10' : ''} ${
+                  passwordMatchState === 'match'
+                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                    : passwordMatchState === 'mismatch'
+                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                      : ''
+                }`}
+              />
+              {passwordMatchState === 'match' && (
+                <CheckCircle2
+                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+              {passwordMatchState === 'mismatch' && (
+                <XCircle
+                  className="w-4 h-4 text-[#FF4545] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+            {passwordMatchState !== 'idle' && (
+              <p
+                aria-live="polite"
+                className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
+                  passwordMatchState === 'match'
+                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                    : 'text-[#FF4545]'
+                }`}
+              >
+                {passwordMatchState === 'match' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {passwordMatchState === 'match'
+                    ? t('auth.passwordsMatch')
+                    : t('auth.passwordsDoNotMatch')}
+                </span>
+              </p>
+            )}
           </div>
 
           <button
