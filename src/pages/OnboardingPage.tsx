@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Building2, Check, Plus, Search } from 'lucide-react';
@@ -33,16 +33,25 @@ const CUSTOM_DESIGNATION_KEY = '__custom__';
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
   const {
+    user,
     language,
     companies,
     addCustomCompany,
     completeOnboarding,
+    signOut,
   } = useApp();
   const overlayHistory = useOverlayHistory();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
+
+  const companyBoxRef = useRef<HTMLDivElement | null>(null);
+  const fullNameRef = useRef<HTMLInputElement | null>(null);
+  const workerIdRef = useRef<HTMLInputElement | null>(null);
+  const baseSalaryRef = useRef<HTMLInputElement | null>(null);
+  const otRateRef = useRef<HTMLInputElement | null>(null);
+  const attBonusRef = useRef<HTMLInputElement | null>(null);
 
   const [fullName, setFullName] = useState('');
   const [workerId, setWorkerId] = useState('');
@@ -117,6 +126,22 @@ export const OnboardingPage: React.FC = () => {
       setOtRate(String(calculateHourlyOtRate(selectedGrade.basic_wage)));
     }
   }, [selectedGrade, otManuallyEdited]);
+
+  useEffect(() => {
+    if (!companyDropdownOpen) return;
+    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (companyBoxRef.current && target && !companyBoxRef.current.contains(target)) {
+        setCompanyDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+    };
+  }, [companyDropdownOpen]);
 
   useEffect(() => {
     if (companies.length === 0) return;
@@ -234,7 +259,17 @@ export const OnboardingPage: React.FC = () => {
 
   const handleNext = () => {
     if (step === 1) {
-      if (!fullName.trim() || !workerId.trim() || !joinDate) {
+      if (!fullName.trim()) {
+        toast.error(t('onboarding.step1Error'));
+        fullNameRef.current?.focus();
+        return;
+      }
+      if (!workerId.trim()) {
+        toast.error(t('onboarding.step1Error'));
+        workerIdRef.current?.focus();
+        return;
+      }
+      if (!joinDate) {
         toast.error(t('onboarding.step1Error'));
         return;
       }
@@ -254,11 +289,88 @@ export const OnboardingPage: React.FC = () => {
     if (step === 3) {
       const baseNum = Number(baseSalary);
       const otNum = Number(otRate);
-      if (!Number.isFinite(baseNum) || baseNum <= 0 || !Number.isFinite(otNum) || otNum < 0) {
+      if (!Number.isFinite(baseNum) || baseNum <= 0) {
         toast.error(t('onboarding.step3Error'));
+        baseSalaryRef.current?.focus();
+        return;
+      }
+      if (!Number.isFinite(otNum) || otNum < 0) {
+        toast.error(t('onboarding.step3Error'));
+        otRateRef.current?.focus();
         return;
       }
       setStep(4);
+    }
+  };
+
+  const handleBackToLogin = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      overlayHistory?.prepareRouteExit();
+      await signOut();
+      navigate('/login', { replace: true });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSkip = async () => {
+    if (submitting) return;
+    const emailPrefix = user?.email?.split('@')[0]?.trim() || '';
+    const fallbackName =
+      fullName.trim() ||
+      emailPrefix ||
+      (language === 'bn' ? 'নতুন কর্মী' : 'RMG Worker');
+    const fallbackCompanyId = selectedCompanyId || companies[0]?.id || null;
+    const fallbackCompany =
+      companies.find((c) => c.id === fallbackCompanyId) ?? companies[0] ?? null;
+    const fallbackBranch = branch.trim() || fallbackCompany?.branches[0] || '';
+    const fallbackGrade =
+      selectedGrade ?? scheduleGrades[scheduleGrades.length - 1];
+    const baseNum = Number(baseSalary);
+    const resolvedBase =
+      Number.isFinite(baseNum) && baseNum > 0
+        ? baseNum
+        : fallbackGrade
+          ? calculateGrossFromGrade(fallbackGrade)
+          : 17000;
+    const otNum = Number(otRate);
+    const defaultRate = fallbackGrade
+      ? calculateHourlyOtRate(fallbackGrade.basic_wage)
+      : 88.27;
+    const hasCustomOt =
+      Number.isFinite(otNum) && otNum >= 0 && Math.abs(otNum - defaultRate) > 0.01;
+    const bonusNum = Math.max(0, Number(attendanceBonus) || 300);
+
+    setSubmitting(true);
+    try {
+      overlayHistory?.prepareRouteExit();
+      await completeOnboarding({
+        full_name: fallbackName,
+        worker_id: workerId.trim(),
+        join_date: joinDate || getTodayIsoDate(),
+        company_id: fallbackCompanyId,
+        branch: fallbackBranch,
+        wage_schedule_id: wageScheduleId,
+        grade_id: fallbackGrade?.id ?? 'grade-4',
+        designation: resolvedDesignationValue,
+        blood_group: (bloodGroup as BloodGroup | '') ?? '',
+        base_salary: resolvedBase,
+        custom_ot_rate: hasCustomOt ? otNum : null,
+        attendance_bonus: bonusNum,
+        festival_bonus: fallbackGrade ? fallbackGrade.basic_wage : resolvedBase,
+        snack_bill_rate: 40,
+        night_bill_rate: 100,
+        dearness_allowance: 0,
+      });
+      toast.success(t('onboarding.skippedToast'));
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t('common.networkError');
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -362,10 +474,18 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.fullName')}
                   </label>
                   <input
+                    ref={fullNameRef}
                     id="ob-fullname"
                     type="text"
+                    enterKeyHint="next"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        workerIdRef.current?.focus();
+                      }
+                    }}
                     placeholder={t('onboarding.fullNamePlaceholder')}
                     className="app-input"
                   />
@@ -379,10 +499,18 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.workerId')}
                   </label>
                   <input
+                    ref={workerIdRef}
                     id="ob-workerid"
                     type="text"
+                    enterKeyHint="next"
                     value={workerId}
                     onChange={(e) => setWorkerId(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        handleNext();
+                      }
+                    }}
                     placeholder={t('onboarding.workerIdPlaceholder')}
                     className="app-input"
                   />
@@ -442,7 +570,7 @@ export const OnboardingPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="relative">
+                <div ref={companyBoxRef} className="relative">
                   <label
                     htmlFor="ob-company-search"
                     className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
@@ -651,11 +779,19 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.baseSalaryLabel')}
                   </label>
                   <input
+                    ref={baseSalaryRef}
                     id="ob-basesalary"
                     type="number"
                     min="0"
+                    enterKeyHint="next"
                     value={baseSalary}
                     onChange={(e) => setBaseSalary(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        otRateRef.current?.focus();
+                      }
+                    }}
                     className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
@@ -668,14 +804,22 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.otRateLabel')}
                   </label>
                   <input
+                    ref={otRateRef}
                     id="ob-otrate"
                     type="number"
                     step="0.01"
                     min="0"
+                    enterKeyHint="next"
                     value={otRate}
                     onChange={(e) => {
                       setOtManuallyEdited(true);
                       setOtRate(e.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        attBonusRef.current?.focus();
+                      }
                     }}
                     className="app-input text-base font-bold tabular-nums"
                   />
@@ -697,11 +841,19 @@ export const OnboardingPage: React.FC = () => {
                     {t('onboarding.attendanceBonusLabel')}
                   </label>
                   <input
+                    ref={attBonusRef}
                     id="ob-attbonus"
                     type="number"
                     min="0"
+                    enterKeyHint="done"
                     value={attendanceBonus}
                     onChange={(e) => setAttendanceBonus(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        handleNext();
+                      }
+                    }}
                     className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
@@ -782,8 +934,9 @@ export const OnboardingPage: React.FC = () => {
             {step > 1 && (
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5"
+                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -793,8 +946,9 @@ export const OnboardingPage: React.FC = () => {
             {step < 4 ? (
               <button
                 type="button"
+                disabled={submitting}
                 onClick={handleNext}
-                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <span>{t('onboarding.nextBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -810,6 +964,33 @@ export const OnboardingPage: React.FC = () => {
                 <span>{t('onboarding.finishBtn')}</span>
               </button>
             )}
+          </div>
+
+          <div className="mt-4 pt-3.5 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleBackToLogin}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('onboarding.backToLoginBtn')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSkip}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                <span>{t('onboarding.skipBtn')}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="mt-1 text-center text-[11px] font-medium text-[var(--text-muted)]">
+              {t('onboarding.skipHint')}
+            </p>
           </div>
         </div>
       </div>

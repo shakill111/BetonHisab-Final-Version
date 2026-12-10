@@ -948,16 +948,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { hasProfile, role: 'worker' };
       }
 
-      setState((prev) => ({
-        ...prev,
-        user: {
-          id: state.profile.id,
-          email: cleanEmail,
-          role: 'worker',
-          language_pref: language,
-        },
-        hasCompletedProfile: true,
-      }));
+      setState((prev) => {
+        const needsDemoRestore = !prev.profile.full_name.trim();
+        const seed = needsDemoRestore ? createInitialSeedData(getCurrentMonthYear()) : null;
+        return {
+          ...prev,
+          user: {
+            id: seed ? seed.profile.id : prev.profile.id,
+            email: cleanEmail,
+            role: 'worker',
+            language_pref: language,
+          },
+          hasCompletedProfile: true,
+          profile: seed ? seed.profile : prev.profile,
+          attendance: seed && prev.attendance.length === 0 ? seed.attendance : prev.attendance,
+          overtime: seed && prev.overtime.length === 0 ? seed.overtime : prev.overtime,
+          leaves: seed && prev.leaves.length === 0 ? seed.leaves : prev.leaves,
+          paySlips: seed && prev.paySlips.length === 0 ? seed.paySlips : prev.paySlips,
+        };
+      });
       return { hasProfile: true, role: 'worker' };
     },
     [language, state.profile.id, state.registeredAccounts]

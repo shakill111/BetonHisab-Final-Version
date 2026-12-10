@@ -103,8 +103,13 @@ export const LoginPage: React.FC = () => {
       const result = await signIn({ email: trimmed, password });
       toast.success(t('auth.loginSuccess'));
       navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
-    } catch {
-      toast.error(t('auth.wrongCredentials'));
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (rawMsg.includes('not confirmed')) {
+        toast.error(t('auth.emailNotConfirmedError'), { duration: 5000 });
+      } else {
+        toast.error(t('auth.wrongCredentials'));
+      }
     } finally {
       setSubmitting(false);
     }

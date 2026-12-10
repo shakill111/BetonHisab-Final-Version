@@ -12,7 +12,9 @@ import {
   Plus,
   Sparkles,
   Timer,
+  UserCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
@@ -73,6 +75,7 @@ export const DashboardPage: React.FC = () => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [holidayModalOpen, setHolidayModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(today);
+  const [profilePromptDismissed, setProfilePromptDismissed] = useState(false);
 
   const openDailyLog = (opts: { date?: string; step?: 1 | 2; hasOt?: boolean }) => {
     setSelectedDate(opts.date ?? today);
@@ -302,6 +305,44 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {!profile.worker_id?.trim() && !profilePromptDismissed && (
+        <section
+          aria-label={t('profile.incompleteBannerTitle')}
+          className="rounded-2xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#B8FF35]/10 px-4 py-3 flex items-center justify-between gap-2.5"
+        >
+          <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+              <UserCheck className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+                {t('profile.incompleteBannerTitle')}
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                {t('profile.incompleteBannerDesc')}
+              </p>
+            </div>
+          </Link>
+          <div className="flex items-center gap-1 shrink-0">
+            <Link
+              to="/profile"
+              className="min-h-[42px] inline-flex items-center gap-1 rounded-xl liquid-neon-btn px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+            >
+              <span>{t('profile.completeProfileBtn')}</span>
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setProfilePromptDismissed(true)}
+              aria-label={t('common.close')}
+              className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* 2. Live Summary Cards (2x2 on mobile, 4-col on tablet/desktop) */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Live summary">

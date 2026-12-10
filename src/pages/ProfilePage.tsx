@@ -381,6 +381,26 @@ export const ProfilePage: React.FC = () => {
         </h1>
       </div>
 
+      {!profile.worker_id?.trim() && (
+        <div className="rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-[var(--text-primary)]">
+              {t('profile.incompleteBannerTitle')}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+              {t('profile.incompleteBannerDesc')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openJobEditSheet}
+            className="min-h-[42px] shrink-0 rounded-2xl liquid-neon-btn px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
+          >
+            {t('profile.completeProfileBtn')}
+          </button>
+        </div>
+      )}
+
       <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
         <div className="space-y-4 xl:col-span-5">
           {/* 1. Digital ID Card Hero */}
@@ -587,7 +607,7 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-center justify-between gap-4 py-2.5">
               <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.factory')}</dt>
               <dd className="text-right font-bold text-[var(--text-primary)]">
-                {selectedCompany?.name} · {profile.branch}
+                {profile.branch ? `${selectedCompany?.name ?? ''} · ${profile.branch}` : (selectedCompany?.name ?? t('profile.notSet'))}
               </dd>
             </div>
 

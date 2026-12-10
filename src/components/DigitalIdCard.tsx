@@ -78,8 +78,11 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
     [profile.worker_id]
   );
 
-  const displayWorkerId =
-    language === 'bn' ? toBengaliDigits(profile.worker_id || 'N/A') : profile.worker_id || 'N/A';
+  const displayWorkerId = profile.worker_id
+    ? language === 'bn'
+      ? toBengaliDigits(profile.worker_id)
+      : profile.worker_id
+    : t('profile.idNotSetShort');
 
   const designationLabel = resolveDesignationLabel(
     profile.designation,
@@ -92,10 +95,10 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
   const handleShare = async () => {
     const shareText = [
       `${profile.full_name}`,
-      `${t('profile.workerId')}: ${profile.worker_id}`,
+      `${t('profile.workerId')}: ${profile.worker_id || t('profile.notSet')}`,
       `${t('profile.designationLabel')}: ${designationLabel}`,
       ...(profile.blood_group ? [`${t('profile.bloodGroupLabel')}: ${profile.blood_group}`] : []),
-      `${t('profile.factory')}: ${companyName} (${profile.branch})`,
+      `${t('profile.factory')}: ${profile.branch ? `${companyName} (${profile.branch})` : companyName}`,
       `${t('profile.grade')}: ${gradeName}`,
       `${t('profile.joinDate')}: ${formatDateLocalized(profile.join_date, language)}`,
     ].join('\n');
@@ -230,7 +233,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
             {designationLabel} · {displayWorkerId}
           </p>
           <p className="mt-1 truncate text-xs text-white/75">
-            {companyName} · {profile.branch}
+            {profile.branch ? `${companyName} · ${profile.branch}` : companyName}
           </p>
         </div>
       </div>
