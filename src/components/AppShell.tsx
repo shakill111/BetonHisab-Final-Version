@@ -495,7 +495,7 @@ export const AppShell: React.FC = () => {
       <OfflineIndicator />
       <PWAInstallPromptSheet />
 
-      <div className="max-w-md mx-auto min-h-screen relative bg-[var(--bg-canvas)] overflow-x-hidden lg:max-w-6xl lg:grid lg:grid-cols-[296px_1fr] lg:gap-8 lg:px-6 lg:py-6">
+      <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-hidden lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
         {/* Desktop Navigation Rail */}
         <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-3xl glossy-card p-5 overflow-y-auto">
           {renderSidebarContent(false)}
@@ -594,9 +594,9 @@ export const AppShell: React.FC = () => {
         </AnimatePresence>
 
         {/* Main Mobile-First Viewport Column */}
-        <div className="flex flex-col min-h-screen lg:min-h-0">
+        <div className="flex flex-col min-h-screen min-w-0 lg:min-h-0">
           {/* Unified Mobile Sticky Top Bar with Top-Left Menu Trigger + Brand Logo (No Info Hub icon) */}
-          <header className="sticky top-0 z-30 top-header-safe px-4 glass-bar border-b flex items-center justify-between lg:hidden">
+          <header className="sticky top-0 z-30 top-header-safe px-4 sm:px-6 glass-bar border-b flex items-center justify-between lg:hidden">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -624,7 +624,7 @@ export const AppShell: React.FC = () => {
           </header>
 
           {/* Animated Page Outlet */}
-          <main className="flex-1 px-4 pt-3 main-safe-pb lg:px-0 lg:pt-0 lg:pb-8">
+          <main className="flex-1 min-w-0 px-4 sm:px-6 pt-3 sm:pt-4 main-safe-pb lg:px-0 lg:pt-0 lg:pb-8">
             <motion.div
               key={location.pathname}
               initial={{ opacity: 0, y: 8 }}
@@ -640,7 +640,7 @@ export const AppShell: React.FC = () => {
             aria-label="Mobile bottom navigation"
             className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-bar border-t bottom-nav-safe shadow-[0_-10px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.6)]"
           >
-            <div className="max-w-md mx-auto grid grid-cols-5 h-16 items-center px-2 gap-1">
+            <div className="w-full max-w-2xl mx-auto grid grid-cols-5 h-16 items-center px-2 sm:px-6 gap-1">
               {primaryNavItems.map((item) => {
                 const Icon = item.icon;
                 return (

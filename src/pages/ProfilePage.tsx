@@ -127,27 +127,30 @@ export const ProfilePage: React.FC = () => {
         <h1 className="text-xl font-extrabold text-[var(--text-primary)]">{t('profile.title')}</h1>
       </div>
 
-      {/* 1. Digital ID Card Hero */}
-      <DigitalIdCard
-        profile={profile}
-        companyName={selectedCompany?.name ?? 'RMG Factory'}
-        gradeName={gradeName}
-        language={language}
-        onUpdatePhoto={async (photoUrl) => {
-          await updateProfile({ photo_url: photoUrl });
-        }}
-      />
+      <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
+        <div className="space-y-4 xl:col-span-5">
+          {/* 1. Digital ID Card Hero */}
+          <DigitalIdCard
+            profile={profile}
+            companyName={selectedCompany?.name ?? 'RMG Factory'}
+            gradeName={gradeName}
+            language={language}
+            onUpdatePhoto={async (photoUrl) => {
+              await updateProfile({ photo_url: photoUrl });
+            }}
+          />
 
-      {/* 2. Document Wallet (NID, Appointment Letter, Bank Account) */}
-      <DocumentWalletSection />
+          {/* 2. Document Wallet (NID, Appointment Letter, Bank Account) */}
+          <DocumentWalletSection />
+        </div>
 
-      {/* 3. Job & Personal Details (Clean Read-Only List + BottomSheet Editor) */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, delay: 0.05 }}
-        className="rounded-3xl glossy-card p-5"
-      >
+        {/* 3. Job & Personal Details (Clean Read-Only List + BottomSheet Editor) */}
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, delay: 0.05 }}
+          className="rounded-3xl glossy-card p-5 xl:col-span-7"
+        >
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
           <h2 className="text-base font-extrabold text-[var(--text-primary)]">{t('profile.jobDetailsHeading')}</h2>
           <button
@@ -221,8 +224,9 @@ export const ProfilePage: React.FC = () => {
               )}
             </dd>
           </div>
-        </dl>
-      </motion.section>
+          </dl>
+        </motion.section>
+      </div>
 
       {/* BottomSheet: Edit Job & Personal Details */}
       <BottomSheet

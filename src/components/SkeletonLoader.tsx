@@ -23,7 +23,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
           <div className={`h-10 w-10 rounded-2xl ${block}`} />
         </div>
         <div className={`h-36 rounded-3xl ${block}`} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className={`h-28 rounded-3xl ${neonTint}`} />
           <div className={`h-28 rounded-3xl ${block}`} />
           <div className={`h-28 rounded-3xl ${block}`} />
@@ -89,7 +89,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
 
   return (
     <div
-      className="max-w-md mx-auto px-4 py-6 space-y-4 animate-pulse"
+      className="w-full max-w-5xl mx-auto px-4 py-6 space-y-4 animate-pulse"
       aria-busy="true"
       aria-label="Loading content"
     >

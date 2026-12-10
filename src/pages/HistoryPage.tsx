@@ -172,8 +172,10 @@ export const HistoryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Month Navigator & Summary */}
-      <section className="rounded-3xl glossy-card p-4">
+      <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
+        <div className="space-y-4 xl:col-span-5">
+          {/* Month Navigator & Summary */}
+          <section className="rounded-3xl glossy-card p-4">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -224,8 +226,8 @@ export const HistoryPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Interactive Calendar Grid */}
-      <section className="rounded-3xl glossy-card p-4">
+          {/* Interactive Calendar Grid */}
+          <section className="rounded-3xl glossy-card p-4 max-w-xl mx-auto xl:max-w-none w-full">
         <div className="grid grid-cols-7 gap-1.5 mb-2">
           {weekdayHeaders.map((w) => (
             <div key={w} className="text-center text-[11px] font-bold text-[var(--text-muted)] py-1">
@@ -318,10 +320,11 @@ export const HistoryPage: React.FC = () => {
             );
           })}
         </div>
-      </section>
+          </section>
+        </div>
 
-      {/* Collapsible Month-Grouped Daily Feed */}
-      <section className="space-y-3">
+        {/* Collapsible Month-Grouped Daily Feed */}
+        <section className="space-y-3 xl:col-span-7">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-2">
             <CalendarDays className="w-4 h-4 text-accent-neon" aria-hidden="true" />
@@ -585,7 +588,8 @@ export const HistoryPage: React.FC = () => {
             })}
           </div>
         )}
-      </section>
+        </section>
+      </div>
 
       <NativeAdBanner placement="history" />
 

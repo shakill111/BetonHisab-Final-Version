@@ -227,8 +227,8 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Live Summary Cards (2x2 Grid with Intentional Hierarchy) */}
-      <section className="grid grid-cols-2 gap-3" aria-label="Live summary">
+      {/* 2. Live Summary Cards (2x2 on mobile, 4-col on tablet/desktop) */}
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Live summary">
         {/* Card 1: Neon Highlight — This Month OT */}
         <motion.button
           type="button"
