@@ -8,7 +8,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
-  AdminRoute,
   OnboardingPageGuard,
   OnboardingRoute,
   ProtectedRoute,
@@ -44,8 +43,8 @@ const ReportsPage = lazy(() =>
 const InfoHubPage = lazy(() =>
   import('./pages/InfoHubPage').then((m) => ({ default: m.InfoHubPage }))
 );
-const SecureAdminPage = lazy(() =>
-  import('./pages/SecureAdminPage').then((m) => ({ default: m.SecureAdminPage }))
+const CalculatorPage = lazy(() =>
+  import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
 );
 const NotFound404Page = lazy(() =>
   import('./pages/NotFound404Page').then((m) => ({ default: m.NotFound404Page }))
@@ -117,10 +116,6 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
-                {/* Hidden Owner Admin Route — renders 404 to non-admin or unauthenticated visitors */}
-                <Route element={<AdminRoute />}>
-                  <Route path="/secure-admin" element={<SecureAdminPage />} />
-                </Route>
 
                 <Route element={<ProtectedRoute />}>
                   <Route element={<OnboardingPageGuard />}>
@@ -138,6 +133,7 @@ export default function App() {
                       <Route path="/leaves" element={<LeavesPage />} />
                       <Route path="/profile" element={<ProfilePage />} />
                       <Route path="/reports" element={<ReportsPage />} />
+                      <Route path="/calculator" element={<CalculatorPage />} />
                       <Route path="/info" element={<InfoHubPage />} />
                       <Route path="/helplines" element={<Navigate to="/info" replace />} />
                     </Route>

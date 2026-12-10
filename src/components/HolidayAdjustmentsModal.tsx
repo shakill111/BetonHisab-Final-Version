@@ -54,7 +54,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={t('holidayComp.title')}>
       <div className="space-y-4">
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">{t('holidayComp.subtitle')}</p>
+        <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">{t('holidayComp.subtitle')}</p>
 
         {/* Live Progress Card */}
         <div className="rounded-2xl glossy-hero p-4 space-y-3">
@@ -91,7 +91,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
         <form onSubmit={handleSaveTarget} className="space-y-3">
           <label
             htmlFor="holiday-comp-target"
-            className="block text-xs font-semibold text-[var(--text-secondary)]"
+            className="block text-xs font-bold text-[var(--text-secondary)]"
           >
             {t('holidayComp.targetLabel')}
           </label>

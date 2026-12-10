@@ -22,10 +22,10 @@ export const InfoHubWageBoardTab: React.FC = () => {
               <FileSpreadsheet className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-extrabold text-[var(--text-primary)] leading-snug">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                 {t('infoHub.wageBoardTitle')}
               </h2>
-              <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+              <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
                 {t('infoHub.wageBoardSubtitle')}
               </p>
             </div>

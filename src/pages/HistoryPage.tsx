@@ -150,8 +150,12 @@ export const HistoryPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold text-[var(--text-primary)] truncate">{t('history.title')}</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('history.subtitle')}</p>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+            {t('history.title')}
+          </h1>
+          <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+            {t('history.subtitle')}
+          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Link
@@ -185,7 +189,7 @@ export const HistoryPage: React.FC = () => {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
             {formatMonthYearLocalized(monthYear, language)}
           </h2>
           <button
@@ -200,7 +204,7 @@ export const HistoryPage: React.FC = () => {
 
         <div className="mt-3 grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-subtle)] text-center">
           <div>
-            <p className="text-xs text-[var(--text-muted)]">{t('attendance.summaryPresent')}</p>
+            <p className="text-xs font-bold text-[var(--text-muted)]">{t('attendance.summaryPresent')}</p>
             <p className="text-lg font-extrabold text-accent-neon tabular-nums">
               {formatNumberLocalized(
                 payroll.presentDays + payroll.fridayDutyDays + payroll.holidayDutyDays,
@@ -209,7 +213,7 @@ export const HistoryPage: React.FC = () => {
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--text-muted)]">{t('history.monthOtHours')}</p>
+            <p className="text-xs font-bold text-[var(--text-muted)]">{t('history.monthOtHours')}</p>
             <p className="text-lg font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums">
               {formatNumberLocalized(payroll.totalOtHours, language, 1)}{' '}
               <span className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -218,7 +222,7 @@ export const HistoryPage: React.FC = () => {
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--text-muted)]">{t('history.monthEarned')}</p>
+            <p className="text-xs font-bold text-[var(--text-muted)]">{t('history.monthEarned')}</p>
             <p className="text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(payroll.netSalary, language)}
             </p>
@@ -326,7 +330,7 @@ export const HistoryPage: React.FC = () => {
         {/* Collapsible Month-Grouped Daily Feed */}
         <section className="space-y-3 xl:col-span-7">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             <CalendarDays className="w-4 h-4 text-accent-neon" aria-hidden="true" />
             <span>{t('history.recentFeedTitle')}</span>
           </h2>

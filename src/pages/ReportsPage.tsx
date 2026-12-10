@@ -282,10 +282,10 @@ export const ReportsPage: React.FC = () => {
       {/* Top Header with Year Selector & CSV Export */}
       <header className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold text-[var(--text-primary)] leading-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
             {t('reports.title')}
           </h1>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+          <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
             {t('reports.subtitle')}
           </p>
         </div>
@@ -431,13 +431,15 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                 <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.monthlyEarningsTitle')}</span>
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.monthlyEarningsSub')}</p>
+              <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5">
+                {t('reports.monthlyEarningsSub')}
+              </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {peakMonth && (
@@ -561,13 +563,15 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                 <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
                   <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.otTrendsTitle')}</span>
               </h2>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.otTrendsSub')}</p>
+              <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5">
+                {t('reports.otTrendsSub')}
+              </p>
             </div>
             {peakOtMonth && (
               <span className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
@@ -663,13 +667,15 @@ export const ReportsPage: React.FC = () => {
           className="rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="mb-4">
-            <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
               <span className="h-7 w-7 rounded-xl bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.breakdownSub')}</p>
+            <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5">
+              {t('reports.breakdownSub')}
+            </p>
           </div>
 
           {!report.hasAnyData || pieSlices.length === 0 ? (

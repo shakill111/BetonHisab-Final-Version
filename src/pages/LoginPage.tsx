@@ -34,10 +34,10 @@ export const LoginPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
-    if (!hasCompletedProfile && user.role !== 'admin') {
+    if (!hasCompletedProfile) {
       return <Navigate to="/onboarding" replace />;
     }
-    return <Navigate to={user.role === 'admin' ? '/secure-admin' : '/'} replace />;
+    return <Navigate to="/" replace />;
   }
 
   const switchMode = (next: AuthMode) => {
@@ -57,16 +57,11 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      const result = await signIn({ email: trimmed, password, role: 'worker' });
+      const result = await signIn({ email: trimmed, password });
       toast.success(t('auth.loginSuccess'));
-      if (result.role === 'admin') {
-        navigate('/secure-admin', { replace: true });
-      } else {
-        navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
-      }
-    } catch (err) {
-      const code = err instanceof Error ? err.message : '';
-      toast.error(code === 'ACCOUNT_BANNED' ? t('auth.accountBanned') : t('auth.wrongCredentials'));
+      navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
+    } catch {
+      toast.error(t('auth.wrongCredentials'));
     } finally {
       setSubmitting(false);
     }
@@ -136,7 +131,6 @@ export const LoginPage: React.FC = () => {
     try {
       await signIn({
         email: 'rahima.worker@shromikmate.bd',
-        role: 'worker',
         isQuickDemo: true,
       });
       toast.success(t('auth.loginSuccess'));
@@ -205,7 +199,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[42px] rounded-xl text-sm font-bold transition-all ${
+                className={`min-h-[42px] rounded-xl text-sm font-extrabold transition-all ${
                   mode === 'login'
                     ? 'liquid-neon-btn'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -216,7 +210,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[42px] rounded-xl text-sm font-bold transition-all ${
+                className={`min-h-[42px] rounded-xl text-sm font-extrabold transition-all ${
                   mode === 'signup'
                     ? 'liquid-neon-btn'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -242,7 +236,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="login-email"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('auth.emailLabel')}
                   </label>
@@ -260,14 +254,14 @@ export const LoginPage: React.FC = () => {
                   <div className="flex items-center justify-between mb-1.5">
                     <label
                       htmlFor="login-password"
-                      className="text-xs font-semibold text-[var(--text-secondary)]"
+                      className="text-xs font-bold text-[var(--text-secondary)]"
                     >
                       {t('auth.passwordLabel')}
                     </label>
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
-                      className="text-xs font-bold text-[#FF8A24] hover:underline"
+                      className="text-xs font-extrabold text-[#C85A00] dark:text-[#FF8A24] hover:underline"
                     >
                       {t('auth.forgotPasswordLink')}
                     </button>
@@ -317,7 +311,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="signup-email"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('auth.emailLabel')}
                   </label>
@@ -334,7 +328,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="signup-password"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('auth.passwordLabel')}
                   </label>
@@ -361,7 +355,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="signup-confirm-password"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('auth.confirmPasswordLabel')}
                   </label>
@@ -410,23 +404,23 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('auth.backToLogin')}</span>
                 </button>
 
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('auth.forgotTitle')}
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">{t('auth.forgotSubtitle')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-1">{t('auth.forgotSubtitle')}</p>
                 </div>
 
                 <div>
                   <label
                     htmlFor="forgot-email"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('auth.emailLabel')}
                   </label>
@@ -460,7 +454,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleGoogleAuth}
-                  className="w-full min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all flex items-center justify-center gap-2.5"
+                  className="w-full min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 py-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all flex items-center justify-center gap-2.5"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -487,7 +481,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleQuickDemoWorker}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white px-3 py-2 text-xs font-bold text-[#B8FF35] dark:text-[#090D0A] hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white px-3 py-2 text-[13px] font-extrabold text-[#B8FF35] dark:text-[#090D0A] hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('auth.demoWorkerBtn')}</span>
@@ -507,7 +501,7 @@ export const LoginPage: React.FC = () => {
           <div className="mt-4 text-center">
             <Link
               to="/privacy-policy"
-              className="text-xs font-semibold text-[var(--text-muted)] hover:text-accent-neon underline underline-offset-4"
+              className="text-xs font-bold text-[var(--text-muted)] hover:text-accent-neon underline underline-offset-4"
             >
               {t('profile.privacyPolicyLink')}
             </Link>

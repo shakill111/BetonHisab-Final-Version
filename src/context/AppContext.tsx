@@ -6,14 +6,12 @@ import {
   INITIAL_COMPANIES,
   OFFICIAL_2023_GRADES,
   OFFICIAL_HELPLINES,
-  createInitialManagedUsers,
   createInitialSeedData,
 } from '../data/rmgReference';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
   AdPlacement,
-  AdPlacementSlot,
   AppNotification,
   AppUser,
   AttendanceRecord,
@@ -25,7 +23,6 @@ import type {
   LeaveRequest,
   LeaveStatus,
   LeaveType,
-  ManagedUserRecord,
   NotificationPreferences,
   NotificationType,
   OvertimeRecord,
@@ -71,7 +68,6 @@ interface PersistedState {
   grades: WageGrade[];
   helplines: Helpline[];
   ads: AdPlacement[];
-  managedUsers: ManagedUserRecord[];
   notifications: AppNotification[];
   dismissedNotificationIds: string[];
   readGlobalNotificationIds: string[];
@@ -183,12 +179,6 @@ function loadInitialState(): PersistedState {
         role: 'worker',
         hasCompletedProfile: true,
       },
-      {
-        email: 'supervisor.admin@shromikmate.bd',
-        password: 'password123',
-        role: 'admin',
-        hasCompletedProfile: true,
-      },
     ],
     profile: seed.profile,
     attendance: seed.attendance,
@@ -200,7 +190,6 @@ function loadInitialState(): PersistedState {
     grades: OFFICIAL_2023_GRADES,
     helplines: OFFICIAL_HELPLINES,
     ads: INITIAL_ADS,
-    managedUsers: createInitialManagedUsers(getTodayIsoDate()),
     notifications: createInitialNotifications(),
     dismissedNotificationIds: [],
     readGlobalNotificationIds: [],
@@ -235,12 +224,22 @@ function loadInitialState(): PersistedState {
           .map((n) => (n.is_global && readGlobalSet.has(n.id) ? { ...n, is_read: true } : n))
       : defaultState.notifications;
 
+    const sanitizedUser: AppUser | null = parsed.user
+      ? {
+          ...parsed.user,
+          role: 'worker',
+        }
+      : null;
+
+    const sanitizedAccounts = parsed.registeredAccounts?.length
+      ? parsed.registeredAccounts.map((acc) => ({ ...acc, role: 'worker' as UserRole }))
+      : defaultState.registeredAccounts;
+
     return {
       ...defaultState,
       ...parsed,
-      registeredAccounts: parsed.registeredAccounts?.length
-        ? parsed.registeredAccounts
-        : defaultState.registeredAccounts,
+      user: sanitizedUser,
+      registeredAccounts: sanitizedAccounts,
       documents: Array.isArray(parsed.documents) ? parsed.documents : defaultState.documents,
       companies: parsed.companies?.length ? parsed.companies : defaultState.companies,
       grades: parsed.grades?.length ? parsed.grades : defaultState.grades,
@@ -249,9 +248,6 @@ function loadInitialState(): PersistedState {
           ? parsed.helplines
           : defaultState.helplines,
       ads: parsed.ads?.length ? parsed.ads : defaultState.ads,
-      managedUsers: parsed.managedUsers?.length
-        ? parsed.managedUsers
-        : defaultState.managedUsers,
       notifications: normalizedNotifications,
       dismissedNotificationIds: Array.from(dismissedSet),
       readGlobalNotificationIds: Array.from(readGlobalSet),
@@ -287,7 +283,6 @@ interface AppContextValue {
   companies: Company[];
   helplines: Helpline[];
   ads: AdPlacement[];
-  managedUsers: ManagedUserRecord[];
   notifications: AppNotification[];
   unreadCount: number;
   attendance: AttendanceRecord[];
@@ -303,42 +298,10 @@ interface AppContextValue {
   uploadDocument: (params: { category: DocumentCategory; file: File }) => Promise<WorkerDocument>;
   deleteDocument: (docId: string) => Promise<void>;
   changePassword: (params: { currentPassword: string; newPassword: string }) => Promise<void>;
-  toggleUserBan: (userId: string) => Promise<void>;
-  deleteManagedUser: (userId: string) => Promise<void>;
-  uploadAdImage: (file: File) => Promise<string>;
-  createAd: (params: {
-    title?: string;
-    description?: string;
-    image_url: string;
-    target_url: string;
-    placement: AdPlacementSlot;
-    is_active: boolean;
-  }) => Promise<AdPlacement>;
-  toggleAdActive: (adId: string) => Promise<void>;
-  deleteAd: (adId: string) => Promise<void>;
-  saveCompany: (params: {
-    id?: string;
-    name: string;
-    branches: string[];
-    min_wage_grade: string;
-  }) => Promise<Company>;
-  deleteCompany: (companyId: string) => Promise<void>;
-  saveGrade: (params: {
-    id?: string;
-    grade_name: string;
-    grade_name_bn?: string;
-    basic_wage: number;
-    house_rent: number;
-    medical: number;
-    conveyance: number;
-    food: number;
-    default_ot_rate: number;
-  }) => Promise<WageGrade>;
   isSupabaseReady: boolean;
   signIn: (params: {
     email: string;
     password?: string;
-    role?: UserRole;
     isQuickDemo?: boolean;
   }) => Promise<{ hasProfile: boolean; role: UserRole }>;
   signUp: (params: { email: string; password: string }) => Promise<void>;
@@ -376,13 +339,6 @@ interface AppContextValue {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   dismissNotification: (id: string) => Promise<void>;
-  broadcastGlobalNotification: (params: {
-    title: string;
-    title_bn?: string;
-    message: string;
-    message_bn?: string;
-    type: NotificationType;
-  }) => Promise<AppNotification>;
   requestPushPermission: () => Promise<{
     granted: boolean;
     status: NotificationPermission | 'unsupported';
@@ -394,7 +350,7 @@ interface AppContextValue {
     reason: string;
   }) => Promise<void>;
   cancelLeaveRequest: (leaveId: string) => Promise<void>;
-  reviewLeaveRequest: (leaveId: string, status: LeaveStatus) => Promise<void>;
+  updateLeaveStatus: (leaveId: string, status: LeaveStatus) => Promise<void>;
   savePaySlip: (slip: Omit<PaySlip, 'id' | 'user_id'>) => Promise<void>;
 }
 
@@ -410,15 +366,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const autostart = params.get('autostart');
-      if (autostart === 'admin') {
-        loaded.user = {
-          id: 'admin-local-01',
-          email: 'supervisor.admin@shromikmate.bd',
-          role: 'admin',
-          language_pref: loaded.user?.language_pref ?? 'en',
-        };
-        loaded.hasCompletedProfile = true;
-      } else if (autostart === '1' && !loaded.user) {
+      if (autostart === '1' && !loaded.user) {
         loaded.user = {
           id: loaded.profile.id,
           email: 'rahima.worker@shromikmate.bd',
@@ -482,8 +430,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return;
         }
 
-        const resolvedRole: UserRole = userRow?.role === 'admin' ? 'admin' : 'worker';
-        const isAdmin = resolvedRole === 'admin';
+        const resolvedRole: UserRole = 'worker';
 
         const [
           { data: adData },
@@ -493,7 +440,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           { data: slipData },
           { data: notifData },
         ] = await Promise.all([
-          isAdmin ? sb.from('ads').select('*') : sb.from('ads').select('*').eq('is_active', true),
+          sb.from('ads').select('*').eq('is_active', true),
           sb.from('attendance').select('*').eq('user_id', uid),
           sb.from('overtime').select('*').eq('user_id', uid),
           sb.from('leaves').select('*').eq('user_id', uid),
@@ -504,42 +451,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .order('created_at', { ascending: false })
             .limit(40),
         ]);
-
-        let remoteUsers: ManagedUserRecord[] | null = null;
-        if (isAdmin) {
-          const [{ data: uRows }, { data: pRows }, { data: allOtRows }] = await Promise.all([
-            sb.from('users').select('id, email, role, is_banned, created_at'),
-            sb.from('profiles').select('id, full_name, company_id, branch, grade_id, join_date'),
-            sb.from('overtime').select('user_id, hours, date'),
-          ]);
-          if (uRows && pRows) {
-            const profMap = new Map(pRows.map((p: Record<string, unknown>) => [String(p.id), p]));
-            const monthPrefix = getCurrentMonthYear();
-            const otHoursMap = new Map<string, number>();
-            for (const o of allOtRows ?? []) {
-              const row = o as { user_id: string; hours: number; date: string };
-              if (row.date?.startsWith(monthPrefix)) {
-                otHoursMap.set(row.user_id, (otHoursMap.get(row.user_id) ?? 0) + Number(row.hours || 0));
-              }
-            }
-            remoteUsers = uRows.map((u: Record<string, unknown>) => {
-              const p = (profMap.get(String(u.id)) ?? {}) as Record<string, unknown>;
-              return {
-                id: String(u.id),
-                email: String(u.email ?? ''),
-                role: (u.role === 'admin' ? 'admin' : 'worker') as UserRole,
-                is_banned: Boolean(u.is_banned),
-                created_at: String(u.created_at ?? getTodayIsoDate()).slice(0, 10),
-                full_name: String(p.full_name ?? u.email ?? 'Worker'),
-                company_id: (p.company_id as string | null) ?? null,
-                branch: String(p.branch ?? ''),
-                grade_id: (p.grade_id as string | null) ?? null,
-                join_date: String(p.join_date ?? getTodayIsoDate()),
-                monthly_ot_hours: Number((otHoursMap.get(String(u.id)) ?? 0).toFixed(1)),
-              };
-            });
-          }
-        }
 
         if (!active) return;
         setState((prev) => {
@@ -560,7 +471,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               language_pref:
                 (userRow?.language_pref as LanguagePref) ?? prev.user?.language_pref ?? language,
             },
-            hasCompletedProfile: isAdmin ? true : Boolean(existingProfile),
+            hasCompletedProfile: Boolean(existingProfile),
             profile: existingProfile ? (existingProfile as WorkerProfile) : prev.profile,
             companies: compData?.length ? (compData as Company[]) : prev.companies,
             grades: gradeData?.length ? (gradeData as WageGrade[]) : prev.grades,
@@ -571,7 +482,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             leaves: leaveData?.length ? (leaveData as LeaveRequest[]) : prev.leaves,
             paySlips: slipData?.length ? (slipData as PaySlip[]) : prev.paySlips,
             notifications: hydratedNotifs.length ? hydratedNotifs : prev.notifications,
-            managedUsers: remoteUsers?.length ? remoteUsers : prev.managedUsers,
           };
         });
       } catch {
@@ -630,12 +540,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async ({
       email,
       password,
-      role = 'worker',
       isQuickDemo = false,
     }: {
       email: string;
       password?: string;
-      role?: UserRole;
       isQuickDemo?: boolean;
     }): Promise<{ hasProfile: boolean; role: UserRole }> => {
       const cleanEmail = email.trim().toLowerCase();
@@ -649,23 +557,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           throw new Error(error.message);
         }
         const uid = data.user.id;
-        const [{ data: prof }, { data: userRow }] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
-          supabase.from('users').select('role, is_banned').eq('id', uid).maybeSingle(),
-        ]);
-        if (userRow?.is_banned) {
-          await supabase.auth.signOut();
-          throw new Error('ACCOUNT_BANNED');
-        }
-        const resolvedRole: UserRole = userRow?.role === 'admin' ? 'admin' : role;
-        const hasProfile = resolvedRole === 'admin' ? true : Boolean(prof);
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', uid)
+          .maybeSingle();
+
+        const hasProfile = Boolean(prof);
         setState((prev) => ({
           ...prev,
-          user: { id: uid, email: cleanEmail, role: resolvedRole, language_pref: language },
+          user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
           hasCompletedProfile: hasProfile,
           profile: prof ? (prof as WorkerProfile) : prev.profile,
         }));
-        return { hasProfile, role: resolvedRole };
+        return { hasProfile, role: 'worker' };
       }
 
       if (!isQuickDemo) {
@@ -673,39 +578,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!found || found.password !== password) {
           throw new Error('INVALID_CREDENTIALS');
         }
-        const dirEntry = state.managedUsers.find((u) => u.email === cleanEmail);
-        if (dirEntry?.is_banned) {
-          throw new Error('ACCOUNT_BANNED');
-        }
-        const userId = found.role === 'admin' ? 'admin-local-01' : dirEntry?.id ?? state.profile.id;
-        const hasProfile = found.role === 'admin' ? true : found.hasCompletedProfile;
+        const hasProfile = found.hasCompletedProfile;
         setState((prev) => ({
           ...prev,
           user: {
-            id: userId,
+            id: state.profile.id,
             email: cleanEmail,
-            role: found.role,
+            role: 'worker',
             language_pref: language,
           },
           hasCompletedProfile: hasProfile,
         }));
-        return { hasProfile, role: found.role };
+        return { hasProfile, role: 'worker' };
       }
 
-      const userId = role === 'admin' ? 'admin-local-01' : state.profile.id;
       setState((prev) => ({
         ...prev,
         user: {
-          id: userId,
+          id: state.profile.id,
           email: cleanEmail,
-          role,
+          role: 'worker',
           language_pref: language,
         },
         hasCompletedProfile: true,
       }));
-      return { hasProfile: true, role };
+      return { hasProfile: true, role: 'worker' };
     },
-    [language, state.managedUsers, state.profile.id, state.registeredAccounts]
+    [language, state.profile.id, state.registeredAccounts]
   );
 
   const signUp = useCallback(
@@ -736,10 +635,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const newUserId = `worker-${Date.now()}`;
-      const todayIso = getTodayIsoDate();
       setState((prev) => {
         const withoutExisting = prev.registeredAccounts.filter((a) => a.email !== cleanEmail);
-        const withoutManaged = prev.managedUsers.filter((u) => u.email !== cleanEmail);
         return {
           ...prev,
           user: {
@@ -757,22 +654,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               role: 'worker',
               hasCompletedProfile: false,
             },
-          ],
-          managedUsers: [
-            {
-              id: newUserId,
-              email: cleanEmail,
-              role: 'worker',
-              is_banned: false,
-              created_at: todayIso,
-              full_name: cleanEmail.split('@')[0],
-              company_id: prev.companies[0]?.id ?? null,
-              branch: prev.companies[0]?.branches[0] ?? '',
-              grade_id: prev.grades[3]?.id ?? null,
-              join_date: todayIso,
-              monthly_ot_hours: 0,
-            },
-            ...withoutManaged,
           ],
           profile: {
             ...prev.profile,
@@ -955,18 +836,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         profile: nextProfile,
         registeredAccounts: prev.registeredAccounts.map((acc) =>
           acc.email === prev.user?.email ? { ...acc, hasCompletedProfile: true } : acc
-        ),
-        managedUsers: prev.managedUsers.map((u) =>
-          u.id === nextProfile.id || u.email === prev.user?.email
-            ? {
-                ...u,
-                full_name: nextProfile.full_name || u.full_name,
-                company_id: nextProfile.company_id,
-                branch: nextProfile.branch,
-                grade_id: nextProfile.grade_id,
-                join_date: nextProfile.join_date,
-              }
-            : u
         ),
       }));
     },
@@ -1219,17 +1088,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const dismissNotification = useCallback(async (id: string) => {
     const target = state.notifications.find((n) => n.id === id);
-    if (isSupabaseConfigured && supabase && state.user?.id) {
+    if (isSupabaseConfigured && supabase && state.user?.id && !target?.is_global) {
       try {
-        if (target?.is_global && state.user.role === 'admin') {
-          await supabase.from('notifications').delete().eq('id', id);
-        } else if (!target?.is_global) {
-          await supabase
-            .from('notifications')
-            .delete()
-            .eq('id', id)
-            .eq('user_id', state.user.id);
-        }
+        await supabase
+          .from('notifications')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', state.user.id);
       } catch {
         notifyNetworkFailure();
       }
@@ -1242,67 +1107,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : [...prev.dismissedNotificationIds, id],
       notifications: prev.notifications.filter((n) => n.id !== id),
     }));
-  }, [notifyNetworkFailure, state.notifications, state.user?.id, state.user?.role]);
-
-  const broadcastGlobalNotification = useCallback(
-    async (params: {
-      title: string;
-      title_bn?: string;
-      message: string;
-      message_bn?: string;
-      type: NotificationType;
-    }): Promise<AppNotification> => {
-      const cleanTitle = params.title.trim();
-      const cleanMessage = params.message.trim();
-      const createdAt = new Date().toISOString();
-      let resolvedId = `notif-global-${Date.now()}`;
-
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const { data } = await supabase
-            .from('notifications')
-            .insert({
-              user_id: null,
-              title: cleanTitle,
-              title_bn: params.title_bn?.trim() || cleanTitle,
-              message: cleanMessage,
-              message_bn: params.message_bn?.trim() || cleanMessage,
-              type: params.type,
-              is_read: false,
-              is_global: true,
-            })
-            .select('id, created_at')
-            .single();
-          if (data && typeof data.id === 'string') {
-            resolvedId = data.id;
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-
-      const record: AppNotification = {
-        id: resolvedId,
-        user_id: null,
-        title: cleanTitle,
-        title_bn: params.title_bn?.trim() || cleanTitle,
-        message: cleanMessage,
-        message_bn: params.message_bn?.trim() || cleanMessage,
-        type: params.type,
-        is_read: false,
-        is_global: true,
-        created_at: createdAt,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        notifications: [record, ...prev.notifications],
-      }));
-
-      return record;
-    },
-    [notifyNetworkFailure]
-  );
+  }, [notifyNetworkFailure, state.notifications, state.user?.id]);
 
   const requestPushPermission = useCallback(async (): Promise<{
     granted: boolean;
@@ -1355,7 +1160,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Automated Local & PWA Push Reminder Scheduler (checks on mount + every 60s)
   useEffect(() => {
-    if (!state.user || !state.hasCompletedProfile || state.user.role === 'admin') return;
+    if (!state.user || !state.hasCompletedProfile) return;
 
     const runScheduler = () => {
       const todayIso = getTodayIsoDate();
@@ -1619,7 +1424,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  const reviewLeaveRequest = useCallback(async (leaveId: string, status: LeaveStatus) => {
+  const updateLeaveStatus = useCallback(async (leaveId: string, status: LeaveStatus) => {
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.from('leaves').update({ status }).eq('id', leaveId);
@@ -1631,7 +1436,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       leaves: prev.leaves.map((l) => (l.id === leaveId ? { ...l, status } : l)),
     }));
-  }, []);
+  }, [notifyNetworkFailure]);
 
   const savePaySlip = useCallback(
     async (slip: Omit<PaySlip, 'id' | 'user_id'>) => {
@@ -1810,301 +1615,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.registeredAccounts, state.user?.email]
   );
 
-  const toggleUserBan = useCallback(
-    async (userId: string) => {
-      const target = state.managedUsers.find((u) => u.id === userId);
-      const nextBanned = !target?.is_banned;
-      if (isSupabaseConfigured && supabase) {
-        try {
-          await supabase.from('users').update({ is_banned: nextBanned }).eq('id', userId);
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-      setState((prev) => ({
-        ...prev,
-        managedUsers: prev.managedUsers.map((u) =>
-          u.id === userId ? { ...u, is_banned: nextBanned } : u
-        ),
-      }));
-    },
-    [state.managedUsers]
-  );
-
-  const deleteManagedUser = useCallback(async (userId: string) => {
-    const targetEmail = state.managedUsers.find((u) => u.id === userId)?.email;
-    if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('users').delete().eq('id', userId);
-      } catch {
-        notifyNetworkFailure();
-      }
-    }
-    setState((prev) => ({
-      ...prev,
-      managedUsers: prev.managedUsers.filter((u) => u.id !== userId),
-      registeredAccounts: targetEmail
-        ? prev.registeredAccounts.filter((a) => a.email !== targetEmail)
-        : prev.registeredAccounts,
-    }));
-  }, [state.managedUsers]);
-
-  const uploadAdImage = useCallback(async (file: File): Promise<string> => {
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-      reader.onerror = () => reject(new Error('AD_IMAGE_READ_FAILED'));
-      reader.readAsDataURL(file);
-    });
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const path = `banners/${Date.now()}-${safeName}`;
-        const { error } = await supabase.storage.from('ads').upload(path, file, { upsert: true });
-        if (!error) {
-          const { data } = supabase.storage.from('ads').getPublicUrl(path);
-          if (data?.publicUrl) return data.publicUrl;
-        }
-      } catch {
-        notifyNetworkFailure();
-      }
-    }
-    return dataUrl;
-  }, []);
-
-  const createAd = useCallback(
-    async (params: {
-      title?: string;
-      description?: string;
-      image_url: string;
-      target_url: string;
-      placement: AdPlacementSlot;
-      is_active: boolean;
-    }): Promise<AdPlacement> => {
-      let resolvedId = `ad-${Date.now()}`;
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const { data } = await supabase
-            .from('ads')
-            .insert({
-              title: params.title?.trim() ?? '',
-              description: params.description?.trim() ?? '',
-              image_url: params.image_url,
-              target_url: params.target_url.trim() || '/info',
-              placement: params.placement,
-              is_active: params.is_active,
-            })
-            .select('id')
-            .single();
-          if (data && typeof data.id === 'string') {
-            resolvedId = data.id;
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-
-      const newAd: AdPlacement = {
-        id: resolvedId,
-        title: params.title?.trim() || 'Partner Announcement',
-        description: params.description?.trim() || '',
-        image_url: params.image_url,
-        target_url: params.target_url.trim() || '/info',
-        placement: params.placement,
-        is_active: params.is_active,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        ads: [newAd, ...prev.ads],
-      }));
-      return newAd;
-    },
-    []
-  );
-
-  const toggleAdActive = useCallback(
-    async (adId: string) => {
-      const target = state.ads.find((a) => a.id === adId);
-      const nextActive = !target?.is_active;
-      if (isSupabaseConfigured && supabase) {
-        try {
-          await supabase.from('ads').update({ is_active: nextActive }).eq('id', adId);
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-      setState((prev) => ({
-        ...prev,
-        ads: prev.ads.map((a) => (a.id === adId ? { ...a, is_active: nextActive } : a)),
-      }));
-    },
-    [state.ads]
-  );
-
-  const deleteAd = useCallback(async (adId: string) => {
-    if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('ads').delete().eq('id', adId);
-      } catch {
-        notifyNetworkFailure();
-      }
-    }
-    setState((prev) => ({
-      ...prev,
-      ads: prev.ads.filter((a) => a.id !== adId),
-    }));
-  }, []);
-
-  const saveCompany = useCallback(
-    async (params: {
-      id?: string;
-      name: string;
-      branches: string[];
-      min_wage_grade: string;
-    }): Promise<Company> => {
-      const cleanBranches = params.branches.map((b) => b.trim()).filter(Boolean);
-      const resolvedBranches = cleanBranches.length ? cleanBranches : ['Main Unit'];
-      const isEdit = Boolean(params.id);
-      let resolvedId = params.id ?? `comp-${Date.now()}`;
-
-      if (isSupabaseConfigured && supabase) {
-        try {
-          if (isEdit) {
-            await supabase
-              .from('companies')
-              .update({
-                name: params.name.trim(),
-                branches: resolvedBranches,
-                min_wage_grade: params.min_wage_grade.trim() || 'Grade 4',
-              })
-              .eq('id', resolvedId);
-          } else {
-            const { data } = await supabase
-              .from('companies')
-              .insert({
-                name: params.name.trim(),
-                branches: resolvedBranches,
-                min_wage_grade: params.min_wage_grade.trim() || 'Grade 4',
-              })
-              .select('id')
-              .single();
-            if (data && typeof data.id === 'string') {
-              resolvedId = data.id;
-            }
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-
-      const record: Company = {
-        id: resolvedId,
-        name: params.name.trim(),
-        branches: resolvedBranches,
-        min_wage_grade: params.min_wage_grade.trim() || 'Grade 4',
-      };
-
-      setState((prev) => ({
-        ...prev,
-        companies: isEdit
-          ? prev.companies.map((c) => (c.id === resolvedId ? record : c))
-          : [...prev.companies, record],
-      }));
-      return record;
-    },
-    []
-  );
-
-  const deleteCompany = useCallback(async (companyId: string) => {
-    if (isSupabaseConfigured && supabase) {
-      try {
-        await supabase.from('companies').delete().eq('id', companyId);
-      } catch {
-        notifyNetworkFailure();
-      }
-    }
-    setState((prev) => ({
-      ...prev,
-      companies: prev.companies.filter((c) => c.id !== companyId),
-    }));
-  }, []);
-
-  const saveGrade = useCallback(
-    async (params: {
-      id?: string;
-      grade_name: string;
-      grade_name_bn?: string;
-      basic_wage: number;
-      house_rent: number;
-      medical: number;
-      conveyance: number;
-      food: number;
-      default_ot_rate: number;
-    }): Promise<WageGrade> => {
-      const isEdit = Boolean(params.id);
-      let resolvedId = params.id ?? `grade-${Date.now()}`;
-
-      if (isSupabaseConfigured && supabase) {
-        try {
-          if (isEdit) {
-            await supabase
-              .from('grades')
-              .update({
-                grade_name: params.grade_name.trim(),
-                basic_wage: params.basic_wage,
-                house_rent: params.house_rent,
-                medical: params.medical,
-                conveyance: params.conveyance,
-                food: params.food,
-              })
-              .eq('id', resolvedId);
-          } else {
-            const { data } = await supabase
-              .from('grades')
-              .insert({
-                grade_name: params.grade_name.trim(),
-                basic_wage: params.basic_wage,
-                house_rent: params.house_rent,
-                medical: params.medical,
-                conveyance: params.conveyance,
-                food: params.food,
-              })
-              .select('id')
-              .single();
-            if (data && typeof data.id === 'string') {
-              resolvedId = data.id;
-            }
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
-
-      const record: WageGrade = {
-        id: resolvedId,
-        grade_name: params.grade_name.trim(),
-        grade_name_bn: params.grade_name_bn?.trim() || params.grade_name.trim(),
-        basic_wage: params.basic_wage,
-        house_rent: params.house_rent,
-        medical: params.medical,
-        conveyance: params.conveyance,
-        food: params.food,
-        default_ot_rate: params.default_ot_rate,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        grades: isEdit
-          ? prev.grades.map((g) => (g.id === resolvedId ? record : g))
-          : [...prev.grades, record],
-      }));
-      return record;
-    },
-    []
-  );
-
   const value = useMemo<AppContextValue>(
     () => ({
       user: state.user,
@@ -2121,7 +1631,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       companies: state.companies,
       helplines: state.helplines,
       ads: state.ads,
-      managedUsers: state.managedUsers,
       notifications: state.notifications,
       unreadCount,
       attendance: state.attendance,
@@ -2137,15 +1646,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       uploadDocument,
       deleteDocument,
       changePassword,
-      toggleUserBan,
-      deleteManagedUser,
-      uploadAdImage,
-      createAd,
-      toggleAdActive,
-      deleteAd,
-      saveCompany,
-      deleteCompany,
-      saveGrade,
       isSupabaseReady: isSupabaseConfigured,
       signIn,
       signUp,
@@ -2162,27 +1662,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       markNotificationRead,
       markAllNotificationsRead,
       dismissNotification,
-      broadcastGlobalNotification,
       requestPushPermission,
       submitLeaveRequest,
       cancelLeaveRequest,
-      reviewLeaveRequest,
+      updateLeaveStatus,
       savePaySlip,
     }),
     [
       activeGrade,
       addCustomCompany,
       authLoading,
-      broadcastGlobalNotification,
       cancelLeaveRequest,
       changePassword,
       completedHolidayAdjustments,
       completeOnboarding,
-      createAd,
-      deleteAd,
-      deleteCompany,
       deleteDocument,
-      deleteManagedUser,
       dismissNotification,
       language,
       markAllNotificationsRead,
@@ -2190,9 +1684,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       markQuickAttendance,
       requestPasswordReset,
       requestPushPermission,
-      reviewLeaveRequest,
-      saveCompany,
-      saveGrade,
       savePaySlip,
       setHolidayCompensationTarget,
       setLanguage,
@@ -2210,7 +1701,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.helplines,
       state.holidayCompensationTarget,
       state.leaves,
-      state.managedUsers,
       state.notificationPrefs,
       state.notifications,
       state.overtime,
@@ -2218,11 +1708,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.profile,
       state.user,
       submitLeaveRequest,
-      toggleAdActive,
-      toggleUserBan,
       unreadCount,
+      updateLeaveStatus,
       updateProfile,
-      uploadAdImage,
       uploadDocument,
       upsertAttendanceAndOt,
       upsertOvertimeOnly,

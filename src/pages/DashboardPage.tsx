@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   Bell,
+  Calculator,
   CalendarCheck,
   CalendarHeart,
+  ChevronRight,
   Clock,
   Flame,
   Plus,
@@ -159,6 +161,30 @@ export const DashboardPage: React.FC = () => {
     payroll.snackBillCount * DEFAULT_SNACK_BILL_BDT +
     payroll.nightBillCount * DEFAULT_NIGHT_BILL_BDT;
 
+  const todayAttendance = useMemo(
+    () => attendance.find((a) => a.date === today) ?? null,
+    [attendance, today]
+  );
+  const todayOvertime = useMemo(
+    () => overtime.find((o) => o.date === today) ?? null,
+    [overtime, today]
+  );
+
+  const paydayInfo = useMemo(() => {
+    const now = new Date();
+    const dayOfMonth = now.getDate();
+    if (dayOfMonth <= 7) {
+      return { isWindow: true, daysLeft: 0 };
+    }
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const nextSeventh = new Date(now.getFullYear(), now.getMonth() + 1, 7);
+    const diffDays = Math.max(
+      1,
+      Math.ceil((nextSeventh.getTime() - todayMidnight.getTime()) / 86400000)
+    );
+    return { isWindow: false, daysLeft: diffDays };
+  }, []);
+
   if (authLoading) {
     return <SkeletonLoader variant="dashboard" />;
   }
@@ -176,10 +202,12 @@ export const DashboardPage: React.FC = () => {
             {avatarInitial}
           </Link>
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] truncate leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
               {t('dashboard.hiName', { name: firstName })}
             </h1>
-            <p className="text-xs text-[var(--text-muted)] truncate">{t('dashboard.welcomeBack')}</p>
+            <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] truncate">
+              {t('dashboard.welcomeBack')}
+            </p>
           </div>
         </div>
 
@@ -201,29 +229,71 @@ export const DashboardPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Hero Card with Today's Date & Time-of-Day Dynamic Greeting */}
-      <section className="rounded-3xl glossy-hero text-white p-5">
+      {/* Hero Card with Today's Date, Greeting, Today Status Pill & Payday Countdown */}
+      <section className="rounded-3xl glossy-hero text-white p-5 space-y-3.5">
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-bold text-[#B8FF35] flex items-center gap-1.5 tabular-nums">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{formatDateLocalized(today, language)}</span>
             </p>
-            <h2 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            <h2 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight text-white">
               {t(`dashboard.good_${greetingKey}`)}
             </h2>
-            <p className="mt-1 text-xs text-white/75 truncate">
+            <p className="mt-1 text-xs font-medium text-white/75 truncate">
               {factoryName} · {gradeTitle}
             </p>
           </div>
 
           <Link
             to="/payslip"
-            className="min-h-[42px] px-3.5 rounded-2xl border border-[#B8FF35]/40 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 text-sm font-extrabold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+            className="min-h-[42px] px-3.5 rounded-2xl border border-[#B8FF35]/40 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 text-[13px] sm:text-sm font-extrabold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
           >
             <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('nav.payslip')}</span>
           </Link>
+        </div>
+
+        <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/12">
+          <button
+            type="button"
+            onClick={() => openDailyLog({ date: today, step: 1 })}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-all active:scale-95 ${
+              todayAttendance?.status === 'absent'
+                ? 'border-[#FF4545]/55 bg-[#FF4545]/20 text-[#FF8A8A]'
+                : todayAttendance || todayOvertime
+                  ? 'border-[#B8FF35]/45 bg-[#B8FF35]/16 text-[#B8FF35]'
+                  : 'border-white/20 bg-white/10 text-white/90 hover:border-[#B8FF35]/50'
+            }`}
+          >
+            <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {todayAttendance?.status === 'absent'
+                ? t('dashboard.todayAbsentBadge')
+                : todayAttendance || todayOvertime
+                  ? `${t('dashboard.todayLoggedSummary', {
+                      status: t(`attendance.${todayAttendance?.status ?? 'present'}`),
+                    })}${
+                      todayOvertime && todayOvertime.hours > 0
+                        ? ` · +${formatNumberLocalized(todayOvertime.hours, language, 1)} ${t(
+                            'attendance.hoursSuffix'
+                          )}`
+                        : ''
+                    }`
+                  : `${t('dashboard.todayStatus')}: ${t('dashboard.notLoggedYet')}`}
+            </span>
+          </button>
+
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF8A24]/40 bg-[#FF8A24]/16 px-2.5 py-1.5 text-xs font-extrabold text-[#FFA754] tabular-nums">
+            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {paydayInfo.isWindow
+                ? t('dashboard.paydayToday')
+                : t('dashboard.paydayCountdown', {
+                    days: formatNumberLocalized(paydayInfo.daysLeft, language),
+                  })}
+            </span>
+          </span>
         </div>
       </section>
 
@@ -337,14 +407,16 @@ export const DashboardPage: React.FC = () => {
         </motion.button>
       </section>
 
-      {/* 3. Quick Actions — Unified Daily Log Entry */}
+      {/* 3. Quick Actions — Unified Daily Log Entry + Calculator Shortcut */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-extrabold text-[var(--text-primary)] px-1">{t('dashboard.quickActions')}</h2>
+        <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] px-1">
+          {t('dashboard.quickActions')}
+        </h2>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2"
+            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2"
           >
             <CalendarCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>
@@ -353,12 +425,27 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
           </button>
         </div>
+
+        <Link
+          to="/calculator"
+          className="w-full min-h-[48px] rounded-2xl glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <Calculator className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+              {t('dashboard.openCalculator')}
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+        </Link>
       </section>
 
       {/* Holiday Compensation Progress Bar (shown when target > 0) */}
@@ -410,7 +497,7 @@ export const DashboardPage: React.FC = () => {
       {/* 4. Recent Activity Feed (Last 3 Logs) */}
       <section className="rounded-3xl glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
             <Timer className="w-4 h-4 text-accent-neon" aria-hidden="true" />
             <span>{t('dashboard.recentLogs')}</span>
           </h2>

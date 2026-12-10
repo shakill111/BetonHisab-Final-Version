@@ -27,7 +27,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant }) => {
           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50'
       }`}
     >
-      <Globe className="w-3.5 h-3.5 text-[#5BB800] dark:text-[#B8FF35] shrink-0" aria-hidden="true" />
+      <Globe className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
       <motion.span
         key={language}
         initial={{ opacity: 0, y: -2 }}

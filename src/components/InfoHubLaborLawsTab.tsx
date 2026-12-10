@@ -67,7 +67,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="inline-flex min-h-[40px] items-center justify-center rounded-2xl glossy-subcard px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-2xl glossy-subcard px-4 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             {t('infoHub.lawsClearSearch')}
           </button>
@@ -95,7 +95,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-accent-neon">{sectionTag}</p>
-                    <h2 className="mt-0.5 text-base font-bold text-[var(--text-primary)] leading-snug">
+                    <h2 className="mt-0.5 text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                       {title}
                     </h2>
                     <p className="mt-1 text-xs text-[var(--text-muted)] leading-relaxed">{summary}</p>

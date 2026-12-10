@@ -4,7 +4,6 @@ import type {
   Company,
   Helpline,
   LeaveRequest,
-  ManagedUserRecord,
   OvertimeRecord,
   PaySlip,
   WageGrade,
@@ -136,125 +135,6 @@ export const INITIAL_ADS: AdPlacement[] = [
     is_active: true,
   },
 ];
-
-export function createInitialManagedUsers(todayIso: string): ManagedUserRecord[] {
-  const parts = todayIso.split('-').map(Number);
-  const anchorMs =
-    parts.length === 3 ? Date.UTC(parts[0], parts[1] - 1, parts[2]) : Date.now();
-  const daysAgo = (n: number) => {
-    const dt = new Date(anchorMs - n * 86400000);
-    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
-      dt.getUTCDate()
-    ).padStart(2, '0')}`;
-  };
-
-  return [
-    {
-      id: 'worker-local-01',
-      email: 'rahima.worker@shromikmate.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(0),
-      full_name: 'রহিমা আক্তার / Rahima Akter',
-      company_id: 'comp-1',
-      branch: 'Gazipur Unit-1',
-      grade_id: 'grade-4',
-      join_date: '2024-02-01',
-      monthly_ot_hours: 7.5,
-    },
-    {
-      id: 'worker-dir-02',
-      email: 'sumon.islam@deshknit.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(1),
-      full_name: 'সুমন ইসলাম / Sumon Islam',
-      company_id: 'comp-1',
-      branch: 'Ashulia Unit-2',
-      grade_id: 'grade-2',
-      join_date: '2023-05-14',
-      monthly_ot_hours: 34,
-    },
-    {
-      id: 'worker-dir-03',
-      email: 'nasrin.sultana@padmadenim.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(1),
-      full_name: 'নাসরিন সুলতানা / Nasrin Sultana',
-      company_id: 'comp-2',
-      branch: 'Chattogram CEPZ',
-      grade_id: 'grade-3',
-      join_date: '2023-11-01',
-      monthly_ot_hours: 28,
-    },
-    {
-      id: 'worker-dir-04',
-      email: 'faruk.hossain@jamunagreen.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(2),
-      full_name: 'ফারুক হোসেন / Faruk Hossain',
-      company_id: 'comp-3',
-      branch: 'Bhaluka Mymensingh',
-      grade_id: 'grade-1',
-      join_date: '2022-03-10',
-      monthly_ot_hours: 42,
-    },
-    {
-      id: 'worker-dir-05',
-      email: 'shathi.khatun@padmadenim.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(3),
-      full_name: 'সাথী খাতুন / Shathi Khatun',
-      company_id: 'comp-2',
-      branch: 'Narayanganj BSCIC',
-      grade_id: 'grade-4',
-      join_date: '2024-06-18',
-      monthly_ot_hours: 19,
-    },
-    {
-      id: 'worker-dir-06',
-      email: 'kamrul.hasan@deshknit.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(4),
-      full_name: 'কামরুল হাসান / Kamrul Hasan',
-      company_id: 'comp-1',
-      branch: 'Savar EPZ',
-      grade_id: 'grade-3',
-      join_date: '2024-01-08',
-      monthly_ot_hours: 31,
-    },
-    {
-      id: 'worker-dir-07',
-      email: 'morsheda.begum@jamunagreen.bd',
-      role: 'worker',
-      is_banned: false,
-      created_at: daysAgo(5),
-      full_name: 'মোরশেদা বেগম / Morsheda Begum',
-      company_id: 'comp-3',
-      branch: 'Tongi Industrial Area',
-      grade_id: 'grade-2',
-      join_date: '2023-08-22',
-      monthly_ot_hours: 26,
-    },
-    {
-      id: 'admin-local-01',
-      email: 'supervisor.admin@shromikmate.bd',
-      role: 'admin',
-      is_banned: false,
-      created_at: daysAgo(6),
-      full_name: 'Owner Admin',
-      company_id: null,
-      branch: 'HQ Dhaka',
-      grade_id: null,
-      join_date: '2023-12-01',
-      monthly_ot_hours: 0,
-    },
-  ];
-}
 
 export function createInitialSeedData(monthYear: string): {
   profile: WorkerProfile;

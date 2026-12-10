@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   BarChart3,
+  Calculator,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -286,10 +287,12 @@ export const SalaryPage: React.FC = () => {
     return (
       <div className="space-y-4">
         <div className="px-1">
-          <h1 className="text-xl font-extrabold text-[var(--text-primary)]">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
             {formatMonthYearLocalized(activeSlipData.monthYear, language)}
           </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('salary.subtitle')}</p>
+          <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+            {t('salary.subtitle')}
+          </p>
         </div>
 
         <PaySlipView
@@ -316,10 +319,12 @@ export const SalaryPage: React.FC = () => {
       {/* Header + Year Switcher */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-extrabold text-[var(--text-primary)] leading-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
             {t('salary.title')}
           </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">{t('salary.subtitle')}</p>
+          <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+            {t('salary.subtitle')}
+          </p>
         </div>
 
         <div className="flex items-center gap-0.5 rounded-2xl glossy-card p-1 shrink-0">
@@ -345,21 +350,38 @@ export const SalaryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Shortcut to Yearly Financial Reports */}
-      <Link
-        to="/reports"
-        className="w-full min-h-[48px] rounded-2xl glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
-      >
-        <span className="flex items-center gap-2.5 min-w-0">
-          <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-            <BarChart3 className="w-4 h-4" aria-hidden="true" />
+      {/* Shortcuts to OT Calculator & Yearly Financial Reports */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <Link
+          to="/calculator"
+          className="w-full min-h-[48px] rounded-2xl glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <Calculator className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+              {t('salary.openEstimatorBtn')}
+            </span>
           </span>
-          <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-            {t('profile.reportsLink')}
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+        </Link>
+
+        <Link
+          to="/reports"
+          className="w-full min-h-[48px] rounded-2xl glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <BarChart3 className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+              {t('profile.reportsLink')}
+            </span>
           </span>
-        </span>
-        <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-      </Link>
+          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+        </Link>
+      </div>
 
       {/* Annual Months Pay Slip Grid */}
       <motion.div

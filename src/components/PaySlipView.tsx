@@ -129,7 +129,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             .forEach((el) => el.remove());
           const safeStyle = clonedDoc.createElement('style');
           safeStyle.textContent =
-            '*, *::before, *::after { box-sizing: border-box; } body { margin: 0; background: #ffffff; color: #0f172a; -webkit-text-size-adjust: 100%; }';
+            '*, *::before, *::after { box-sizing: border-box; } body { margin: 0; background: #ffffff; color: #090D0A; font-family: "Plus Jakarta Sans", "Hind Siliguri", Arial, sans-serif; -webkit-text-size-adjust: 100%; }';
           clonedDoc.head.appendChild(safeStyle);
 
           const clonedSheet = clonedDoc.getElementById('payslip-printable-sheet');
@@ -221,10 +221,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
         </button>
       </div>
 
-      {/* Corporate Printable Pay Slip Document (100% inline hex styles for crisp html2canvas PDF rendering) */}
+      {/* Printable Pay Slip Document (inline hex styles for crisp html2canvas PDF rendering) */}
       <div
         className="rounded-2xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
-        style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1' }}
+        style={{ backgroundColor: '#ffffff', border: '1px solid #CBD5C0' }}
       >
         <div
           id="payslip-printable-sheet"
@@ -232,13 +232,13 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           className="payslip-selectable payslip-print-wrapper"
           style={{
             backgroundColor: '#ffffff',
-            color: '#0f172a',
+            color: '#090D0A',
             padding: '22px 18px',
-            fontFamily: '"Inter", "Hind Siliguri", Arial, sans-serif',
+            fontFamily: '"Plus Jakarta Sans", "Hind Siliguri", Arial, sans-serif',
             lineHeight: 1.45,
           }}
         >
-          {/* Corporate Header */}
+          {/* Header */}
           <div
             style={{
               display: 'flex',
@@ -246,11 +246,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               justifyContent: 'space-between',
               gap: '12px',
               paddingBottom: '14px',
-              borderBottom: '2px solid #0f172a',
+              borderBottom: '2px solid #090D0A',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              {/* Inline SVG Company Logo */}
               <div
                 style={{
                   width: '44px',
@@ -273,14 +272,14 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <div
                   style={{
                     fontSize: '15px',
-                    fontWeight: 700,
-                    color: '#0f172a',
+                    fontWeight: 800,
+                    color: '#090D0A',
                     letterSpacing: '-0.01em',
                   }}
                 >
                   {data.companyName}
                 </div>
-                <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
+                <div style={{ fontSize: '11px', color: '#5C675E', marginTop: '2px' }}>
                   {data.branchName} · {t('salary.paySlipFor', { monthYear: monthLabelLocalized })}
                 </div>
               </div>
@@ -288,9 +287,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
             <div
               style={{
-                border: data.isLocked ? '1px solid #75E900' : '1px solid #cbd5e1',
-                backgroundColor: data.isLocked ? '#090D0A' : '#f8fafc',
-                color: data.isLocked ? '#B8FF35' : '#334155',
+                border: data.isLocked ? '1px solid #75E900' : '1px solid #CBD5C0',
+                backgroundColor: data.isLocked ? '#090D0A' : '#F7F9F4',
+                color: data.isLocked ? '#B8FF35' : '#37433A',
                 padding: '4px 8px',
                 borderRadius: '6px',
                 fontSize: '10px',
@@ -304,7 +303,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             </div>
           </div>
 
-          {/* Employee Details Grid */}
+          {/* Worker Details Grid */}
           <div style={{ marginTop: '14px' }}>
             <div
               style={{
@@ -312,7 +311,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: '#475569',
+                color: '#5C675E',
                 marginBottom: '6px',
               }}
             >
@@ -323,17 +322,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 width: '100%',
                 borderCollapse: 'collapse',
                 fontSize: '12px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #CBD5C0',
               }}
             >
               <tbody>
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
-                      color: '#475569',
+                      backgroundColor: '#F7F9F4',
+                      color: '#37433A',
                       fontWeight: 600,
                       width: '38%',
                     }}
@@ -342,9 +341,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      color: '#0f172a',
+                      color: '#090D0A',
                       fontWeight: 700,
                     }}
                   >
@@ -354,10 +353,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
-                      color: '#475569',
+                      backgroundColor: '#F7F9F4',
+                      color: '#37433A',
                       fontWeight: 600,
                     }}
                   >
@@ -365,9 +364,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      color: '#0f172a',
+                      color: '#090D0A',
                       fontWeight: 600,
                     }}
                   >
@@ -377,10 +376,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
-                      color: '#475569',
+                      backgroundColor: '#F7F9F4',
+                      color: '#37433A',
                       fontWeight: 600,
                     }}
                   >
@@ -388,9 +387,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      color: '#0f172a',
+                      color: '#090D0A',
                       fontWeight: 600,
                     }}
                   >
@@ -400,10 +399,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
-                      color: '#475569',
+                      backgroundColor: '#F7F9F4',
+                      color: '#37433A',
                       fontWeight: 600,
                     }}
                   >
@@ -411,9 +410,9 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      color: '#0f172a',
+                      color: '#090D0A',
                       fontWeight: 600,
                     }}
                   >
@@ -431,17 +430,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 width: '100%',
                 borderCollapse: 'collapse',
                 fontSize: '12px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #CBD5C0',
               }}
             >
               <thead>
                 <tr>
                   <th
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f1f5f9',
-                      color: '#0f172a',
+                      backgroundColor: '#EEF3E7',
+                      color: '#090D0A',
                       textAlign: 'left',
                       fontWeight: 700,
                       textTransform: 'uppercase',
@@ -452,10 +451,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </th>
                   <th
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f1f5f9',
-                      color: '#0f172a',
+                      backgroundColor: '#EEF3E7',
+                      color: '#090D0A',
                       textAlign: 'right',
                       fontWeight: 700,
                       textTransform: 'uppercase',
@@ -469,87 +468,87 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               </thead>
               <tbody>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.baseSalaryRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.baseSalary)}
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.otAmountRow')} (
                     {formatNumberLocalized(data.otHours, language, 1)}{' '}
                     {t('attendance.hoursSuffix')})
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.otAmount)}
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.snackNightRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.allowances)}
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.attendanceBonus')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.attendanceBonus)}
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.targetBonus')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.targetBonus)}
@@ -558,18 +557,18 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 {data.festivalBonus > 0 && (
                   <tr>
                     <td
-                      style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}
+                      style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}
                     >
                       {t('salary.festivalBonus')}
                     </td>
                     <td
                       style={{
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #CBD5C0',
                         padding: '7px 9px',
                         textAlign: 'right',
                         fontWeight: 600,
                         fontVariantNumeric: 'tabular-nums',
-                        color: '#0f172a',
+                        color: '#090D0A',
                       }}
                     >
                       {fmt(data.festivalBonus)}
@@ -579,24 +578,24 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#F7F9F4',
                       fontWeight: 700,
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {t('salary.grossEarningsRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#F7F9F4',
                       textAlign: 'right',
                       fontWeight: 700,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {fmt(data.grossEarnings)}
@@ -613,17 +612,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 width: '100%',
                 borderCollapse: 'collapse',
                 fontSize: '12px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #CBD5C0',
               }}
             >
               <thead>
                 <tr>
                   <th
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#fef2f2',
-                      color: '#991b1b',
+                      backgroundColor: '#FEF2F2',
+                      color: '#991B1B',
                       textAlign: 'left',
                       fontWeight: 700,
                       textTransform: 'uppercase',
@@ -634,10 +633,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                   </th>
                   <th
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#fef2f2',
-                      color: '#991b1b',
+                      backgroundColor: '#FEF2F2',
+                      color: '#991B1B',
                       textAlign: 'right',
                       fontWeight: 700,
                       textTransform: 'uppercase',
@@ -651,34 +650,34 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               </thead>
               <tbody>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.advanceTakenRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#b91c1c',
+                      color: '#B91C1C',
                     }}
                   >
                     {fmt(data.advanceDeduction)}
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ border: '1px solid #cbd5e1', padding: '7px 9px', color: '#0f172a' }}>
+                  <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.otherDeductionsRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
                       textAlign: 'right',
                       fontWeight: 600,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#b91c1c',
+                      color: '#B91C1C',
                     }}
                   >
                     {fmt(data.otherDeduction)}
@@ -687,24 +686,24 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 <tr>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#F7F9F4',
                       fontWeight: 700,
-                      color: '#0f172a',
+                      color: '#090D0A',
                     }}
                   >
                     {t('salary.totalDeductionsRow')}
                   </td>
                   <td
                     style={{
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #CBD5C0',
                       padding: '7px 9px',
-                      backgroundColor: '#f8fafc',
+                      backgroundColor: '#F7F9F4',
                       textAlign: 'right',
                       fontWeight: 700,
                       fontVariantNumeric: 'tabular-nums',
-                      color: '#b91c1c',
+                      color: '#B91C1C',
                     }}
                   >
                     -{fmt(data.totalDeductions)}
@@ -751,7 +750,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             </span>
           </div>
 
-          {/* Signature Placeholders */}
+          {/* Verification & Personal Record Footer */}
           <div
             style={{
               marginTop: '28px',
@@ -764,11 +763,11 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div
                 style={{
-                  borderTop: '1px solid #64748b',
+                  borderTop: '1px solid #CBD5C0',
                   paddingTop: '6px',
                   fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#475569',
+                  fontWeight: 700,
+                  color: '#37433A',
                 }}
               >
                 {t('salary.employerSignature')}
@@ -777,11 +776,11 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div
                 style={{
-                  borderTop: '1px solid #64748b',
+                  borderTop: '1px solid #CBD5C0',
                   paddingTop: '6px',
                   fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#475569',
+                  fontWeight: 700,
+                  color: '#37433A',
                 }}
               >
                 {t('salary.employeeSignature')}
@@ -793,15 +792,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
       {/* Controls Card (Manual Bonus / Deductions + Generate & Lock Action) */}
       {data.isLocked ? (
-        <div className="rounded-3xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-semibold text-[var(--text-primary)]">
+        <div className="rounded-3xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-bold text-[var(--text-primary)]">
           <Lock className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
           <span>{t('salary.lockedNotice')}</span>
         </div>
       ) : (
         <section className="rounded-3xl glossy-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-extrabold text-[var(--text-primary)]">{t('salary.adjustmentsTitle')}</h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+              {t('salary.adjustmentsTitle')}
+            </h2>
+            <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
               {t('salary.attendanceBonusRule', {
                 present: formatNumberLocalized(data.presentDays, language),
                 absent: formatNumberLocalized(data.absentDays, language),
@@ -813,7 +814,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div>
               <label
                 htmlFor="manual-target-bonus"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.manualTargetBonusInput')}
               </label>
@@ -829,7 +830,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div>
               <label
                 htmlFor="advance-deduction"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.advanceInput')}
               </label>
@@ -845,7 +846,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             <div>
               <label
                 htmlFor="other-deduction"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.otherDeductionInput')}
               </label>
@@ -861,7 +862,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           </div>
 
           <label className="flex items-center justify-between gap-3 rounded-2xl glossy-subcard px-3.5 py-2.5 cursor-pointer">
-            <span className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <span className="flex items-center gap-2.5 text-xs font-bold text-[var(--text-primary)]">
               <input
                 type="checkbox"
                 checked={includeFestivalBonus}

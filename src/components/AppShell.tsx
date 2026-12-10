@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Calculator,
   CalendarDays,
   CalendarHeart,
   CalendarOff,
@@ -26,7 +27,6 @@ import {
   MessageCircle,
   PhoneCall,
   Share2,
-  Shield,
   Smartphone,
   SunMoon,
   UserCircle,
@@ -145,11 +145,9 @@ export const AppShell: React.FC = () => {
   ];
 
   const toolsNavItems = [
+    { to: '/calculator', label: t('nav.calculator'), icon: Calculator },
     { to: '/reports', label: t('nav.reports'), icon: BarChart3 },
     { to: '/info', label: t('nav.infoHub'), icon: BookOpen },
-    ...(user?.role === 'admin'
-      ? [{ to: '/secure-admin', label: t('nav.admin'), icon: Shield }]
-      : []),
   ];
 
   const handleInstallClick = async () => {
@@ -442,15 +440,15 @@ export const AppShell: React.FC = () => {
           </div>
         </section>
 
-        {/* Section 4: App & Preferences (Moved below Account & Access) */}
-        <section className="space-y-1.5">
-          <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+        {/* Section 4: App & Preferences */}
+        <section className="space-y-2">
+          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
             {t('nav.appSection')}
-          </p>
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-2.5 space-y-3">
+          </h2>
+          <div className="rounded-3xl glossy-subcard p-2 space-y-3">
             {/* Theme Mode (Light / Dark / System) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="space-y-1.5 px-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
                 <SunMoon className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                 <span>{t('profile.themeHeading')}</span>
               </div>
@@ -458,8 +456,8 @@ export const AppShell: React.FC = () => {
             </div>
 
             {/* Language Selector */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+            <div className="space-y-1.5 px-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
                 <Globe className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                 <span>{t('profile.language')}</span>
               </div>
@@ -467,7 +465,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`min-h-[38px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
+                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
                     language === 'bn'
                       ? 'liquid-neon-btn'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -478,7 +476,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`min-h-[38px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
+                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
                     language === 'en'
                       ? 'liquid-neon-btn'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -489,24 +487,24 @@ export const AppShell: React.FC = () => {
               </div>
             </div>
 
-            {/* Reminders & Install App (Design-system liquid-orange-btn) */}
-            <div className="pt-1 border-t border-[var(--border-subtle)] space-y-1.5">
+            {/* Reminders & Install App */}
+            <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-2">
               <button
                 type="button"
                 onClick={() => {
                   setSidebarOpen(false);
                   setRemindersSheetOpen(true);
                 }}
-                className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+                className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Bell className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+                <span className="flex items-center gap-3.5 min-w-0">
+                  <Bell className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('profile.notificationsHeading')}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-1">
                 {isInstalled ? (
                   <div className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3 py-2 flex items-center gap-2 text-[13px] font-extrabold text-accent-neon">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -653,7 +651,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInstallGuideOpen(false)}
-                  className="w-full min-h-[44px] rounded-2xl liquid-neon-btn text-xs font-extrabold"
+                  className="w-full min-h-[46px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
                 >
                   {t('common.close')}
                 </button>
@@ -805,7 +803,7 @@ export const AppShell: React.FC = () => {
       >
         <form onSubmit={handleChangePassword} className="space-y-3.5">
           <div>
-            <label htmlFor="sidebar-curr-pass" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            <label htmlFor="sidebar-curr-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('profile.currentPasswordLabel')}
             </label>
             <div className="relative">
@@ -829,7 +827,7 @@ export const AppShell: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="sidebar-new-pass" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            <label htmlFor="sidebar-new-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('profile.newPasswordLabel')}
             </label>
             <input
@@ -846,7 +844,7 @@ export const AppShell: React.FC = () => {
           <div>
             <label
               htmlFor="sidebar-confirm-new-pass"
-              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
             >
               {t('profile.confirmNewPasswordLabel')}
             </label>
@@ -904,7 +902,7 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="min-h-[48px] rounded-2xl glossy-subcard px-4 text-sm font-semibold text-[var(--text-primary)] active:scale-95 transition-transform"
+            className="min-h-[48px] rounded-2xl glossy-subcard px-4 text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform"
           >
             {t('common.cancel')}
           </button>

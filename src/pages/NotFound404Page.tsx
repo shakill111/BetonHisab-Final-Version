@@ -10,16 +10,16 @@ export const NotFound404Page: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-3xl glossy-card p-8 text-center">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF8A24]/15 text-[#FF8A24] border border-[#FF8A24]/30">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border border-[#FF8A24]/30">
           <FileWarning className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="text-xs font-extrabold uppercase tracking-widest text-[var(--text-muted)] tabular-nums">
           404
         </p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+        <h1 className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
           {isBn ? 'পৃষ্ঠাটি পাওয়া যায়নি' : 'Page Not Found'}
         </h1>
-        <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
+        <p className="mt-2 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
           {isBn
             ? 'আপনি যে পৃষ্ঠাটি খুঁজছেন তা বিদ্যমান নেই অথবা আপনার দেখার অনুমতি নেই।'
             : 'The page you are looking for does not exist or is unavailable.'}

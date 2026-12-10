@@ -56,10 +56,10 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
             <BookOpen className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-xl font-extrabold text-[var(--text-primary)] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
               {t('infoHub.title')}
             </h1>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+            <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
               {t('infoHub.subtitle')}
             </p>
           </div>

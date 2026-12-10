@@ -76,10 +76,10 @@ export const PWAInstallPromptSheet: React.FC = () => {
               <div className="flex items-center gap-3.5 min-w-0">
                 <BrandLogo size={48} glow className="rounded-2xl" />
                 <div className="min-w-0">
-                  <h2 className="text-base font-extrabold text-[var(--text-primary)] leading-snug">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {t('pwa.installPromptTitle')}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+                  <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
                     {t('pwa.installPromptDesc')}
                   </p>
                 </div>
@@ -107,7 +107,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white text-xs font-bold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white text-sm font-extrabold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
                 >
                   {t('common.close')}
                 </button>
@@ -117,7 +117,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                  className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   {t('pwa.notNowBtn')}
                 </button>

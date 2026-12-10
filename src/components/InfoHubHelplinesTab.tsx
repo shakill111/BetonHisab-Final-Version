@@ -75,7 +75,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                   <p className="text-xs font-medium text-[var(--text-muted)]">
                     {t(`helplines.categories.${item.category}`, item.category)}
                   </p>
-                  <h2 className="mt-0.5 text-base font-bold text-[var(--text-primary)] leading-snug">
+                  <h2 className="mt-0.5 text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {title}
                   </h2>
                   <p className="mt-1.5 text-xl sm:text-2xl font-extrabold text-accent-neon tabular-nums">
@@ -96,7 +96,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="min-h-[44px] px-4 rounded-2xl glossy-subcard text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-2xl glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>

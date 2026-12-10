@@ -124,7 +124,9 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="space-y-4 pb-4">
       <div className="px-1">
-        <h1 className="text-xl font-extrabold text-[var(--text-primary)]">{t('profile.title')}</h1>
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+          {t('profile.title')}
+        </h1>
       </div>
 
       <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
@@ -152,7 +154,9 @@ export const ProfilePage: React.FC = () => {
           className="rounded-3xl glossy-card p-5 xl:col-span-7"
         >
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">{t('profile.jobDetailsHeading')}</h2>
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+            {t('profile.jobDetailsHeading')}
+          </h2>
           <button
             type="button"
             onClick={openEditSheet}
@@ -165,55 +169,55 @@ export const ProfilePage: React.FC = () => {
 
         <dl className="divide-y divide-[var(--border-subtle)] text-sm">
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.fullNameLabel')}</dt>
-            <dd className="text-right font-semibold text-[var(--text-primary)]">{profile.full_name}</dd>
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.fullNameLabel')}</dt>
+            <dd className="text-right font-bold text-[var(--text-primary)]">{profile.full_name}</dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.factory')}</dt>
-            <dd className="text-right font-semibold text-[var(--text-primary)]">
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.factory')}</dt>
+            <dd className="text-right font-bold text-[var(--text-primary)]">
               {selectedCompany?.name} · {profile.branch}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.grade')}</dt>
-            <dd className="text-right font-semibold text-[var(--text-primary)]">{gradeName}</dd>
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.grade')}</dt>
+            <dd className="text-right font-bold text-[var(--text-primary)]">{gradeName}</dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
             <dd className="text-right font-extrabold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.base_salary, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
             <dd className="text-right font-bold text-accent-neon tabular-nums">
               {formatCurrencyBDT(effectiveOtRate, language, 2)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">
+            <dt className="text-xs font-bold text-[var(--text-muted)]">
               {t('profile.attendanceBonusLabel')}
             </dt>
-            <dd className="text-right font-semibold text-[var(--text-primary)] tabular-nums">
+            <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.attendance_bonus, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
-            <dd className="text-right font-semibold text-[var(--text-primary)] tabular-nums">
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
+            <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(profile.target_bonus, language)}
             </dd>
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2.5">
-            <dt className="text-xs font-medium text-[var(--text-muted)]">{t('profile.emergencyHeading')}</dt>
-            <dd className="text-right text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+            <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.emergencyHeading')}</dt>
+            <dd className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
               {profile.emergency_contact_name || profile.emergency_contact_phone ? (
                 <span>
                   {profile.emergency_contact_name}{' '}
@@ -236,7 +240,7 @@ export const ProfilePage: React.FC = () => {
       >
         <form onSubmit={handleSaveDetails} className="space-y-3.5">
           <div>
-            <label htmlFor="edit-name" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            <label htmlFor="edit-name" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('profile.fullNameLabel')}
             </label>
             <input
@@ -253,7 +257,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-factory"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.factory')}
               </label>
@@ -281,7 +285,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-branch"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.branch')}
               </label>
@@ -301,7 +305,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="edit-grade" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+            <label htmlFor="edit-grade" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('profile.grade')}
             </label>
             <select
@@ -323,7 +327,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-base-salary"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.baseSalaryField')}
               </label>
@@ -340,7 +344,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-custom-ot"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.customOtField')}
               </label>
@@ -366,7 +370,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-att-bonus"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.attendanceBonusLabel')}
               </label>
@@ -383,7 +387,7 @@ export const ProfilePage: React.FC = () => {
             <div>
               <label
                 htmlFor="edit-target-bonus"
-                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.targetBonusField')}
               </label>
@@ -406,7 +410,7 @@ export const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="edit-emergency-name"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.emergencyNameLabel')}
                 </label>
@@ -421,7 +425,7 @@ export const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="edit-emergency-phone"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.emergencyPhoneLabel')}
                 </label>

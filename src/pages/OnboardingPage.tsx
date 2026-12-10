@@ -159,7 +159,7 @@ export const OnboardingPage: React.FC = () => {
               <p className="text-xs font-bold text-accent-neon">
                 {t('onboarding.stepLabel', { current: step, total: 4 })}
               </p>
-              <h1 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
                 {t('onboarding.progressTitle')}
               </h1>
             </div>
@@ -191,16 +191,16 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step1Title')}
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step1Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step1Desc')}</p>
                 </div>
 
                 <div>
                   <label
                     htmlFor="ob-fullname"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.fullName')}
                   </label>
@@ -217,7 +217,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-workerid"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.workerId')}
                   </label>
@@ -234,7 +234,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-joindate"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.joinDate')}
                   </label>
@@ -259,16 +259,16 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step2Title')}
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step2Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step2Desc')}</p>
                 </div>
 
                 <div className="relative">
                   <label
                     htmlFor="ob-company-search"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.companyLabel')}
                   </label>
@@ -326,7 +326,7 @@ export const OnboardingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCustomSheetOpen(true)}
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#FF8A24] hover:underline"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C85A00] dark:text-[#FF8A24] hover:underline"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('onboarding.addCustomCompany')}</span>
@@ -336,7 +336,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-branch"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.branchLabel')}
                   </label>
@@ -368,7 +368,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-grade"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.gradeLabel')}
                   </label>
@@ -402,16 +402,16 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step3Title')}
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step3Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step3Desc')}</p>
                 </div>
 
                 <div>
                   <label
                     htmlFor="ob-basesalary"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.baseSalaryLabel')}
                   </label>
@@ -428,7 +428,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-otrate"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.otRateLabel')}
                   </label>
@@ -457,7 +457,7 @@ export const OnboardingPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="ob-attbonus"
-                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
                     {t('onboarding.attendanceBonusLabel')}
                   </label>
@@ -483,10 +483,10 @@ export const OnboardingPage: React.FC = () => {
                 className="space-y-4"
               >
                 <div>
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('onboarding.step4Title')}
                   </h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('onboarding.step4Desc')}</p>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">{t('onboarding.step4Desc')}</p>
                 </div>
 
                 <div className="rounded-2xl glossy-subcard p-4 space-y-2.5 text-sm">
@@ -534,7 +534,7 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-semibold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5"
+                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -573,7 +573,7 @@ export const OnboardingPage: React.FC = () => {
           <div>
             <label
               htmlFor="custom-comp-name"
-              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
             >
               {t('onboarding.customCompanyName')}
             </label>
@@ -596,7 +596,7 @@ export const OnboardingPage: React.FC = () => {
           <div>
             <label
               htmlFor="custom-comp-branch"
-              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
             >
               {t('onboarding.customCompanyBranch')}
             </label>

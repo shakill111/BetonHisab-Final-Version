@@ -408,7 +408,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                     <div className="flex items-center justify-between gap-3 rounded-2xl glossy-subcard px-3.5 py-2.5">
                       <label
                         htmlFor="daily-log-date"
-                        className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] shrink-0"
+                        className="flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)] shrink-0"
                       >
                         <Calendar className="w-4 h-4 text-accent-neon" aria-hidden="true" />
                         <span>{t('dailyLog.changeDate')}</span>
@@ -491,7 +491,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       <div>
                         <label
                           htmlFor="absent-reason"
-                          className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
+                          className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                         >
                           {t('dailyLog.absentReasonLabel')}
                         </label>
@@ -627,7 +627,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <div className="space-y-1.5">
                                   <label
                                     htmlFor="daily-log-end-time"
-                                    className="block text-xs font-semibold text-[var(--text-secondary)]"
+                                    className="block text-xs font-bold text-[var(--text-secondary)]"
                                   >
                                     {t('dailyLog.endTimeLabel')}
                                   </label>
@@ -778,7 +778,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         <div>
                           <label
                             htmlFor="daily-log-shift-note"
-                            className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                            className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
                           >
                             {t('dailyLog.shiftNoteLabel')}
                           </label>

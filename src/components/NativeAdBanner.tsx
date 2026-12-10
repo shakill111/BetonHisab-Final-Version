@@ -4,7 +4,10 @@ import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import type { AdPlacementSlot } from '../types/rmg';
-import { normalizeAdPlacement } from '../utils/adminAnalytics';
+
+function normalizeAdPlacement(slot: string | undefined): AdPlacementSlot {
+  return slot === 'dashboard' || slot === 'history' || slot === 'payslip' ? slot : 'dashboard';
+}
 
 interface NativeAdBannerProps {
   placement?: AdPlacementSlot;
@@ -36,7 +39,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
   const content = (
     <div className="rounded-3xl glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
           {t('dashboard.sponsored')}
         </span>
         <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -52,12 +55,12 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
           />
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
+              <p className="text-sm font-extrabold text-[var(--text-primary)] truncate">{headline}</p>
               {activeAd.description && (
-                <p className="text-xs text-[var(--text-muted)] truncate">{subtitle}</p>
+                <p className="text-xs font-medium text-[var(--text-muted)] truncate">{subtitle}</p>
               )}
             </div>
-            <span className="text-xs font-bold text-accent-neon shrink-0">
+            <span className="text-[13px] font-extrabold text-accent-neon shrink-0">
               {t('dashboard.adFallbackCta')}
             </span>
           </div>
@@ -68,12 +71,12 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+            <p className="text-sm font-extrabold text-[var(--text-primary)] truncate">{headline}</p>
+            <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] line-clamp-2 leading-relaxed">
               {subtitle}
             </p>
           </div>
-          <span className="text-xs font-bold text-accent-neon shrink-0">
+          <span className="text-[13px] font-extrabold text-accent-neon shrink-0">
             {t('dashboard.adFallbackCta')}
           </span>
         </div>

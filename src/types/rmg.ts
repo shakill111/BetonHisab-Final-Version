@@ -1,4 +1,4 @@
-export type UserRole = 'worker' | 'admin';
+export type UserRole = 'worker';
 export type LanguagePref = 'bn' | 'en';
 export type AttendanceStatus = 'present' | 'absent' | 'friday_duty' | 'holiday_duty';
 export type LeaveType = 'casual' | 'sick' | 'annual' | 'maternity';
@@ -138,19 +138,6 @@ export interface AdPlacement {
   is_active: boolean;
 }
 
-export interface ManagedUserRecord {
-  id: string;
-  email: string;
-  role: UserRole;
-  is_banned: boolean;
-  created_at: string;
-  full_name: string;
-  company_id: string | null;
-  branch: string;
-  grade_id: string | null;
-  join_date: string;
-  monthly_ot_hours: number;
-}
 
 export interface Helpline {
   id: string;

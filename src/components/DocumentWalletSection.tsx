@@ -95,8 +95,8 @@ export const DocumentWalletSection: React.FC = () => {
     <section className="rounded-3xl glossy-card p-5 space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">{t('profile.myDocumentsTitle')}</h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">{t('profile.myDocumentsSubtitle')}</p>
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">{t('profile.myDocumentsTitle')}</h2>
+          <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">{t('profile.myDocumentsSubtitle')}</p>
         </div>
         <button
           type="button"
@@ -242,7 +242,7 @@ export const DocumentWalletSection: React.FC = () => {
                 <a
                   href={previewDoc.preview_url}
                   download={previewDoc.file_name}
-                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl liquid-neon-btn px-4 py-2 text-xs font-extrabold"
+                  className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-2xl liquid-neon-btn px-4 py-2 text-sm font-extrabold"
                 >
                   {previewDoc.file_name}
                 </a>
