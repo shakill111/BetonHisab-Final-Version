@@ -1,18 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { AnimatePresence, motion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import {
   ArrowLeft,
+  BadgeCheck,
   Calendar,
-  CalendarHeart,
-  CheckCircle2,
+  CalendarClock,
+  CalendarOff,
+  CalendarSync,
+  Check,
   Clock,
   Coffee,
   Flame,
   Moon,
-  Sparkles,
   X,
-  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from './InfoHintButton';
@@ -45,10 +46,11 @@ interface AttendanceChoice {
   status: AttendanceStatus;
   isHolidayAdjustment: boolean;
   labelKey: string;
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  cardClass: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>;
+  idleIconClass: string;
   selectedCardClass: string;
-  iconClass: string;
+  selectedIconClass: string;
+  selectedLabelClass: string;
   checkBadgeClass: string;
 }
 
@@ -58,54 +60,64 @@ const ATTENDANCE_CHOICES: AttendanceChoice[] = [
     status: 'present',
     isHolidayAdjustment: false,
     labelKey: 'dashboard.presentGeneral',
-    icon: CheckCircle2,
-    cardClass:
-      'border-[#75E900]/60 dark:border-[#B8FF35]/50 bg-gradient-to-r from-[#CCFF66]/42 via-[#B8FF35]/22 to-[#75E900]/10 dark:from-[#B8FF35]/22 dark:via-[#162413] dark:to-[#0C140B] text-[var(--text-primary)] shadow-[0_8px_22px_-10px_rgba(117,233,0,0.42)] hover:border-[#75E900] dark:hover:border-[#B8FF35]',
+    icon: BadgeCheck,
+    idleIconClass:
+      'bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-[#2A6400] dark:text-[#B8FF35] border-[#75E900]/22 dark:border-[#B8FF35]/20',
     selectedCardClass:
-      'ring-2 ring-[#75E900] dark:ring-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/62 via-[#B8FF35]/34 to-[#75E900]/20 dark:from-[#B8FF35]/30 dark:via-[#1B2D17] dark:to-[#101C0E]',
-    iconClass:
-      'liquid-neon-btn text-[#090D0A]',
+      'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/36 via-[#B8FF35]/16 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] shadow-[0_10px_24px_-10px_rgba(117,233,0,0.42)]',
+    selectedIconClass:
+      'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A] border-white/50 shadow-[0_6px_14px_-4px_rgba(117,233,0,0.55)]',
+    selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]',
+      'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]',
   },
   {
     id: 'friday',
     status: 'friday_duty',
     isHolidayAdjustment: false,
     labelKey: 'dashboard.fridayDuty',
-    icon: Sparkles,
-    cardClass:
-      'border-[#FF8A24]/60 bg-gradient-to-r from-[#FFA754]/30 via-[#FF8A24]/16 to-[#FF8A24]/6 dark:from-[#FF8A24]/24 dark:via-[#23160B] dark:to-[#150E07] text-[var(--text-primary)] shadow-[0_8px_22px_-10px_rgba(255,138,36,0.34)] hover:border-[#FF8A24]',
+    icon: CalendarClock,
+    idleIconClass:
+      'bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/22',
     selectedCardClass:
-      'ring-2 ring-[#FF8A24]',
-    iconClass: 'liquid-orange-btn text-[#090D0A]',
-    checkBadgeClass: 'bg-[#FF8A24] text-[#090D0A]',
+      'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/28 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] shadow-[0_10px_24px_-10px_rgba(255,138,36,0.38)]',
+    selectedIconClass:
+      'bg-gradient-to-br from-[#FFA754] to-[#FF7A14] text-[#090D0A] border-white/45 shadow-[0_6px_14px_-4px_rgba(255,138,36,0.5)]',
+    selectedLabelClass: 'text-[var(--text-primary)]',
+    checkBadgeClass:
+      'bg-[#FF8A24] text-[#090D0A] shadow-[0_2px_8px_rgba(255,138,36,0.42)]',
   },
   {
     id: 'holiday',
     status: 'holiday_duty',
     isHolidayAdjustment: true,
     labelKey: 'dashboard.holidayAdjust',
-    icon: CalendarHeart,
-    cardClass:
-      'border-[#28312A] dark:border-[#B8FF35]/35 bg-gradient-to-r from-[#1A241C] via-[#101612] to-[#090D0A] text-white shadow-[0_10px_24px_-10px_rgba(9,13,10,0.52)] hover:border-[#B8FF35]',
+    icon: CalendarSync,
+    idleIconClass:
+      'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-[var(--border-subtle)]',
     selectedCardClass:
-      'ring-2 ring-[#B8FF35]',
-    iconClass: 'bg-[#B8FF35] text-[#090D0A] shadow-[0_4px_14px_rgba(184,255,53,0.42)]',
-    checkBadgeClass: 'bg-[#B8FF35] text-[#090D0A]',
+      'border-[#090D0A] dark:border-[#B8FF35] bg-gradient-to-r from-[#141E16] via-[#0E1410] to-[#090D0A] text-white shadow-[0_12px_26px_-10px_rgba(9,13,10,0.55)]',
+    selectedIconClass:
+      'bg-[#B8FF35] text-[#090D0A] border-white/35 shadow-[0_6px_14px_-4px_rgba(184,255,53,0.45)]',
+    selectedLabelClass: 'text-white',
+    checkBadgeClass:
+      'bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(184,255,53,0.4)]',
   },
   {
     id: 'absent',
     status: 'absent',
     isHolidayAdjustment: false,
     labelKey: 'dashboard.absentOption',
-    icon: XCircle,
-    cardClass:
-      'border-[#FF4545]/60 bg-gradient-to-r from-[#FF6060]/28 via-[#FF4545]/15 to-[#FF4545]/5 dark:from-[#FF4545]/24 dark:via-[#281012] dark:to-[#180A0B] text-[#B91C1C] dark:text-[#FF8585] shadow-[0_8px_22px_-10px_rgba(255,69,69,0.34)] hover:border-[#FF4545]',
+    icon: CalendarOff,
+    idleIconClass:
+      'bg-[#FF4545]/12 text-[#C92A2A] dark:text-[#FF7B7B] border-[#FF4545]/20',
     selectedCardClass:
-      'ring-2 ring-[#FF4545]',
-    iconClass: 'liquid-red-btn text-white',
-    checkBadgeClass: 'bg-[#FF4545] text-white',
+      'border-[#FF4545] bg-gradient-to-r from-[#FF6060]/24 via-[#FF4545]/12 to-[var(--bg-surface)] dark:from-[#FF4545]/22 dark:via-[#241012] dark:to-[#141A16] shadow-[0_10px_24px_-10px_rgba(255,69,69,0.38)]',
+    selectedIconClass:
+      'bg-gradient-to-br from-[#FF6B6B] to-[#FF3B3B] text-white border-white/30 shadow-[0_6px_14px_-4px_rgba(255,69,69,0.5)]',
+    selectedLabelClass: 'text-[#B91C1C] dark:text-[#FF8585]',
+    checkBadgeClass:
+      'bg-[#FF4545] text-white shadow-[0_2px_8px_rgba(255,69,69,0.42)]',
   },
 ];
 
@@ -165,10 +177,12 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     upsertAttendanceAndOt,
   } = useApp();
 
+  const dragControls = useDragControls();
   const [date, setDate] = useState(targetDate);
   const [step, setStep] = useState<1 | 2>(initialStep);
   const [status, setStatus] = useState<AttendanceStatus>('present');
   const [isHolidayAdjustment, setIsHolidayAdjustment] = useState(false);
+  const [hasPickedAttendance, setHasPickedAttendance] = useState(false);
   const [note, setNote] = useState('');
 
   const [hasOt, setHasOt] = useState(false);
@@ -190,10 +204,12 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     if (existingAtt) {
       setStatus(existingAtt.status);
       setIsHolidayAdjustment(existingAtt.is_holiday_adjustment);
+      setHasPickedAttendance(true);
       setNote(existingAtt.note ?? '');
     } else {
       setStatus('present');
       setIsHolidayAdjustment(false);
+      setHasPickedAttendance(initialStep === 2);
       setNote('');
     }
 
@@ -275,6 +291,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const handleSelectAttendance = (choice: AttendanceChoice) => {
     setStatus(choice.status);
     setIsHolidayAdjustment(choice.isHolidayAdjustment);
+    setHasPickedAttendance(true);
     if (choice.status === 'absent') {
       setHasOt(false);
       setSnackBill(false);
@@ -327,7 +344,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (info.offset.y > 90 || info.velocity.y > 500) {
+    if (info.offset.y > 70 || info.velocity.y > 300) {
       onClose();
     }
   };
@@ -371,17 +388,24 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             initial={{ y: '100%', opacity: 0.94 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.94 }}
-            transition={{ type: 'spring', damping: 38, stiffness: 580, mass: 0.7 }}
+            transition={{ type: 'spring', damping: 38, stiffness: 560, mass: 0.72 }}
             drag="y"
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.45 }}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0 }}
+            dragElastic={{ top: 0, bottom: 0.18 }}
+            dragSnapToOrigin
+            dragMomentum={false}
             onDragEnd={handleDragEnd}
             className="relative z-10 w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
           >
             {/* Top Drag Handle + Header */}
-            <div className="shrink-0 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)] glass-bar">
+            <div
+              onPointerDown={(e) => dragControls.start(e)}
+              className="shrink-0 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)] glass-bar touch-none select-none cursor-grab active:cursor-grabbing"
+            >
               <div
-                className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--border-strong)] cursor-grab active:cursor-grabbing"
+                className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--border-strong)]"
                 aria-hidden="true"
               />
               <div className="flex items-start justify-between gap-3">
@@ -390,11 +414,15 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                     <span className="text-[11px] font-bold uppercase tracking-wider text-accent-neon">
                       {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
                     </span>
-                    <InfoHintButton
-                      title={step === 1 ? t('dailyLog.attendanceInfoTitle') : t('dailyLog.otInfoTitle')}
-                      body={step === 1 ? t('dailyLog.attendanceInfoBody') : t('dailyLog.otInfoBody')}
-                      ariaLabel={step === 1 ? t('dailyLog.attendanceInfoTitle') : t('dailyLog.otInfoTitle')}
-                    />
+                    {step === 1 && (
+                      <span onPointerDown={(e) => e.stopPropagation()} className="inline-flex">
+                        <InfoHintButton
+                          title={t('dailyLog.attendanceInfoTitle')}
+                          body={t('dailyLog.attendanceInfoBody')}
+                          ariaLabel={t('dailyLog.attendanceInfoTitle')}
+                        />
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
                     {t('dailyLog.title')}
@@ -405,6 +433,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                 </div>
                 <button
                   type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
                   onClick={onClose}
                   aria-label={t('common.close')}
                   className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-all"
@@ -445,11 +474,12 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       />
                     </div>
 
-                    {/* 4 Large Selection Cards */}
+                    {/* 4 Premium Selection Cards */}
                     <div className="space-y-2.5">
                       {ATTENDANCE_CHOICES.map((choice) => {
                         const Icon = choice.icon;
                         const isSelected =
+                          hasPickedAttendance &&
                           status === choice.status &&
                           isHolidayAdjustment === choice.isHolidayAdjustment;
                         return (
@@ -457,27 +487,42 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             key={choice.id}
                             type="button"
                             onClick={() => handleSelectAttendance(choice)}
-                            className={`w-full min-h-[62px] rounded-2xl border-2 px-4 py-3 flex items-center justify-between gap-3 text-left active:scale-95 transition-all ${choice.cardClass} ${
-                              isSelected ? choice.selectedCardClass : ''
+                            aria-pressed={isSelected}
+                            className={`w-full min-h-[64px] rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all ${
+                              isSelected
+                                ? `border-[1.5px] ${choice.selectedCardClass}`
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_2px_10px_-4px_rgba(9,13,10,0.06)] dark:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.45)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0">
                               <span
-                                className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${choice.iconClass}`}
+                                className={`h-11 w-11 rounded-2xl border flex items-center justify-center shrink-0 transition-all ${
+                                  isSelected ? choice.selectedIconClass : choice.idleIconClass
+                                }`}
                               >
-                                <Icon className="w-5 h-5" aria-hidden />
+                                <Icon className="w-[21px] h-[21px]" strokeWidth={2.1} aria-hidden />
                               </span>
-                              <span className="text-[15px] sm:text-base font-extrabold truncate">
+                              <span
+                                className={`text-[15px] sm:text-base font-extrabold truncate ${
+                                  isSelected ? choice.selectedLabelClass : 'text-[var(--text-primary)]'
+                                }`}
+                              >
                                 {t(choice.labelKey)}
                               </span>
                             </div>
-                            {isSelected && (
+
+                            {isSelected ? (
                               <span
-                                className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 shadow-xs ${choice.checkBadgeClass}`}
+                                className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 ${choice.checkBadgeClass}`}
                                 aria-hidden="true"
                               >
-                                <CheckCircle2 className="w-4 h-4" />
+                                <Check className="w-3.5 h-3.5" strokeWidth={2.8} />
                               </span>
+                            ) : (
+                              <span
+                                className="h-5 w-5 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50 shrink-0"
+                                aria-hidden="true"
+                              />
                             )}
                           </button>
                         );

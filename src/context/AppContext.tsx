@@ -243,11 +243,7 @@ function loadInitialState(): PersistedState {
       : defaultState.registeredAccounts;
 
     const parsedProfile = parsed.profile;
-    const inferredScheduleId: WageScheduleId = parsedProfile?.wage_schedule_id
-      ? parsedProfile.wage_schedule_id
-      : parsedProfile && typeof parsedProfile.base_salary === 'number' && parsedProfile.base_salary > 0 && parsedProfile.base_salary <= 15500
-      ? 'rmg-2023'
-      : 'rmg-2026';
+    const inferredScheduleId: WageScheduleId = 'rmg-2026';
 
     const hydratedProfile: WorkerProfile = {
       ...defaultState.profile,

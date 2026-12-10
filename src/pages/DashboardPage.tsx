@@ -415,9 +415,16 @@ export const DashboardPage: React.FC = () => {
 
       {/* 3. Quick Actions — Unified Daily Log Entry + Calculator Shortcut */}
       <section className="space-y-2.5">
-        <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] px-1">
-          {t('dashboard.quickActions')}
-        </h2>
+        <div className="flex items-center gap-1.5 px-1">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+            {t('dashboard.quickActions')}
+          </h2>
+          <InfoHintButton
+            title={t('dashboard.quickActionsInfoTitle')}
+            body={t('dashboard.quickActionsInfoBody')}
+            ariaLabel={t('dashboard.quickActionsInfoTitle')}
+          />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
@@ -503,10 +510,17 @@ export const DashboardPage: React.FC = () => {
       {/* 4. Recent Activity Feed (Last 3 Logs) */}
       <section className="rounded-3xl glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-            <Timer className="w-4 h-4 text-accent-neon" aria-hidden="true" />
-            <span>{t('dashboard.recentLogs')}</span>
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <Timer className="w-4 h-4 text-accent-neon" aria-hidden="true" />
+              <span>{t('dashboard.recentLogs')}</span>
+            </h2>
+            <InfoHintButton
+              title={t('dashboard.recentLogsInfoTitle')}
+              body={t('dashboard.recentLogsInfoBody')}
+              ariaLabel={t('dashboard.recentLogsInfoTitle')}
+            />
+          </div>
           <Link
             to="/history"
             className="text-[13px] font-extrabold text-accent-neon hover:underline whitespace-nowrap"

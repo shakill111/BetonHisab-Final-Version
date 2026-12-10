@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import { Download, Share, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -7,6 +7,7 @@ import { BrandLogo } from './BrandLogo';
 
 export const PWAInstallPromptSheet: React.FC = () => {
   const { t } = useTranslation();
+  const dragControls = useDragControls();
   const { isInstallable, isIOS, shouldPromptA2HS, install, dismissA2HS } = usePWAInstall();
   const [delayedVisible, setDelayedVisible] = useState(false);
   const [showIOSSteps, setShowIOSSteps] = useState(false);
@@ -43,6 +44,12 @@ export const PWAInstallPromptSheet: React.FC = () => {
     setDelayedVisible(false);
   };
 
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > 65 || info.velocity.y > 280) {
+      handleDismiss();
+    }
+  };
+
   return (
     <AnimatePresence>
       {delayedVisible && shouldPromptA2HS && (
@@ -65,12 +72,23 @@ export const PWAInstallPromptSheet: React.FC = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0.9 }}
             transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0 }}
+            dragElastic={{ top: 0, bottom: 0.18 }}
+            dragSnapToOrigin
+            dragMomentum={false}
+            onDragEnd={handleDragEnd}
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
-              className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-[var(--border-strong)] sm:hidden"
+              onPointerDown={(e) => dragControls.start(e)}
+              className="-mx-5 px-5 pt-1 pb-3 touch-none select-none cursor-grab active:cursor-grabbing"
               aria-hidden="true"
-            />
+            >
+              <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--border-strong)]" />
+            </div>
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">

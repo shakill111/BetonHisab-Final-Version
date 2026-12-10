@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { BookOpen, PhoneCall, Scale, TableProperties } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from '../components/InfoHintButton';
 import { InfoHubHelplinesTab } from '../components/InfoHubHelplinesTab';
 import { InfoHubLaborLawsTab } from '../components/InfoHubLaborLawsTab';
 import { InfoHubWageBoardTab } from '../components/InfoHubWageBoardTab';
@@ -56,9 +57,16 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
             <BookOpen className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              {t('infoHub.title')}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+                {t('infoHub.title')}
+              </h1>
+              <InfoHintButton
+                title={t('infoHub.guideInfoTitle')}
+                body={t('infoHub.guideInfoBody')}
+                ariaLabel={t('infoHub.guideInfoTitle')}
+              />
+            </div>
             <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
               {t('infoHub.subtitle')}
             </p>

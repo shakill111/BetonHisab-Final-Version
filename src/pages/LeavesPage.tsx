@@ -258,9 +258,16 @@ export const LeavesPage: React.FC = () => {
       >
         <form onSubmit={handleApply} className="space-y-4">
           <div>
-            <span className="block text-xs font-bold text-[var(--text-secondary)] mb-2">
-              {t('leaves.title')}
-            </span>
+            <div className="flex items-center gap-1.5 mb-2">
+              <span className="text-xs font-bold text-[var(--text-secondary)]">
+                {t('leaves.title')}
+              </span>
+              <InfoHintButton
+                title={t('leaves.annualRuleInfoTitle')}
+                body={t('leaves.annualRuleInfoBody')}
+                ariaLabel={t('leaves.annualRuleInfoTitle')}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {leaveCards.map((lt) => (
                 <button

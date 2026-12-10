@@ -51,7 +51,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isBn
                 ? 'শ্রমসাথী শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা ও গ্রেড) সংরক্ষণ করে। আপনি চাইলে ডকুমেন্ট ওয়ালেটে এনআইডি বা নিয়োগপত্র ব্যক্তিগতভাবে সংরক্ষণ করতে পারেন।'
-                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2023 minimum wage grade, daily attendance and overtime logs, leave requests, pay slips, and optional documents you upload to your private Document Wallet.'}
+                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2026 minimum wage grade, daily attendance and overtime logs, leave requests, pay slips, and optional documents you upload to your private Document Wallet.'}
             </p>
           </section>
 

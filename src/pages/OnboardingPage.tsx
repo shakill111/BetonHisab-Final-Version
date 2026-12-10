@@ -111,12 +111,6 @@ export const OnboardingPage: React.FC = () => {
         hint: language === 'bn' ? '১ ডিসেম্বর ২০২৬ থেকে কার্যকর' : 'Effective Dec 1, 2026',
         badge: '2026',
       },
-      {
-        value: 'rmg-2023',
-        label: language === 'bn' ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
-        hint: language === 'bn' ? '২০ ডিসেম্বর ২০২৩ এসআরও গেজেট' : 'Dec 20, 2023 SRO Gazette',
-        badge: '2023',
-      },
     ],
     [language]
   );
@@ -160,8 +154,8 @@ export const OnboardingPage: React.FC = () => {
     return designationChoice;
   }, [customDesignation, designationChoice, selectedGradeId]);
 
-  const handleScheduleChange = (nextSched: string) => {
-    const sched = (nextSched === 'rmg-2023' ? 'rmg-2023' : 'rmg-2026') as WageScheduleId;
+  const handleScheduleChange = (_nextSched: string) => {
+    const sched: WageScheduleId = 'rmg-2026';
     setWageScheduleId(sched);
     const nextList = getGradesForSchedule(sched);
     const targetGrade = nextList.find((g) => g.id === selectedGradeId) ?? nextList[nextList.length - 1];

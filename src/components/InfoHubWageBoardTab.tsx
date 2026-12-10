@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   AlertTriangle,
   CalendarCheck,
@@ -7,24 +7,18 @@ import {
   History,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
-import {
-  WAGE_BOARD_2023_GRADES,
-  WAGE_BOARD_2026_GRADES,
-} from '../data/infoHubData';
+import { WAGE_BOARD_2026_GRADES } from '../data/infoHubData';
 import { WAGE_SCHEDULES_METADATA } from '../data/rmgReference';
-import type { WageScheduleId } from '../types/rmg';
 import { formatCurrencyBDT, formatDateLocalized } from '../utils/dateHelpers';
 
 export const InfoHubWageBoardTab: React.FC = () => {
   const { t } = useTranslation();
-  const { language, profile } = useApp();
-  const [selectedSchedule, setSelectedSchedule] = useState<WageScheduleId>(
-    profile.wage_schedule_id ?? 'rmg-2026'
-  );
+  const { language } = useApp();
 
-  const meta = WAGE_SCHEDULES_METADATA[selectedSchedule];
-  const rows = selectedSchedule === 'rmg-2026' ? WAGE_BOARD_2026_GRADES : WAGE_BOARD_2023_GRADES;
+  const meta = WAGE_SCHEDULES_METADATA['rmg-2026'];
+  const rows = WAGE_BOARD_2026_GRADES;
   const isVerifiedGazette = meta.verification_status === 'gazetted_verified';
 
   const sourceText = language === 'bn' ? meta.source_bn : meta.source_en;
@@ -35,35 +29,6 @@ export const InfoHubWageBoardTab: React.FC = () => {
 
   return (
     <div className="space-y-3.5">
-      {/* Schedule Year Switcher */}
-      <div
-        role="tablist"
-        aria-label={t('infoHub.wageBoardTitle')}
-        className="grid grid-cols-2 gap-1 rounded-2xl glossy-subcard p-1"
-      >
-        {(['rmg-2026', 'rmg-2023'] as WageScheduleId[]).map((sched) => {
-          const active = selectedSchedule === sched;
-          return (
-            <button
-              key={sched}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSelectedSchedule(sched)}
-              className={`min-h-[42px] rounded-xl px-3 py-2 text-xs sm:text-[13px] font-extrabold transition-all ${
-                active
-                  ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {sched === 'rmg-2026'
-                ? t('infoHub.schedule2026Btn')
-                : t('infoHub.schedule2023Btn')}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Official Source & Legal Verification Metadata Card */}
       <section className="rounded-3xl glossy-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -137,21 +102,24 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 <FileSpreadsheet className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
-                  {t('infoHub.wageBoardTitle')} ({meta.year})
-                </h2>
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
+                    {t('infoHub.wageBoardTitle')} ({meta.year})
+                  </h2>
+                  <InfoHintButton
+                    title={t('infoHub.wageBoardInfoTitle')}
+                    body={t('infoHub.wageBoardInfoBody')}
+                    ariaLabel={t('infoHub.wageBoardInfoTitle')}
+                  />
+                </div>
                 <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
-                  {selectedSchedule === 'rmg-2026'
-                    ? t('infoHub.wageBoardSubtitle2026')
-                    : t('infoHub.wageBoardSubtitle2023')}
+                  {t('infoHub.wageBoardSubtitle2026')}
                 </p>
               </div>
             </div>
-            {selectedSchedule === 'rmg-2026' && (
-              <span className="rounded-lg border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
-                {t('infoHub.estimatedSplitBadge')}
-              </span>
-            )}
+            <span className="rounded-lg border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
+              {t('infoHub.estimatedSplitBadge')}
+            </span>
           </div>
         </div>
 
@@ -236,9 +204,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
       </section>
 
       <p className="rounded-2xl glossy-card px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
-        {selectedSchedule === 'rmg-2026'
-          ? t('infoHub.wageBoardNote2026')
-          : t('infoHub.wageBoardNote')}
+        {t('infoHub.wageBoardNote2026')}
       </p>
     </div>
   );

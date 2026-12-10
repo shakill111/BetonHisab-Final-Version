@@ -202,24 +202,31 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <div />
         )}
 
-        <button
-          type="button"
-          onClick={handleDownloadPdf}
-          disabled={downloadingPdf}
-          className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
-        >
-          {downloadingPdf ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin text-[#090D0A]" aria-hidden="true" />
-              <span>{t('salary.generatingPdfBtn')}</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-4 h-4 text-[#090D0A]" aria-hidden="true" />
-              <span>{t('salary.downloadPdfBtn')}</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <InfoHintButton
+            title={t('salary.pdfInfoTitle')}
+            body={t('salary.pdfInfoBody')}
+            ariaLabel={t('salary.pdfInfoTitle')}
+          />
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
+          >
+            {downloadingPdf ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-[#090D0A]" aria-hidden="true" />
+                <span>{t('salary.generatingPdfBtn')}</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4 text-[#090D0A]" aria-hidden="true" />
+                <span>{t('salary.downloadPdfBtn')}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Printable Pay Slip Document (inline hex styles for crisp html2canvas PDF rendering) */}

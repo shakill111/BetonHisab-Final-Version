@@ -137,7 +137,7 @@ export const ProfilePage: React.FC = () => {
     [language, profile.designation, profile.grade_id]
   );
 
-  const activeScheduleMeta = WAGE_SCHEDULES_METADATA[profile.wage_schedule_id ?? 'rmg-2026'];
+  const activeScheduleMeta = WAGE_SCHEDULES_METADATA['rmg-2026'];
   const formScheduleMeta = WAGE_SCHEDULES_METADATA[wageScheduleId];
 
   const effectiveOtRate = useMemo(
@@ -405,9 +405,16 @@ export const ProfilePage: React.FC = () => {
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
-                  {t('profile.personalDetailsHeading')}
-                </h2>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                    {t('profile.personalDetailsHeading')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('profile.personalInfoTitle')}
+                    body={t('profile.personalInfoBody')}
+                    ariaLabel={t('profile.personalInfoTitle')}
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -1007,12 +1014,19 @@ export const ProfilePage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col justify-between">
-              <label
-                htmlFor="edit-base-salary"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-              >
-                {t('profile.baseSalaryField')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <label
+                  htmlFor="edit-base-salary"
+                  className="text-xs font-bold text-[var(--text-secondary)]"
+                >
+                  {t('profile.baseSalaryField')}
+                </label>
+                <InfoHintButton
+                  title={t('profile.baseSalaryInfoTitle')}
+                  body={t('profile.baseSalaryInfoBody')}
+                  ariaLabel={t('profile.baseSalaryInfoTitle')}
+                />
+              </div>
               <div className="relative">
                 <input
                   id="edit-base-salary"

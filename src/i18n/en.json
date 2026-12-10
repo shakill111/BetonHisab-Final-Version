@@ -35,7 +35,7 @@
   },
   "auth": {
     "welcomeTitle": "Your Wage, Clear & Protected",
-    "welcomeSubtitle": "Track daily attendance, 208-hour overtime pay, snack bills, and 2023 Minimum Wage slips in Bengali or English.",
+    "welcomeSubtitle": "Track daily attendance, 208-hour overtime pay, snack bills, and 2026 Minimum Wage slips in Bengali or English.",
     "loginTab": "Login",
     "signupTab": "Sign Up",
     "forgotTitle": "Reset Password",
@@ -69,7 +69,7 @@
     "step1Title": "Identity Details",
     "step1Desc": "Enter your name and factory ID card details",
     "step2Title": "Job, Role & Grade",
-    "step2Desc": "Select your factory, unit, 2026/2023 wage schedule, and role",
+    "step2Desc": "Select your factory, unit, 2026 wage schedule, and role",
     "step3Title": "Salary & OT Rate",
     "step3Desc": "Verify your monthly wage, hourly OT rate, and attendance bonus",
     "step4Title": "Review & Finish",
@@ -163,7 +163,11 @@
     "openCalculator": "OT & Salary Calculator",
     "ruleNote": "208-Hour OT Rule: (Basic Wage ÷ 208) × 2",
     "paydayInfoTitle": "7-Working-Day Payday Rule",
-    "paydayInfoBody": "Under Section 123(1) of the Bangladesh Labour Act, factories must pay monthly wages within 7 working days after the end of the wage month."
+    "paydayInfoBody": "Under Section 123(1) of the Bangladesh Labour Act, factories must pay monthly wages within 7 working days after the end of the wage month.",
+    "quickActionsInfoTitle": "Quick Attendance & OT Entry",
+    "quickActionsInfoBody": "Daily Log lets you record attendance and overtime together in 2 quick steps. Tap Add Overtime to jump straight into today's OT hours and snack/night bills.",
+    "recentLogsInfoTitle": "Recent Logs Activity",
+    "recentLogsInfoBody": "Shows your latest 3 attendance or overtime entries. Tap any item to inspect or edit that day's hours, bills, or shift note."
   },
   "overtimePage": {
     "title": "Overtime Tracker",
@@ -231,7 +235,9 @@
     "leaveAppLink": "Leaves",
     "daysLogged": "{{count}} days",
     "legendInfoTitle": "Calendar Colors & Flame Badges",
-    "legendInfoBody": "Green = Present, Orange = Friday Duty, Red = Absent, Dark/Lime = Govt Holiday Duty. A glowing Flame icon marks 5+ hours of Overtime on that day."
+    "legendInfoBody": "Green = Present, Orange = Friday Duty, Red = Absent, Dark/Lime = Govt Holiday Duty. A glowing Flame icon marks 5+ hours of Overtime on that day.",
+    "guideInfoTitle": "How Daily History Works",
+    "guideInfoBody": "Tap any date on the calendar to inspect your daily Base Share + OT + Allowances breakdown, or tap Log Day to add or update any missed date."
   },
   "attendance": {
     "title": "Attendance & Overtime",
@@ -319,7 +325,9 @@
     "slipInfoTitle": "Estimated vs Locked Pay Slip",
     "slipInfoBody": "Monthly cards show live wage estimates from your daily attendance & OT logs. Locking a month freezes its exact wages as an official record and enables PDF download even if your future salary changes.",
     "adjustmentsInfoTitle": "Bonuses & Attendance Rule",
-    "adjustmentsInfoBody": "Monthly Attendance Bonus requires 0 unapproved absences and ≥26 present days. Add Production Target Bonus, Eid/Festival Bonus, or Advance deductions before locking your slip."
+    "adjustmentsInfoBody": "Monthly Attendance Bonus requires 0 unapproved absences and ≥26 present days. Add Production Target Bonus, Eid/Festival Bonus, or Advance deductions before locking your slip.",
+    "pdfInfoTitle": "Pay Slip Rights & PDF Download",
+    "pdfInfoBody": "Under Bangladesh Labour Act Sec. 125, workers have the right to a full breakdown of Basic, OT, Allowances & Deductions. Tap Download PDF anytime to save an official copy."
   },
   "leaves": {
     "title": "Leave Management",
@@ -349,7 +357,9 @@
     "invalidDates": "End date must be on or after start date.",
     "reasonRequired": "Please enter a short reason for your leave.",
     "quotaInfoTitle": "Bangladesh Labour Act Leave Quotas",
-    "quotaInfoBody": "Statutory paid annual entitlements: Casual Leave 10 days (does not carry forward), Sick Leave 14 days (with medical verification), Annual Earned Leave (1 day per 18 workdays after 1 year of service), and Maternity Leave 112 days (16 weeks)."
+    "quotaInfoBody": "Statutory paid annual entitlements: Casual Leave 10 days (does not carry forward), Sick Leave 14 days (with medical verification), Annual Earned Leave (1 day per 18 workdays after 1 year of service), and Maternity Leave 112 days (16 weeks).",
+    "annualRuleInfoTitle": "Leave Carry-Forward & Advance Pay",
+    "annualRuleInfoBody": "Unused Annual Earned Leave can carry forward up to 60 days or be encashed on separation. Under Sec. 117, 4+ consecutive approved Earned Leave days entitle you to advance leave wages."
   },
   "holidayComp": {
     "title": "Holiday Adjustments",
@@ -404,6 +414,10 @@
     "factoryPolicyHint": "Snack/Tiffin and Night bills are employer-policy allowances (not universal statutory entitlements) — edit rates to match your factory.",
     "factoryPolicyInfoTitle": "Factory Tiffin & Night Policy",
     "factoryPolicyInfoBody": "Unlike statutory Basic Wage & 2× OT, Tiffin/Snack and Night bills vary by factory policy (commonly triggered at ≥3 hrs and ≥7 hrs OT). Set your factory's actual rates here.",
+    "personalInfoTitle": "Personal Details & ID Sync",
+    "personalInfoBody": "Your Name, Blood Group, and Emergency Contact help keep your Digital Worker ID ready for factory and medical emergencies.",
+    "baseSalaryInfoTitle": "Monthly Gross Salary vs Basic",
+    "baseSalaryInfoBody": "Gross Salary is your total monthly wage (Basic + House Rent + Medical + Transport + Food). Selecting a 2026 Wage Grade auto-fills the floor gross, or you can enter your exact pay slip gross.",
     "snackBillRateLabel": "Snack / Tiffin Bill (৳/day)",
     "nightBillRateLabel": "Night Bill (৳/night)",
     "language": "App Language",
@@ -532,11 +546,15 @@
     },
     "wageFloorBadge": "Minimum Floor",
     "wageBoardNote2026": "Note: Under the Nov 25, 2026 Minimum Wage Board decision (effective Dec 1, 2026), Grade 4 minimum is ৳17,000 (~54% basic ৳9,180), Grade 3 is ৳19,200, Grade 2 is ৳20,000, and Grade 1 is ৳21,500. Allowance line-item splits may vary pending full SRO Gazette — you can edit your exact basic/gross in Profile.",
-    "wageBoardNote": "Note: Under the Dec 20, 2023 Bangladesh RMG Gazette, legacy Grades 5–7 were consolidated into the ৳12,500 minimum entry floor (Basic ৳6,700 + 50% House Rent ৳3,350 + Medical ৳750 + Transport ৳450 + Food ৳1,250). Annual basic increment is 5%."
+    "wageBoardNote": "Note: Under the Dec 20, 2023 Bangladesh RMG Gazette, legacy Grades 5–7 were consolidated into the ৳12,500 minimum entry floor (Basic ৳6,700 + 50% House Rent ৳3,350 + Medical ৳750 + Transport ৳450 + Food ৳1,250). Annual basic increment is 5%.",
+    "guideInfoTitle": "How Information Hub Helps You",
+    "guideInfoBody": "Switch tabs to call DIFE (16357) & legal helplines directly, search updated 2026 Labor Laws (including 13 paid festival holidays), or verify 2026 RMG Minimum Wage Grades.",
+    "wageBoardInfoTitle": "Understanding 2026 Minimum Wage",
+    "wageBoardInfoBody": "Effective Dec 1, 2026, entry Grade 4 minimum gross rose 36% to ৳17,000 (Grades 1–4 up to ৳21,500). Always compare your pay slip Basic against this table because OT & bonuses depend on Basic."
   },
   "calculator": {
     "title": "OT & Wage Calculator",
-    "subtitle": "Estimate daily overtime or monthly net pay quickly using the 208-hour rule (Sec. 108 / Rule 102) & 2026/2023 wage schedules",
+    "subtitle": "Estimate daily overtime or monthly net pay quickly using the 2026 RMG wage board & 208-hour rule (Sec. 108 / Rule 102)",
     "dailyMode": "Daily OT Check",
     "monthlyMode": "Monthly Pay Estimator",
     "schedulePreset": "Wage Schedule (Year)",
@@ -572,7 +590,13 @@
     "otFormulaInfoTitle": "How Hourly OT Is Calculated",
     "otFormulaInfoBody": "Under Labour Act Sec. 108 & Rule 102, hourly OT = ((Basic Wage + Dearness) ÷ 208) × 2. House rent, medical, transport, and food allowances are excluded from the OT rate.",
     "absentRuleInfoTitle": "Absence Deduction Formula",
-    "absentRuleInfoBody": "For each absent day, only (Basic Wage ÷ 30) is deducted — never Gross Salary ÷ 30. However, unapproved absences forfeit your Monthly Attendance Bonus."
+    "absentRuleInfoBody": "For each absent day, only (Basic Wage ÷ 30) is deducted — never Gross Salary ÷ 30. However, unapproved absences forfeit your Monthly Attendance Bonus.",
+    "guideInfoTitle": "How OT & Wage Calculator Works",
+    "guideInfoBody": "Pick your 2026 Wage Grade or edit Basic Wage, then switch between Daily OT Check (instant overtime + snack/night bills with 1-tap Save to today's log) and Monthly Pay Estimator (full net salary forecast).",
+    "basicInfoTitle": "Why Basic Wage Matters Most",
+    "basicInfoBody": "Basic Wage (~54% of Gross) is different from Total Gross Salary. By law, your OT rate ((Basic ÷ 208) × 2), Friday pay (Basic ÷ 30), Absence deduction, and Eid bonus are all calculated strictly on Basic Wage.",
+    "fridayInfoTitle": "Friday & Holiday Duty Pay",
+    "fridayInfoBody": "Working a scheduled Friday or Government Holiday without taking a compensatory off-day adds (Basic ÷ 30) per duty day on top of your monthly wage (or 2× substitute wages + 1 off-day for festival holidays under Sec. 118)."
   },
   "reports": {
     "title": "Financial Reports",

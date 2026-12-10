@@ -151,9 +151,16 @@ export const HistoryPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
-            {t('history.title')}
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+              {t('history.title')}
+            </h1>
+            <InfoHintButton
+              title={t('history.guideInfoTitle')}
+              body={t('history.guideInfoBody')}
+              ariaLabel={t('history.guideInfoTitle')}
+            />
+          </div>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
             {t('history.subtitle')}
           </p>

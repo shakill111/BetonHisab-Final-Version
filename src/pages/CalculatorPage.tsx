@@ -16,7 +16,7 @@ import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
 import { WAGE_SCHEDULES_METADATA, getGradesForSchedule } from '../data/rmgReference';
-import type { AttendanceStatus, WageScheduleId } from '../types/rmg';
+import type { AttendanceStatus } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -52,13 +52,17 @@ export const CalculatorPage: React.FC = () => {
   const dearnessAllowance = profile.dearness_allowance ?? 0;
 
   const [mode, setMode] = useState<CalcMode>('daily');
-  const [scheduleId, setScheduleId] = useState<WageScheduleId>(
-    profile.wage_schedule_id ?? 'rmg-2026'
-  );
-  const scheduleGrades = useMemo(() => getGradesForSchedule(scheduleId), [scheduleId]);
+  const scheduleId = 'rmg-2026' as const;
+  const scheduleGrades = useMemo(() => getGradesForSchedule(scheduleId), []);
 
-  const [gradeId, setGradeId] = useState<string>(activeGrade.id);
-  const [basicWageInput, setBasicWageInput] = useState<string>(String(activeGrade.basic_wage));
+  const [gradeId, setGradeId] = useState<string>(() =>
+    scheduleGrades.some((g) => g.id === activeGrade.id)
+      ? activeGrade.id
+      : scheduleGrades[scheduleGrades.length - 1]?.id ?? activeGrade.id
+  );
+  const resolvedDefaultBasic =
+    scheduleGrades.find((g) => g.id === gradeId)?.basic_wage ?? activeGrade.basic_wage;
+  const [basicWageInput, setBasicWageInput] = useState<string>(String(resolvedDefaultBasic));
   const [useCustomOtRate, setUseCustomOtRate] = useState<boolean>(
     typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0
   );
@@ -99,30 +103,6 @@ export const CalculatorPage: React.FC = () => {
     }
   }, [dearnessAllowance, selectedGrade, useCustomOtRate]);
 
-  const scheduleOptions = useMemo<ModernSelectOption[]>(
-    () => [
-      {
-        value: 'rmg-2026',
-        label:
-          language === 'bn'
-            ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn
-            : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
-        hint: language === 'bn' ? '১ ডিসেম্বর ২০২৬ থেকে কার্যকর' : 'Effective Dec 1, 2026',
-        badge: '2026',
-      },
-      {
-        value: 'rmg-2023',
-        label:
-          language === 'bn'
-            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
-            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
-        hint: language === 'bn' ? '২০ ডিসেম্বর ২০২৩ এসআরও গেজেট' : 'Dec 20, 2023 SRO Gazette',
-        badge: '2023',
-      },
-    ],
-    [language]
-  );
-
   const gradeOptions = useMemo<ModernSelectOption[]>(
     () =>
       scheduleGrades.map((g) => ({
@@ -133,16 +113,6 @@ export const CalculatorPage: React.FC = () => {
       })),
     [language, scheduleGrades, t]
   );
-
-  const handleScheduleChange = (nextSched: string) => {
-    const sched = (nextSched === 'rmg-2023' ? 'rmg-2023' : 'rmg-2026') as WageScheduleId;
-    setScheduleId(sched);
-    const nextList = getGradesForSchedule(sched);
-    const matched = nextList.find((g) => g.id === gradeId) ?? nextList[nextList.length - 1];
-    if (matched) {
-      setGradeId(matched.id);
-    }
-  };
 
   const numericBasicWage = Math.max(0, Number(basicWageInput) || 0);
   const numericGrossSalary = useMemo(() => {
@@ -291,9 +261,16 @@ export const CalculatorPage: React.FC = () => {
             <Calculator className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              {t('calculator.title')}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+                {t('calculator.title')}
+              </h1>
+              <InfoHintButton
+                title={t('calculator.guideInfoTitle')}
+                body={t('calculator.guideInfoBody')}
+                ariaLabel={t('calculator.guideInfoTitle')}
+              />
+            </div>
             <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
               {t('calculator.subtitle')}
             </p>
@@ -351,24 +328,22 @@ export const CalculatorPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
         <section className="lg:col-span-7 rounded-3xl glossy-card p-5 space-y-4">
-          {/* Wage Schedule Selector */}
-          <div>
-            <label
-              htmlFor="calc-schedule"
-              className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
-            >
-              {t('calculator.schedulePreset')}
-            </label>
-            <ModernSelect
-              id="calc-schedule"
-              value={scheduleId}
-              onChange={handleScheduleChange}
-              options={scheduleOptions}
-              ariaLabel={t('calculator.schedulePreset')}
-            />
-            <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
-              {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
-            </p>
+          {/* Active 2026 Wage Board Reference */}
+          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {t('calculator.schedulePreset')}
+              </p>
+              <p className="mt-0.5 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
+                {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+                {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-lg border border-[#75E900]/45 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-accent-neon tabular-nums">
+              {language === 'bn' ? '২০২৬' : '2026'}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -389,12 +364,19 @@ export const CalculatorPage: React.FC = () => {
             </div>
 
             <div>
-              <label
-                htmlFor="calc-basic"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
-              >
-                {t('calculator.basicWageLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label
+                  htmlFor="calc-basic"
+                  className="text-xs font-bold text-[var(--text-secondary)]"
+                >
+                  {t('calculator.basicWageLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('calculator.basicInfoTitle')}
+                  body={t('calculator.basicInfoBody')}
+                  ariaLabel={t('calculator.basicInfoTitle')}
+                />
+              </div>
               <input
                 id="calc-basic"
                 type="number"
@@ -644,12 +626,19 @@ export const CalculatorPage: React.FC = () => {
               </div>
 
               <div>
-                <label
-                  htmlFor="calc-friday-days"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-                >
-                  {t('calculator.fridayDaysLabel')}
-                </label>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <label
+                    htmlFor="calc-friday-days"
+                    className="text-xs font-bold text-[var(--text-secondary)]"
+                  >
+                    {t('calculator.fridayDaysLabel')}
+                  </label>
+                  <InfoHintButton
+                    title={t('calculator.fridayInfoTitle')}
+                    body={t('calculator.fridayInfoBody')}
+                    ariaLabel={t('calculator.fridayInfoTitle')}
+                  />
+                </div>
                 <input
                   id="calc-friday-days"
                   type="number"
