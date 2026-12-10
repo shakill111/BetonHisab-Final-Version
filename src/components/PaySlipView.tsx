@@ -192,7 +192,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{t('salary.backToMonths')}</span>
@@ -205,7 +205,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           type="button"
           onClick={handleDownloadPdf}
           disabled={downloadingPdf}
-          className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-xs font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
+          className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
         >
           {downloadingPdf ? (
             <>
@@ -879,7 +879,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleLockClick}
             disabled={savingSlip}
-            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('salary.generatePayslipBtn')}</span>

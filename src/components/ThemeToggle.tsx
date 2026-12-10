@@ -33,7 +33,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
               type="button"
               onClick={() => setThemeMode(opt.id)}
               aria-pressed={active}
-              className={`min-h-[42px] rounded-xl px-2.5 text-xs font-bold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap active:scale-95 ${
+              className={`min-h-[42px] rounded-xl px-2.5 text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap active:scale-95 ${
                 active
                   ? 'liquid-neon-btn'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

@@ -409,7 +409,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`min-h-[38px] rounded-xl text-xs font-bold active:scale-95 transition-all ${
+                  className={`min-h-[38px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
                     language === 'bn'
                       ? 'liquid-neon-btn'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -420,7 +420,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`min-h-[38px] rounded-xl text-xs font-bold active:scale-95 transition-all ${
+                  className={`min-h-[38px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
                     language === 'en'
                       ? 'liquid-neon-btn'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -439,7 +439,7 @@ export const AppShell: React.FC = () => {
                   setSidebarOpen(false);
                   setRemindersSheetOpen(true);
                 }}
-                className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+                className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Bell className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
@@ -449,7 +449,7 @@ export const AppShell: React.FC = () => {
               </button>
 
               {isInstalled ? (
-                <div className="min-h-[44px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3.5 py-2 flex items-center gap-2.5 text-xs font-bold text-accent-neon">
+                <div className="min-h-[44px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3.5 py-2 flex items-center gap-2.5 text-sm font-extrabold text-accent-neon">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('nav.appInstalled')}</span>
                 </div>
@@ -457,7 +457,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="w-full min-h-[44px] rounded-2xl liquid-orange-btn px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold"
+                  className="w-full min-h-[46px] rounded-2xl liquid-orange-btn px-3.5 py-2 flex items-center justify-between gap-2 text-sm font-extrabold"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -672,8 +672,8 @@ export const AppShell: React.FC = () => {
                           aria-hidden="true"
                         />
                         <span
-                          className={`relative z-10 text-[10px] leading-none whitespace-nowrap ${
-                            isActive ? 'font-extrabold' : 'font-semibold'
+                          className={`relative z-10 text-[11px] leading-none whitespace-nowrap ${
+                            isActive ? 'font-extrabold' : 'font-bold'
                           }`}
                         >
                           {item.label}

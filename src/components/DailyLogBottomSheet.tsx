@@ -44,7 +44,9 @@ interface AttendanceChoice {
   labelKey: string;
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   cardClass: string;
+  selectedCardClass: string;
   iconClass: string;
+  checkBadgeClass: string;
 }
 
 const ATTENDANCE_CHOICES: AttendanceChoice[] = [
@@ -55,9 +57,13 @@ const ATTENDANCE_CHOICES: AttendanceChoice[] = [
     labelKey: 'dashboard.presentGeneral',
     icon: CheckCircle2,
     cardClass:
-      'border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 text-[var(--text-primary)] hover:border-[#75E900] dark:hover:border-[#B8FF35]',
+      'border-[#75E900]/60 dark:border-[#B8FF35]/50 bg-gradient-to-r from-[#CCFF66]/42 via-[#B8FF35]/22 to-[#75E900]/10 dark:from-[#B8FF35]/22 dark:via-[#162413] dark:to-[#0C140B] text-[var(--text-primary)] shadow-[0_8px_22px_-10px_rgba(117,233,0,0.42)] hover:border-[#75E900] dark:hover:border-[#B8FF35]',
+    selectedCardClass:
+      'ring-2 ring-[#75E900] dark:ring-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/62 via-[#B8FF35]/34 to-[#75E900]/20 dark:from-[#B8FF35]/30 dark:via-[#1B2D17] dark:to-[#101C0E]',
     iconClass:
-      'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A] shadow-[0_4px_14px_rgba(117,233,0,0.3)]',
+      'liquid-neon-btn text-[#090D0A]',
+    checkBadgeClass:
+      'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]',
   },
   {
     id: 'friday',
@@ -66,8 +72,11 @@ const ATTENDANCE_CHOICES: AttendanceChoice[] = [
     labelKey: 'dashboard.fridayDuty',
     icon: Sparkles,
     cardClass:
-      'border-[#FF8A24]/45 bg-[#FF8A24]/10 text-[var(--text-primary)] hover:border-[#FF8A24]',
-    iconClass: 'bg-[#FF8A24] text-[#090D0A] shadow-[0_4px_14px_rgba(255,138,36,0.28)]',
+      'border-[#FF8A24]/60 bg-gradient-to-r from-[#FFA754]/30 via-[#FF8A24]/16 to-[#FF8A24]/6 dark:from-[#FF8A24]/24 dark:via-[#23160B] dark:to-[#150E07] text-[var(--text-primary)] shadow-[0_8px_22px_-10px_rgba(255,138,36,0.34)] hover:border-[#FF8A24]',
+    selectedCardClass:
+      'ring-2 ring-[#FF8A24]',
+    iconClass: 'liquid-orange-btn text-[#090D0A]',
+    checkBadgeClass: 'bg-[#FF8A24] text-[#090D0A]',
   },
   {
     id: 'holiday',
@@ -76,8 +85,11 @@ const ATTENDANCE_CHOICES: AttendanceChoice[] = [
     labelKey: 'dashboard.holidayAdjust',
     icon: CalendarHeart,
     cardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900] dark:hover:border-[#B8FF35]',
-    iconClass: 'bg-[#090D0A] dark:bg-white text-[#B8FF35] dark:text-[#090D0A]',
+      'border-[#28312A] dark:border-[#B8FF35]/35 bg-gradient-to-r from-[#1A241C] via-[#101612] to-[#090D0A] text-white shadow-[0_10px_24px_-10px_rgba(9,13,10,0.52)] hover:border-[#B8FF35]',
+    selectedCardClass:
+      'ring-2 ring-[#B8FF35]',
+    iconClass: 'bg-[#B8FF35] text-[#090D0A] shadow-[0_4px_14px_rgba(184,255,53,0.42)]',
+    checkBadgeClass: 'bg-[#B8FF35] text-[#090D0A]',
   },
   {
     id: 'absent',
@@ -86,8 +98,11 @@ const ATTENDANCE_CHOICES: AttendanceChoice[] = [
     labelKey: 'dashboard.absentOption',
     icon: XCircle,
     cardClass:
-      'border-[#FF4545]/45 bg-[#FF4545]/10 text-[var(--text-primary)] hover:border-[#FF4545]',
-    iconClass: 'bg-[#FF4545] text-white shadow-[0_4px_14px_rgba(255,69,69,0.28)]',
+      'border-[#FF4545]/60 bg-gradient-to-r from-[#FF6060]/28 via-[#FF4545]/15 to-[#FF4545]/5 dark:from-[#FF4545]/24 dark:via-[#281012] dark:to-[#180A0B] text-[#B91C1C] dark:text-[#FF8585] shadow-[0_8px_22px_-10px_rgba(255,69,69,0.34)] hover:border-[#FF4545]',
+    selectedCardClass:
+      'ring-2 ring-[#FF4545]',
+    iconClass: 'liquid-red-btn text-white',
+    checkBadgeClass: 'bg-[#FF4545] text-white',
   },
 ];
 
@@ -422,8 +437,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             key={choice.id}
                             type="button"
                             onClick={() => handleSelectAttendance(choice)}
-                            className={`w-full min-h-[60px] rounded-2xl border-2 px-4 py-3 flex items-center justify-between gap-3 text-left active:scale-95 transition-all ${choice.cardClass} ${
-                              isSelected ? 'ring-2 ring-[#75E900]/45 dark:ring-[#B8FF35]/40' : ''
+                            className={`w-full min-h-[62px] rounded-2xl border-2 px-4 py-3 flex items-center justify-between gap-3 text-left active:scale-95 transition-all ${choice.cardClass} ${
+                              isSelected ? choice.selectedCardClass : ''
                             }`}
                           >
                             <div className="flex items-center gap-3.5 min-w-0">
@@ -432,12 +447,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               >
                                 <Icon className="w-5 h-5" aria-hidden />
                               </span>
-                              <span className="text-base font-bold truncate">
+                              <span className="text-[15px] sm:text-base font-extrabold truncate">
                                 {t(choice.labelKey)}
                               </span>
                             </div>
                             {isSelected && (
-                              <span className="text-xs font-extrabold text-accent-neon shrink-0">✓</span>
+                              <span
+                                className={`h-6 w-6 rounded-full flex items-center justify-center shrink-0 shadow-xs ${choice.checkBadgeClass}`}
+                                aria-hidden="true"
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                              </span>
                             )}
                           </button>
                         );
@@ -461,7 +481,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       <button
                         type="button"
                         onClick={() => setStep(1)}
-                        className="min-h-[34px] px-2.5 rounded-xl text-xs font-bold text-accent-neon hover:bg-[#B8FF35]/15 active:scale-95 transition-transform inline-flex items-center gap-1 shrink-0"
+                        className="min-h-[36px] px-3 rounded-xl text-[13px] font-extrabold text-accent-neon hover:bg-[#B8FF35]/15 active:scale-95 transition-transform inline-flex items-center gap-1 shrink-0"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t('dailyLog.backToAttendance')}</span>
@@ -497,7 +517,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleHasOt(true)}
-                              className={`min-h-[44px] rounded-2xl border text-sm font-bold active:scale-95 transition-all ${
+                              className={`min-h-[46px] rounded-2xl border text-[15px] font-extrabold active:scale-95 transition-all ${
                                 hasOt
                                   ? 'liquid-neon-btn'
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -508,7 +528,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleHasOt(false)}
-                              className={`min-h-[44px] rounded-2xl border text-sm font-bold active:scale-95 transition-all ${
+                              className={`min-h-[46px] rounded-2xl border text-[15px] font-extrabold active:scale-95 transition-all ${
                                 !hasOt
                                   ? 'border-[#090D0A] dark:border-white bg-[#090D0A] dark:bg-white text-white dark:text-[#090D0A]'
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -533,7 +553,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleSwitchInputMethod('hours')}
-                                  className={`min-h-[38px] rounded-xl text-xs font-bold transition-all ${
+                                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold transition-all ${
                                     inputMethod === 'hours'
                                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -544,7 +564,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleSwitchInputMethod('endTime')}
-                                  className={`min-h-[38px] rounded-xl text-xs font-bold transition-all ${
+                                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold transition-all ${
                                     inputMethod === 'endTime'
                                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -569,7 +589,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           key={preset}
                                           type="button"
                                           onClick={() => handleHoursChange(String(preset))}
-                                          className={`w-[calc((100%-1.5rem)/4)] shrink-0 snap-start min-h-[42px] rounded-2xl border text-xs font-bold tabular-nums active:scale-95 transition-all inline-flex items-center justify-center gap-1 ${
+                                          className={`w-[calc((100%-1.5rem)/4)] shrink-0 snap-start min-h-[42px] rounded-2xl border text-[13px] font-extrabold tabular-nums active:scale-95 transition-all inline-flex items-center justify-center gap-1 ${
                                             active
                                               ? isHighOt
                                                 ? 'border-[#FF6A1A] bg-gradient-to-b from-[#FF9F38] via-[#FF7A1C] to-[#FF4D1A] text-white shadow-[0_6px_18px_rgba(255,106,26,0.38)]'
@@ -579,7 +599,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                           }`}
                                         >
-                                          {isHighOt && <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                                          {isHighOt && <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
                                           <span>
                                             {formatNumberLocalized(preset, language)}{' '}
                                             {t('attendance.hoursSuffix')}
@@ -786,7 +806,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold"
                 >
                   {t('dailyLog.saveDailyLog')}
                 </button>

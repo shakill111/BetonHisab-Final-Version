@@ -156,7 +156,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="min-h-[44px] px-3 rounded-2xl glossy-subcard text-[var(--text-primary)] text-xs font-bold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -164,7 +164,7 @@ export const HistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditorForDate(today)}
-            className="min-h-[44px] px-3.5 rounded-2xl liquid-neon-btn text-xs font-extrabold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.addLogBtn')}</span>

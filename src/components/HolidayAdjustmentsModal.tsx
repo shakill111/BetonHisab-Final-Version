@@ -127,7 +127,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {t('holidayComp.saveTargetBtn')}
           </button>
@@ -163,7 +163,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               onClose();
               onLogAdjustment();
             }}
-            className="w-full min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="w-full min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             {t('holidayComp.logAdjustmentBtn')}
           </button>

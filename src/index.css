@@ -327,6 +327,13 @@
   transform-origin: center bottom;
 }
 
+.ot-fire-badge {
+  background: linear-gradient(145deg, #FFB703 0%, #FF6B00 48%, #D90429 100%);
+  background-size: 200% 200%;
+  box-shadow: 0 6px 16px -4px rgba(255, 94, 0, 0.58), inset 0 1px 0 rgba(255, 243, 176, 0.7);
+  animation: otFireFlicker 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

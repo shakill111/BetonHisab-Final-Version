@@ -156,7 +156,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={openEditSheet}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl glossy-subcard px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
             <span>{t('profile.editDetailsBtn')}</span>

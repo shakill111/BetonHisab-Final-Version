@@ -81,7 +81,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectTab(key)}
-              className={`relative min-h-[42px] rounded-xl px-2 py-2 text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`relative min-h-[42px] rounded-xl px-2 py-2 text-[13px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isActive
                   ? 'text-[#B8FF35] dark:text-[#090D0A]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

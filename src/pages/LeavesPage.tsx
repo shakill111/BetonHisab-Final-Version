@@ -79,7 +79,7 @@ export const LeavesPage: React.FC = () => {
             setError('');
             setSheetOpen(true);
           }}
-          className="min-h-[44px] px-3.5 rounded-2xl liquid-neon-btn text-xs font-extrabold flex items-center gap-1.5 shrink-0"
+          className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
         >
           <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">{t('leaves.requestLeave')}</span>
@@ -198,7 +198,7 @@ export const LeavesPage: React.FC = () => {
                   key={lt}
                   type="button"
                   onClick={() => setLeaveType(lt)}
-                  className={`min-h-[44px] px-3 rounded-2xl border text-xs font-bold text-left active:scale-95 transition-all ${
+                  className={`min-h-[44px] px-3 rounded-2xl border text-sm font-extrabold text-left active:scale-95 transition-all ${
                     leaveType === lt
                       ? 'liquid-neon-btn'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
@@ -259,7 +259,7 @@ export const LeavesPage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {t('leaves.submitRequest')}
           </button>

@@ -294,7 +294,7 @@ export const ReportsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="min-h-[46px] rounded-2xl liquid-neon-btn px-3.5 text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('reports.exportBtn')}</span>

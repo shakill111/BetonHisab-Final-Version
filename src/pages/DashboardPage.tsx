@@ -219,9 +219,9 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/payslip"
-            className="min-h-[40px] px-3 rounded-2xl border border-[#B8FF35]/35 bg-[#B8FF35]/15 hover:bg-[#B8FF35]/25 text-xs font-bold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
+            className="min-h-[42px] px-3.5 rounded-2xl border border-[#B8FF35]/40 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 text-sm font-extrabold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
           >
-            <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('nav.payslip')}</span>
           </Link>
         </div>
@@ -318,8 +318,11 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('dashboard.lifetimeOt')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] dark:bg-white text-[#B8FF35] dark:text-[#090D0A] flex items-center justify-center shrink-0">
-              <Flame className="w-4 h-4" aria-hidden="true" />
+            <span className="h-8 w-8 rounded-2xl ot-fire-badge border border-[#FFB703]/65 text-[#FFF8DC] flex items-center justify-center shrink-0">
+              <Flame
+                className="w-4 h-4 animate-flame-flicker drop-shadow-[0_0_6px_rgba(255,224,130,0.9)]"
+                aria-hidden="true"
+              />
             </span>
           </div>
           <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
@@ -341,7 +344,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2"
           >
             <CalendarCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>
@@ -350,7 +353,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/30 px-3.5 py-3 text-sm font-bold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
@@ -413,7 +416,7 @@ export const DashboardPage: React.FC = () => {
           </h2>
           <Link
             to="/history"
-            className="text-xs font-bold text-accent-neon hover:underline whitespace-nowrap"
+            className="text-[13px] font-extrabold text-accent-neon hover:underline whitespace-nowrap"
           >
             {t('dailyLog.viewHistory')}
           </Link>
