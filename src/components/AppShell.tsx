@@ -218,17 +218,17 @@ export const AppShell: React.FC = () => {
     <div className="flex flex-col h-full justify-between gap-4">
       <div className="space-y-4">
         {/* Section 1: Main 5 Tabs (with compact Close button inline on Mobile Drawer) */}
-        <section className="space-y-1.5">
+        <section className="space-y-2">
           <div className="flex items-center justify-between px-1.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+            <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
               {t('nav.menuSection')}
-            </p>
+            </h2>
             {isMobileDrawer && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label={t('nav.closeMenu')}
-                className="min-h-[34px] min-w-[34px] -mr-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="min-h-[36px] min-w-[36px] -mr-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -236,7 +236,7 @@ export const AppShell: React.FC = () => {
           </div>
 
           <nav
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1"
+            className="rounded-3xl glossy-subcard p-1.5 space-y-1"
             aria-label={t('nav.menuSection')}
           >
             {primaryNavItems.map((item) => {
@@ -248,14 +248,14 @@ export const AppShell: React.FC = () => {
                   end={item.end}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
-                    `min-h-[40px] flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-all whitespace-nowrap ${
+                    `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
                       isActive
-                        ? 'liquid-neon-btn font-bold'
-                        : 'font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                        ? 'liquid-neon-btn font-extrabold'
+                        : 'font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </NavLink>
               );
@@ -264,12 +264,12 @@ export const AppShell: React.FC = () => {
         </section>
 
         {/* Section 2: Tools & Resources */}
-        <section className="space-y-1.5">
-          <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+        <section className="space-y-2">
+          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
             {t('nav.toolsSection')}
-          </p>
+          </h2>
           <nav
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1"
+            className="rounded-3xl glossy-subcard p-1.5 space-y-1"
             aria-label={t('nav.toolsSection')}
           >
             {toolsNavItems.map((item) => {
@@ -280,14 +280,14 @@ export const AppShell: React.FC = () => {
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
-                    `min-h-[40px] flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition-all whitespace-nowrap ${
+                    `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold shadow-xs'
-                        : 'font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-extrabold shadow-xs'
+                        : 'font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </NavLink>
               );
@@ -299,13 +299,13 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setHolidayModalOpen(true);
               }}
-              className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-all"
+              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-all"
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <CalendarHeart className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-3.5 min-w-0">
+                <CalendarHeart className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-primary)] tabular-nums shrink-0">
+              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -313,7 +313,78 @@ export const AppShell: React.FC = () => {
           </nav>
         </section>
 
-        {/* Section 3: App & Preferences */}
+        {/* Section 3: Account, Security & Support (Moved above App & Preferences) */}
+        <section className="space-y-2">
+          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+            {t('nav.accountSection')}
+          </h2>
+
+          <div className="rounded-3xl glossy-subcard p-1.5 space-y-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                setPasswordSheetOpen(true);
+              }}
+              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+            >
+              <span className="flex items-center gap-3.5 min-w-0">
+                <KeyRound className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('profile.changePasswordBtn')}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                setContactSheetOpen(true);
+              }}
+              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+            >
+              <span className="flex items-center gap-3.5 min-w-0">
+                <Headphones className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('profile.contactUsBtn')}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            </button>
+
+            <NavLink
+              to="/privacy-policy"
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight transition-colors ${
+                  isActive
+                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-extrabold'
+                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                }`
+              }
+            >
+              <span className="flex items-center gap-3.5 min-w-0">
+                <FileLock2 className="w-[18px] h-[18px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('profile.privacyPolicyLink')}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={handleLoginOrSwitch}
+              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+            >
+              <span className="flex items-center gap-3.5 min-w-0">
+                <LogIn className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {user ? t('nav.switchAccount') : t('nav.loginSignup')}
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        {/* Section 4: App & Preferences (Moved below Account & Access) */}
         <section className="space-y-1.5">
           <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
             {t('nav.appSection')}
@@ -360,8 +431,8 @@ export const AppShell: React.FC = () => {
               </div>
             </div>
 
-            {/* Reminders & Install Rows */}
-            <div className="pt-1 border-t border-[var(--border-subtle)] space-y-1">
+            {/* Reminders & Install App (Design-system liquid-orange-btn) */}
+            <div className="pt-1 border-t border-[var(--border-subtle)] space-y-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -378,7 +449,7 @@ export const AppShell: React.FC = () => {
               </button>
 
               {isInstalled ? (
-                <div className="min-h-[40px] rounded-xl bg-[#75E900]/12 border border-[#75E900]/35 px-2.5 py-2 flex items-center gap-2.5 text-xs font-bold text-accent-neon">
+                <div className="min-h-[44px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3.5 py-2 flex items-center gap-2.5 text-xs font-bold text-accent-neon">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('nav.appInstalled')}</span>
                 </div>
@@ -386,13 +457,13 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleInstallClick}
-                  className="w-full min-h-[40px] rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 hover:bg-[#75E900]/20 px-2.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold text-[var(--text-primary)] active:scale-[0.98] transition-all"
+                  className="w-full min-h-[44px] rounded-2xl liquid-orange-btn px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Download className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.installApp')}</span>
                   </span>
-                  <Smartphone className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                  <Smartphone className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -400,90 +471,22 @@ export const AppShell: React.FC = () => {
         </section>
       </div>
 
-      {/* Section 4: Account, Security & Support */}
-      <section className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-        <p className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-          {t('nav.accountSection')}
-        </p>
-
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/65 p-1.5 space-y-1">
-          <button
-            type="button"
-            onClick={() => {
-              setSidebarOpen(false);
-              setPasswordSheetOpen(true);
-            }}
-            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <KeyRound className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('profile.changePasswordBtn')}</span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSidebarOpen(false);
-              setContactSheetOpen(true);
-            }}
-            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <Headphones className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('profile.contactUsBtn')}</span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-          </button>
-
-          <NavLink
-            to="/privacy-policy"
-            onClick={() => setSidebarOpen(false)}
-            className={({ isActive }) =>
-              `w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-bold'
-                  : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
-              }`
-            }
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <FileLock2 className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('profile.privacyPolicyLink')}</span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-          </NavLink>
-
-          <button
-            type="button"
-            onClick={handleLoginOrSwitch}
-            className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <LogIn className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {user ? t('nav.switchAccount') : t('nav.loginSignup')}
-              </span>
-            </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-          </button>
-        </div>
-
-        {user && (
+      {/* Prominent Red Sign-Out Button at Bottom */}
+      {user && (
+        <div className="pt-2 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => {
               setSidebarOpen(false);
               setLogoutSheetOpen(true);
             }}
-            className="w-full min-h-[44px] rounded-2xl liquid-red-btn px-3.5 py-2 flex items-center justify-center gap-2 text-xs font-extrabold"
+            className="w-full min-h-[48px] rounded-2xl liquid-red-btn px-4 py-2.5 flex items-center justify-center gap-2.5 text-[15px] font-extrabold"
           >
-            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <LogOut className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('auth.signOut')}</span>
           </button>
-        )}
-      </section>
+        </div>
+      )}
     </div>
   );
 
