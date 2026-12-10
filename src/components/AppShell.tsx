@@ -181,11 +181,10 @@ export const AppShell: React.FC = () => {
   const handleInstallClick = async () => {
     if (isInstalled) return;
     if (isInstallable) {
-      const ok = await install();
-      if (ok) {
-        setSidebarOpen(false);
-        return;
-      }
+      const installPromise = install();
+      setSidebarOpen(false);
+      await installPromise;
+      return;
     }
     setSidebarOpen(false);
     setInstallGuideOpen(true);

@@ -31,6 +31,18 @@
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', isDark ? '#090D0A' : '#F7F9F4');
         } catch (e) {}
+        try {
+          window.__pwaInstallPrompt = null;
+          window.__pwaAppInstalled = false;
+          window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__pwaInstallPrompt = e;
+          });
+          window.addEventListener('appinstalled', function () {
+            window.__pwaAppInstalled = true;
+            window.__pwaInstallPrompt = null;
+          });
+        } catch (e) {}
       })();
     </script>
   </head>
