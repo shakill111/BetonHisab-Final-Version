@@ -339,6 +339,7 @@ export const HistoryPage: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {monthlyGroups.map((group) => {
+              const isCurrentMonth = group.monthYear === initialMonth;
               const isExpanded = Boolean(expandedMonths[group.monthYear]);
               const peakOtHours = group.logs.reduce(
                 (max, entry) => Math.max(max, entry.ot?.hours ?? 0),
@@ -351,24 +352,34 @@ export const HistoryPage: React.FC = () => {
 
               return (
                 <div key={group.monthYear} className="space-y-2.5">
-                  {/* Collapsible Month Header Card — Distinct Obsidian-Neon Highlighted Bar */}
+                  {/* Collapsible Month Header Card — Current Month Green, Other Months Red */}
                   <button
                     type="button"
                     onClick={() => toggleMonthGroup(group.monthYear)}
                     aria-expanded={isExpanded}
-                    className={`w-full rounded-3xl glossy-hero px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
+                    className={`w-full rounded-3xl px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
+                      isCurrentMonth ? 'glossy-hero' : 'glossy-hero-red'
+                    } ${
                       isExpanded
-                        ? 'ring-1 ring-[#B8FF35]/55'
-                        : 'border-[#B8FF35]/28 opacity-95 hover:opacity-100'
+                        ? isCurrentMonth
+                          ? 'ring-1 ring-[#B8FF35]/55'
+                          : 'ring-1 ring-[#FF4545]/60'
+                        : isCurrentMonth
+                          ? 'border-[#B8FF35]/28 opacity-95 hover:opacity-100'
+                          : 'border-[#FF4545]/30 opacity-95 hover:opacity-100'
                     }`}
                   >
                     <div className="relative z-10 min-w-0 flex-1 space-y-2">
                       <div className="flex items-center gap-2">
                         <span
                           className={`h-2.5 w-2.5 rounded-full shrink-0 ${
-                            isExpanded
-                              ? 'bg-[#B8FF35] shadow-[0_0_8px_#B8FF35]'
-                              : 'bg-[#FF8A24]'
+                            isCurrentMonth
+                              ? isExpanded
+                                ? 'bg-[#B8FF35] shadow-[0_0_8px_#B8FF35]'
+                                : 'bg-[#75E900]'
+                              : isExpanded
+                                ? 'bg-[#FF4545] shadow-[0_0_8px_#FF4545]'
+                                : 'bg-[#FF4545]/85'
                           }`}
                           aria-hidden="true"
                         />
@@ -378,7 +389,13 @@ export const HistoryPage: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-[#B8FF35]/35 bg-[#B8FF35]/15 px-2 py-0.5 text-[#B8FF35]">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 ${
+                            isCurrentMonth
+                              ? 'border-[#B8FF35]/35 bg-[#B8FF35]/15 text-[#B8FF35]'
+                              : 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FF7B7B]'
+                          }`}
+                        >
                           {t('history.daysLogged', {
                             count: formatNumberLocalized(group.logs.length, language),
                           })}
@@ -420,15 +437,23 @@ export const HistoryPage: React.FC = () => {
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-white/65">
                           {t('history.earnedLabel')}
                         </p>
-                        <p className="text-base sm:text-lg font-extrabold text-[#B8FF35] tabular-nums">
+                        <p
+                          className={`text-base sm:text-lg font-extrabold tabular-nums ${
+                            isCurrentMonth ? 'text-[#B8FF35]' : 'text-[#FF6B6B]'
+                          }`}
+                        >
                           {formatCurrencyBDT(group.totalEarned, language, 0)}
                         </p>
                       </div>
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-2xl transition-all duration-200 ${
-                          isExpanded
-                            ? 'bg-[#B8FF35] text-[#090D0A] rotate-180 shadow-[0_0_14px_rgba(184,255,53,0.4)]'
-                            : 'bg-white/10 text-[#B8FF35] border border-white/15'
+                          isCurrentMonth
+                            ? isExpanded
+                              ? 'bg-[#B8FF35] text-[#090D0A] rotate-180 shadow-[0_0_14px_rgba(184,255,53,0.4)]'
+                              : 'bg-white/10 text-[#B8FF35] border border-white/15'
+                            : isExpanded
+                              ? 'bg-[#FF4545] text-white rotate-180 shadow-[0_0_14px_rgba(255,69,69,0.45)]'
+                              : 'bg-white/10 text-[#FF6B6B] border border-[#FF4545]/35'
                         }`}
                       >
                         <ChevronDown className="w-4 h-4" aria-hidden="true" />

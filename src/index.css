@@ -132,6 +132,24 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 26%);
 }
 
+.glossy-hero-red {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(120% 100% at 92% 6%, rgba(255, 69, 69, 0.25) 0%, rgba(255, 69, 69, 0.08) 38%, rgba(18, 9, 10, 0) 68%),
+              linear-gradient(160deg, #221315 0%, #0D090A 58%, #160A0C 100%);
+  border: 1px solid rgba(255, 69, 69, 0.3);
+  box-shadow: 0 22px 46px -18px rgba(13, 9, 10, 0.44), 0 0 0 1px rgba(255, 69, 69, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.glossy-hero-red::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 26%);
+}
+
 .glass-bar {
   background-color: var(--bg-glass);
   backdrop-filter: blur(20px) saturate(160%);

@@ -338,7 +338,7 @@
     "daysSuffix": "days"
   },
   "profile": {
-    "title": "Worker Profile & Settings",
+    "title": "Worker Profile",
     "fullNameLabel": "Full Name",
     "workerId": "Worker ID",
     "factory": "Factory",
