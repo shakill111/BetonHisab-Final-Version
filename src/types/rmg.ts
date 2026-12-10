@@ -85,20 +85,6 @@ export interface WorkerProfile {
   photo_url?: string;
 }
 
-export type DocumentCategory = 'nid' | 'appointment_letter' | 'bank_account';
-
-export interface WorkerDocument {
-  id: string;
-  user_id: string;
-  category: DocumentCategory;
-  file_name: string;
-  file_type: string;
-  file_size: number;
-  preview_url: string;
-  storage_path?: string;
-  uploaded_at: string;
-}
-
 export type NotificationType = 'general' | 'ot' | 'salary' | 'attendance' | 'holiday';
 
 export interface NotificationPreferences {

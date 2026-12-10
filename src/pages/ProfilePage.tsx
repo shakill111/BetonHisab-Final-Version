@@ -338,6 +338,11 @@ export const ProfilePage: React.FC = () => {
     [t]
   );
 
+  const serviceTenureText = useMemo(
+    () => formatServiceTenure(profile.join_date, language),
+    [language, profile.join_date]
+  );
+
   if (!profile.id) {
     return <ProfileSkeleton />;
   }
@@ -364,11 +369,6 @@ export const ProfilePage: React.FC = () => {
     typeof profile.weight === 'number' && Number.isFinite(profile.weight) && profile.weight > 0
       ? `${formatNumberLocalized(profile.weight, language, profile.weight % 1 !== 0 ? 1 : 0)} ${t('profile.weightUnit')}`
       : '';
-
-  const serviceTenureText = useMemo(
-    () => formatServiceTenure(profile.join_date, language),
-    [language, profile.join_date]
-  );
 
   const configuredSnack = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
   const configuredNight = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;

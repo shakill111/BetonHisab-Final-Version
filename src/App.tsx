@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -17,38 +17,19 @@ import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 
+import { CalculatorPage } from './pages/CalculatorPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { FinalSettlementPage } from './pages/FinalSettlementPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { InfoHubPage } from './pages/InfoHubPage';
+import { LeavesPage } from './pages/LeavesPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFound404Page } from './pages/NotFound404Page';
 import { OnboardingPage } from './pages/OnboardingPage';
-
-const HistoryPage = lazy(() =>
-  import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
-);
-const SalaryPage = lazy(() =>
-  import('./pages/SalaryPage').then((m) => ({ default: m.SalaryPage }))
-);
-const LeavesPage = lazy(() =>
-  import('./pages/LeavesPage').then((m) => ({ default: m.LeavesPage }))
-);
-const ProfilePage = lazy(() =>
-  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
-);
-const ReportsPage = lazy(() =>
-  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
-);
-const InfoHubPage = lazy(() =>
-  import('./pages/InfoHubPage').then((m) => ({ default: m.InfoHubPage }))
-);
-const CalculatorPage = lazy(() =>
-  import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
-);
-const FinalSettlementPage = lazy(() =>
-  import('./pages/FinalSettlementPage').then((m) => ({ default: m.FinalSettlementPage }))
-);
-const PrivacyPolicyPage = lazy(() =>
-  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
-);
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SalaryPage } from './pages/SalaryPage';
 
 export default function App() {
   useEffect(() => {

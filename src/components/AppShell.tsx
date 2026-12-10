@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
-import { useOverlayLayer } from '../context/OverlayHistoryContext';
+import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { formatNumberLocalized } from '../utils/dateHelpers';
 import { getPasswordMatchState } from '../utils/passwordStrength';
@@ -108,6 +108,7 @@ export const AppShell: React.FC = () => {
     signOut,
   } = useApp();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const overlayHistory = useOverlayHistory();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
@@ -220,10 +221,6 @@ export const AppShell: React.FC = () => {
     const shareTitle = t('appName');
     const shareText = t('nav.shareMessage');
 
-    void copyAppLink(shareUrl).then((ok) => {
-      if (ok) toast.success(t('nav.linkCopiedToast'));
-    });
-
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -235,21 +232,27 @@ export const AppShell: React.FC = () => {
         return;
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
+          setSidebarOpen(false);
           return;
         }
       }
     }
 
+    const copied = await copyAppLink(shareUrl);
+    if (copied) {
+      toast.success(t('nav.linkCopiedToast'));
+    }
     setSidebarOpen(false);
     setShareSheetOpen(true);
   };
 
   const handleLoginOrSwitch = async () => {
+    overlayHistory?.prepareRouteExit();
     setSidebarOpen(false);
     if (user) {
       await signOut();
     }
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleTogglePush = async (next: boolean) => {
@@ -331,9 +334,12 @@ export const AppShell: React.FC = () => {
                   end={item.end}
                   replace={isMobileDrawer}
                   onClick={(e) => {
-                    if (isMobileDrawer && location.pathname === item.to) {
-                      e.preventDefault();
+                    if (location.pathname === item.to) {
+                      if (isMobileDrawer) e.preventDefault();
+                      setSidebarOpen(false);
+                      return;
                     }
+                    overlayHistory?.prepareRouteExit();
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
@@ -369,9 +375,12 @@ export const AppShell: React.FC = () => {
                   to={item.to}
                   replace={isMobileDrawer}
                   onClick={(e) => {
-                    if (isMobileDrawer && location.pathname === item.to) {
-                      e.preventDefault();
+                    if (location.pathname === item.to) {
+                      if (isMobileDrawer) e.preventDefault();
+                      setSidebarOpen(false);
+                      return;
                     }
+                    overlayHistory?.prepareRouteExit();
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
@@ -447,11 +456,15 @@ export const AppShell: React.FC = () => {
 
             <NavLink
               to="/privacy-policy"
+              state={{ from: location.pathname }}
               replace={isMobileDrawer}
               onClick={(e) => {
-                if (isMobileDrawer && location.pathname === '/privacy-policy') {
-                  e.preventDefault();
+                if (location.pathname === '/privacy-policy') {
+                  if (isMobileDrawer) e.preventDefault();
+                  setSidebarOpen(false);
+                  return;
                 }
+                overlayHistory?.prepareRouteExit();
                 setSidebarOpen(false);
               }}
               className={({ isActive }) =>
@@ -607,7 +620,7 @@ export const AppShell: React.FC = () => {
       <OfflineIndicator />
       <PWAInstallPromptSheet />
 
-      <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-hidden lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
+      <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-clip lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
         {/* Desktop Navigation Rail */}
         <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-3xl glossy-card p-5 overflow-y-auto">
           {renderSidebarContent(false)}
@@ -645,7 +658,7 @@ export const AppShell: React.FC = () => {
         {/* Install Guide Modal when native browser prompt isn't available yet */}
         <AnimatePresence>
           {installGuideOpen && (
-            <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4">
+            <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center p-4">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -999,7 +1012,15 @@ export const AppShell: React.FC = () => {
           <Link
             to="/info"
             replace
-            onClick={() => setContactSheetOpen(false)}
+            onClick={(e) => {
+              if (location.pathname === '/info') {
+                e.preventDefault();
+                setContactSheetOpen(false);
+                return;
+              }
+              overlayHistory?.prepareRouteExit();
+              setContactSheetOpen(false);
+            }}
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
@@ -1028,9 +1049,10 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={async () => {
+              overlayHistory?.prepareRouteExit();
               setLogoutSheetOpen(false);
               await signOut();
-              navigate('/login');
+              navigate('/login', { replace: true });
             }}
             className="min-h-[48px] rounded-2xl liquid-red-btn px-4 text-sm font-extrabold"
           >

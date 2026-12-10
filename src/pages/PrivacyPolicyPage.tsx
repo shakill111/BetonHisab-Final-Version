@@ -1,25 +1,39 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileLock2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { useApp } from '../context/AppContext';
 
 export const PrivacyPolicyPage: React.FC = () => {
   const { i18n } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useApp();
   const isBn = i18n.language === 'bn';
+
+  const handleBack = () => {
+    const stateFrom = (location.state as { from?: string } | null)?.from;
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate(stateFrom || (user ? '/' : '/login'));
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-2xl space-y-5">
         <header className="flex items-center justify-between gap-3">
-          <Link
-            to="/login"
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isBn ? 'ফিরে যান' : 'Back to App'}</span>
-          </Link>
+          </button>
           <div className="flex items-center gap-1.5">
             <ThemeToggle variant="compact" />
             <LanguageToggle />
@@ -50,8 +64,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isBn
-                ? 'শ্রমসাথী শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা ও গ্রেড) সংরক্ষণ করে। আপনি চাইলে ডকুমেন্ট ওয়ালেটে এনআইডি বা নিয়োগপত্র ব্যক্তিগতভাবে সংরক্ষণ করতে পারেন।'
-                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2026 minimum wage grade, daily attendance and overtime logs, leave requests, pay slips, and optional documents you upload to your private Document Wallet.'}
+                ? 'শ্রমসাথী শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা, গ্রেড ও আইডি কার্ডের ছবি) সংরক্ষণ করে।'
+                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2026 minimum wage grade, optional ID card photo, daily attendance and overtime logs, leave requests, and pay slips.'}
             </p>
           </section>
 
@@ -64,8 +78,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isBn
-                ? 'আপনার সব তথ্য এনক্রিপ্টেড অবস্থায় থাকে এবং Row-Level Security (RLS) দ্বারা সুরক্ষিত। আপনার অনুমতি ছাড়া কোনো কারখানা, নিয়োগকর্তা বা তৃতীয় পক্ষের সাথে আপনার ব্যক্তিগত নথি বা হিসাব বিক্রি বা শেয়ার করা হয় না।'
-                : 'All cloud records are encrypted in transit and protected with strict per-user Row-Level Security (RLS). Your personal documents, attendance records, and wage slips belong exclusively to you and are never sold or shared with employers or third parties.'}
+                ? 'আপনার সব তথ্য এনক্রিপ্টেড অবস্থায় থাকে এবং Row-Level Security (RLS) দ্বারা সুরক্ষিত। আপনার অনুমতি ছাড়া কোনো কারখানা, নিয়োগকর্তা বা তৃতীয় পক্ষের সাথে আপনার ব্যক্তিগত তথ্য বা হিসাব বিক্রি বা শেয়ার করা হয় না।'
+                : 'All cloud records are encrypted in transit and protected with strict per-user Row-Level Security (RLS). Your personal profile, attendance records, and wage slips belong exclusively to you and are never sold or shared with employers or third parties.'}
             </p>
           </section>
 
@@ -86,8 +100,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isBn
-                ? 'আপনি অ্যাপের ডকুমেন্ট ওয়ালেট থেকে যেকোনো ফাইল সরাসরি মুছে ফেলতে পারেন অথবা অ্যাকাউন্ট ও ডেটা সম্পূর্ণ মুছে ফেলার অনুরোধ করতে আমাদের ইমেইলে যোগাযোগ করতে পারেন।'
-                : 'You may delete uploaded documents directly from your Document Wallet at any time, or request full account deletion by contacting our worker privacy desk.'}
+                ? 'আপনার অ্যাকাউন্ট ও সংরক্ষিত সব ডেটা সম্পূর্ণ মুছে ফেলার অনুরোধ করতে আমাদের সহায়তা ইমেইলে যোগাযোগ করতে পারেন।'
+                : 'You may request full account and saved data deletion at any time by contacting our worker privacy desk.'}
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-2xl glossy-subcard px-4 py-3 text-sm font-bold text-[var(--text-primary)]">
               <Mail className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />

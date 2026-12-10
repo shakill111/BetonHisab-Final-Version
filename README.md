@@ -8,7 +8,7 @@
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Framer Motion (`motion/react`), React Router DOM v7
 - **Localization**: `i18next` + `react-i18next` (`bn` default, `en` secondary)
-- **Backend & Security**: Supabase Auth, PostgreSQL with Row-Level Security (`supabase/schema.sql`), Supabase Storage (`worker-documents`, `ads`)
+- **Backend & Security**: Supabase Auth, PostgreSQL with Row-Level Security (`supabase/migrations/*.sql`), Supabase Storage (`worker-documents`, `ads`)
 - **Pay Slip PDF & Charts**: `html2canvas` + `jspdf` (fixed-width A4 print engine) & `recharts` (Admin Analytics)
 - **PWA & Native Wrapper**: `vite-plugin-pwa` (Workbox offline cache) + Capacitor config (`capacitor.config.ts`)
 
@@ -29,10 +29,8 @@ VITE_SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY"
 
 ## 2. Database & Storage Setup (Supabase)
 
-1. Open your Supabase project → **SQL Editor** → paste and execute the complete schema and RLS script from [`supabase/schema.sql`](./supabase/schema.sql).
-2. In Supabase **Storage**, create two buckets (if not already present):
-   - `worker-documents` (private bucket — worker NID, Appointment Letter, Bank Account docs)
-   - `ads` (public read, admin-managed write)
+1. Open your Supabase project → **SQL Editor** → run all 7 migration files from `supabase/migrations/` in numeric order (`001` through `007`).
+2. Storage buckets (`worker-documents` private bucket and `ads` public bucket) and their RLS policies are automatically provisioned by `20261210_006_documents_and_storage.sql`.
 3. **Owner Admin Access**: Sign up via `/login`, then promote your owner email inside Supabase SQL Editor:
    ```sql
    update public.users

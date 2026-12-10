@@ -87,7 +87,11 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     }
     reconcileScheduledRef.current = false;
 
-    if (suppressUnmountReconcileRef.current || pendingSelfNavRef.current !== null) {
+    if (
+      suppressUnmountReconcileRef.current ||
+      pendingSelfNavRef.current !== null ||
+      locationRef.current.pathname !== prevPathnameRef.current
+    ) {
       return;
     }
 

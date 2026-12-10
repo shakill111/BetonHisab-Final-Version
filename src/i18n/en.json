@@ -451,21 +451,7 @@
     "shareIdBtn": "Share ID",
     "shareIdSuccess": "ID card shared!",
     "shareIdCopied": "Digital ID details copied to clipboard!",
-    "myDocumentsTitle": "My Documents",
-    "myDocumentsSubtitle": "Keep NID, Appointment Letter & Bank details ready anytime",
-    "uploadDocBtn": "Upload Document",
-    "uploadingDoc": "Uploading...",
-    "docUploadedToast": "Document saved to your wallet!",
-    "docDeletedToast": "Document removed.",
     "docTooLargeError": "File must be smaller than 4 MB.",
-    "noDocsYet": "No documents uploaded yet. Tap a slot above to upload.",
-    "previewDoc": "Preview",
-    "deleteDoc": "Delete",
-    "docCategory": {
-      "nid": "National ID (NID)",
-      "appointment_letter": "Appointment Letter",
-      "bank_account": "Bank / bKash Details"
-    },
     "personalDetailsHeading": "Personal Details",
     "editPersonalTitle": "Edit Personal Details",
     "jobDetailsHeading": "Job Details",
@@ -507,9 +493,9 @@
     "contactUsDesc": "Need help with wage calculations or factory records? Reach our worker support desk or call DIFE 16357.",
     "supportEmailLabel": "Support Email: support@shromikmate.bd",
     "privacyPolicyLink": "Privacy Policy",
-    "privacyPolicyBody": "Your attendance logs, pay slips, and personal documents (NID, Appointment Letter, Bank details) belong strictly to you. Files are stored privately in your encrypted workspace and never shared with factories or third parties without your consent.",
+    "privacyPolicyBody": "Your attendance logs, overtime, pay slips, and personal profile details belong strictly to you. Data is stored privately in your encrypted workspace and never shared with factories or third parties without your consent.",
     "logoutConfirmTitle": "Sign out of ShromikMate?",
-    "logoutConfirmDesc": "Your locally saved logs and documents remain safe on this device.",
+    "logoutConfirmDesc": "Your locally saved logs and records remain safe on this device.",
     "confirmLogoutBtn": "Yes, Sign Out"
   },
   "helplines": {

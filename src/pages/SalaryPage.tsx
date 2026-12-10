@@ -287,6 +287,7 @@ export const SalaryPage: React.FC = () => {
     attendance,
     companyName,
     currentMonthYear,
+    designationLabel,
     gradeName,
     includeFestivalBonus,
     otherDeductionInput,
