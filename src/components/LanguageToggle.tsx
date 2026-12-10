@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Globe } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -28,18 +28,15 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant }) => {
       }`}
     >
       <Globe className="w-3.5 h-3.5 text-[#5BB800] dark:text-[#B8FF35] shrink-0" aria-hidden="true" />
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={language}
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 4 }}
-          transition={{ duration: 0.14 }}
-          className="inline-block min-w-[34px] text-center"
-        >
-          {language === 'bn' ? 'বাংলা' : 'EN'}
-        </motion.span>
-      </AnimatePresence>
+      <motion.span
+        key={language}
+        initial={{ opacity: 0, y: -2 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.07 }}
+        className="inline-block min-w-[34px] text-center"
+      >
+        {language === 'bn' ? 'বাংলা' : 'EN'}
+      </motion.span>
     </button>
   );
 };

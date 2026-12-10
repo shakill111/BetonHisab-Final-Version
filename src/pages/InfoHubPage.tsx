@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { BookOpen, PhoneCall, Scale, TableProperties } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHubHelplinesTab } from '../components/InfoHubHelplinesTab';
@@ -90,7 +90,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               {isActive && (
                 <motion.span
                   layoutId="info-hub-active-tab"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
                   className="absolute inset-0 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
@@ -102,21 +102,18 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
         })}
       </div>
 
-      {/* Animated Tab Panel */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          role="tabpanel"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.16 }}
-        >
-          {activeTab === 'helplines' && <InfoHubHelplinesTab />}
-          {activeTab === 'laws' && <InfoHubLaborLawsTab />}
-          {activeTab === 'wage-board' && <InfoHubWageBoardTab />}
-        </motion.div>
-      </AnimatePresence>
+      {/* Instant Animated Tab Panel */}
+      <motion.div
+        key={activeTab}
+        role="tabpanel"
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
+      >
+        {activeTab === 'helplines' && <InfoHubHelplinesTab />}
+        {activeTab === 'laws' && <InfoHubLaborLawsTab />}
+        {activeTab === 'wage-board' && <InfoHubWageBoardTab />}
+      </motion.div>
     </div>
   );
 };

@@ -344,7 +344,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.08 }}
             onClick={onClose}
             className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
             aria-hidden="true"
@@ -354,10 +354,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={t('dailyLog.title')}
-            initial={{ y: '100%', opacity: 0.9 }}
+            initial={{ y: '100%', opacity: 0.94 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '100%', opacity: 0.9 }}
-            transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+            exit={{ y: '100%', opacity: 0.94 }}
+            transition={{ type: 'spring', damping: 38, stiffness: 580, mass: 0.7 }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.45 }}
@@ -395,14 +395,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
             {/* Scrollable Body */}
             <div className="flex-1 overflow-y-auto px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false}>
                 {step === 1 ? (
                   <motion.div
                     key="step-1"
-                    initial={{ opacity: 0, x: -16 }}
+                    initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -16 }}
-                    transition={{ duration: 0.18 }}
+                    transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
                     className="space-y-4"
                   >
                     {/* Date selector */}
@@ -467,10 +466,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                 ) : (
                   <motion.div
                     key="step-2"
-                    initial={{ opacity: 0, x: 16 }}
+                    initial={{ opacity: 0, x: 8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 16 }}
-                    transition={{ duration: 0.18 }}
+                    transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
                     className="space-y-3"
                   >
                     {/* Step 1 Summary + Back */}

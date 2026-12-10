@@ -578,7 +578,7 @@ export const AppShell: React.FC = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: 0.08 }}
                 onClick={() => setSidebarOpen(false)}
                 className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
                 aria-hidden="true"
@@ -590,7 +590,7 @@ export const AppShell: React.FC = () => {
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '-100%' }}
-                transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+                transition={{ type: 'spring', damping: 38, stiffness: 580, mass: 0.7 }}
                 className="relative z-10 h-full w-[min(86vw,328px)] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto"
               >
                 {renderSidebarContent(true)}
@@ -696,9 +696,9 @@ export const AppShell: React.FC = () => {
           <main className="flex-1 min-w-0 px-4 sm:px-6 pt-3 sm:pt-4 main-safe-pb lg:px-0 lg:pt-0 lg:pb-8">
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 3 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
             >
               <Outlet />
             </motion.div>
@@ -730,7 +730,7 @@ export const AppShell: React.FC = () => {
                         {isActive && (
                           <motion.span
                             layoutId="bottom-nav-active-pill"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            transition={{ type: 'spring', stiffness: 640, damping: 38, mass: 0.7 }}
                             className="absolute inset-x-0.5 inset-y-1 rounded-2xl bg-gradient-to-b from-[#CCFF66] via-[#B8FF35] to-[#75E900] shadow-[0_6px_18px_rgba(117,233,0,0.42),inset_0_1px_0_rgba(255,255,255,0.65)]"
                             aria-hidden="true"
                           />

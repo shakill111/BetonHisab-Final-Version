@@ -11,16 +11,17 @@ import {
   Clock,
   Download,
   PieChart as PieChartIcon,
+  Sparkles,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -92,28 +93,28 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
     : labels.estimated;
 
   return (
-    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[164px]">
+    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
-        <span className="font-bold text-[var(--text-primary)]">{row.monthFull}</span>
-        <span className="text-[11px] font-medium text-[var(--text-muted)]">{statusText}</span>
+        <span className="font-extrabold text-[var(--text-primary)]">{row.monthFull}</span>
+        <span className="text-[11px] font-bold text-[var(--text-muted)]">{statusText}</span>
       </div>
       {mode === 'earnings' ? (
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.netSalary}</span>
-            <span className="font-bold text-accent-neon">
+            <span className="font-extrabold text-accent-neon">
               {formatCurrencyBDT(row.netSalary, language, 0)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.otHours}</span>
-            <span className="font-semibold text-[var(--text-primary)]">
+            <span className="font-bold text-[var(--text-primary)]">
               {formatNumberLocalized(row.otHours, language, 1)} {labels.hoursSuffix}
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.presentDays}</span>
-            <span className="font-semibold text-[var(--text-primary)]">
+            <span className="font-bold text-[var(--text-primary)]">
               {formatNumberLocalized(row.presentDays, language)}
             </span>
           </div>
@@ -122,13 +123,13 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.otHours}</span>
-            <span className="font-bold text-accent-neon">
+            <span className="font-extrabold text-accent-neon">
               {formatNumberLocalized(row.otHours, language, 1)} {labels.hoursSuffix}
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.otPay}</span>
-            <span className="font-semibold text-[var(--text-primary)]">
+            <span className="font-bold text-[var(--text-primary)]">
               {formatCurrencyBDT(row.otAndAllowances, language, 0)}
             </span>
           </div>
@@ -148,9 +149,9 @@ const BreakdownTooltip: React.FC<BreakdownTooltipProps> = ({ active, payload, la
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs">
-      <p className="font-bold text-[var(--text-primary)]">{item.name}</p>
-      <p className="mt-1 font-bold text-accent-neon tabular-nums">
+    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs border border-[#75E900]/35 dark:border-[#B8FF35]/30">
+      <p className="font-extrabold text-[var(--text-primary)]">{item.name}</p>
+      <p className="mt-1 font-extrabold text-accent-neon tabular-nums">
         {formatCurrencyBDT(item.value, language, 0)} (
         {formatNumberLocalized(item.percentage, language, 1)}%)
       </p>
@@ -176,6 +177,8 @@ export const ReportsPage: React.FC = () => {
 
   const currentYear = Number(getCurrentMonthYear().split('-')[0]) || new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const [activeBarIndex, setActiveBarIndex] = useState<number | null>(null);
+  const [activeSliceIndex, setActiveSliceIndex] = useState<number | null>(null);
 
   const activeUserId = user?.id ?? profile.id;
 
@@ -208,6 +211,21 @@ export const ReportsPage: React.FC = () => {
     () => report.breakdown.filter((s) => s.value > 0),
     [report.breakdown]
   );
+
+  const peakMonth = useMemo(() => {
+    const active = report.months.filter((m) => m.hasData);
+    if (active.length === 0) return null;
+    return active.reduce((best, cur) => (cur.netSalary > best.netSalary ? cur : best), active[0]);
+  }, [report.months]);
+
+  const peakOtMonth = useMemo(() => {
+    const active = report.months.filter((m) => m.otHours > 0);
+    if (active.length === 0) return null;
+    return active.reduce((best, cur) => (cur.otHours > best.otHours ? cur : best), active[0]);
+  }, [report.months]);
+
+  const activeSlice =
+    activeSliceIndex !== null && pieSlices[activeSliceIndex] ? pieSlices[activeSliceIndex] : null;
 
   const handleExportCsv = () => {
     const csvContent = generateYearlyReportCsv(report, {
@@ -264,26 +282,38 @@ export const ReportsPage: React.FC = () => {
       {/* Top Header with Year Selector & CSV Export */}
       <header className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold text-[var(--text-primary)] leading-tight">{t('reports.title')}</h1>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">{t('reports.subtitle')}</p>
+          <h1 className="text-xl font-extrabold text-[var(--text-primary)] leading-tight">
+            {t('reports.title')}
+          </h1>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+            {t('reports.subtitle')}
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-2 sm:justify-end shrink-0">
           <div className="flex items-center gap-0.5 rounded-2xl glossy-card p-1">
             <button
               type="button"
-              onClick={() => setSelectedYear((y) => y - 1)}
+              onClick={() => {
+                setActiveBarIndex(null);
+                setActiveSliceIndex(null);
+                setSelectedYear((y) => y - 1);
+              }}
               aria-label="Previous year"
               className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-            <span className="px-2 text-xs font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+            <span className="px-2.5 text-sm font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
               {localizedYear}
             </span>
             <button
               type="button"
-              onClick={() => setSelectedYear((y) => y + 1)}
+              onClick={() => {
+                setActiveBarIndex(null);
+                setActiveSliceIndex(null);
+                setSelectedYear((y) => y + 1);
+              }}
               aria-label="Next year"
               className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
@@ -302,23 +332,24 @@ export const ReportsPage: React.FC = () => {
         </div>
       </header>
 
-      {/* 3 Horizontally Scrollable Yearly Summary Cards */}
+      {/* 3 Animated Yearly Summary KPI Cards */}
       <section
         aria-label="Yearly financial summary"
         className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3 -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3"
       >
         {/* Total Earned (Yearly) */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="min-w-[215px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/20 via-[var(--bg-surface)] to-[#75E900]/8 p-4 shadow-[var(--card-shadow)]"
+          key={`kpi-earned-${selectedYear}`}
+          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/22 via-[var(--bg-surface)] to-[#75E900]/8 p-4 shadow-[var(--card-shadow)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('reports.totalEarnedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0 shadow-xs">
               <Wallet className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -334,10 +365,11 @@ export const ReportsPage: React.FC = () => {
 
         {/* Total OT Hours */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, delay: 0.05 }}
-          className="min-w-[215px] snap-start shrink-0 sm:min-w-0 rounded-3xl glossy-card p-4"
+          key={`kpi-ot-${selectedYear}`}
+          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.22, delay: 0.05, ease: [0.2, 0, 0, 1] }}
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl glossy-card p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
@@ -360,16 +392,17 @@ export const ReportsPage: React.FC = () => {
 
         {/* Total Bonuses */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, delay: 0.1 }}
-          className="min-w-[215px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/16 via-[var(--bg-surface)] to-[#FF8A24]/4 p-4 shadow-[var(--card-shadow)]"
+          key={`kpi-bonus-${selectedYear}`}
+          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.22, delay: 0.1, ease: [0.2, 0, 0, 1] }}
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/18 via-[var(--bg-surface)] to-[#FF8A24]/5 p-4 shadow-[var(--card-shadow)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('reports.totalBonusesLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 shadow-xs">
               <Award className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -382,29 +415,43 @@ export const ReportsPage: React.FC = () => {
         </motion.div>
       </section>
 
-      {/* Staggered Recharts Grid */}
+      {/* Staggered Animated Recharts Grid */}
       <motion.div
+        key={`charts-grid-${selectedYear}`}
         initial="hidden"
         animate="visible"
-        variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
+        variants={{ visible: { transition: { staggerChildren: 0.06 } } }}
         className="grid grid-cols-1 gap-4 lg:grid-cols-2"
       >
         {/* 1. Bar Chart: Monthly Earnings (Jan–Dec) */}
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
           className="lg:col-span-2 rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
         >
-          <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-4 h-4" aria-hidden="true" />
+                </span>
                 <span className="truncate">{t('reports.monthlyEarningsTitle')}</span>
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.monthlyEarningsSub')}</p>
             </div>
-            <span className="text-xs font-bold text-[var(--text-muted)] tabular-nums shrink-0">
-              {localizedYear}
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {peakMonth && (
+                <span className="inline-flex items-center gap-1 rounded-xl border border-[#75E900]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-accent-neon tabular-nums">
+                  <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>
+                    {peakMonth.monthShort}: {formatCompactTaka(peakMonth.netSalary, language)}
+                  </span>
+                </span>
+              )}
+              <span className="rounded-xl glossy-subcard px-2.5 py-1 text-[11px] font-extrabold text-[var(--text-muted)] tabular-nums">
+                {localizedYear}
+              </span>
+            </div>
           </div>
 
           {!report.hasAnyData ? (
@@ -419,42 +466,48 @@ export const ReportsPage: React.FC = () => {
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <Link
                   to="/history"
-                  className="min-h-[40px] px-4 rounded-2xl liquid-neon-btn text-xs font-extrabold inline-flex items-center justify-center"
+                  className="min-h-[42px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold inline-flex items-center justify-center"
                 >
                   {t('reports.logFirstEntryBtn')}
                 </Link>
                 <Link
                   to="/payslip"
-                  className="min-h-[40px] px-4 rounded-2xl glossy-subcard text-[var(--text-primary)] text-xs font-semibold inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-95 transition-all"
+                  className="min-h-[42px] px-4 rounded-2xl glossy-subcard text-[var(--text-primary)] text-sm font-extrabold inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-95 transition-all"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="h-60 sm:h-64 w-full min-w-0">
+            <div className="h-64 sm:h-72 w-full min-w-0 select-none">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={report.months}
-                  margin={{ top: 8, right: 6, left: -10, bottom: 0 }}
+                  margin={{ top: 10, right: 6, left: -10, bottom: 0 }}
+                  accessibilityLayer={false}
+                  onMouseLeave={() => setActiveBarIndex(null)}
                 >
                   <defs>
                     <linearGradient id="monthlyEarningsGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={isDark ? '#B8FF35' : '#75E900'} stopOpacity={1} />
-                      <stop offset="100%" stopColor={isDark ? '#75E900' : '#4EA500'} stopOpacity={0.86} />
+                      <stop offset="0%" stopColor={isDark ? '#CCFF66' : '#85F511'} stopOpacity={1} />
+                      <stop offset="100%" stopColor={isDark ? '#75E900' : '#4EA500'} stopOpacity={0.85} />
+                    </linearGradient>
+                    <linearGradient id="monthlyEarningsActiveGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FFA754" stopOpacity={1} />
+                      <stop offset="100%" stopColor="#FF8A24" stopOpacity={0.92} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="monthShort"
                     interval={0}
-                    tick={{ fill: axisTickColor, fontSize: 10 }}
+                    tick={{ fill: axisTickColor, fontSize: 11, fontWeight: 600 }}
                     tickLine={false}
                     axisLine={{ stroke: gridStroke }}
                   />
                   <YAxis
                     width={46}
-                    tick={{ fill: axisTickColor, fontSize: 10 }}
+                    tick={{ fill: axisTickColor, fontSize: 10, fontWeight: 600 }}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(val: number) => formatCompactTaka(val, language)}
@@ -472,28 +525,56 @@ export const ReportsPage: React.FC = () => {
                   <Bar
                     dataKey="netSalary"
                     name={t('reports.netSalaryLabel')}
-                    fill="url(#monthlyEarningsGradient)"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={32}
-                    animationDuration={350}
-                  />
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={34}
+                    isAnimationActive={true}
+                    animationDuration={650}
+                    animationEasing="ease-out"
+                    onClick={(_data, index) => {
+                      setActiveBarIndex((prev) => (prev === index ? null : index));
+                    }}
+                  >
+                    {report.months.map((entry, idx) => (
+                      <Cell
+                        key={entry.monthYear}
+                        fill={
+                          activeBarIndex === idx
+                            ? 'url(#monthlyEarningsActiveGradient)'
+                            : 'url(#monthlyEarningsGradient)'
+                        }
+                        stroke="none"
+                        style={{ outline: 'none', cursor: 'pointer' }}
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </motion.section>
 
-        {/* 2. Line Chart: Monthly OT Trends */}
+        {/* 2. Glowing Area Chart: Monthly OT Trends */}
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
           className="rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
         >
-          <div className="mb-4">
-            <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('reports.otTrendsTitle')}</span>
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.otTrendsSub')}</p>
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+                <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="truncate">{t('reports.otTrendsTitle')}</span>
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.otTrendsSub')}</p>
+            </div>
+            {peakOtMonth && (
+              <span className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
+                {peakOtMonth.monthShort}: {formatNumberLocalized(peakOtMonth.otHours, language, 1)}{' '}
+                {t('attendance.hoursSuffix')}
+              </span>
+            )}
           </div>
 
           {!report.hasOtData ? (
@@ -507,30 +588,37 @@ export const ReportsPage: React.FC = () => {
               </p>
               <Link
                 to="/history"
-                className="mt-4 min-h-[40px] px-4 rounded-2xl liquid-neon-btn text-xs font-extrabold inline-flex items-center justify-center"
+                className="mt-4 min-h-[42px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold inline-flex items-center justify-center"
               >
                 {t('reports.logFirstEntryBtn')}
               </Link>
             </div>
           ) : (
-            <div className="h-56 w-full min-w-0">
+            <div className="h-60 w-full min-w-0 select-none">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
+                <AreaChart
                   data={report.months}
-                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
+                  accessibilityLayer={false}
                 >
+                  <defs>
+                    <linearGradient id="otTrendAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={isDark ? '#B8FF35' : '#75E900'} stopOpacity={0.38} />
+                      <stop offset="100%" stopColor={isDark ? '#B8FF35' : '#75E900'} stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="monthShort"
                     interval={0}
-                    tick={{ fill: axisTickColor, fontSize: 10 }}
+                    tick={{ fill: axisTickColor, fontSize: 11, fontWeight: 600 }}
                     tickLine={false}
                     axisLine={{ stroke: gridStroke }}
                   />
                   <YAxis
                     width={38}
                     allowDecimals={false}
-                    tick={{ fill: axisTickColor, fontSize: 10 }}
+                    tick={{ fill: axisTickColor, fontSize: 10, fontWeight: 600 }}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v: number) => formatNumberLocalized(v, language)}
@@ -544,30 +632,41 @@ export const ReportsPage: React.FC = () => {
                       />
                     }
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="otHours"
                     name={t('reports.otHoursLabel')}
                     stroke={isDark ? '#B8FF35' : '#5BB800'}
-                    strokeWidth={2.5}
+                    strokeWidth={2.75}
+                    fill="url(#otTrendAreaFill)"
                     dot={{ r: 3.5, fill: isDark ? '#B8FF35' : '#5BB800', strokeWidth: 0 }}
-                    activeDot={{ r: 6, fill: '#FF8A24', stroke: isDark ? '#090D0A' : '#ffffff', strokeWidth: 2 }}
-                    animationDuration={350}
+                    activeDot={{
+                      r: 6.5,
+                      fill: '#FF8A24',
+                      stroke: isDark ? '#090D0A' : '#ffffff',
+                      strokeWidth: 2,
+                    }}
+                    isAnimationActive={true}
+                    animationDuration={700}
+                    animationEasing="ease-out"
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           )}
         </motion.section>
 
-        {/* 3. Pie / Donut Chart: Income Breakdown */}
+        {/* 3. Animated Interactive Donut Chart: Income Breakdown */}
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
           className="rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+              <span className="h-7 w-7 rounded-xl bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
+                <PieChartIcon className="w-4 h-4" aria-hidden="true" />
+              </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">{t('reports.breakdownSub')}</p>
@@ -585,9 +684,9 @@ export const ReportsPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="h-48 w-full min-w-0">
+              <div className="relative h-52 w-full min-w-0 select-none">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart accessibilityLayer={false}>
                     <Pie
                       data={pieSlices}
                       dataKey="value"
@@ -596,45 +695,102 @@ export const ReportsPage: React.FC = () => {
                       cy="50%"
                       startAngle={90}
                       endAngle={-270}
-                      innerRadius={48}
-                      outerRadius={76}
+                      innerRadius={54}
+                      outerRadius={82}
                       paddingAngle={3}
-                      isAnimationActive={false}
+                      cornerRadius={7}
+                      isAnimationActive={true}
+                      animationDuration={680}
+                      animationBegin={60}
+                      animationEasing="ease-out"
+                      onMouseEnter={(_data, idx) => setActiveSliceIndex(idx)}
+                      onMouseLeave={() => setActiveSliceIndex(null)}
+                      onClick={(_data, idx) =>
+                        setActiveSliceIndex((prev) => (prev === idx ? null : idx))
+                      }
                     >
-                      {pieSlices.map((entry) => (
-                        <Cell key={entry.key} fill={getSliceColor(entry.key)} stroke="none" />
+                      {pieSlices.map((entry, idx) => (
+                        <Cell
+                          key={entry.key}
+                          fill={getSliceColor(entry.key)}
+                          stroke="none"
+                          fillOpacity={
+                            activeSliceIndex === null || activeSliceIndex === idx ? 1 : 0.45
+                          }
+                          style={{ outline: 'none', cursor: 'pointer' }}
+                        />
                       ))}
                     </Pie>
                     <Tooltip content={<BreakdownTooltip language={language} />} />
                   </PieChart>
                 </ResponsiveContainer>
+
+                {/* Center Ring KPI Summary */}
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] max-w-[92px] truncate">
+                    {activeSlice ? activeSlice.name : localizedYear}
+                  </span>
+                  <span className="mt-0.5 text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums">
+                    {activeSlice
+                      ? `${formatNumberLocalized(activeSlice.percentage, language, 1)}%`
+                      : formatCompactTaka(report.totalEarned, language)}
+                  </span>
+                </div>
               </div>
 
-              {/* Clean Percentage & Amount Legend */}
-              <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] pt-1">
-                {report.breakdown.map((slice) => (
-                  <div
-                    key={slice.key}
-                    className="flex items-center justify-between gap-3 py-2 text-xs"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: getSliceColor(slice.key) }}
-                        aria-hidden="true"
-                      />
-                      <span className="font-semibold text-[var(--text-primary)] truncate">{slice.name}</span>
-                    </div>
-                    <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-                      <span className="font-medium text-[var(--text-muted)]">
-                        {formatNumberLocalized(slice.percentage, language, 1)}%
-                      </span>
-                      <span className="font-extrabold text-[var(--text-primary)]">
-                        {formatCurrencyBDT(slice.value, language, 0)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+              {/* Animated Share Progress Legend */}
+              <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+                {report.breakdown.map((slice) => {
+                  const pieIdx = pieSlices.findIndex((p) => p.key === slice.key);
+                  const isHighlighted = pieIdx !== -1 && activeSliceIndex === pieIdx;
+                  const sliceColor = getSliceColor(slice.key);
+
+                  return (
+                    <button
+                      key={slice.key}
+                      type="button"
+                      onClick={() => {
+                        if (pieIdx === -1) return;
+                        setActiveSliceIndex((prev) => (prev === pieIdx ? null : pieIdx));
+                      }}
+                      className={`w-full rounded-2xl px-3 py-2 text-left transition-all ${
+                        isHighlighted
+                          ? 'glossy-subcard ring-1 ring-[#75E900]/55 dark:ring-[#B8FF35]/45'
+                          : 'hover:bg-[var(--bg-surface-2)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-3 w-3 rounded-full shrink-0"
+                            style={{ backgroundColor: sliceColor }}
+                            aria-hidden="true"
+                          />
+                          <span className="font-bold text-[var(--text-primary)] truncate">
+                            {slice.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+                          <span className="font-bold text-[var(--text-muted)]">
+                            {formatNumberLocalized(slice.percentage, language, 1)}%
+                          </span>
+                          <span className="font-extrabold text-[var(--text-primary)]">
+                            {formatCurrencyBDT(slice.value, language, 0)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full rounded-full bg-[var(--bg-surface-2)] overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${Math.min(100, Math.max(0, slice.percentage))}%` }}
+                          transition={{ duration: 0.65, ease: [0.2, 0, 0, 1] }}
+                          className="h-full rounded-full"
+                          style={{ backgroundColor: sliceColor }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

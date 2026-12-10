@@ -64,9 +64,25 @@
     -moz-osx-font-smoothing: grayscale;
     user-select: none;
     -webkit-user-select: none;
+    touch-action: manipulation;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    transition: background-color 0.22s ease, color 0.22s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  :where(button, a, [role="button"]) {
+    transition-duration: 75ms !important;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
   html[lang="bn"],
@@ -162,7 +178,7 @@
   color: #090D0A;
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: var(--neon-glow), inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
-  transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 55ms cubic-bezier(0.2, 0, 0, 1), filter 75ms ease, box-shadow 75ms ease;
 }
 
 .liquid-neon-btn:hover {
@@ -170,7 +186,7 @@
 }
 
 .liquid-neon-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .liquid-orange-btn {
@@ -178,11 +194,11 @@
   color: #090D0A;
   border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow: 0 10px 24px -8px rgba(255, 138, 36, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
-  transition: transform 0.14s ease, filter 0.18s ease;
+  transition: transform 55ms cubic-bezier(0.2, 0, 0, 1), filter 75ms ease;
 }
 
 .liquid-orange-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .liquid-red-btn {
@@ -190,11 +206,11 @@
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 10px 24px -8px rgba(255, 69, 69, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.14s ease, filter 0.18s ease;
+  transition: transform 55ms cubic-bezier(0.2, 0, 0, 1), filter 75ms ease;
 }
 
 .liquid-red-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 @layer components {
@@ -332,6 +348,24 @@
   background-size: 200% 200%;
   box-shadow: 0 6px 16px -4px rgba(255, 94, 0, 0.58), inset 0 1px 0 rgba(255, 243, 176, 0.7);
   animation: otFireFlicker 1.4s ease-in-out infinite;
+}
+
+/* Remove browser focus border/outline on Recharts SVG charts when clicked/tapped */
+.recharts-wrapper,
+.recharts-wrapper svg,
+.recharts-wrapper path,
+.recharts-wrapper g,
+.recharts-surface,
+.recharts-sector,
+.recharts-rectangle {
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
