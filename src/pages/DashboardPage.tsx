@@ -410,10 +410,10 @@ export const DashboardPage: React.FC = () => {
 
             <div className="mt-2 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums tracking-tight">
+                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(payroll.totalOtHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
@@ -509,7 +509,7 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <p className="mt-2 text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
+            <p className="mt-2 text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
               {t('dashboard.daysOutOf26', {
                 present: formatNumberLocalized(presentDays, language),
               })}
@@ -573,12 +573,12 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-1">
-              <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
+            <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+              <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
                 {formatCurrencyBDT(payroll.netSalary, language)}
               </p>
 
-              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
+              <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
                   <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/18 text-[#A84700] dark:text-[#FFA754]">
                     {t('dashboard.salaryBasePart')}
@@ -650,10 +650,10 @@ export const DashboardPage: React.FC = () => {
 
             <div className="mt-2 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums tracking-tight">
+                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
