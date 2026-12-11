@@ -346,7 +346,10 @@ export const INITIAL_ADS: AdPlacement[] = [
   },
 ];
 
-export function createInitialSeedData(monthYear: string): {
+export function createInitialSeedData(
+  monthYear: string,
+  todayIso?: string
+): {
   profile: WorkerProfile;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
@@ -357,6 +360,156 @@ export function createInitialSeedData(monthYear: string): {
   const [yr, mo] = monthYear.split('-').map(Number);
   const prevDt = new Date(Date.UTC(yr, mo - 2, 1));
   const prevMonthYear = `${prevDt.getUTCFullYear()}-${String(prevDt.getUTCMonth() + 1).padStart(2, '0')}`;
+  const p = (day: number) => `${prevMonthYear}-${String(day).padStart(2, '0')}`;
+
+  // Clamp sample current-month days so demo data never creates fake future entries
+  const parsedTodayDay =
+    todayIso && todayIso.startsWith(`${monthYear}-`)
+      ? Number(todayIso.slice(8, 10))
+      : 10;
+  const maxCurrentDay = Number.isFinite(parsedTodayDay) && parsedTodayDay >= 1
+    ? Math.min(28, parsedTodayDay)
+    : 10;
+
+  const candidateDays: Array<{
+    day: number;
+    status: AttendanceRecord['status'];
+    note: string;
+    isHolidayAdjustment: boolean;
+    otHours: number;
+    snackBill: boolean;
+    nightBill: boolean;
+    otAmount: number;
+  }> = [
+    {
+      day: 1,
+      status: 'present',
+      note: 'Line 3 Sewing',
+      isHolidayAdjustment: false,
+      otHours: 2,
+      snackBill: true,
+      nightBill: false,
+      otAmount: 216.54,
+    },
+    {
+      day: 2,
+      status: 'present',
+      note: 'Line 3 Sewing',
+      isHolidayAdjustment: false,
+      otHours: 3,
+      snackBill: true,
+      nightBill: false,
+      otAmount: 304.81,
+    },
+    {
+      day: 3,
+      status: 'present',
+      note: 'Shipment Prep',
+      isHolidayAdjustment: false,
+      otHours: 2.5,
+      snackBill: true,
+      nightBill: false,
+      otAmount: 260.68,
+    },
+    {
+      day: 4,
+      status: 'friday_duty',
+      note: 'Urgent Export Order',
+      isHolidayAdjustment: false,
+      otHours: 4,
+      snackBill: true,
+      nightBill: false,
+      otAmount: 393.08,
+    },
+    {
+      day: 5,
+      status: 'present',
+      note: 'Line 3 Sewing',
+      isHolidayAdjustment: false,
+      otHours: 5,
+      snackBill: true,
+      nightBill: false,
+      otAmount: 481.35,
+    },
+    {
+      day: 7,
+      status: 'present',
+      note: 'Line 3 Sewing',
+      isHolidayAdjustment: false,
+      otHours: 2,
+      snackBill: false,
+      nightBill: false,
+      otAmount: 176.54,
+    },
+    {
+      day: 8,
+      status: 'present',
+      note: 'Quality Inspection',
+      isHolidayAdjustment: false,
+      otHours: 7,
+      snackBill: true,
+      nightBill: true,
+      otAmount: 757.89,
+    },
+    {
+      day: 9,
+      status: 'present',
+      note: 'Line 3 Sewing',
+      isHolidayAdjustment: false,
+      otHours: 0,
+      snackBill: false,
+      nightBill: false,
+      otAmount: 0,
+    },
+    {
+      day: 10,
+      status: 'present',
+      note: 'Buyer Audit Prep',
+      isHolidayAdjustment: false,
+      otHours: 2,
+      snackBill: false,
+      nightBill: false,
+      otAmount: 176.54,
+    },
+  ];
+
+  // Include 1st day up to yesterday when mid-month (or day 1 if today is the 1st)
+  const activeCurrentDays = candidateDays.filter((item) =>
+    maxCurrentDay === 1 ? item.day === 1 : item.day < maxCurrentDay
+  );
+
+  const currentAttendance: AttendanceRecord[] = activeCurrentDays.map((item, idx) => ({
+    id: `att-demo-${idx + 1}`,
+    user_id: 'worker-local-01',
+    date: d(item.day),
+    status: item.status,
+    note: item.note,
+    is_holiday_adjustment: item.isHolidayAdjustment,
+  }));
+
+  const currentOvertime: OvertimeRecord[] = activeCurrentDays
+    .filter((item) => item.otHours > 0 || item.snackBill || item.nightBill)
+    .map((item, idx) => ({
+      id: `ot-demo-${idx + 1}`,
+      user_id: 'worker-local-01',
+      date: d(item.day),
+      hours: item.otHours,
+      snack_bill: item.snackBill,
+      night_bill: item.nightBill,
+      calculated_amount: item.otAmount,
+    }));
+
+  // Sample previous-month records so History accordion & Reports have coherent prior-month data
+  const prevAttendance: AttendanceRecord[] = [
+    { id: 'att-demo-prev-1', user_id: 'worker-local-01', date: p(24), status: 'present', note: 'Line 3 Sewing', is_holiday_adjustment: false },
+    { id: 'att-demo-prev-2', user_id: 'worker-local-01', date: p(25), status: 'present', note: 'Line 3 Sewing', is_holiday_adjustment: false },
+  ];
+  const prevOvertime: OvertimeRecord[] = [
+    { id: 'ot-demo-prev-1', user_id: 'worker-local-01', date: p(24), hours: 3, snack_bill: true, night_bill: false, calculated_amount: 304.81 },
+    { id: 'ot-demo-prev-2', user_id: 'worker-local-01', date: p(25), hours: 2, snack_bill: false, night_bill: false, calculated_amount: 176.54 },
+  ];
+
+  const leaveDay = maxCurrentDay > 1 ? Math.min(maxCurrentDay - 1, 6) : 1;
 
   return {
     profile: {
@@ -381,23 +534,15 @@ export function createInitialSeedData(monthYear: string): {
       emergency_contact_name: 'করিম মিয়া / Karim Mia',
       emergency_contact_phone: '01711-004521',
     },
-    attendance: [
-      { id: 'att-1', user_id: 'worker-local-01', date: d(1), status: 'present', note: 'Line 3 Sewing', is_holiday_adjustment: false },
-      { id: 'att-2', user_id: 'worker-local-01', date: d(2), status: 'present', note: 'Line 3 Sewing', is_holiday_adjustment: false },
-      { id: 'att-3', user_id: 'worker-local-01', date: d(3), status: 'present', note: 'Shipment Prep', is_holiday_adjustment: false },
-    ],
-    overtime: [
-      { id: 'ot-1', user_id: 'worker-local-01', date: d(1), hours: 2, snack_bill: true, night_bill: false, calculated_amount: 216.54 },
-      { id: 'ot-2', user_id: 'worker-local-01', date: d(2), hours: 3, snack_bill: true, night_bill: false, calculated_amount: 304.81 },
-      { id: 'ot-3', user_id: 'worker-local-01', date: d(3), hours: 2.5, snack_bill: true, night_bill: false, calculated_amount: 260.68 },
-    ],
+    attendance: [...currentAttendance, ...prevAttendance],
+    overtime: [...currentOvertime, ...prevOvertime],
     leaves: [
       {
-        id: 'lv-1',
+        id: 'lv-demo-1',
         user_id: 'worker-local-01',
         leave_type: 'casual',
-        start_date: d(10),
-        end_date: d(10),
+        start_date: maxCurrentDay === 1 ? p(18) : d(leaveDay),
+        end_date: maxCurrentDay === 1 ? p(18) : d(leaveDay),
         status: 'approved',
         reason: 'Family medical checkup',
       },
@@ -407,8 +552,8 @@ export function createInitialSeedData(monthYear: string): {
         id: 'ps-seed-prev',
         user_id: 'worker-local-01',
         month_year: prevMonthYear,
-        basic_salary: 12500,
-        ot_amount: 1417.24,
+        basic_salary: 17000,
+        ot_amount: 1941.94,
         allowances: 360,
         festival_bonus: 0,
         attendance_bonus: 300,
@@ -416,19 +561,20 @@ export function createInitialSeedData(monthYear: string): {
         advance_deduction: 500,
         other_deduction: 0,
         deductions: 500,
-        net_salary: 14327.24,
+        net_salary: 19351.94,
         ot_hours: 22,
         present_days: 26,
         absent_days: 0,
         company_name: 'Desh Knitwear & Apparels Ltd.',
         worker_name: 'রহিমা আক্তার / Rahima Akter',
         worker_id: 'DKL-2024-4082',
-        grade_name: 'Grade 4 — General Helper (2023 Minimum Wage)',
+        grade_name: 'Grade 4 — General Helper (2026 Minimum Floor)',
         designation: 'General Helper',
         join_date: '2024-02-01',
         locked: true,
-        generated_at: `${prevMonthYear}-30T18:00:00.000Z`,
+        generated_at: `${prevMonthYear}-28T18:00:00.000Z`,
       },
     ],
   };
 }
+

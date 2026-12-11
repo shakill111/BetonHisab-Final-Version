@@ -2,11 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
-  INITIAL_ADS,
   INITIAL_COMPANIES,
   OFFICIAL_HELPLINES,
   RMG_2026_GRADES,
-  createInitialSeedData,
   getDefaultDesignationIdForGrade,
   getGradesForSchedule,
 } from '../data/rmgReference';
@@ -56,36 +54,18 @@ import {
   mergeHydratedProfile,
   parseProfileMeta,
 } from '../utils/profileHydrationHelpers';
+import {
+  type PersistedAppState,
+  buildCleanSignedOutState,
+  buildDemoSessionState,
+  createDefaultNotificationPrefs,
+  createDefaultPersistedState,
+  isDemoUserId,
+  shouldClearOnSupabaseSignedOut,
+} from '../utils/authSessionHelpers';
 
 const STORAGE_KEY = 'shromikmate_rmg_state_v2';
-
-interface LocalRegisteredAccount {
-  email: string;
-  password: string;
-  role: UserRole;
-  hasCompletedProfile: boolean;
-}
-
-interface PersistedState {
-  user: AppUser | null;
-  hasCompletedProfile: boolean;
-  registeredAccounts: LocalRegisteredAccount[];
-  profile: WorkerProfile;
-  attendance: AttendanceRecord[];
-  overtime: OvertimeRecord[];
-  leaves: LeaveRequest[];
-  paySlips: PaySlip[];
-  companies: Company[];
-  grades: WageGrade[];
-  helplines: Helpline[];
-  ads: AdPlacement[];
-  notifications: AppNotification[];
-  dismissedNotificationIds: string[];
-  readGlobalNotificationIds: string[];
-  notificationPrefs: NotificationPreferences;
-  reminderTracker: ReminderTracker;
-  holidayCompensationTarget: number;
-}
+type PersistedState = PersistedAppState;
 
 const VALID_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set([
   'general',
@@ -135,88 +115,8 @@ function normalizeNotification(raw: unknown): AppNotification | null {
   };
 }
 
-function createInitialNotifications(): AppNotification[] {
-  const today = new Date().toISOString();
-  return [
-    {
-      id: 'notif-ot-rule',
-      user_id: null,
-      title: '2026 Wage Board & 208-Hr OT Active',
-      title_bn: '২০২৬ মজুরি ও ২০৮-ঘণ্টা ওটি নিয়ম সক্রিয়',
-      message:
-        'Overtime is calculated at 2× ordinary rate ((Basic + dearness if any) ÷ 208) per Sec. 108 & Rule 102.',
-      message_bn:
-        'শ্রম আইন ধারা ১০৮ ও বিধি ১০২ অনুযায়ী আপনার ওভারটাইম ২ × (মূল মজুরি ÷ ২০৮) হারে হিসাব হচ্ছে।',
-      type: 'ot',
-      is_read: false,
-      is_global: false,
-      created_at: today,
-    },
-    {
-      id: 'notif-att-bonus',
-      user_id: null,
-      title: 'Attendance Bonus Reminder',
-      title_bn: 'হাজিরা বোনাস সতর্কতা',
-      message: 'Keep 0 unapproved absences this month to protect your attendance bonus.',
-      message_bn: 'এই মাসে অনুপস্থিতি শূন্য রাখলে আপনার হাজিরা বোনাস সুরক্ষিত থাকবে।',
-      type: 'attendance',
-      is_read: false,
-      is_global: false,
-      created_at: today,
-    },
-    {
-      id: 'notif-salary-breakdown',
-      user_id: null,
-      title: 'Monthly Pay Slip Ready',
-      title_bn: 'মাসিক বেতন স্লিপ প্রস্তুত',
-      message: 'Review your verified basic wage, allowances, and OT totals anytime from the Salary tab.',
-      message_bn: 'বেতন ট্যাব থেকে যেকোনো সময় আপনার মূল মজুরি, ভাতা ও ওটি হিসাব যাচাই করুন।',
-      type: 'salary',
-      is_read: true,
-      is_global: false,
-      created_at: today,
-    },
-  ];
-}
-
 function loadInitialState(): PersistedState {
-  const currentMonth = getCurrentMonthYear();
-  const seed = createInitialSeedData(currentMonth);
-  const defaultState: PersistedState = {
-    user: null,
-    hasCompletedProfile: true,
-    registeredAccounts: [
-      {
-        email: 'rahima.worker@shromikmate.bd',
-        password: 'password123',
-        role: 'worker',
-        hasCompletedProfile: true,
-      },
-    ],
-    profile: seed.profile,
-    attendance: seed.attendance,
-    overtime: seed.overtime,
-    leaves: seed.leaves,
-    paySlips: seed.paySlips,
-    companies: INITIAL_COMPANIES,
-    grades: RMG_2026_GRADES,
-    helplines: OFFICIAL_HELPLINES,
-    ads: INITIAL_ADS,
-    notifications: createInitialNotifications(),
-    dismissedNotificationIds: [],
-    readGlobalNotificationIds: [],
-    notificationPrefs: {
-      pushEnabled: false,
-      dailyLogReminder: true,
-      paydayAlert: true,
-      holidayCompAlert: true,
-    },
-    reminderTracker: {
-      lastDailyReminderDate: null,
-      lastSalaryReminderMonth: null,
-    },
-    holidayCompensationTarget: 2,
-  };
+  const defaultState = createDefaultPersistedState();
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -272,7 +172,7 @@ function loadInitialState(): PersistedState {
 
     const scheduleGrades = getGradesForSchedule(inferredScheduleId);
 
-    return {
+    const hydrated: PersistedState = {
       ...defaultState,
       ...parsed,
       user: sanitizedUser,
@@ -300,6 +200,13 @@ function loadInitialState(): PersistedState {
           ? Math.max(0, Math.round(parsed.holidayCompensationTarget))
           : defaultState.holidayCompensationTarget,
     };
+
+    // Never keep leftover real-user profile/records cached while signed out
+    if (!sanitizedUser) {
+      return buildCleanSignedOutState(hydrated);
+    }
+
+    return hydrated;
   } catch {
     return defaultState;
   }
@@ -404,13 +311,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const params = new URLSearchParams(window.location.search);
       const autostart = params.get('autostart');
       if (autostart === '1' && !loaded.user) {
-        loaded.user = {
-          id: loaded.profile.id,
-          email: 'rahima.worker@shromikmate.bd',
-          role: 'worker',
-          language_pref: 'bn',
-        };
-        loaded.hasCompletedProfile = true;
+        return buildDemoSessionState(
+          loaded,
+          'bn',
+          getCurrentMonthYear(),
+          getTodayIsoDate()
+        );
       }
     }
     return loaded;
@@ -521,25 +427,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             read_global_notification_ids?: string[] | null;
           } | null;
 
+          const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
+
           const dismissedSet = new Set([
-            ...prev.dismissedNotificationIds,
+            ...(isSameUser ? prev.dismissedNotificationIds : []),
             ...(Array.isArray(dbPrefs?.dismissed_notification_ids)
               ? dbPrefs.dismissed_notification_ids
               : []),
           ]);
           const readGlobalSet = new Set([
-            ...prev.readGlobalNotificationIds,
+            ...(isSameUser ? prev.readGlobalNotificationIds : []),
             ...(Array.isArray(dbPrefs?.read_global_notification_ids)
               ? dbPrefs.read_global_notification_ids
               : []),
           ]);
-          const hydratedNotifs = (notifData ?? [])
-            .map(normalizeNotification)
-            .filter((n): n is AppNotification => n !== null)
-            .filter((n) => !dismissedSet.has(n.id))
-            .map((n) => (n.is_global && readGlobalSet.has(n.id) ? { ...n, is_read: true } : n));
+          const hydratedNotifs = Array.isArray(notifData)
+            ? notifData
+                .map(normalizeNotification)
+                .filter((n): n is AppNotification => n !== null)
+                .filter((n) => !dismissedSet.has(n.id))
+                .map((n) => (n.is_global && readGlobalSet.has(n.id) ? { ...n, is_read: true } : n))
+            : null;
 
-          const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
           const mutatedDuringFetch = profileMutationSeqRef.current !== startSeq;
           const preferLocalOrMeta =
             pendingProfileSyncUidRef.current === uid || meta?.db_synced === false;
@@ -566,14 +475,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const mergedCompanies = compData?.length
             ? [
                 ...(compData as Company[]),
-                ...prev.companies.filter(
-                  (c) =>
-                    c.id.startsWith('comp-') &&
-                    !INITIAL_COMPANIES.some((ic) => ic.id === c.id) &&
-                    !(compData as Company[]).some((dc) => dc.id === c.id)
-                ),
+                ...(isSameUser
+                  ? prev.companies.filter(
+                      (c) =>
+                        c.id.startsWith('comp-') &&
+                        !INITIAL_COMPANIES.some((ic) => ic.id === c.id) &&
+                        !(compData as Company[]).some((dc) => dc.id === c.id)
+                    )
+                  : []),
               ]
-            : prev.companies;
+            : isSameUser
+              ? prev.companies
+              : INITIAL_COMPANIES;
+
+          const defaultPrefs = createDefaultNotificationPrefs();
 
           return {
             ...prev,
@@ -590,43 +505,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             grades: gradeData?.length ? (gradeData as WageGrade[]) : prev.grades,
             helplines: helplineData?.length ? (helplineData as Helpline[]) : prev.helplines,
             ads: adData?.length ? (adData as AdPlacement[]) : prev.ads,
-            attendance: attData?.length
+            attendance: Array.isArray(attData)
               ? (attData as AttendanceRecord[])
               : isSameUser
                 ? prev.attendance
                 : [],
-            overtime: otData?.length
+            overtime: Array.isArray(otData)
               ? (otData as OvertimeRecord[])
               : isSameUser
                 ? prev.overtime
                 : [],
-            leaves: leaveData?.length
+            leaves: Array.isArray(leaveData)
               ? (leaveData as LeaveRequest[])
               : isSameUser
                 ? prev.leaves
                 : [],
-            paySlips: slipData?.length
+            paySlips: Array.isArray(slipData)
               ? (slipData as PaySlip[])
               : isSameUser
                 ? prev.paySlips
                 : [],
             notificationPrefs: dbPrefs
               ? {
-                  pushEnabled: dbPrefs.push_enabled ?? prev.notificationPrefs.pushEnabled,
-                  dailyLogReminder:
-                    dbPrefs.daily_log_reminder ?? prev.notificationPrefs.dailyLogReminder,
-                  paydayAlert: dbPrefs.payday_alert ?? prev.notificationPrefs.paydayAlert,
-                  holidayCompAlert:
-                    dbPrefs.holiday_comp_alert ?? prev.notificationPrefs.holidayCompAlert,
+                  pushEnabled: dbPrefs.push_enabled ?? defaultPrefs.pushEnabled,
+                  dailyLogReminder: dbPrefs.daily_log_reminder ?? defaultPrefs.dailyLogReminder,
+                  paydayAlert: dbPrefs.payday_alert ?? defaultPrefs.paydayAlert,
+                  holidayCompAlert: dbPrefs.holiday_comp_alert ?? defaultPrefs.holidayCompAlert,
                 }
-              : prev.notificationPrefs,
+              : isSameUser
+                ? prev.notificationPrefs
+                : defaultPrefs,
             holidayCompensationTarget:
               typeof dbPrefs?.holiday_compensation_target === 'number'
                 ? dbPrefs.holiday_compensation_target
-                : prev.holidayCompensationTarget,
+                : isSameUser
+                  ? prev.holidayCompensationTarget
+                  : 2,
             dismissedNotificationIds: Array.from(dismissedSet),
             readGlobalNotificationIds: Array.from(readGlobalSet),
-            notifications: hydratedNotifs.length ? hydratedNotifs : prev.notifications,
+            notifications:
+              hydratedNotifs !== null
+                ? hydratedNotifs
+                : isSameUser
+                  ? prev.notifications
+                  : [],
+            reminderTracker: isSameUser
+              ? prev.reminderTracker
+              : {
+                  lastDailyReminderDate: null,
+                  lastSalaryReminderMonth: null,
+                },
           };
         });
       } catch {
@@ -648,6 +576,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             sessionUser.email ?? '',
             sessionUser.user_metadata
           );
+        } else if (isUuid(stateRef.current.user?.id)) {
+          setState((prev) => buildCleanSignedOutState(prev));
         }
       } catch {
         notifyNetworkFailure();
@@ -664,8 +594,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const { data: authSub } = sb.auth.onAuthStateChange(async (event, session) => {
       if (!active) return;
       if (event === 'SIGNED_OUT') {
+        if (!shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+          return;
+        }
         completedProfileUidRef.current = null;
-        setState((prev) => ({ ...prev, user: null }));
+        pendingProfileSyncUidRef.current = null;
+        setState((prev) => buildCleanSignedOutState(prev));
         return;
       }
       if (session?.user) {
@@ -733,6 +667,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         setState((prev) => {
           const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
+          const baseState = isSameUser ? prev : buildCleanSignedOutState(prev);
           const nextProfile = mergeHydratedProfile({
             uid,
             dbProfile: (prof as Record<string, unknown> | null) ?? null,
@@ -742,14 +677,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               pendingProfileSyncUidRef.current === uid || meta?.db_synced === false,
           });
           return {
-            ...prev,
+            ...baseState,
             user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
             hasCompletedProfile: hasProfile,
             profile: nextProfile,
-            attendance: isSameUser ? prev.attendance : [],
-            overtime: isSameUser ? prev.overtime : [],
-            leaves: isSameUser ? prev.leaves : [],
-            paySlips: isSameUser ? prev.paySlips : [],
           };
         });
         return { hasProfile, role: 'worker' };
@@ -761,41 +692,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           throw new Error('INVALID_CREDENTIALS');
         }
         const hasProfile = found.hasCompletedProfile;
-        setState((prev) => ({
-          ...prev,
-          user: {
-            id: state.profile.id,
-            email: cleanEmail,
-            role: 'worker',
-            language_pref: language,
-          },
-          hasCompletedProfile: hasProfile,
-        }));
+        const localUid = found.userId ?? `worker-local-${cleanEmail}`;
+        if (isDemoUserId(localUid)) {
+          setState((prev) =>
+            buildDemoSessionState(prev, language, getCurrentMonthYear(), getTodayIsoDate())
+          );
+          return { hasProfile: true, role: 'worker' };
+        }
+        setState((prev) => {
+          const isSameUser = prev.profile.id === localUid;
+          return {
+            ...(isSameUser ? prev : buildCleanSignedOutState(prev)),
+            user: {
+              id: localUid,
+              email: cleanEmail,
+              role: 'worker',
+              language_pref: language,
+            },
+            hasCompletedProfile: hasProfile,
+            profile: isSameUser ? prev.profile : createBlankProfile(localUid),
+          };
+        });
         return { hasProfile, role: 'worker' };
       }
 
+      completedProfileUidRef.current = null;
+      pendingProfileSyncUidRef.current = null;
+      profileMutationSeqRef.current += 1;
+
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          if (sessionData.session) {
+            await supabase.auth.signOut();
+          }
+        } catch {
+          // Ignore network errors while switching to offline Demo Worker mode
+        }
+      }
+
       setState((prev) => {
-        const needsDemoRestore = !prev.profile.full_name.trim();
-        const seed = needsDemoRestore ? createInitialSeedData(getCurrentMonthYear()) : null;
-        return {
-          ...prev,
-          user: {
-            id: seed ? seed.profile.id : prev.profile.id,
-            email: cleanEmail,
-            role: 'worker',
-            language_pref: language,
-          },
-          hasCompletedProfile: true,
-          profile: seed ? seed.profile : prev.profile,
-          attendance: seed && prev.attendance.length === 0 ? seed.attendance : prev.attendance,
-          overtime: seed && prev.overtime.length === 0 ? seed.overtime : prev.overtime,
-          leaves: seed && prev.leaves.length === 0 ? seed.leaves : prev.leaves,
-          paySlips: seed && prev.paySlips.length === 0 ? seed.paySlips : prev.paySlips,
-        };
+        const nextState = buildDemoSessionState(
+          prev,
+          language,
+          getCurrentMonthYear(),
+          getTodayIsoDate()
+        );
+        stateRef.current = nextState;
+        return nextState;
       });
       return { hasProfile: true, role: 'worker' };
     },
-    [language, state.profile.id, state.registeredAccounts]
+    [language, state.registeredAccounts]
   );
 
   const signUp = useCallback(
@@ -838,14 +786,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         setState((prev) => ({
-          ...prev,
+          ...buildCleanSignedOutState(prev),
           user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
           hasCompletedProfile: false,
           profile: createBlankProfile(uid),
-          attendance: [],
-          overtime: [],
-          leaves: [],
-          paySlips: [],
         }));
         return { needsEmailConfirmation: false };
       }
@@ -854,9 +798,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       completedProfileUidRef.current = null;
       profileMutationSeqRef.current += 1;
       setState((prev) => {
+        const cleanBase = buildCleanSignedOutState(prev);
         const withoutExisting = prev.registeredAccounts.filter((a) => a.email !== cleanEmail);
         return {
-          ...prev,
+          ...cleanBase,
           user: {
             id: newUserId,
             email: cleanEmail,
@@ -871,13 +816,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               password,
               role: 'worker',
               hasCompletedProfile: false,
+              userId: newUserId,
             },
           ],
           profile: createBlankProfile(newUserId),
-          attendance: [],
-          overtime: [],
-          leaves: [],
-          paySlips: [],
         };
       });
       return { needsEmailConfirmation: false };
@@ -902,40 +844,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Local preview fallback when Supabase OAuth credentials are not configured yet
     const googleEmail = 'google.worker@shromikmate.bd';
     const existing = state.registeredAccounts.find((a) => a.email === googleEmail);
-    const uid = existing ? state.profile.id : `worker-google-${Date.now()}`;
+    const uid = existing?.userId ?? `worker-google-${Date.now()}`;
 
-    setState((prev) => ({
-      ...prev,
-      user: {
-        id: uid,
-        email: googleEmail,
-        role: 'worker',
-        language_pref: language,
-      },
-      hasCompletedProfile: existing ? existing.hasCompletedProfile : false,
-      registeredAccounts: existing
-        ? prev.registeredAccounts
-        : [
-            ...prev.registeredAccounts,
-            {
-              email: googleEmail,
-              password: '',
-              role: 'worker',
-              hasCompletedProfile: false,
-            },
-          ],
-      profile: existing
-        ? prev.profile
-        : {
-            ...prev.profile,
-            id: uid,
-            full_name: '',
-            worker_id: '',
-            custom_ot_rate: null,
-            attendance_bonus: 300,
-          },
-    }));
-  }, [language, state.profile.id, state.registeredAccounts]);
+    setState((prev) => {
+      const isSameUser = prev.profile.id === uid;
+      const baseState = isSameUser ? prev : buildCleanSignedOutState(prev);
+      return {
+        ...baseState,
+        user: {
+          id: uid,
+          email: googleEmail,
+          role: 'worker',
+          language_pref: language,
+        },
+        hasCompletedProfile: existing ? existing.hasCompletedProfile : false,
+        registeredAccounts: existing
+          ? prev.registeredAccounts
+          : [
+              ...prev.registeredAccounts,
+              {
+                email: googleEmail,
+                password: '',
+                role: 'worker',
+                hasCompletedProfile: false,
+                userId: uid,
+              },
+            ],
+        profile: isSameUser ? prev.profile : createBlankProfile(uid),
+      };
+    });
+  }, [language, state.registeredAccounts]);
 
   const requestPasswordReset = useCallback(async (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -951,6 +889,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signOut = useCallback(async () => {
     completedProfileUidRef.current = null;
+    pendingProfileSyncUidRef.current = null;
+    profileMutationSeqRef.current += 1;
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.auth.signOut();
@@ -958,10 +898,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Ignore network errors on sign out
       }
     }
-    setState((prev) => ({
-      ...prev,
-      user: null,
-    }));
+    setState((prev) => {
+      const nextState = buildCleanSignedOutState(prev);
+      stateRef.current = nextState;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch {
+        // Ignore storage quota issues
+      }
+      return nextState;
+    });
   }, []);
 
   const setLanguage = useCallback(
@@ -993,7 +939,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         min_wage_grade: params.minWageGrade ?? 'Grade 4',
       };
 
-      if (isSupabaseConfigured && supabase) {
+      if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
         try {
           const { data } = await supabase
             .from('companies')
@@ -1023,7 +969,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       return newCompany;
     },
-    []
+    [notifyNetworkFailure, state.user?.id]
   );
 
   const completeOnboarding = useCallback(
@@ -1600,7 +1546,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
 
-        if (isSupabaseConfigured && supabase && state.user?.id) {
+        if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
           supabase
             .from('notifications')
             .insert({
@@ -1947,7 +1893,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         throw new Error('PASSWORD_TOO_SHORT');
       }
 
-      if (isSupabaseConfigured && supabase) {
+      if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) {
           throw new Error(error.message);
@@ -1969,7 +1915,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }));
       }
     },
-    [state.registeredAccounts, state.user?.email]
+    [state.registeredAccounts, state.user?.email, state.user?.id]
   );
 
   const value = useMemo<AppContextValue>(
