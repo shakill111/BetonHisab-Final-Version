@@ -256,3 +256,51 @@ export function formatServiceTenure(
   return parts.join(lang === 'bn' ? ' ' : ' ');
 }
 
+export function getDaysInMonth(year: number, month: number): number {
+  const safeYear = Math.max(1900, Math.min(2100, Math.floor(year)));
+  const safeMonth = Math.max(1, Math.min(12, Math.floor(month)));
+  return new Date(Date.UTC(safeYear, safeMonth, 0)).getUTCDate();
+}
+
+export function compareIsoDates(a: string, b: string): number {
+  const pa = parseIsoDateParts(a);
+  const pb = parseIsoDateParts(b);
+  if (!pa || !pb) return a.localeCompare(b);
+  const msA = Date.UTC(pa.year, pa.month - 1, pa.day);
+  const msB = Date.UTC(pb.year, pb.month - 1, pb.day);
+  return msA === msB ? 0 : msA < msB ? -1 : 1;
+}
+
+export function clampIsoDate(isoDate: string, minIso?: string, maxIso?: string): string {
+  const parts = parseIsoDateParts(isoDate);
+  if (!parts) return isoDate;
+  const maxDay = getDaysInMonth(parts.year, parts.month);
+  let normalized = `${String(parts.year).padStart(4, '0')}-${String(parts.month).padStart(2, '0')}-${String(Math.min(parts.day, maxDay)).padStart(2, '0')}`;
+  if (minIso && parseIsoDateParts(minIso) && compareIsoDates(normalized, minIso) < 0) {
+    normalized = minIso;
+  }
+  if (maxIso && parseIsoDateParts(maxIso) && compareIsoDates(normalized, maxIso) > 0) {
+    normalized = maxIso;
+  }
+  return normalized;
+}
+
+export function composeIsoDateClamped(params: {
+  year: number;
+  month: number;
+  day: number;
+  minIso?: string;
+  maxIso?: string;
+}): string {
+  const safeYear = Math.max(1900, Math.min(2100, Math.floor(params.year)));
+  const safeMonth = Math.max(1, Math.min(12, Math.floor(params.month)));
+  const maxDay = getDaysInMonth(safeYear, safeMonth);
+  const safeDay = Math.max(1, Math.min(maxDay, Math.floor(params.day)));
+  const iso = `${String(safeYear).padStart(4, '0')}-${String(safeMonth).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+  return clampIsoDate(iso, params.minIso, params.maxIso);
+}
+
+export function getMonthLabelLocalized(month: number, lang: LanguagePref): string {
+  const safeMonth = Math.max(1, Math.min(12, Math.floor(month)));
+  return lang === 'bn' ? BENGALI_MONTHS[safeMonth - 1] : ENGLISH_MONTHS[safeMonth - 1].slice(0, 3);
+}

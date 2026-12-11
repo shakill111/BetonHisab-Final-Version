@@ -9,6 +9,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
+import { SmartDateInput } from '../components/SmartDateInput';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
@@ -516,38 +517,37 @@ export const OnboardingPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="ob-joindate"
-                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
-                    >
-                      {t('onboarding.joinDate')}
-                    </label>
-                    <input
-                      id="ob-joindate"
-                      type="date"
-                      value={joinDate}
-                      onChange={(e) => setJoinDate(e.target.value)}
-                      className="app-input"
-                    />
-                  </div>
+                <div>
+                  <label
+                    htmlFor="ob-joindate"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                  >
+                    {t('onboarding.joinDate')}
+                  </label>
+                  <SmartDateInput
+                    id="ob-joindate"
+                    value={joinDate}
+                    onChange={setJoinDate}
+                    language={language}
+                    maxDate={getTodayIsoDate()}
+                    ariaLabel={t('onboarding.joinDate')}
+                  />
+                </div>
 
-                  <div>
-                    <label
-                      htmlFor="ob-bloodgroup"
-                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
-                    >
-                      {t('profile.bloodGroupLabel')}
-                    </label>
-                    <ModernSelect
-                      id="ob-bloodgroup"
-                      value={bloodGroup}
-                      onChange={setBloodGroup}
-                      options={bloodGroupOptions}
-                      ariaLabel={t('profile.bloodGroupLabel')}
-                    />
-                  </div>
+                <div>
+                  <label
+                    htmlFor="ob-bloodgroup"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                  >
+                    {t('profile.bloodGroupLabel')}
+                  </label>
+                  <ModernSelect
+                    id="ob-bloodgroup"
+                    value={bloodGroup}
+                    onChange={setBloodGroup}
+                    options={bloodGroupOptions}
+                    ariaLabel={t('profile.bloodGroupLabel')}
+                  />
                 </div>
               </motion.div>
             )}

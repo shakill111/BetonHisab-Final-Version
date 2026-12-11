@@ -8,6 +8,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { DigitalIdCard } from '../components/DigitalIdCard';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
+import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
 import {
   BLOOD_GROUPS,
@@ -172,7 +173,7 @@ export const ProfilePage: React.FC = () => {
     const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
 
     setWorkerId(profile.worker_id);
-    setJoinDate(profile.join_date);
+    setJoinDate(profile.join_date || getTodayIsoDate());
     setCompanyId(profile.company_id ?? companies[0]?.id ?? '');
     setBranch(profile.branch);
     setWageScheduleId(curSchedule);
@@ -688,7 +689,9 @@ export const ProfilePage: React.FC = () => {
         onClose={() => setPersonalEditOpen(false)}
         title={t('profile.editPersonalTitle')}
         historyId="profile-personal-edit"
-        onRestore={openPersonalEditSheet}
+        onRestore={() => {
+          if (!personalEditOpen) openPersonalEditSheet();
+        }}
       >
         <form onSubmit={handleSavePersonalDetails} className="space-y-3.5">
           <div>
@@ -865,52 +868,49 @@ export const ProfilePage: React.FC = () => {
         onClose={() => setJobEditOpen(false)}
         title={t('profile.editJobTitle')}
         historyId="profile-job-edit"
-        onRestore={openJobEditSheet}
+        onRestore={() => {
+          if (!jobEditOpen) openJobEditSheet();
+        }}
       >
         <form onSubmit={handleSaveJobDetails} className="space-y-3.5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
               <label
                 htmlFor="edit-worker-id"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                className="text-xs font-bold text-[var(--text-secondary)]"
               >
                 {t('profile.workerId')}
               </label>
-              <div className="relative">
-                <input
-                  id="edit-worker-id"
-                  type="text"
-                  value={workerId}
-                  onChange={(e) => setWorkerId(e.target.value)}
-                  required
-                  className="app-input pr-9 tabular-nums"
-                />
-                {workerId.trim().length > 0 && <FilledCheckBadge />}
-              </div>
+              <OptionalBadge label={t('profile.optionalTag')} />
             </div>
+            <div className="relative">
+              <input
+                id="edit-worker-id"
+                type="text"
+                value={workerId}
+                onChange={(e) => setWorkerId(e.target.value)}
+                placeholder={t('onboarding.workerIdPlaceholder')}
+                className="app-input pr-9 tabular-nums"
+              />
+              {workerId.trim().length > 0 && <FilledCheckBadge />}
+            </div>
+          </div>
 
-            <div>
-              <label
-                htmlFor="edit-join-date"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-              >
-                {t('profile.joinDate')}
-              </label>
-              <div className="relative">
-                <input
-                  id="edit-join-date"
-                  type="date"
-                  value={joinDate}
-                  max={getTodayIsoDate()}
-                  onChange={(e) => setJoinDate(e.target.value)}
-                  required
-                  className="app-input pr-14 tabular-nums dark:[color-scheme:dark]"
-                />
-                {joinDate.trim().length > 0 && (
-                  <FilledCheckBadge positionClass="top-1/2 -translate-y-1/2 right-9" />
-                )}
-              </div>
-            </div>
+          <div>
+            <label
+              htmlFor="edit-join-date"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+            >
+              {t('profile.joinDate')}
+            </label>
+            <SmartDateInput
+              id="edit-join-date"
+              value={joinDate}
+              onChange={setJoinDate}
+              language={language}
+              maxDate={getTodayIsoDate()}
+              ariaLabel={t('profile.joinDate')}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

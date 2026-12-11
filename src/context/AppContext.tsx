@@ -48,198 +48,16 @@ import {
   type ReminderTracker,
 } from '../utils/notificationEngine';
 
+import {
+  buildSupabaseProfilePayload,
+  createBlankProfile,
+  extractProfileMeta,
+  isUuid,
+  mergeHydratedProfile,
+  parseProfileMeta,
+} from '../utils/profileHydrationHelpers';
+
 const STORAGE_KEY = 'shromikmate_rmg_state_v2';
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function isUuid(value: string | null | undefined): value is string {
-  return typeof value === 'string' && UUID_REGEX.test(value);
-}
-
-interface ProfileMetaSnapshot {
-  completed: boolean;
-  full_name: string;
-  company_id: string | null;
-  branch: string;
-  worker_id: string;
-  join_date: string;
-  wage_schedule_id: WageScheduleId;
-  grade_id: string | null;
-  designation?: string;
-  blood_group?: WorkerProfile['blood_group'];
-  height?: string;
-  weight?: number | null;
-  address?: string;
-  base_salary: number;
-  custom_ot_rate: number | null;
-  dearness_allowance?: number;
-  snack_bill_rate?: number;
-  night_bill_rate?: number;
-  attendance_bonus: number;
-  target_bonus: number;
-  festival_bonus: number;
-  emergency_contact_name?: string;
-  emergency_contact_phone?: string;
-}
-
-function createBlankProfile(userId: string): WorkerProfile {
-  const defaultGrade = RMG_2026_GRADES[3] ?? RMG_2026_GRADES[0];
-  return {
-    id: userId,
-    full_name: '',
-    company_id: INITIAL_COMPANIES[0]?.id ?? null,
-    branch: INITIAL_COMPANIES[0]?.branches[0] ?? '',
-    worker_id: '',
-    join_date: getTodayIsoDate(),
-    wage_schedule_id: 'rmg-2026',
-    grade_id: defaultGrade.id,
-    designation: getDefaultDesignationIdForGrade(defaultGrade.id),
-    blood_group: '',
-    height: '',
-    weight: null,
-    address: '',
-    base_salary:
-      defaultGrade.basic_wage +
-      defaultGrade.house_rent +
-      defaultGrade.medical +
-      defaultGrade.conveyance +
-      defaultGrade.food,
-    custom_ot_rate: null,
-    dearness_allowance: 0,
-    snack_bill_rate: DEFAULT_SNACK_BILL_BDT,
-    night_bill_rate: DEFAULT_NIGHT_BILL_BDT,
-    attendance_bonus: 300,
-    target_bonus: 0,
-    festival_bonus: 0,
-    emergency_contact_name: '',
-    emergency_contact_phone: '',
-  };
-}
-
-function extractProfileMeta(prof: WorkerProfile, completed = true): ProfileMetaSnapshot {
-  return {
-    completed,
-    full_name: prof.full_name,
-    company_id: prof.company_id,
-    branch: prof.branch,
-    worker_id: prof.worker_id,
-    join_date: prof.join_date,
-    wage_schedule_id: prof.wage_schedule_id ?? 'rmg-2026',
-    grade_id: prof.grade_id,
-    designation: prof.designation,
-    blood_group: prof.blood_group,
-    height: prof.height,
-    weight: prof.weight,
-    address: prof.address,
-    base_salary: prof.base_salary,
-    custom_ot_rate: prof.custom_ot_rate,
-    dearness_allowance: prof.dearness_allowance,
-    snack_bill_rate: prof.snack_bill_rate,
-    night_bill_rate: prof.night_bill_rate,
-    attendance_bonus: prof.attendance_bonus,
-    target_bonus: prof.target_bonus,
-    festival_bonus: prof.festival_bonus,
-    emergency_contact_name: prof.emergency_contact_name,
-    emergency_contact_phone: prof.emergency_contact_phone,
-  };
-}
-
-function buildSupabaseProfilePayload(prof: WorkerProfile) {
-  return {
-    id: prof.id,
-    full_name: prof.full_name.trim() || 'Worker',
-    company_id: isUuid(prof.company_id) ? prof.company_id : null,
-    company_code: prof.company_id ?? '',
-    branch: prof.branch ?? '',
-    worker_id: prof.worker_id ?? '',
-    join_date: prof.join_date || getTodayIsoDate(),
-    wage_schedule_id: prof.wage_schedule_id ?? 'rmg-2026',
-    grade_id: isUuid(prof.grade_id) ? prof.grade_id : null,
-    grade_code: prof.grade_id ?? 'grade-4',
-    designation: prof.designation ?? getDefaultDesignationIdForGrade(prof.grade_id),
-    blood_group: prof.blood_group ?? '',
-    height: prof.height ?? '',
-    weight:
-      typeof prof.weight === 'number' && Number.isFinite(prof.weight) && prof.weight > 0
-        ? prof.weight
-        : null,
-    address: prof.address ?? '',
-    base_salary: Number.isFinite(prof.base_salary) ? prof.base_salary : 0,
-    custom_ot_rate:
-      typeof prof.custom_ot_rate === 'number' && Number.isFinite(prof.custom_ot_rate)
-        ? prof.custom_ot_rate
-        : null,
-    dearness_allowance:
-      typeof prof.dearness_allowance === 'number' && Number.isFinite(prof.dearness_allowance)
-        ? prof.dearness_allowance
-        : 0,
-    snack_bill_rate:
-      typeof prof.snack_bill_rate === 'number' && Number.isFinite(prof.snack_bill_rate)
-        ? prof.snack_bill_rate
-        : DEFAULT_SNACK_BILL_BDT,
-    night_bill_rate:
-      typeof prof.night_bill_rate === 'number' && Number.isFinite(prof.night_bill_rate)
-        ? prof.night_bill_rate
-        : DEFAULT_NIGHT_BILL_BDT,
-    attendance_bonus: Number.isFinite(prof.attendance_bonus) ? prof.attendance_bonus : 0,
-    target_bonus: Number.isFinite(prof.target_bonus) ? prof.target_bonus : 0,
-    festival_bonus: Number.isFinite(prof.festival_bonus) ? prof.festival_bonus : 0,
-    emergency_contact_name: prof.emergency_contact_name ?? '',
-    emergency_contact_phone: prof.emergency_contact_phone ?? '',
-    photo_url: prof.photo_url ?? '',
-  };
-}
-
-function parseProfileMeta(userMetadata: unknown): Partial<ProfileMetaSnapshot> | undefined {
-  if (!userMetadata || typeof userMetadata !== 'object') return undefined;
-  const raw = (userMetadata as Record<string, unknown>).sm_profile_meta;
-  if (!raw || typeof raw !== 'object') return undefined;
-  return raw as Partial<ProfileMetaSnapshot>;
-}
-
-function mergeHydratedProfile(params: {
-  uid: string;
-  dbProfile: Record<string, unknown> | null;
-  meta: Partial<ProfileMetaSnapshot> | undefined;
-  localProfile: WorkerProfile | null;
-}): WorkerProfile {
-  const blank = createBlankProfile(params.uid);
-  const local = params.localProfile;
-  const meta = params.meta;
-  const db = params.dbProfile as (Partial<WorkerProfile> & {
-    company_code?: string;
-    grade_code?: string;
-  }) | null;
-
-  const resolvedGradeId =
-    (typeof db?.grade_code === 'string' && db.grade_code) ||
-    (typeof meta?.grade_id === 'string' && meta.grade_id) ||
-    (typeof local?.grade_id === 'string' && local.grade_id) ||
-    (typeof db?.grade_id === 'string' && db.grade_id) ||
-    blank.grade_id;
-
-  const resolvedCompanyId =
-    (typeof db?.company_id === 'string' && db.company_id) ||
-    (typeof db?.company_code === 'string' && db.company_code) ||
-    (meta && 'company_id' in meta ? meta.company_id ?? null : undefined) ||
-    (local && 'company_id' in local ? local.company_id : undefined) ||
-    blank.company_id;
-
-  return {
-    ...blank,
-    ...(local ?? {}),
-    ...(meta ?? {}),
-    ...(db ?? {}),
-    id: params.uid,
-    company_id: resolvedCompanyId ?? null,
-    grade_id: resolvedGradeId ?? null,
-    wage_schedule_id: 'rmg-2026',
-    designation:
-      (typeof db?.designation === 'string' && db.designation) ||
-      meta?.designation ||
-      local?.designation ||
-      getDefaultDesignationIdForGrade(resolvedGradeId ?? undefined),
-  };
-}
 
 interface LocalRegisteredAccount {
   email: string;
@@ -598,8 +416,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return loaded;
   });
 
+  const stateRef = useRef<PersistedState>(state);
+  stateRef.current = state;
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
+  const pendingProfileSyncUidRef = useRef<string | null>(null);
 
   const notifyNetworkFailure = useCallback(() => {
     toast.error(i18nConfig.t('common.networkError'), { id: 'network-error-toast' });
@@ -720,6 +541,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
           const mutatedDuringFetch = profileMutationSeqRef.current !== startSeq;
+          const preferLocalOrMeta =
+            pendingProfileSyncUidRef.current === uid || meta?.db_synced === false;
           const localMarkedCompleted =
             completedProfileUidRef.current === uid ||
             (isSameUser && prev.hasCompletedProfile);
@@ -737,6 +560,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   dbProfile: (existingProfile as Record<string, unknown> | null) ?? null,
                   meta,
                   localProfile: isSameUser ? prev.profile : null,
+                  preferLocalOrMeta,
                 });
 
           const mergedCompanies = compData?.length
@@ -914,6 +738,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             dbProfile: (prof as Record<string, unknown> | null) ?? null,
             meta,
             localProfile: isSameUser ? prev.profile : null,
+            preferLocalOrMeta:
+              pendingProfileSyncUidRef.current === uid || meta?.db_synced === false,
           });
           return {
             ...prev,
@@ -1202,22 +1028,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const completeOnboarding = useCallback(
     async (patch: Partial<WorkerProfile>) => {
-      const userId = state.user?.id ?? state.profile.id;
-      const scheduleId = patch.wage_schedule_id ?? state.profile.wage_schedule_id ?? 'rmg-2026';
+      const curState = stateRef.current;
+      const userId = curState.user?.id ?? curState.profile.id;
+      const scheduleId = patch.wage_schedule_id ?? curState.profile.wage_schedule_id ?? 'rmg-2026';
       const scheduleGrades = getGradesForSchedule(scheduleId);
       const selectedGrade =
         scheduleGrades.find((g) => g.id === patch.grade_id) ??
-        scheduleGrades.find((g) => g.id === state.profile.grade_id) ??
+        scheduleGrades.find((g) => g.id === curState.profile.grade_id) ??
         scheduleGrades[scheduleGrades.length - 1];
 
       const nextProfile: WorkerProfile = {
-        ...state.profile,
+        ...curState.profile,
         ...patch,
         id: userId,
         wage_schedule_id: scheduleId,
         designation: patch.designation ?? getDefaultDesignationIdForGrade(selectedGrade.id),
-        snack_bill_rate: patch.snack_bill_rate ?? state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
-        night_bill_rate: patch.night_bill_rate ?? state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
+        snack_bill_rate:
+          patch.snack_bill_rate ?? curState.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
+        night_bill_rate:
+          patch.night_bill_rate ?? curState.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
         base_salary:
           patch.base_salary ??
           selectedGrade.basic_wage +
@@ -1228,17 +1057,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       completedProfileUidRef.current = userId;
+      pendingProfileSyncUidRef.current = userId;
       profileMutationSeqRef.current += 1;
 
-      setState((prev) => ({
-        ...prev,
-        hasCompletedProfile: true,
-        grades: scheduleGrades,
-        profile: nextProfile,
-        registeredAccounts: prev.registeredAccounts.map((acc) =>
-          acc.email === prev.user?.email ? { ...acc, hasCompletedProfile: true } : acc
-        ),
-      }));
+      setState((prev) => {
+        const nextState: PersistedState = {
+          ...prev,
+          hasCompletedProfile: true,
+          grades: scheduleGrades,
+          profile: nextProfile,
+          registeredAccounts: prev.registeredAccounts.map((acc) =>
+            acc.email === prev.user?.email ? { ...acc, hasCompletedProfile: true } : acc
+          ),
+        };
+        stateRef.current = nextState;
+        return nextState;
+      });
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
         try {
@@ -1248,20 +1082,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             await supabase.from('users').upsert(
               {
                 id: userId,
-                email: activeSessionUser.email ?? state.user?.email ?? '',
+                email: activeSessionUser.email ?? curState.user?.email ?? '',
                 role: 'worker',
-                language_pref: state.user?.language_pref ?? language,
+                language_pref: curState.user?.language_pref ?? language,
               },
               { onConflict: 'id' }
             );
             const { error: profileError } = await supabase
               .from('profiles')
-              .upsert(buildSupabaseProfilePayload(nextProfile));
+              .upsert(buildSupabaseProfilePayload(nextProfile), { onConflict: 'id' });
+            const dbSynced = !profileError;
             if (profileError) {
               notifyNetworkFailure();
+            } else if (pendingProfileSyncUidRef.current === userId) {
+              pendingProfileSyncUidRef.current = null;
             }
+            profileMutationSeqRef.current += 1;
             await supabase.auth.updateUser({
-              data: { sm_profile_meta: extractProfileMeta(nextProfile, true) },
+              data: {
+                sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
+              },
             });
           }
         } catch {
@@ -1269,64 +1109,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    [
-      language,
-      notifyNetworkFailure,
-      state.profile,
-      state.user?.email,
-      state.user?.id,
-      state.user?.language_pref,
-    ]
+    [language, notifyNetworkFailure]
   );
 
   const updateProfile = useCallback(
     async (patch: Partial<WorkerProfile>) => {
-      let nextProfileSnapshot: WorkerProfile | null = null;
+      const curState = stateRef.current;
+      const prevProfile = curState.profile;
+      const nextScheduleId = patch.wage_schedule_id ?? prevProfile.wage_schedule_id ?? 'rmg-2026';
+      const nextGrades = getGradesForSchedule(nextScheduleId);
+      const nextGradeId = patch.grade_id ?? prevProfile.grade_id;
+      const gradeOrScheduleChanged =
+        (patch.wage_schedule_id !== undefined &&
+          patch.wage_schedule_id !== prevProfile.wage_schedule_id) ||
+        (patch.grade_id !== undefined && patch.grade_id !== prevProfile.grade_id);
+      const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
+      const computedBase =
+        gradeOrScheduleChanged && nextGrade
+          ? nextGrade.basic_wage +
+            nextGrade.house_rent +
+            nextGrade.medical +
+            nextGrade.conveyance +
+            nextGrade.food
+          : prevProfile.base_salary;
+
+      const resolvedUid = curState.user?.id ?? prevProfile.id;
+      const nextProfileSnapshot: WorkerProfile = {
+        ...prevProfile,
+        ...patch,
+        id: resolvedUid,
+        wage_schedule_id: nextScheduleId,
+        base_salary: patch.base_salary ?? computedBase,
+      };
+
       profileMutationSeqRef.current += 1;
+      pendingProfileSyncUidRef.current = resolvedUid;
+
       setState((prev) => {
-        const nextScheduleId = patch.wage_schedule_id ?? prev.profile.wage_schedule_id ?? 'rmg-2026';
-        const nextGrades = getGradesForSchedule(nextScheduleId);
-        const nextGradeId = patch.grade_id ?? prev.profile.grade_id;
-        const gradeOrScheduleChanged =
-          (patch.wage_schedule_id !== undefined && patch.wage_schedule_id !== prev.profile.wage_schedule_id) ||
-          (patch.grade_id !== undefined && patch.grade_id !== prev.profile.grade_id);
-        const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
-        const computedBase =
-          gradeOrScheduleChanged && nextGrade
-            ? nextGrade.basic_wage +
-              nextGrade.house_rent +
-              nextGrade.medical +
-              nextGrade.conveyance +
-              nextGrade.food
-            : prev.profile.base_salary;
-
-        nextProfileSnapshot = {
-          ...prev.profile,
-          ...patch,
-          wage_schedule_id: nextScheduleId,
-          base_salary: patch.base_salary ?? computedBase,
-        };
-
-        return {
+        const nextState: PersistedState = {
           ...prev,
           grades: nextGrades,
           profile: nextProfileSnapshot,
         };
+        stateRef.current = nextState;
+        return nextState;
       });
 
-      if (isSupabaseConfigured && supabase && nextProfileSnapshot && isUuid((nextProfileSnapshot as WorkerProfile).id)) {
+      if (isSupabaseConfigured && supabase && isUuid(nextProfileSnapshot.id)) {
         try {
-          const prof = nextProfileSnapshot as WorkerProfile;
           const { data: sessionRes } = await supabase.auth.getSession();
-          if (sessionRes.session?.user?.id === prof.id) {
+          const activeSessionUser = sessionRes.session?.user;
+          if (activeSessionUser?.id === nextProfileSnapshot.id) {
+            await supabase.from('users').upsert(
+              {
+                id: nextProfileSnapshot.id,
+                email: activeSessionUser.email ?? curState.user?.email ?? '',
+                role: 'worker',
+                language_pref: curState.user?.language_pref ?? language,
+              },
+              { onConflict: 'id' }
+            );
             const { error: profileError } = await supabase
               .from('profiles')
-              .upsert(buildSupabaseProfilePayload(prof));
+              .upsert(buildSupabaseProfilePayload(nextProfileSnapshot), { onConflict: 'id' });
+            const dbSynced = !profileError;
             if (profileError) {
               notifyNetworkFailure();
+            } else if (pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
+              pendingProfileSyncUidRef.current = null;
             }
+            profileMutationSeqRef.current += 1;
             await supabase.auth.updateUser({
-              data: { sm_profile_meta: extractProfileMeta(prof, true) },
+              data: {
+                sm_profile_meta: extractProfileMeta(nextProfileSnapshot, true, { dbSynced }),
+              },
             });
           }
         } catch {
@@ -1334,7 +1190,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    [notifyNetworkFailure]
+    [language, notifyNetworkFailure]
   );
 
   const markQuickAttendance = useCallback(

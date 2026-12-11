@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getOverflowToastActions } from './toastQueueHelpers';
+import {
+  computeToastCascadeTimers,
+  getOverflowToastActions,
+} from './toastQueueHelpers';
 
 test('getOverflowToastActions allows up to 4 visible toasts without dismissing any', () => {
   const toasts = [
@@ -67,4 +70,50 @@ test('getOverflowToastActions prunes stale exiting toasts while leaving visible 
     dismissIds: [],
     removeIds: ['e1'],
   });
+});
+
+test('computeToastCascadeTimers leaves a single toast untouched at full normal duration', () => {
+  const toasts = [{ id: 't1', visible: true, createdAt: 1000, duration: 2000 }];
+  assert.deepEqual(computeToastCascadeTimers(toasts, 1000), []);
+});
+
+test('computeToastCascadeTimers schedules oldest-first serial cascade while preserving newest full duration', () => {
+  const toasts = [
+    { id: 't4', visible: true, createdAt: 1150, duration: 2000 },
+    { id: 't3', visible: true, createdAt: 1100, duration: 2000 },
+    { id: 't2', visible: true, createdAt: 1050, duration: 2000 },
+    { id: 't1', visible: true, createdAt: 1000, duration: 2000 },
+  ];
+
+  const plan = computeToastCascadeTimers(toasts, 1150);
+  assert.deepEqual(plan, [
+    { id: 't3', delayMs: 1450, rank: 1 },
+    { id: 't2', delayMs: 950, rank: 2 },
+    { id: 't1', delayMs: 500, rank: 3 },
+  ]);
+  // Verify strict oldest-first ordering: t1 (500ms) < t2 (950ms) < t3 (1450ms) < t4 (2000ms natural)
+  const delayById = Object.fromEntries(plan.map((p) => [p.id, p.delayMs]));
+  assert.ok(delayById.t1 < delayById.t2);
+  assert.ok(delayById.t2 < delayById.t3);
+  assert.ok(delayById.t3 < 2000);
+});
+
+test('computeToastCascadeTimers preserves serial FIFO exit even when older error toast has longer duration than newest success toast', () => {
+  const toasts = [
+    { id: 'newest-success', visible: true, createdAt: 1100, duration: 2000 },
+    { id: 'older-error', visible: true, createdAt: 1000, duration: 2800 },
+  ];
+
+  const plan = computeToastCascadeTimers(toasts, 1100);
+  assert.equal(plan.length, 1);
+  assert.equal(plan[0].id, 'older-error');
+  assert.ok(plan[0].delayMs <= 2000 - 240);
+});
+
+test('computeToastCascadeTimers suspends timers while toaster is hovered/paused', () => {
+  const toasts = [
+    { id: 't2', visible: true, createdAt: 1100, duration: 2000 },
+    { id: 't1', visible: true, createdAt: 1000, duration: 2000 },
+  ];
+  assert.deepEqual(computeToastCascadeTimers(toasts, 1200, 1150), []);
 });

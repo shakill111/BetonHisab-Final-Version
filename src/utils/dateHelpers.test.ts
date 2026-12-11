@@ -73,3 +73,47 @@ test('calculateServiceTenure and formatServiceTenure compute exact tenure cleanl
   assert.equal(formatServiceTenure('2027-01-01', 'en', '2026-12-10'), '');
 });
 
+import {
+  clampIsoDate,
+  compareIsoDates,
+  composeIsoDateClamped,
+  getDaysInMonth,
+  getMonthLabelLocalized,
+} from './dateHelpers';
+
+test('composeIsoDateClamped and clampIsoDate handle leap years, month lengths, and min/max bounds cleanly', () => {
+  assert.equal(getDaysInMonth(2024, 2), 29);
+  assert.equal(getDaysInMonth(2023, 2), 28);
+  assert.equal(
+    composeIsoDateClamped({ year: 2024, month: 2, day: 31 }),
+    '2024-02-29'
+  );
+  assert.equal(
+    composeIsoDateClamped({ year: 2023, month: 2, day: 31 }),
+    '2023-02-28'
+  );
+  assert.equal(
+    composeIsoDateClamped({
+      year: 2026,
+      month: 12,
+      day: 25,
+      minIso: '1975-01-01',
+      maxIso: '2026-12-11',
+    }),
+    '2026-12-11'
+  );
+  assert.equal(
+    composeIsoDateClamped({
+      year: 2024,
+      month: 12,
+      day: 25,
+      minIso: '1975-01-01',
+      maxIso: '2026-12-11',
+    }),
+    '2024-12-25'
+  );
+  assert.equal(compareIsoDates('2024-05-10', '2026-12-11'), -1);
+  assert.equal(clampIsoDate('1970-01-01', '1975-01-01', '2026-12-11'), '1975-01-01');
+  assert.equal(getMonthLabelLocalized(2, 'en'), 'Feb');
+  assert.equal(getMonthLabelLocalized(2, 'bn'), 'ফেব্রুয়ারি');
+});

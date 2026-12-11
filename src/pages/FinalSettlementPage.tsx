@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from '../components/InfoHintButton';
+import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
 import {
   DEFAULT_NIGHT_BILL_BDT,
@@ -37,6 +38,7 @@ import {
   formatServiceTenure,
   getCurrentMonthYear,
   getTodayIsoDate,
+  parseIsoDateParts,
   toBengaliDigits,
 } from '../utils/dateHelpers';
 import {
@@ -142,6 +144,9 @@ export const FinalSettlementPage: React.FC = () => {
   const [basicWageInput, setBasicWageInput] = useState<string>(String(activeGrade.basic_wage));
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(String(defaultGross));
 
+  const hasManualDateEditRef = useRef<boolean>(false);
+  const hasManualWageEditRef = useRef<boolean>(false);
+
   // Earned Leave Auto-Calculator State (18 days or 2026 amended 14 days per 1 earned leave)
   const [leaveDivisor, setLeaveDivisor] = useState<EarnedLeaveDivisor>(18);
   const [autoSyncLeaveFromTenure, setAutoSyncLeaveFromTenure] = useState<boolean>(true);
@@ -154,6 +159,37 @@ export const FinalSettlementPage: React.FC = () => {
   const [earnedLeaveDaysInput, setEarnedLeaveDaysInput] = useState<string>(
     String(initialEarnedCalc.remainingDays)
   );
+
+  // Automatically reflect profile join_date (including async Supabase hydration or Profile page edits)
+  useEffect(() => {
+    if (hasManualDateEditRef.current) return;
+    if (!profile.join_date || !parseIsoDateParts(profile.join_date)) return;
+    setJoinDate(profile.join_date);
+    if (autoSyncLeaveFromTenure) {
+      const est = estimateWorkedDaysFromTenure(profile.join_date, separationDate);
+      const estStr = String(est);
+      setWorkedDaysForLeaveInput(estStr);
+      const calc = calculateEarnedLeaveFromAttendance({
+        presentDays: est,
+        takenAnnualLeaveDays: Math.max(0, Number(takenAnnualLeaveInput) || 0),
+        divisor: leaveDivisor,
+      });
+      setEarnedLeaveDaysInput(String(calc.remainingDays));
+    }
+  }, [
+    autoSyncLeaveFromTenure,
+    leaveDivisor,
+    profile.join_date,
+    separationDate,
+    takenAnnualLeaveInput,
+  ]);
+
+  // Keep Basic & Gross synced with profile/grade updates until user edits them manually
+  useEffect(() => {
+    if (hasManualWageEditRef.current) return;
+    setBasicWageInput(String(activeGrade.basic_wage));
+    setGrossSalaryInput(String(defaultGross));
+  }, [activeGrade.basic_wage, defaultGross]);
 
   const [pendingDaysInput, setPendingDaysInput] = useState<string>(
     String(
@@ -212,6 +248,7 @@ export const FinalSettlementPage: React.FC = () => {
   };
 
   const handleDateRangeChange = (nextJoinDate: string, nextSeparationDate: string) => {
+    hasManualDateEditRef.current = true;
     setJoinDate(nextJoinDate);
     setSeparationDate(nextSeparationDate);
     if (autoSyncLeaveFromTenure) {
@@ -294,6 +331,8 @@ export const FinalSettlementPage: React.FC = () => {
   );
 
   const handleResetWageFromProfile = () => {
+    hasManualDateEditRef.current = false;
+    hasManualWageEditRef.current = false;
     const nextJoin = profile.join_date || '2024-02-01';
     setJoinDate(nextJoin);
     setBasicWageInput(String(activeGrade.basic_wage));
@@ -428,7 +467,7 @@ export const FinalSettlementPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="settlement-join-date"
@@ -436,13 +475,13 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.joinDateLabel')}
                 </label>
-                <input
+                <SmartDateInput
                   id="settlement-join-date"
-                  type="date"
                   value={joinDate}
-                  max={separationDate || today}
-                  onChange={(e) => handleDateRangeChange(e.target.value, separationDate)}
-                  className="app-input tabular-nums dark:[color-scheme:dark]"
+                  onChange={(nextJoin) => handleDateRangeChange(nextJoin, separationDate)}
+                  maxDate={separationDate || today}
+                  language={language}
+                  ariaLabel={t('settlement.joinDateLabel')}
                 />
               </div>
               <div>
@@ -452,12 +491,13 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.separationDateLabel')}
                 </label>
-                <input
+                <SmartDateInput
                   id="settlement-exit-date"
-                  type="date"
                   value={separationDate}
-                  onChange={(e) => handleDateRangeChange(joinDate, e.target.value)}
-                  className="app-input tabular-nums dark:[color-scheme:dark]"
+                  onChange={(nextExit) => handleDateRangeChange(joinDate, nextExit)}
+                  maxDate="2035-12-31"
+                  language={language}
+                  ariaLabel={t('settlement.separationDateLabel')}
                 />
               </div>
             </div>
@@ -629,7 +669,10 @@ export const FinalSettlementPage: React.FC = () => {
                   type="number"
                   min="0"
                   value={basicWageInput}
-                  onChange={(e) => setBasicWageInput(e.target.value)}
+                  onChange={(e) => {
+                    hasManualWageEditRef.current = true;
+                    setBasicWageInput(e.target.value);
+                  }}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
@@ -646,7 +689,10 @@ export const FinalSettlementPage: React.FC = () => {
                   type="number"
                   min="0"
                   value={grossSalaryInput}
-                  onChange={(e) => setGrossSalaryInput(e.target.value)}
+                  onChange={(e) => {
+                    hasManualWageEditRef.current = true;
+                    setGrossSalaryInput(e.target.value);
+                  }}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>

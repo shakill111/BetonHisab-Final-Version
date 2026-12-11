@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { Suspense, lazy, useEffect } from 'react';
-import toast, { Toaster, useToasterStore } from 'react-hot-toast';
+import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -17,10 +17,40 @@ import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 import {
+  DEFAULT_TOAST_DURATION_MS,
   MAX_EXITING_TOASTS,
   MAX_VISIBLE_TOASTS,
+  computeToastCascadeTimers,
   getOverflowToastActions,
 } from './utils/toastQueueHelpers';
+
+const TOAST_OPTIONS: DefaultToastOptions = {
+  duration: DEFAULT_TOAST_DURATION_MS,
+  removeDelay: 260,
+  style: {
+    borderRadius: '16px',
+    background: '#090D0A',
+    color: '#FFFFFF',
+    border: '1px solid rgba(184, 255, 53, 0.28)',
+    boxShadow: '0 14px 30px rgba(0, 0, 0, 0.35)',
+    fontSize: '13px',
+    fontWeight: 600,
+  },
+  success: {
+    duration: 2000,
+    iconTheme: {
+      primary: '#B8FF35',
+      secondary: '#090D0A',
+    },
+  },
+  error: {
+    duration: 2800,
+    iconTheme: {
+      primary: '#FF4545',
+      secondary: '#FFFFFF',
+    },
+  },
+};
 
 const CalculatorPage = lazy(() =>
   import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
@@ -63,7 +93,7 @@ const SalaryPage = lazy(() =>
 );
 
 function ToastLimitController() {
-  const { toasts } = useToasterStore();
+  const { toasts, pausedAt } = useToasterStore(TOAST_OPTIONS);
 
   useEffect(() => {
     const { dismissIds, removeIds } = getOverflowToastActions(
@@ -72,12 +102,33 @@ function ToastLimitController() {
       MAX_EXITING_TOASTS
     );
     for (const id of dismissIds) {
-      toast.remove(id);
+      toast.dismiss(id);
     }
     for (const id of removeIds) {
       toast.remove(id);
     }
-  }, [toasts]);
+
+    const dismissSet = new Set(dismissIds);
+    const surviving = toasts.filter((t) => !dismissSet.has(t.id));
+    const cascadeTimers = computeToastCascadeTimers(
+      surviving,
+      Date.now(),
+      pausedAt,
+      MAX_VISIBLE_TOASTS
+    );
+
+    const handles = cascadeTimers.map(({ id, delayMs }) =>
+      window.setTimeout(() => {
+        toast.dismiss(id);
+      }, delayMs)
+    );
+
+    return () => {
+      for (const handle of handles) {
+        window.clearTimeout(handle);
+      }
+    };
+  }, [toasts, pausedAt]);
 
   return null;
 }
@@ -115,34 +166,24 @@ export default function App() {
           <ToastLimitController />
           <Toaster
             position="top-center"
-            toastOptions={{
-              duration: 2200,
-              removeDelay: 450,
-              style: {
-                borderRadius: '16px',
-                background: '#090D0A',
-                color: '#FFFFFF',
-                border: '1px solid rgba(184, 255, 53, 0.28)',
-                boxShadow: '0 14px 30px rgba(0, 0, 0, 0.35)',
-                fontSize: '13px',
-                fontWeight: 600,
-              },
-              success: {
-                duration: 2000,
-                iconTheme: {
-                  primary: '#B8FF35',
-                  secondary: '#090D0A',
-                },
-              },
-              error: {
-                duration: 2800,
-                iconTheme: {
-                  primary: '#FF4545',
-                  secondary: '#FFFFFF',
-                },
-              },
-            }}
-          />
+            gutter={10}
+            containerClassName="pointer-events-none"
+            toastOptions={TOAST_OPTIONS}
+          >
+            {(t) => (
+              <ToastBar
+                toast={t}
+                position="top-center"
+                style={{
+                  animation: t.visible
+                    ? 'smToastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                    : 'smToastOut 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards',
+                  pointerEvents: t.visible ? 'auto' : 'none',
+                  willChange: 'transform, opacity',
+                }}
+              />
+            )}
+          </Toaster>
           <BrowserRouter>
             <OverlayHistoryProvider>
               <Suspense fallback={<SkeletonLoader />}>
