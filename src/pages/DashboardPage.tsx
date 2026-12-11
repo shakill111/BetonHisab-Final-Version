@@ -391,7 +391,7 @@ export const DashboardPage: React.FC = () => {
         className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch"
         aria-label="Live summary"
       >
-        {/* Card 1: Neon Highlight — This Month OT with inline right-side formula breakdown */}
+        {/* Card 1: Neon Highlight — This Month OT */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
@@ -408,57 +408,63 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+            <div className="mt-2 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+                <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(payroll.totalOtHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-semibold text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-[var(--text-muted)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
 
-              {/* Right-aligned compact equations (no empty gap before '=') */}
-              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
-                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                  {t('dashboard.otLineLabel', {
-                    rate: formatCompactMetric(payroll.hourlyOtRate, 2),
-                    hours: formatCompactMetric(payroll.totalOtHours, 1),
-                  })}
-                  =
-                  <span className="font-extrabold text-[var(--text-primary)]">
-                    {formatCurrencyBDT(payroll.otAmount, language)}
+              {/* Clean right-aligned lines with distinct bold color-coded category badges */}
+              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/22 dark:bg-[#B8FF35]/18 text-[#245A00] dark:text-[#B8FF35]">
+                    {t('dashboard.otTag')}
                   </span>
-                </p>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {formatCompactMetric(payroll.hourlyOtRate, 2)}×
+                    {formatCompactMetric(payroll.totalOtHours, 1)}=
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      {formatCurrencyBDT(payroll.otAmount, language)}
+                    </span>
+                  </span>
+                </div>
 
                 {payroll.snackBillCount > 0 && (
-                  <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                    {t('dashboard.snackLineLabel', {
-                      rate: formatCompactMetric(snackRate, 0),
-                      count: formatNumberLocalized(payroll.snackBillCount, language),
-                    })}
-                    =
-                    <span className="font-extrabold text-[var(--text-primary)]">
-                      {formatCurrencyBDT(monthSnackPay, language)}
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-sky-500/16 dark:bg-sky-400/18 text-sky-700 dark:text-sky-300">
+                      {t('dashboard.snackTag')}
                     </span>
-                  </p>
+                    <span className="font-medium text-[var(--text-secondary)]">
+                      {formatCompactMetric(snackRate, 0)}×
+                      {formatNumberLocalized(payroll.snackBillCount, language)}=
+                      <span className="font-extrabold text-[var(--text-primary)]">
+                        {formatCurrencyBDT(monthSnackPay, language)}
+                      </span>
+                    </span>
+                  </div>
                 )}
 
                 {payroll.nightBillCount > 0 && (
-                  <p className="font-bold text-[#B84E00] dark:text-[#FFB703] whitespace-nowrap">
-                    {t('dashboard.nightLineLabel', {
-                      rate: formatCompactMetric(nightRate, 0),
-                      count: formatNumberLocalized(payroll.nightBillCount, language),
-                    })}
-                    =
-                    <span className="font-extrabold">
-                      {formatCurrencyBDT(monthNightPay, language)}
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/20 text-[#B84E00] dark:text-[#FFA754]">
+                      {t('dashboard.nightTag')}
                     </span>
-                  </p>
+                    <span className="font-medium text-[var(--text-secondary)]">
+                      {formatCompactMetric(nightRate, 0)}×
+                      {formatNumberLocalized(payroll.nightBillCount, language)}=
+                      <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
+                        {formatCurrencyBDT(monthNightPay, language)}
+                      </span>
+                    </span>
+                  </div>
                 )}
 
                 {payroll.snackBillCount === 0 && payroll.nightBillCount === 0 && (
-                  <p className="font-medium text-[var(--text-muted)]">
+                  <p className="text-[8.5px] sm:text-[9.5px] font-medium text-[var(--text-muted)]">
                     {t('dashboard.noSnackNightYet')}
                   </p>
                 )}
@@ -476,7 +482,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </motion.button>
 
-        {/* Card 2: Attendance & Compact Bonus Eligibility / Missed Indicator */}
+        {/* Card 2: Attendance & Bonus Eligibility / Missed Indicator */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
@@ -503,7 +509,7 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <p className="mt-1.5 text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums leading-tight">
+            <p className="mt-2 text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
               {t('dashboard.daysOutOf26', {
                 present: formatNumberLocalized(presentDays, language),
               })}
@@ -512,7 +518,7 @@ export const DashboardPage: React.FC = () => {
 
           <div className="mt-2 w-full">
             {payroll.absentDays > 0 ? (
-              <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
+              <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
                 <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <div className="min-w-0 leading-tight">
                   <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
@@ -531,7 +537,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2 py-1 flex items-center gap-1.5 text-accent-neon">
+              <div className="rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-accent-neon">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <div className="min-w-0 leading-tight">
                   <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
@@ -550,7 +556,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </motion.button>
 
-        {/* Card 3: Vibrant Orange Accent — Est. Salary using right-side space */}
+        {/* Card 3: Vibrant Orange Accent — Est. Salary */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
@@ -567,26 +573,40 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-1.5 flex items-center justify-between gap-1.5">
-              <p className="text-[16px] sm:text-xl font-extrabold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
+            <div className="mt-2 flex items-center justify-between gap-1">
+              <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
                 {formatCurrencyBDT(payroll.netSalary, language)}
               </p>
 
-              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
-                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                  {t('dashboard.salaryBasePart')}{' '}
+              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/18 text-[#A84700] dark:text-[#FFA754]">
+                    {t('dashboard.salaryBasePart')}
+                  </span>
                   <span className="font-extrabold text-[var(--text-primary)]">
                     {formatCurrencyBDT(payroll.grossBaseSalary, language)}
                   </span>
-                </p>
-                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                  {t('dashboard.salaryOtBillsPart')}{' '}
+                </div>
+
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/20 dark:bg-[#B8FF35]/16 text-[#245A00] dark:text-[#B8FF35]">
+                    {t('dashboard.salaryOtBillsPart')}
+                  </span>
                   <span className="font-extrabold text-[var(--text-primary)]">
                     +{formatCurrencyBDT(monthOtTotalTaka, language)}
                   </span>
-                </p>
-                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                  {t('dashboard.salaryBonusPart')}{' '}
+                </div>
+
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span
+                    className={`rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
+                      salaryNetAdjustments < 0
+                        ? 'bg-[#FF4545]/16 text-[#C81E1E] dark:text-[#FF7B7B]'
+                        : 'bg-amber-500/18 text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    {t('dashboard.salaryBonusPart')}
+                  </span>
                   <span
                     className={`font-extrabold ${
                       salaryNetAdjustments < 0
@@ -598,17 +618,17 @@ export const DashboardPage: React.FC = () => {
                       ? `-${formatCurrencyBDT(Math.abs(salaryNetAdjustments), language)}`
                       : `+${formatCurrencyBDT(salaryNetAdjustments, language)}`}
                   </span>
-                </p>
+                </div>
               </div>
             </div>
           </div>
 
-          <p className="mt-2 pt-1.5 border-t border-[#FF8A24]/20 w-full text-[9px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
+          <p className="mt-2 pt-1.5 border-t border-[#FF8A24]/20 w-full text-[8.5px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
             {t('dashboard.salaryNetHint')}
           </p>
         </motion.button>
 
-        {/* Card 4: Deep Subcard — Lifetime OT with inline right-side equations & Highlighted Nights */}
+        {/* Card 4: Deep Subcard — Lifetime OT */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
@@ -628,60 +648,75 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+            <div className="mt-2 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+                <p className="text-[17px] sm:text-[21px] font-extrabold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-semibold text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[9.5px] sm:text-[10.5px] font-semibold text-[var(--text-muted)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
 
-              {/* Right-aligned inline equations (no empty gap before '=') */}
-              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
-                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                  {t('dashboard.otLineLabel', {
-                    rate: formatCompactMetric(lifetimeOtSummary.hourlyOtRate, 2),
-                    hours: formatCompactMetric(lifetimeOtSummary.totalHours, 1),
-                  })}
-                  =
-                  <span className="font-extrabold text-[var(--text-primary)]">
-                    {formatCurrencyBDT(lifetimeOtSummary.otPayOnly, language)}
+              {/* Clean right-aligned lines matching Card 1 badges */}
+              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/22 dark:bg-[#B8FF35]/18 text-[#245A00] dark:text-[#B8FF35]">
+                    {t('dashboard.otTag')}
                   </span>
-                </p>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {formatCompactMetric(lifetimeOtSummary.hourlyOtRate, 2)}×
+                    {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}=
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      {formatCurrencyBDT(lifetimeOtSummary.otPayOnly, language)}
+                    </span>
+                  </span>
+                </div>
 
                 {lifetimeOtSummary.snackCount > 0 && (
-                  <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                    {t('dashboard.snackLineLabel', {
-                      rate: formatCompactMetric(lifetimeOtSummary.snackRate, 0),
-                      count: formatNumberLocalized(lifetimeOtSummary.snackCount, language),
-                    })}
-                    =
-                    <span className="font-extrabold text-[var(--text-primary)]">
-                      {formatCurrencyBDT(lifetimeOtSummary.snackPay, language)}
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-sky-500/16 dark:bg-sky-400/18 text-sky-700 dark:text-sky-300">
+                      {t('dashboard.snackTag')}
                     </span>
-                  </p>
+                    <span className="font-medium text-[var(--text-secondary)]">
+                      {formatCompactMetric(lifetimeOtSummary.snackRate, 0)}×
+                      {formatNumberLocalized(lifetimeOtSummary.snackCount, language)}=
+                      <span className="font-extrabold text-[var(--text-primary)]">
+                        {formatCurrencyBDT(lifetimeOtSummary.snackPay, language)}
+                      </span>
+                    </span>
+                  </div>
                 )}
 
-                <div
-                  className={`inline-flex items-center justify-end gap-0.5 rounded-md border px-1 py-0.5 whitespace-nowrap ${
-                    lifetimeOtSummary.nightCount > 0
-                      ? 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#B84E00] dark:text-[#FFB703]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                  }`}
-                >
-                  <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                  <span className="font-extrabold">
-                    {t('dashboard.lifetimeTotalNightsHighlight', {
-                      count: formatNumberLocalized(lifetimeOtSummary.nightCount, language),
-                    })}
-                    {lifetimeOtSummary.nightCount > 0
-                      ? `·${formatCompactMetric(lifetimeOtSummary.nightRate, 0)}×${formatNumberLocalized(
-                          lifetimeOtSummary.nightCount,
-                          language
-                        )}=${formatCurrencyBDT(lifetimeOtSummary.nightPay, language)}`
-                      : `·${formatCurrencyBDT(0, language)}`}
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
+                      lifetimeOtSummary.nightCount > 0
+                        ? 'bg-[#FF8A24]/22 text-[#B84E00] dark:text-[#FFB703]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {t('dashboard.nightCountTag', {
+                        count: formatNumberLocalized(lifetimeOtSummary.nightCount, language),
+                      })}
+                    </span>
+                  </span>
+                  <span className="font-medium text-[var(--text-secondary)]">
+                    {lifetimeOtSummary.nightCount > 0 ? (
+                      <>
+                        {formatCompactMetric(lifetimeOtSummary.nightRate, 0)}×
+                        {formatNumberLocalized(lifetimeOtSummary.nightCount, language)}=
+                        <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
+                          {formatCurrencyBDT(lifetimeOtSummary.nightPay, language)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-extrabold text-[var(--text-muted)]">
+                        {formatCurrencyBDT(0, language)}
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>
