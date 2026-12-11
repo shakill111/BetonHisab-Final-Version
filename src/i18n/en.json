@@ -297,7 +297,17 @@
     "legendInfoTitle": "Calendar Colors & Flame Badges",
     "legendInfoBody": "Green = Present, Orange = Friday Duty, Red = Absent, Dark/Lime = Govt Holiday Duty. A glowing Flame icon marks 5+ hours of Overtime on that day.",
     "guideInfoTitle": "How Daily History Works",
-    "guideInfoBody": "Tap any date on the calendar to inspect your daily Base Share + OT + Allowances breakdown, or tap Log Day to add or update any missed date."
+    "guideInfoBody": "Tap any date on the calendar to inspect your daily Base Share + OT + Allowances breakdown, or tap Log Day to add or update any missed date.",
+    "pastLockedBadge": "Previous Days Locked",
+    "pastUnlockedBadge": "Unlocked · Auto-locks in {{seconds}}s",
+    "pastUnlockedEditing": "Unlocked · Editing",
+    "holdToUnlockBtn": "Hold 2s to Unlock",
+    "holdingToUnlock": "Keep holding… {{pct}}%",
+    "lockNowBtn": "Lock Now",
+    "lockDisclaimer": "Previous days are locked to prevent accidental edits. Touch & hold any previous day (or the unlock button) for 2 seconds to unlock. It automatically locks again 10 seconds after you finish editing.",
+    "lockedTapToast": "Locked: Press & hold for 2 seconds to unlock previous days",
+    "unlockedToast": "Previous days unlocked · Auto-locks 10s after exiting",
+    "autoLockedToast": "Previous days automatically locked again"
   },
   "attendance": {
     "title": "Attendance & Overtime",

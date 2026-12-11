@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import toast from 'react-hot-toast';
 import {
   CalendarCheck,
   CalendarDays,
@@ -10,8 +11,10 @@ import {
   Clock,
   Coffee,
   Flame,
+  Lock,
   Moon,
   Plus,
+  Unlock,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
@@ -37,6 +40,14 @@ import {
   toBengaliDigits,
 } from '../utils/dateHelpers';
 import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
+import {
+  AUTO_RELOCK_SECONDS,
+  HOLD_TO_UNLOCK_MS,
+  canInteractWithHistoryDate,
+  computeHoldProgress,
+  isPreviousHistoryDate,
+  shouldAutoLockTick,
+} from '../utils/historyLockHelpers';
 
 function shiftMonth(monthYear: string, delta: number): string {
   const [y, m] = monthYear.split('-').map(Number);
@@ -57,6 +68,17 @@ export const HistoryPage: React.FC = () => {
   const [inspectedDate, setInspectedDate] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetTargetDate, setSheetTargetDate] = useState(today);
+  const [isPastUnlocked, setIsPastUnlocked] = useState(false);
+  const [autoLockSeconds, setAutoLockSeconds] = useState(AUTO_RELOCK_SECONDS);
+  const [holdingTarget, setHoldingTarget] = useState<string | null>(null);
+  const [holdProgress, setHoldProgress] = useState(0);
+  const [lockHintPulse, setLockHintPulse] = useState(false);
+
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartAtRef = useRef<number>(0);
+  const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const justUnlockedAtRef = useRef<number>(0);
+  const pulseTimerRef = useRef<number | null>(null);
 
   const days = useMemo(() => getMonthCalendarDays(monthYear), [monthYear]);
 
@@ -115,9 +137,125 @@ export const HistoryPage: React.FC = () => {
     return { date: inspectedDate, att, ot, breakdown };
   }, [activeGrade, attendance, inspectedDate, overtime]);
 
+  const cancelHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    holdStartPosRef.current = null;
+    setHoldingTarget(null);
+    setHoldProgress(0);
+  }, []);
+
+  const startHold = useCallback(
+    (targetId: string, e: React.PointerEvent) => {
+      if (isPastUnlocked) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      cancelHold();
+      holdStartAtRef.current = Date.now();
+      holdStartPosRef.current = { x: e.clientX, y: e.clientY };
+      setHoldingTarget(targetId);
+      setHoldProgress(3);
+
+      holdTimerRef.current = window.setInterval(() => {
+        const elapsed = Date.now() - holdStartAtRef.current;
+        const pct = computeHoldProgress(elapsed, HOLD_TO_UNLOCK_MS);
+        setHoldProgress(pct);
+
+        if (elapsed >= HOLD_TO_UNLOCK_MS) {
+          cancelHold();
+          justUnlockedAtRef.current = Date.now();
+          setIsPastUnlocked(true);
+          setAutoLockSeconds(AUTO_RELOCK_SECONDS);
+          try {
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+              navigator.vibrate(40);
+            }
+          } catch {
+            // Ignore environments blocking vibration API
+          }
+          toast.success(t('history.unlockedToast'), { id: 'history-lock-toast', icon: '🔓' });
+        }
+      }, 40);
+    },
+    [cancelHold, isPastUnlocked, t]
+  );
+
+  const handleHoldPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!holdingTarget || !holdStartPosRef.current) return;
+      const dist = Math.hypot(
+        e.clientX - holdStartPosRef.current.x,
+        e.clientY - holdStartPosRef.current.y
+      );
+      if (dist > 12) {
+        cancelHold();
+      }
+    },
+    [cancelHold, holdingTarget]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearInterval(holdTimerRef.current);
+      }
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Auto-lock previous days 10 seconds after exiting inspect/edit views
+  useEffect(() => {
+    if (!isPastUnlocked) return;
+    if (inspectedDate !== null || sheetOpen) {
+      setAutoLockSeconds(AUTO_RELOCK_SECONDS);
+      return;
+    }
+
+    let secondsLeft = AUTO_RELOCK_SECONDS;
+    setAutoLockSeconds(AUTO_RELOCK_SECONDS);
+
+    const timerId = window.setInterval(() => {
+      const tick = shouldAutoLockTick({
+        isPastUnlocked: true,
+        isEditingOrInspecting: false,
+        remainingSeconds: secondsLeft,
+      });
+      secondsLeft = tick.nextRemainingSeconds;
+      setAutoLockSeconds(tick.nextRemainingSeconds);
+
+      if (tick.shouldLockNow) {
+        window.clearInterval(timerId);
+        setIsPastUnlocked(false);
+        toast(t('history.autoLockedToast'), { id: 'history-lock-toast', icon: '🔒' });
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timerId);
+  }, [inspectedDate, isPastUnlocked, sheetOpen, t]);
+
   const openEditorForDate = (isoDate: string) => {
     setSheetTargetDate(isoDate);
     setSheetOpen(true);
+  };
+
+  const handleDayAction = (isoDate: string) => {
+    if (Date.now() - justUnlockedAtRef.current < 450) {
+      return;
+    }
+    if (!canInteractWithHistoryDate({ isoDate, todayIsoDate: today, isPastUnlocked })) {
+      setLockHintPulse(true);
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+      pulseTimerRef.current = window.setTimeout(() => setLockHintPulse(false), 750);
+      toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
+      return;
+    }
+    setInspectedDate(isoDate);
   };
 
   const toggleMonthGroup = (targetMonth: string) => {
@@ -183,6 +321,116 @@ export const HistoryPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Previous Days Lock / Unlock Disclaimer Notice */}
+      <section
+        className={`relative overflow-hidden rounded-3xl glossy-card p-3.5 sm:p-4 transition-all ${
+          isPastUnlocked
+            ? 'border-[#75E900]/55 ring-1 ring-[#75E900]/30'
+            : lockHintPulse
+              ? 'border-[#FF8A24] ring-2 ring-[#FF8A24]/45'
+              : 'border-[var(--border-subtle)]'
+        }`}
+      >
+        {holdingTarget !== null && !isPastUnlocked && (
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 bg-[#75E900]/16 dark:bg-[#B8FF35]/18 transition-[width] duration-75"
+            style={{ width: `${holdProgress}%` }}
+            aria-hidden="true"
+          />
+        )}
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span
+              className={`h-9 w-9 rounded-2xl flex items-center justify-center shrink-0 border ${
+                isPastUnlocked
+                  ? 'bg-[#75E900]/18 dark:bg-[#B8FF35]/18 text-accent-neon border-[#75E900]/45'
+                  : 'bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/30'
+              }`}
+            >
+              {isPastUnlocked ? (
+                <Unlock className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Lock className="w-4 h-4" aria-hidden="true" />
+              )}
+            </span>
+
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p
+                  className={`text-xs sm:text-[13px] font-extrabold ${
+                    isPastUnlocked
+                      ? 'text-accent-neon'
+                      : 'text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isPastUnlocked
+                    ? inspectedDate !== null || sheetOpen
+                      ? t('history.pastUnlockedEditing')
+                      : t('history.pastUnlockedBadge', {
+                          seconds: formatNumberLocalized(autoLockSeconds, language),
+                        })
+                    : t('history.pastLockedBadge')}
+                </p>
+              </div>
+              <p className="text-[11px] sm:text-xs font-medium text-[var(--text-muted)] leading-relaxed">
+                {t('history.lockDisclaimer')}
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex items-center">
+            {isPastUnlocked ? (
+              <button
+                type="button"
+                onClick={() => {
+                  cancelHold();
+                  setIsPastUnlocked(false);
+                }}
+                className="w-full sm:w-auto min-h-[40px] px-3.5 rounded-2xl glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
+              >
+                <Lock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                <span>{t('history.lockNowBtn')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerDown={(e) => startHold('banner', e)}
+                onPointerMove={handleHoldPointerMove}
+                onPointerUp={cancelHold}
+                onPointerCancel={cancelHold}
+                onPointerLeave={cancelHold}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  if (Date.now() - justUnlockedAtRef.current < 450) {
+                    e.preventDefault();
+                    return;
+                  }
+                  toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
+                }}
+                className="relative overflow-hidden select-none touch-pan-y w-full sm:w-auto min-h-[40px] px-3.5 rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#FF8A24]/45 text-xs font-extrabold text-white inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+              >
+                {holdingTarget === 'banner' && (
+                  <span
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-[#B8FF35]/30 transition-[width] duration-75"
+                    style={{ width: `${holdProgress}%` }}
+                    aria-hidden="true"
+                  />
+                )}
+                <Lock className="relative z-10 w-3.5 h-3.5 text-[#FFA754] shrink-0" aria-hidden="true" />
+                <span className="relative z-10">
+                  {holdingTarget !== null
+                    ? t('history.holdingToUnlock', {
+                        pct: formatNumberLocalized(holdProgress, language),
+                      })
+                    : t('history.holdToUnlockBtn')}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
         <div className="space-y-4 xl:col-span-5">
@@ -262,54 +510,90 @@ export const HistoryPage: React.FC = () => {
             const isFireOt = otHours === 5;
             const hasFireOt = isIntenseFireOt || isFireOt;
             const isToday = isoDate === today;
+            const isPastDate = isPreviousHistoryDate(isoDate, today);
+            const isLockedDay = isPastDate && !isPastUnlocked;
             const isSelected = isoDate === inspectedDate;
+            const isHoldingCell = holdingTarget === `cal-${isoDate}`;
 
             let cellStyle =
               'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[#75E900]/50';
             let otSubClass = 'text-[var(--text-muted)]';
+            let lockIconClass = 'text-[var(--text-muted)] opacity-60';
 
             if (isIntenseFireOt) {
               cellStyle = 'ot-fire-intense border-[1.5px] ring-1 ring-[#FF4545]/75';
               otSubClass = 'text-[#FFE082] font-black';
+              lockIconClass = 'text-[#FFE082] opacity-85';
             } else if (isFireOt) {
               cellStyle = 'ot-fire-5 border-[1.5px]';
               otSubClass = 'text-[#FFF8DC] font-black';
+              lockIconClass = 'text-[#FFF8DC] opacity-85';
             } else if (att?.status === 'present') {
               cellStyle =
                 'bg-gradient-to-br from-[#CCFF66] via-[#B8FF35] to-[#75E900] border-[#75E900]/50 text-[#090D0A] shadow-[0_6px_14px_rgba(117,233,0,0.3)]';
               otSubClass = 'text-[#090D0A]/85';
+              lockIconClass = 'text-[#090D0A]/70';
             } else if (att?.status === 'absent') {
               cellStyle =
                 'bg-gradient-to-br from-[#FF6060] to-[#FF4545] border-[#FF4545]/50 text-white shadow-[0_6px_14px_rgba(255,69,69,0.28)]';
               otSubClass = 'text-white/95';
+              lockIconClass = 'text-white/80';
             } else if (att?.status === 'friday_duty') {
               cellStyle =
                 'bg-gradient-to-br from-[#FFA754] to-[#FF8A24] border-[#FF8A24]/50 text-[#090D0A] shadow-[0_6px_14px_rgba(255,138,36,0.28)]';
               otSubClass = 'text-[#090D0A]/85';
+              lockIconClass = 'text-[#090D0A]/70';
             } else if (att?.status === 'holiday_duty') {
               cellStyle =
                 'bg-[#090D0A] dark:bg-[#222B24] border-[#B8FF35]/45 text-[#B8FF35] shadow-[0_6px_14px_rgba(0,0,0,0.28)]';
               otSubClass = 'text-white/85';
+              lockIconClass = 'text-[#B8FF35]/80';
             } else if (isSelected) {
               cellStyle =
                 'bg-[#090D0A] dark:bg-white border-[#090D0A] dark:border-white text-white dark:text-[#090D0A] shadow-md';
               otSubClass = 'opacity-80';
+              lockIconClass = 'opacity-75';
             }
 
             return (
               <button
                 key={isoDate}
                 type="button"
-                onClick={() => setInspectedDate(isoDate)}
-                aria-label={`Inspect daily log for ${isoDate}`}
-                className={`aspect-square w-full rounded-xl sm:rounded-2xl border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${cellStyle} ${
-                  isSelected
-                    ? 'ring-2 ring-[#090D0A] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.03]'
-                    : isToday
-                      ? 'ring-2 ring-[#75E900] dark:ring-[#B8FF35] ring-offset-1 ring-offset-[var(--bg-surface)]'
-                      : ''
+                onClick={() => handleDayAction(isoDate)}
+                onPointerDown={isLockedDay ? (e) => startHold(`cal-${isoDate}`, e) : undefined}
+                onPointerMove={isLockedDay ? handleHoldPointerMove : undefined}
+                onPointerUp={isLockedDay ? cancelHold : undefined}
+                onPointerCancel={isLockedDay ? cancelHold : undefined}
+                onPointerLeave={isLockedDay ? cancelHold : undefined}
+                onContextMenu={isLockedDay ? (e) => e.preventDefault() : undefined}
+                aria-label={
+                  isLockedDay
+                    ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
+                    : `Inspect daily log for ${isoDate}`
+                }
+                className={`relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-xl sm:rounded-2xl border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${cellStyle} ${
+                  isHoldingCell
+                    ? 'ring-2 ring-[#B8FF35] scale-[1.04]'
+                    : isSelected
+                      ? 'ring-2 ring-[#090D0A] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.03]'
+                      : isToday
+                        ? 'ring-2 ring-[#75E900] dark:ring-[#B8FF35] ring-offset-1 ring-offset-[var(--bg-surface)]'
+                        : ''
                 }`}
               >
+                {isPastDate && (
+                  <span
+                    className={`pointer-events-none absolute top-1 right-1 leading-none ${lockIconClass}`}
+                    aria-hidden="true"
+                  >
+                    {isLockedDay ? (
+                      <Lock className="w-2.5 h-2.5" />
+                    ) : (
+                      <Unlock className="w-2.5 h-2.5" />
+                    )}
+                  </span>
+                )}
+
                 <span className="text-[13px] sm:text-base font-extrabold tracking-tight tabular-nums leading-none">
                   {language === 'bn' ? toBengaliDigits(dayNum) : dayNum}
                 </span>
@@ -327,6 +611,14 @@ export const HistoryPage: React.FC = () => {
                     )}
                     <span>{language === 'bn' ? toBengaliDigits(ot.hours) : ot.hours}h</span>
                   </span>
+                )}
+
+                {isHoldingCell && (
+                  <span
+                    className="pointer-events-none absolute bottom-0 left-0 h-1 bg-[#B8FF35] transition-[width] duration-75"
+                    style={{ width: `${holdProgress}%` }}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             );
@@ -502,18 +794,53 @@ export const HistoryPage: React.FC = () => {
                             const logOtHours = item.ot?.hours ?? 0;
                             const logIntenseFire = logOtHours > 5;
                             const logFire = logOtHours === 5;
+                            const isPastLog = isPreviousHistoryDate(item.date, today);
+                            const isLockedLog = isPastLog && !isPastUnlocked;
+                            const isHoldingLog = holdingTarget === `log-${item.date}`;
 
                             return (
                               <button
                                 key={item.date}
                                 type="button"
-                                onClick={() => openEditorForDate(item.date)}
-                                className="w-full rounded-3xl glossy-card p-4 hover:border-[#75E900]/45 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left"
+                                onClick={() => handleDayAction(item.date)}
+                                onPointerDown={
+                                  isLockedLog ? (e) => startHold(`log-${item.date}`, e) : undefined
+                                }
+                                onPointerMove={isLockedLog ? handleHoldPointerMove : undefined}
+                                onPointerUp={isLockedLog ? cancelHold : undefined}
+                                onPointerCancel={isLockedLog ? cancelHold : undefined}
+                                onPointerLeave={isLockedLog ? cancelHold : undefined}
+                                onContextMenu={isLockedLog ? (e) => e.preventDefault() : undefined}
+                                className={`relative overflow-hidden select-none touch-pan-y w-full rounded-3xl glossy-card p-4 transition-all flex items-center justify-between gap-3 text-left ${
+                                  isHoldingLog
+                                    ? 'border-[#B8FF35] ring-2 ring-[#B8FF35]/40'
+                                    : isLockedLog
+                                      ? 'hover:border-[#FF8A24]/45'
+                                      : 'hover:border-[#75E900]/45 active:scale-[0.99]'
+                                }`}
                               >
                                 <div className="min-w-0 space-y-1.5">
-                                  <p className="text-sm font-bold text-[var(--text-primary)] truncate">
-                                    {weekday} · {dateText}
-                                  </p>
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <p className="text-sm font-bold text-[var(--text-primary)] truncate">
+                                      {weekday} · {dateText}
+                                    </p>
+                                    {isPastLog && (
+                                      <span
+                                        className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${
+                                          isLockedLog
+                                            ? 'border-[#FF8A24]/30 bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FFA754]'
+                                            : 'border-[#75E900]/40 bg-[#75E900]/15 dark:bg-[#B8FF35]/15 text-accent-neon'
+                                        }`}
+                                        aria-label={isLockedLog ? 'Locked' : 'Unlocked'}
+                                      >
+                                        {isLockedLog ? (
+                                          <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                                        ) : (
+                                          <Unlock className="w-2.5 h-2.5" aria-hidden="true" />
+                                        )}
+                                      </span>
+                                    )}
+                                  </div>
 
                                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
@@ -595,6 +922,14 @@ export const HistoryPage: React.FC = () => {
                                     {formatCurrencyBDT(item.breakdown.total, language, 2)}
                                   </p>
                                 </div>
+
+                                {isHoldingLog && (
+                                  <span
+                                    className="pointer-events-none absolute bottom-0 left-0 h-1 bg-[#B8FF35] transition-[width] duration-75"
+                                    style={{ width: `${holdProgress}%` }}
+                                    aria-hidden="true"
+                                  />
+                                )}
                               </button>
                             );
                           })}
