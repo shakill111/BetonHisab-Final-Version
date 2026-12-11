@@ -49,17 +49,26 @@ export function hasAnyPastUnlock(params: {
 }
 
 /**
- * Clamped 0..100 percentage progress for press-and-hold unlock UI.
+ * Continuous 0..1 ratio for smooth native-refresh-rate (60Hz/120Hz) GPU progress bars and SVG rings.
  */
-export function computeHoldProgress(
+export function computeExactHoldFraction(
   elapsedMs: number,
   thresholdMs: number = HOLD_TO_UNLOCK_MS
 ): number {
   if (!Number.isFinite(elapsedMs) || !Number.isFinite(thresholdMs) || thresholdMs <= 0) {
     return 0;
   }
-  const pct = (elapsedMs / thresholdMs) * 100;
-  return Math.max(0, Math.min(100, Math.round(pct)));
+  return Math.max(0, Math.min(1, elapsedMs / thresholdMs));
+}
+
+/**
+ * Clamped 0..100 percentage progress for press-and-hold unlock UI.
+ */
+export function computeHoldProgress(
+  elapsedMs: number,
+  thresholdMs: number = HOLD_TO_UNLOCK_MS
+): number {
+  return Math.round(computeExactHoldFraction(elapsedMs, thresholdMs) * 100);
 }
 
 /**

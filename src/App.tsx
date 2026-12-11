@@ -152,10 +152,30 @@ export default function App() {
       }, 180);
     };
 
+    const isEditableOrSelectable = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], .select-text, .payslip-selectable'
+        )
+      );
+    };
+
+    const preventLongPressPopup = (e: Event) => {
+      if (isEditableOrSelectable(e.target)) return;
+      e.preventDefault();
+    };
+
     document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('contextmenu', preventLongPressPopup, { capture: true });
+    document.addEventListener('selectstart', preventLongPressPopup, { capture: true });
+    document.addEventListener('dragstart', preventLongPressPopup, { capture: true });
     return () => {
       if (focusTimer) window.clearTimeout(focusTimer);
       document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('contextmenu', preventLongPressPopup, true);
+      document.removeEventListener('selectstart', preventLongPressPopup, true);
+      document.removeEventListener('dragstart', preventLongPressPopup, true);
     };
   }, []);
 

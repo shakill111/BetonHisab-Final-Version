@@ -4,6 +4,7 @@ import {
   AUTO_RELOCK_SECONDS,
   HOLD_TO_UNLOCK_MS,
   canInteractWithHistoryDate,
+  computeExactHoldFraction,
   computeHoldProgress,
   hasAnyPastUnlock,
   isPreviousHistoryDate,
@@ -74,6 +75,10 @@ test('hasAnyPastUnlock detects either unlock-all or single unlocked dates', () =
 
 test('computeHoldProgress clamps 2-second hold progress cleanly between 0 and 100', () => {
   assert.equal(HOLD_TO_UNLOCK_MS, 2000);
+  assert.equal(computeExactHoldFraction(-100), 0);
+  assert.equal(computeExactHoldFraction(500), 0.25);
+  assert.equal(computeExactHoldFraction(1250), 0.625);
+  assert.equal(computeExactHoldFraction(2600), 1);
   assert.equal(computeHoldProgress(-100), 0);
   assert.equal(computeHoldProgress(0), 0);
   assert.equal(computeHoldProgress(1000), 50);

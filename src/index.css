@@ -64,6 +64,8 @@
     -moz-osx-font-smoothing: grayscale;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
     touch-action: manipulation;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -93,6 +95,10 @@
 
   * {
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -114,6 +120,7 @@
   .payslip-selectable * {
     user-select: text;
     -webkit-user-select: text;
+    -webkit-touch-callout: default;
   }
 
   .hold-unlock-target,
