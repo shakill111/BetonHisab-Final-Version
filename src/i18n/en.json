@@ -79,6 +79,24 @@
     "googleError": "Could not start Google sign-in.",
     "localModeNotice": "Offline-first storage active. Connect Supabase keys in .env to enable cloud sync."
   },
+  "demo": {
+    "kicker": "Demo Account · Sample Data",
+    "bannerTitle": "You are currently in the Demo Account",
+    "bannerDesc": "The worker profile (Rahima Akter), attendance, overtime, and pay slip shown here are sample data to explore the app. Create a real account with your email to track your own salary and duty records.",
+    "benefit1": "Tailored calculation using your own factory, 2026 wage grade, basic pay, and OT rate",
+    "benefit2": "Permanently save daily attendance, overtime, allowances, and monthly pay slips",
+    "benefit3": "Cloud backup lets you restore all your salary records on any new phone",
+    "resetNote": "Note: Any test edits made in Demo Mode are temporary and reset when you sign out.",
+    "signUpCta": "Create Real Account (Sign Up)",
+    "sidebarSignUpCta": "Create Real Account",
+    "loginCta": "Already have an account? Login",
+    "stripTitle": "Demo Account · Sample Data",
+    "stripDesc": "Sign up with your own account to keep your salary and attendance saved permanently.",
+    "stripCta": "Sign Up",
+    "sidebarStatus": "Active session: Demo Account (Sample)",
+    "idBadge": "Demo Account (Sample)",
+    "dashboardSubtitle": "Demo Account · Sample Profile"
+  },
   "onboarding": {
     "stepLabel": "Step {{current}} of {{total}}",
     "progressTitle": "Profile Setup",

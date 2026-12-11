@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
+import { DemoAccountBanner } from '../components/DemoAccountBanner';
 import { HolidayAdjustmentsModal } from '../components/HolidayAdjustmentsModal';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
@@ -54,6 +55,7 @@ export const DashboardPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const {
+    isDemoAccount,
     authLoading,
     language,
     profile,
@@ -209,8 +211,14 @@ export const DashboardPage: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
               {t('dashboard.hiName', { name: firstName })}
             </h1>
-            <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] truncate">
-              {t('dashboard.welcomeBack')}
+            <p
+              className={`text-xs sm:text-[13px] truncate ${
+                isDemoAccount
+                  ? 'font-extrabold text-[#B84E00] dark:text-[#FFA754]'
+                  : 'font-medium text-[var(--text-muted)]'
+              }`}
+            >
+              {isDemoAccount ? t('demo.dashboardSubtitle') : t('dashboard.welcomeBack')}
             </p>
           </div>
         </div>
@@ -305,6 +313,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {isDemoAccount && <DemoAccountBanner variant="card" />}
 
       {!profile.worker_id?.trim() && !profilePromptDismissed && (
         <section

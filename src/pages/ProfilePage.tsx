@@ -65,6 +65,7 @@ export const ProfilePage: React.FC = () => {
   const { t } = useTranslation();
   const {
     user,
+    isDemoAccount,
     language,
     profile,
     activeGrade,
@@ -410,6 +411,7 @@ export const ProfilePage: React.FC = () => {
             companyName={selectedCompany?.name ?? 'RMG Factory'}
             gradeName={gradeName}
             language={language}
+            isDemo={isDemoAccount}
             onUpdatePhoto={async (photoUrl) => {
               await updateProfile({ photo_url: photoUrl });
             }}

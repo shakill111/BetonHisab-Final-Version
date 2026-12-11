@@ -32,6 +32,7 @@ import {
   Smartphone,
   SunMoon,
   UserCircle,
+  UserPlus,
   Wallet,
   X,
   XCircle,
@@ -44,6 +45,7 @@ import { formatNumberLocalized } from '../utils/dateHelpers';
 import { getPasswordMatchState } from '../utils/passwordStrength';
 import { BottomSheet } from './BottomSheet';
 import { BrandLogo } from './BrandLogo';
+import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineIndicator } from './OfflineIndicator';
@@ -97,6 +99,7 @@ export const AppShell: React.FC = () => {
   const navigate = useNavigate();
   const {
     user,
+    isDemoAccount,
     language,
     setLanguage,
     notificationPrefs,
@@ -252,6 +255,15 @@ export const AppShell: React.FC = () => {
       await signOut();
     }
     navigate('/login', { replace: true });
+  };
+
+  const handleCreateRealAccount = async () => {
+    overlayHistory?.prepareRouteExit();
+    setSidebarOpen(false);
+    if (user) {
+      await signOut();
+    }
+    navigate('/login?mode=signup', { replace: true });
   };
 
   const handleTogglePush = async (next: boolean) => {
@@ -418,11 +430,31 @@ export const AppShell: React.FC = () => {
 
         {/* Section 3: Account, Security & Support (Moved above App & Preferences) */}
         <section className="space-y-2">
-          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
-            {t('nav.accountSection')}
-          </h2>
+          <div className="px-1.5 space-y-0.5">
+            <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+              {t('nav.accountSection')}
+            </h2>
+            {isDemoAccount && (
+              <p className="text-[11px] font-extrabold text-[#B84E00] dark:text-[#FFA754] leading-snug">
+                {t('demo.sidebarStatus')}
+              </p>
+            )}
+          </div>
 
           <div className="rounded-3xl glossy-subcard p-1.5 space-y-1">
+            {isDemoAccount && (
+              <button
+                type="button"
+                onClick={() => void handleCreateRealAccount()}
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-2xl liquid-neon-btn px-3.5 py-2 text-[13px] font-extrabold tracking-tight"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <UserPlus className="w-[17px] h-[17px] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('demo.sidebarSignUpCta')}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -749,6 +781,9 @@ export const AppShell: React.FC = () => {
 
           {/* Animated Page Outlet */}
           <main className="flex-1 min-w-0 px-4 sm:px-6 pt-3 sm:pt-4 main-safe-pb lg:px-0 lg:pt-0 lg:pb-8">
+            {isDemoAccount && location.pathname !== '/' && (
+              <DemoAccountBanner variant="strip" />
+            )}
             <motion.div
               key={location.pathname}
               initial={{ opacity: 0, y: 3 }}

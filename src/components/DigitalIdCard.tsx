@@ -1,6 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Camera, Droplets, Share2, ShieldCheck } from 'lucide-react';
+import { Camera, Droplets, Eye, Share2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { resolveDesignationLabel } from '../data/rmgReference';
@@ -12,6 +12,7 @@ interface DigitalIdCardProps {
   companyName: string;
   gradeName: string;
   language: LanguagePref;
+  isDemo?: boolean;
   onUpdatePhoto?: (photoUrl: string) => Promise<void>;
 }
 
@@ -63,6 +64,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
   companyName,
   gradeName,
   language,
+  isDemo = false,
   onUpdatePhoto,
 }) => {
   const { t } = useTranslation();
@@ -164,12 +166,19 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         aria-hidden="true"
       />
 
-      {/* Top Row: Verified Badge & Share ID */}
+      {/* Top Row: Verified / Demo Badge & Share ID */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#B8FF35]/14 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{t('profile.verifiedWorker')}</span>
-        </div>
+        {isDemo ? (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF8A24]/55 bg-[#FF8A24]/20 px-2.5 py-1 text-[11px] font-extrabold text-[#FFB36B]">
+            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('demo.idBadge')}</span>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#B8FF35]/14 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('profile.verifiedWorker')}</span>
+          </div>
+        )}
 
         <button
           type="button"

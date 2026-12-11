@@ -214,6 +214,7 @@ function loadInitialState(): PersistedState {
 
 interface AppContextValue {
   user: AppUser | null;
+  isDemoAccount: boolean;
   authLoading: boolean;
   hasCompletedProfile: boolean;
   name: string;
@@ -1921,6 +1922,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const value = useMemo<AppContextValue>(
     () => ({
       user: state.user,
+      isDemoAccount: isDemoUserId(state.user?.id),
       authLoading,
       hasCompletedProfile: state.hasCompletedProfile,
       name: state.profile.full_name,
