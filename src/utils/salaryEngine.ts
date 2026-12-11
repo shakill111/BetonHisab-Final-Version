@@ -1,6 +1,7 @@
 import type {
   AttendanceRecord,
   OvertimeRecord,
+  PaySlip,
   WageGrade,
   WorkerProfile,
 } from '../types/rmg';
@@ -199,4 +200,115 @@ export function calculateMonthSalary(
     grossEarnings,
     netPay,
   };
+}
+
+export interface PaySlipMonthSummary {
+  monthYear: string;
+  monthNumber: number;
+  yearNumber: number;
+  isCurrent: boolean;
+  isPast: boolean;
+  isFuture: boolean;
+  hasLogs: boolean;
+  hasData: boolean;
+  isLocked: boolean;
+  savedSlip?: PaySlip;
+  estimatedNet: number | null;
+  otHours: number;
+}
+
+export function buildPaySlipMonthSummaries(params: {
+  userId: string;
+  selectedYear: number;
+  currentMonthYear: string;
+  profile: WorkerProfile;
+  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  attendance: AttendanceRecord[];
+  overtime: OvertimeRecord[];
+  paySlips: PaySlip[];
+}): PaySlipMonthSummary[] {
+  const {
+    userId,
+    selectedYear,
+    currentMonthYear,
+    profile,
+    grade,
+    attendance,
+    overtime,
+    paySlips,
+  } = params;
+
+  const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
+
+  const slipByMonth = new Map<string, PaySlip>();
+  for (const slip of paySlips) {
+    if (!slip.user_id || slip.user_id === userId) {
+      slipByMonth.set(slip.month_year, slip);
+    }
+  }
+
+  const months: PaySlipMonthSummary[] = [];
+
+  for (let m = 12; m >= 1; m--) {
+    const monthYear = `${selectedYear}-${String(m).padStart(2, '0')}`;
+    const isCurrent = monthYear === currentMonthYear;
+    const isPast =
+      selectedYear < currentYearNum || (selectedYear === currentYearNum && m < currentMonthNum);
+    const isFuture =
+      selectedYear > currentYearNum || (selectedYear === currentYearNum && m > currentMonthNum);
+
+    const savedSlip = slipByMonth.get(monthYear);
+    const hasLogs =
+      attendance.some(
+        (a) => (!a.user_id || a.user_id === userId) && a.date.startsWith(monthYear)
+      ) ||
+      overtime.some(
+        (o) => (!o.user_id || o.user_id === userId) && o.date.startsWith(monthYear)
+      );
+    const hasData = Boolean(savedSlip) || hasLogs;
+    const isLocked = Boolean(savedSlip && savedSlip.locked !== false);
+
+    if (!hasData) {
+      months.push({
+        monthYear,
+        monthNumber: m,
+        yearNumber: selectedYear,
+        isCurrent,
+        isPast,
+        isFuture,
+        hasLogs: false,
+        hasData: false,
+        isLocked: false,
+        savedSlip: undefined,
+        estimatedNet: null,
+        otHours: 0,
+      });
+      continue;
+    }
+
+    const liveCalc = calculateMonthSalary(userId, m, selectedYear, {
+      profile,
+      grade,
+      attendance,
+      overtime,
+      manualTargetBonus: profile.target_bonus ?? 0,
+    });
+
+    months.push({
+      monthYear,
+      monthNumber: m,
+      yearNumber: selectedYear,
+      isCurrent,
+      isPast,
+      isFuture,
+      hasLogs,
+      hasData: true,
+      isLocked,
+      savedSlip,
+      estimatedNet: savedSlip ? savedSlip.net_salary : liveCalc.netPay,
+      otHours: savedSlip ? (savedSlip.ot_hours ?? liveCalc.otHours) : liveCalc.otHours,
+    });
+  }
+
+  return months;
 }

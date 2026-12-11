@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OFFICIAL_2023_GRADES } from '../data/rmgReference.ts';
-import type { AttendanceRecord, OvertimeRecord, WorkerProfile } from '../types/rmg.ts';
-import { calculateMonthSalary } from './salaryEngine.ts';
+import type { AttendanceRecord, OvertimeRecord, PaySlip, WorkerProfile } from '../types/rmg.ts';
+import { buildPaySlipMonthSummaries, calculateMonthSalary } from './salaryEngine.ts';
 
 const grade4 = OFFICIAL_2023_GRADES[3];
 
@@ -136,4 +136,71 @@ test('calculateMonthSalary sums OT, 40 Tk snack, 100 Tk night bills, target bonu
   assert.equal(res.deductions, 1200);
   // Net = 12500 + 644.20 + 180 + 300 + 500 - 1200 = 12924.20
   assert.equal(res.netPay, 12924.2);
+});
+
+test('buildPaySlipMonthSummaries leaves unlogged months empty even with older join_date and populates once attendance/slip is added', () => {
+  const newWorker: WorkerProfile = {
+    ...sampleProfile,
+    id: 'new-worker-1',
+    join_date: '2024-01-10',
+  };
+
+  // Freshly signed-up user with zero logs and zero slips -> all 12 months show hasData: false and estimatedNet: null
+  const emptyYear = buildPaySlipMonthSummaries({
+    userId: 'new-worker-1',
+    selectedYear: 2026,
+    currentMonthYear: '2026-12',
+    profile: newWorker,
+    grade: grade4,
+    attendance: [],
+    overtime: [],
+    paySlips: [],
+  });
+
+  assert.equal(emptyYear.length, 12);
+  assert.ok(emptyYear.every((row) => !row.hasData && row.estimatedNet === null && row.otHours === 0));
+
+  // Manually log attendance in October 2026 + lock November 2026 slip
+  const octAttendance: AttendanceRecord[] = makeAttendanceDays('new-worker-1', '2026-10', 2);
+  const novSlip: PaySlip = {
+    id: 'slip-nov',
+    user_id: 'new-worker-1',
+    month_year: '2026-11',
+    basic_salary: 12500,
+    ot_amount: 0,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 300,
+    target_bonus: 0,
+    deductions: 0,
+    net_salary: 12800,
+    locked: true,
+    generated_at: '2026-12-01T00:00:00.000Z',
+  };
+
+  const updatedYear = buildPaySlipMonthSummaries({
+    userId: 'new-worker-1',
+    selectedYear: 2026,
+    currentMonthYear: '2026-12',
+    profile: newWorker,
+    grade: grade4,
+    attendance: octAttendance,
+    overtime: [],
+    paySlips: [novSlip],
+  });
+
+  const decRow = updatedYear.find((r) => r.monthYear === '2026-12');
+  const novRow = updatedYear.find((r) => r.monthYear === '2026-11');
+  const octRow = updatedYear.find((r) => r.monthYear === '2026-10');
+  const sepRow = updatedYear.find((r) => r.monthYear === '2026-09');
+
+  assert.equal(decRow?.hasData, false);
+  assert.equal(decRow?.estimatedNet, null);
+  assert.equal(novRow?.isLocked, true);
+  assert.equal(novRow?.estimatedNet, 12800);
+  assert.equal(octRow?.hasData, true);
+  assert.equal(octRow?.hasLogs, true);
+  assert.equal(octRow?.estimatedNet, 12750);
+  assert.equal(sepRow?.hasData, false);
+  assert.equal(sepRow?.estimatedNet, null);
 });

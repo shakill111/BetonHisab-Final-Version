@@ -1,16 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import {
-  BarChart3,
-  Calculator,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Lock,
-  Sparkles,
-  Wallet,
-} from 'lucide-react';
+import { CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Sparkles, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
@@ -18,7 +9,7 @@ import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView'
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
-import { calculateMonthSalary } from '../utils/salaryEngine';
+import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
   formatMonthYearLocalized,
@@ -46,7 +37,7 @@ export const SalaryPage: React.FC = () => {
   const navigate = useNavigate();
 
   const currentMonthYear = getCurrentMonthYear();
-  const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
+  const currentYearNum = Number(currentMonthYear.slice(0, 4));
 
   const rawMonthParam = searchParams.get('month');
   const activeMonthYear =
@@ -118,6 +109,18 @@ export const SalaryPage: React.FC = () => {
     return map;
   }, [paySlips]);
 
+  const activeMonthHasLogs = useMemo(() => {
+    if (!activeMonthYear) return false;
+    return (
+      attendance.some(
+        (a) => (!a.user_id || a.user_id === activeUserId) && a.date.startsWith(activeMonthYear)
+      ) ||
+      overtime.some(
+        (o) => (!o.user_id || o.user_id === activeUserId) && o.date.startsWith(activeMonthYear)
+      )
+    );
+  }, [activeMonthYear, activeUserId, attendance, overtime]);
+
   // Reset manual inputs cleanly whenever opening another month
   useEffect(() => {
     if (!activeMonthYear) return;
@@ -128,68 +131,34 @@ export const SalaryPage: React.FC = () => {
       setOtherDeductionInput(String(existing.other_deduction ?? 0));
       setIncludeFestivalBonus((existing.festival_bonus ?? 0) > 0);
     } else {
-      setTargetBonusInput(String(profile.target_bonus ?? 0));
+      setTargetBonusInput(activeMonthHasLogs ? String(profile.target_bonus ?? 0) : '0');
       setAdvanceInput('0');
       setOtherDeductionInput('0');
       setIncludeFestivalBonus(false);
     }
-  }, [activeMonthYear, profile.target_bonus, slipByMonth]);
+  }, [activeMonthHasLogs, activeMonthYear, profile.target_bonus, slipByMonth]);
 
   // Build 12 months for selectedYear (ordered newest-first so current & recent months appear first)
   const monthRows = useMemo(() => {
-    const months: Array<{
-      monthYear: string;
-      monthNumber: number;
-      yearNumber: number;
-      isCurrent: boolean;
-      isPast: boolean;
-      isFuture: boolean;
-      savedSlip?: (typeof paySlips)[number];
-      estimatedNet: number;
-      otHours: number;
-    }> = [];
-
-    for (let m = 12; m >= 1; m--) {
-      const monthYear = `${selectedYear}-${String(m).padStart(2, '0')}`;
-      const isCurrent = monthYear === currentMonthYear;
-      const isPast =
-        selectedYear < currentYearNum || (selectedYear === currentYearNum && m < currentMonthNum);
-      const isFuture =
-        selectedYear > currentYearNum || (selectedYear === currentYearNum && m > currentMonthNum);
-
-      const savedSlip = slipByMonth.get(monthYear);
-      const liveCalc = calculateMonthSalary(activeUserId, m, selectedYear, {
-        profile,
-        grade: activeGrade,
-        attendance,
-        overtime,
-        manualTargetBonus: profile.target_bonus ?? 0,
-      });
-
-      months.push({
-        monthYear,
-        monthNumber: m,
-        yearNumber: selectedYear,
-        isCurrent,
-        isPast,
-        isFuture,
-        savedSlip,
-        estimatedNet: savedSlip ? savedSlip.net_salary : liveCalc.netPay,
-        otHours: savedSlip ? (savedSlip.ot_hours ?? liveCalc.otHours) : liveCalc.otHours,
-      });
-    }
-    return months;
+    return buildPaySlipMonthSummaries({
+      userId: activeUserId,
+      selectedYear,
+      currentMonthYear,
+      profile,
+      grade: activeGrade,
+      attendance,
+      overtime,
+      paySlips,
+    });
   }, [
     activeGrade,
     activeUserId,
     attendance,
-    currentMonthNum,
     currentMonthYear,
-    currentYearNum,
     overtime,
+    paySlips,
     profile,
     selectedYear,
-    slipByMonth,
   ]);
 
   // Build detailed data for <PaySlipView /> when a month is selected
@@ -330,16 +299,37 @@ export const SalaryPage: React.FC = () => {
   }
 
   if (activeSlipData) {
+    const isEmptyMonthPreview = !activeSlipData.isLocked && !activeMonthHasLogs;
+    const monthLabelLocalized = formatMonthYearLocalized(activeSlipData.monthYear, language);
+
     return (
       <div className="space-y-4">
         <div className="px-1">
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-            {formatMonthYearLocalized(activeSlipData.monthYear, language)}
+            {monthLabelLocalized}
           </h1>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
             {t('salary.subtitle')}
           </p>
         </div>
+
+        {isEmptyMonthPreview && (
+          <div className="rounded-2xl glossy-card border-[#FF8A24]/35 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Info className="w-4 h-4 text-[#C85A00] dark:text-[#FF8A24] shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs font-medium text-[var(--text-secondary)] leading-relaxed">
+                {t('salary.emptyMonthNotice', { monthYear: monthLabelLocalized })}
+              </p>
+            </div>
+            <Link
+              to="/history"
+              className="min-h-[36px] px-3 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('salary.logAttendanceLink')}</span>
+            </Link>
+          </div>
+        )}
 
         <PaySlipView
           data={activeSlipData}
@@ -446,10 +436,11 @@ export const SalaryPage: React.FC = () => {
         {monthRows
           .filter((row) => !row.isFuture)
           .map((row) => {
-            const isLocked = Boolean(row.savedSlip && row.savedSlip.locked !== false);
             const monthLabel = formatMonthYearLocalized(row.monthYear, language);
 
             if (row.isCurrent) {
+              const hasNet = row.estimatedNet !== null;
+
               return (
                 <motion.button
                   key={row.monthYear}
@@ -464,20 +455,36 @@ export const SalaryPage: React.FC = () => {
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8FF35]">
                         <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>
-                          {isLocked ? t('salary.lockedSlipBadge') : t('salary.estimatedSalaryBadge')}
+                          {row.isLocked
+                            ? t('salary.lockedSlipBadge')
+                            : hasNet
+                              ? t('salary.estimatedSalaryBadge')
+                              : t('salary.noDataCurrentTitle')}
                         </span>
                       </span>
                       <h2 className="mt-1 text-lg font-extrabold text-white">{monthLabel}</h2>
                       <p className="mt-0.5 text-xs text-white/70 tabular-nums">
-                        {formatNumberLocalized(row.otHours, language, 1)} {t('attendance.hoursSuffix')}{' '}
-                        {t('dashboard.otShort')}
+                        {hasNet ? (
+                          <>
+                            {formatNumberLocalized(row.otHours, language, 1)}{' '}
+                            {t('attendance.hoursSuffix')} {t('dashboard.otShort')}
+                          </>
+                        ) : (
+                          t('salary.noDataCurrentDesc')
+                        )}
                       </p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="text-2xl font-extrabold text-[#B8FF35] tabular-nums">
-                        {formatCurrencyBDT(row.estimatedNet, language, 2)}
-                      </p>
+                      {hasNet ? (
+                        <p className="text-2xl font-extrabold text-[#B8FF35] tabular-nums">
+                          {formatCurrencyBDT(row.estimatedNet!, language, 2)}
+                        </p>
+                      ) : (
+                        <p className="text-base sm:text-lg font-extrabold text-white/75">
+                          {t('salary.noDataBadge')}
+                        </p>
+                      )}
                       <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-white/90">
                         <Wallet className="w-3.5 h-3.5 text-[#B8FF35]" aria-hidden="true" />
                         <span>{t('nav.payslip')}</span>
@@ -487,6 +494,8 @@ export const SalaryPage: React.FC = () => {
                 </motion.button>
               );
             }
+
+            const hasNet = row.estimatedNet !== null;
 
             return (
               <motion.button
@@ -500,12 +509,14 @@ export const SalaryPage: React.FC = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                      isLocked
+                      row.isLocked
                         ? 'bg-[#75E900]/16 dark:bg-[#B8FF35]/16 text-accent-neon'
-                        : 'glossy-subcard text-[var(--text-muted)]'
+                        : hasNet
+                          ? 'bg-[#75E900]/12 dark:bg-[#B8FF35]/12 text-[#1E3B00] dark:text-[#B8FF35]'
+                          : 'glossy-subcard text-[var(--text-muted)]'
                     }`}
                   >
-                    {isLocked ? (
+                    {row.isLocked ? (
                       <Lock className="w-4 h-4" aria-hidden="true" />
                     ) : (
                       <FileText className="w-4 h-4" aria-hidden="true" />
@@ -514,19 +525,29 @@ export const SalaryPage: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[var(--text-primary)] truncate">{monthLabel}</p>
                     <p className="text-xs text-[var(--text-muted)] truncate">
-                      {isLocked ? t('salary.lockedSlipBadge') : t('salary.notGeneratedBadge')}
+                      {row.isLocked
+                        ? t('salary.lockedSlipBadge')
+                        : hasNet
+                          ? t('salary.notGeneratedBadge')
+                          : t('salary.noLogsHint')}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`text-sm font-extrabold tabular-nums ${
-                      isLocked ? 'text-accent-neon' : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {formatCurrencyBDT(row.estimatedNet, language, 2)}
-                  </span>
+                  {hasNet ? (
+                    <span
+                      className={`text-sm font-extrabold tabular-nums ${
+                        row.isLocked ? 'text-accent-neon' : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {formatCurrencyBDT(row.estimatedNet!, language, 2)}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold text-[var(--text-muted)]">
+                      {t('salary.noDataBadge')}
+                    </span>
+                  )}
                   <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
                 </div>
               </motion.button>
