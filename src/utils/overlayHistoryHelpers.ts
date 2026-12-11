@@ -168,10 +168,12 @@ export function computeStackReconciliation(params: {
     return { type: 'noop' };
   }
 
+  // Keep a strict 1:1 correspondence between committed stack layers and browser history entries:
+  // push at most one layer per navigation; remaining layers will be pushed after self_nav commits.
   if (firstRemovedIdx === -1 && toPush.length > 0) {
     return {
       type: 'push',
-      nextStack: [...committedStack, ...toPush],
+      nextStack: [...committedStack, toPush[0]],
     };
   }
 
@@ -183,10 +185,20 @@ export function computeStackReconciliation(params: {
     };
   }
 
-  // Layers were removed and new layers were added in the same batch (sheet-to-sheet swap)
+  // Sheet-to-sheet swap: only replace atomically when replacing a single top entry with one new entry.
+  // If multiple committed layers are being closed, pop back to keptPrefix first so history never leaks entries.
+  const removedCount = committedStack.length - firstRemovedIdx;
+  if (removedCount === 1) {
+    return {
+      type: 'replace',
+      nextStack: [...keptPrefix, toPush[0]],
+    };
+  }
+
   return {
-    type: 'replace',
-    nextStack: [...keptPrefix, ...toPush],
+    type: 'pop',
+    delta: removedCount,
+    nextStack: keptPrefix,
   };
 }
 

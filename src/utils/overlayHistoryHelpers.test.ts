@@ -166,3 +166,51 @@ test('analyzeLocationTransition identifies Back, Forward, self-navigation, and r
   });
   assert.equal(routeRes.kind, 'route_change');
 });
+
+test('computeStackReconciliation maintains 1:1 browser history depth on multi-layer pushes and swaps', () => {
+  // Replacing single summary layer with 2 desired layers only replaces 1:1 first, then pushes step2 next
+  const step1Replace = computeStackReconciliation({
+    committedStack: [{ id: 'history-day-summary', bootId: BOOT_A }],
+    desiredLayers: [
+      { id: 'history-daily-log', order: 2, meta: { date: '2026-12-06' } },
+      { id: 'history-daily-log:step2', order: 3, meta: { step: 2 } },
+    ],
+    bootId: BOOT_A,
+  });
+  assert.equal(step1Replace.type, 'replace');
+  assert.deepEqual(
+    step1Replace.nextStack.map((e) => e.id),
+    ['history-daily-log']
+  );
+
+  // Next reconciliation pushes step2 onto its own history entry
+  const step2Push = computeStackReconciliation({
+    committedStack: step1Replace.nextStack,
+    desiredLayers: [
+      { id: 'history-daily-log', order: 2, meta: { date: '2026-12-06' } },
+      { id: 'history-daily-log:step2', order: 3, meta: { step: 2 } },
+    ],
+    bootId: BOOT_A,
+  });
+  assert.equal(step2Push.type, 'push');
+  assert.deepEqual(
+    step2Push.nextStack.map((e) => e.id),
+    ['history-daily-log', 'history-daily-log:step2']
+  );
+
+  // If 2 committed layers close simultaneously while another layer opens, unwind committed stack first
+  const popThenPush = computeStackReconciliation({
+    committedStack: [
+      { id: 'history-daily-log', bootId: BOOT_A },
+      { id: 'history-daily-log:step2', bootId: BOOT_A },
+    ],
+    desiredLayers: [{ id: 'history-day-summary', order: 4 }],
+    bootId: BOOT_A,
+  });
+  assert.deepEqual(popThenPush, {
+    type: 'pop',
+    delta: 2,
+    nextStack: [],
+  });
+});
+

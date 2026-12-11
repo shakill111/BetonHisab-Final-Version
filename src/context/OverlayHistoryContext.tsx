@@ -70,6 +70,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
   const pendingSelfNavRef = useRef<PendingSelfNavigation | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
   const reconcileScheduledRef = useRef<boolean>(false);
+  const scheduleReconcileRef = useRef<() => void>(() => {});
   const suppressUnmountReconcileRef = useRef<boolean>(false);
   const suppressTimerRef = useRef<number | null>(null);
 
@@ -113,7 +114,8 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     }
     pendingTimerRef.current = window.setTimeout(() => {
       clearPendingSelfNav();
-    }, 350);
+      scheduleReconcileRef.current();
+    }, 600);
 
     if (action.type === 'pop') {
       navigateRef.current(-action.delta);
@@ -135,6 +137,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     reconcileScheduledRef.current = true;
     queueMicrotask(runReconcile);
   }, [runReconcile]);
+  scheduleReconcileRef.current = scheduleReconcile;
 
   const prepareRouteExit = useCallback(() => {
     suppressUnmountReconcileRef.current = true;

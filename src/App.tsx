@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { Suspense, lazy, useEffect } from 'react';
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster, useToasterStore } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -16,6 +16,11 @@ import { SkeletonLoader } from './components/SkeletonLoader';
 import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
+import {
+  MAX_EXITING_TOASTS,
+  MAX_VISIBLE_TOASTS,
+  getOverflowToastActions,
+} from './utils/toastQueueHelpers';
 
 const CalculatorPage = lazy(() =>
   import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
@@ -57,6 +62,26 @@ const SalaryPage = lazy(() =>
   import('./pages/SalaryPage').then((m) => ({ default: m.SalaryPage }))
 );
 
+function ToastLimitController() {
+  const { toasts } = useToasterStore();
+
+  useEffect(() => {
+    const { dismissIds, removeIds } = getOverflowToastActions(
+      toasts,
+      MAX_VISIBLE_TOASTS,
+      MAX_EXITING_TOASTS
+    );
+    for (const id of dismissIds) {
+      toast.remove(id);
+    }
+    for (const id of removeIds) {
+      toast.remove(id);
+    }
+  }, [toasts]);
+
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     const win = window as unknown as {
@@ -87,10 +112,12 @@ export default function App() {
     <ThemeProvider>
       <ErrorBoundary>
         <UserProvider>
+          <ToastLimitController />
           <Toaster
             position="top-center"
             toastOptions={{
-              duration: 3000,
+              duration: 2200,
+              removeDelay: 450,
               style: {
                 borderRadius: '16px',
                 background: '#090D0A',
@@ -101,12 +128,14 @@ export default function App() {
                 fontWeight: 600,
               },
               success: {
+                duration: 2000,
                 iconTheme: {
                   primary: '#B8FF35',
                   secondary: '#090D0A',
                 },
               },
               error: {
+                duration: 2800,
                 iconTheme: {
                   primary: '#FF4545',
                   secondary: '#FFFFFF',

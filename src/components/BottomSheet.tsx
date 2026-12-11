@@ -61,7 +61,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
             transition={{ duration: 0.12 }}
             onClick={onClose}
             className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
