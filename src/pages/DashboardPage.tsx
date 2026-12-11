@@ -6,15 +6,18 @@ import {
   Calculator,
   CalendarCheck,
   CalendarHeart,
+  CheckCircle2,
   ChevronRight,
   Clock,
   Flame,
+  Moon,
   Plus,
   Sparkles,
   Timer,
   UserCheck,
   Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
@@ -28,7 +31,7 @@ import { useApp } from '../context/AppContext';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
-  calculateLifetimeOtHours,
+  calculateLifetimeOtSummary,
   calculateMonthlyPayroll,
   calculatePresentDaysForMonth,
 } from '../utils/calculations';
@@ -104,9 +107,28 @@ export const DashboardPage: React.FC = () => {
     return calculatePresentDaysForMonth(attendance, currentMonth);
   }, [attendance, currentMonth]);
 
-  const lifetimeOtHours = useMemo(() => {
-    return calculateLifetimeOtHours(overtime);
-  }, [overtime]);
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' &&
+    Number.isFinite(profile.snack_bill_rate) &&
+    profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' &&
+    Number.isFinite(profile.night_bill_rate) &&
+    profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
+
+  const lifetimeOtSummary = useMemo(() => {
+    return calculateLifetimeOtSummary({
+      overtime,
+      hourlyOtRate: payroll.hourlyOtRate,
+      snackRate,
+      nightRate,
+    });
+  }, [nightRate, overtime, payroll.hourlyOtRate, snackRate]);
 
   const greetingKey = getTimeOfDayGreetingKey();
   const firstName = useMemo(() => {
@@ -162,10 +184,20 @@ export const DashboardPage: React.FC = () => {
       .slice(0, 3);
   }, [attendance, language, overtime, t, today]);
 
-  const monthOtTotalTaka =
-    payroll.otAmount +
-    payroll.snackBillCount * (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT) +
-    payroll.nightBillCount * (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT);
+  const monthSnackPay = payroll.snackBillCount * snackRate;
+  const monthNightPay = payroll.nightBillCount * nightRate;
+  const monthOtTotalTaka = payroll.otAmount + monthSnackPay + monthNightPay;
+  const salaryNetAdjustments =
+    payroll.holidayDutyBonus +
+    payroll.attendanceBonusEarned +
+    payroll.targetBonus +
+    payroll.festivalBonus -
+    payroll.absenceDeduction;
+
+  const formatCompactMetric = (value: number, maxDecimals = 2) => {
+    const decimals = Number.isInteger(value) ? 0 : maxDecimals === 2 && Number.isInteger(value * 10) ? 1 : maxDecimals;
+    return formatNumberLocalized(value, language, decimals);
+  };
 
   const todayAttendance = useMemo(
     () => attendance.find((a) => a.date === today) ?? null,
@@ -354,113 +386,316 @@ export const DashboardPage: React.FC = () => {
         </section>
       )}
 
-      {/* 2. Live Summary Cards (2x2 on mobile, 4-col on tablet/desktop) */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Live summary">
-        {/* Card 1: Neon Highlight — This Month OT */}
+      {/* 2. Live Summary Cards (Compact 2x2 Grid on Mobile matching original height) */}
+      <section
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch"
+        aria-label="Live summary"
+      >
+        {/* Card 1: Neon Highlight — This Month OT with inline right-side formula breakdown */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/22 via-[var(--bg-surface)] to-[#75E900]/8 p-4 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#75E900]"
+          className="h-full flex flex-col justify-between rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/20 via-[var(--bg-surface)] to-[#75E900]/8 p-3 sm:p-3.5 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#75E900]"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
-              {t('dashboard.thisMonthOt')}
+          <div className="w-full min-w-0">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.thisMonthOt')}
+              </span>
+              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+              <div className="shrink-0 leading-none">
+                <p className="text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {formatCompactMetric(payroll.totalOtHours, 1)}
+                </p>
+                <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('attendance.hoursSuffix')}
+                </p>
+              </div>
+
+              {/* Right-aligned compact equations (no empty gap before '=') */}
+              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
+                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                  {t('dashboard.otLineLabel', {
+                    rate: formatCompactMetric(payroll.hourlyOtRate, 2),
+                    hours: formatCompactMetric(payroll.totalOtHours, 1),
+                  })}
+                  =
+                  <span className="font-extrabold text-[var(--text-primary)]">
+                    {formatCurrencyBDT(payroll.otAmount, language)}
+                  </span>
+                </p>
+
+                {payroll.snackBillCount > 0 && (
+                  <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                    {t('dashboard.snackLineLabel', {
+                      rate: formatCompactMetric(snackRate, 0),
+                      count: formatNumberLocalized(payroll.snackBillCount, language),
+                    })}
+                    =
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      {formatCurrencyBDT(monthSnackPay, language)}
+                    </span>
+                  </p>
+                )}
+
+                {payroll.nightBillCount > 0 && (
+                  <p className="font-bold text-[#B84E00] dark:text-[#FFB703] whitespace-nowrap">
+                    {t('dashboard.nightLineLabel', {
+                      rate: formatCompactMetric(nightRate, 0),
+                      count: formatNumberLocalized(payroll.nightBillCount, language),
+                    })}
+                    =
+                    <span className="font-extrabold">
+                      {formatCurrencyBDT(monthNightPay, language)}
+                    </span>
+                  </p>
+                )}
+
+                {payroll.snackBillCount === 0 && payroll.nightBillCount === 0 && (
+                  <p className="font-medium text-[var(--text-muted)]">
+                    {t('dashboard.noSnackNightYet')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2 pt-1.5 border-t border-[#75E900]/25 dark:border-[#B8FF35]/20 w-full flex items-center justify-between gap-1">
+            <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
+              {t('dashboard.totalOtCombinedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
-              <Clock className="w-4 h-4" aria-hidden="true" />
+            <span className="text-[11px] sm:text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
+              {formatCurrencyBDT(monthOtTotalTaka, language)}
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {formatNumberLocalized(payroll.totalOtHours, language, 1)}{' '}
-            <span className="text-xs font-semibold text-[var(--text-muted)]">
-              {t('attendance.hoursSuffix')}
-            </span>
-          </p>
-          <p className="mt-1 text-xs font-bold text-accent-neon tabular-nums">
-            {formatCurrencyBDT(monthOtTotalTaka, language)}
-          </p>
         </motion.button>
 
-        {/* Card 2: Crisp Glossy Surface — Attendance */}
+        {/* Card 2: Attendance & Compact Bonus Eligibility / Missed Indicator */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl glossy-card p-4 text-left transition-all hover:border-[#75E900]/40"
+          className={`h-full flex flex-col justify-between rounded-3xl p-3 sm:p-3.5 text-left transition-all ${
+            payroll.absentDays > 0
+              ? 'border border-[#FF4545]/50 bg-gradient-to-br from-[#FF4545]/10 via-[var(--bg-surface)] to-[var(--bg-surface)] shadow-[var(--card-shadow)] hover:border-[#FF4545]'
+              : 'glossy-card hover:border-[#75E900]/50'
+          }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
-              {t('dashboard.attendanceCard')}
-            </span>
-            <span className="h-8 w-8 rounded-2xl glossy-subcard text-accent-neon flex items-center justify-center shrink-0">
-              <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-            </span>
+          <div className="w-full min-w-0">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.attendanceCard')}
+              </span>
+              <span
+                className={`h-6 w-6 sm:h-7 sm:w-7 rounded-xl flex items-center justify-center shrink-0 ${
+                  payroll.absentDays > 0
+                    ? 'bg-[#FF4545]/15 text-[#D91E18] dark:text-[#FF7B7B]'
+                    : 'glossy-subcard text-accent-neon'
+                }`}
+              >
+                <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
+
+            <p className="mt-1.5 text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums leading-tight">
+              {t('dashboard.daysOutOf26', {
+                present: formatNumberLocalized(presentDays, language),
+              })}
+            </p>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {t('dashboard.daysOutOf26', {
-              present: formatNumberLocalized(presentDays, language),
-            })}
-          </p>
-          <p
-            className={`mt-1 text-xs font-bold truncate ${
-              payroll.absentDays === 0 ? 'text-accent-neon' : 'text-[#FF4545]'
-            }`}
-          >
-            {payroll.absentDays === 0 ? t('dashboard.bonusEligible') : t('dashboard.bonusLost')}
-          </p>
+
+          <div className="mt-2 w-full">
+            {payroll.absentDays > 0 ? (
+              <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
+                <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <div className="min-w-0 leading-tight">
+                  <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
+                    {t('dashboard.bonusMissedTitle')}
+                  </p>
+                  <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                    {profile.attendance_bonus > 0
+                      ? t('dashboard.bonusMissedDesc', {
+                          days: formatNumberLocalized(payroll.absentDays, language),
+                          amount: formatCurrencyBDT(profile.attendance_bonus, language),
+                        })
+                      : t('dashboard.absentDaysCountLabel', {
+                          days: formatNumberLocalized(payroll.absentDays, language),
+                        })}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2 py-1 flex items-center gap-1.5 text-accent-neon">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <div className="min-w-0 leading-tight">
+                  <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
+                    {t('dashboard.bonusWillGetTitle')}
+                  </p>
+                  <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                    {profile.attendance_bonus > 0
+                      ? t('dashboard.bonusWillGetDesc', {
+                          amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
+                        })
+                      : t('dashboard.zeroAbsentContinuous')}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </motion.button>
 
-        {/* Card 3: Vibrant Orange Accent — Est. Salary */}
+        {/* Card 3: Vibrant Orange Accent — Est. Salary using right-side space */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
-          className="rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/16 via-[var(--bg-surface)] to-[#FF8A24]/4 p-4 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#FF8A24]"
+          className="h-full flex flex-col justify-between rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/16 via-[var(--bg-surface)] to-[#FF8A24]/4 p-3 sm:p-3.5 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#FF8A24]"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
-              {t('dashboard.estSalaryCard')}
-            </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" aria-hidden="true" />
-            </span>
+          <div className="w-full min-w-0">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.estSalaryCard')}
+              </span>
+              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
+                <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+              <p className="text-[16px] sm:text-xl font-extrabold text-[var(--text-primary)] tabular-nums leading-tight shrink-0">
+                {formatCurrencyBDT(payroll.netSalary, language)}
+              </p>
+
+              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
+                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                  {t('dashboard.salaryBasePart')}{' '}
+                  <span className="font-extrabold text-[var(--text-primary)]">
+                    {formatCurrencyBDT(payroll.grossBaseSalary, language)}
+                  </span>
+                </p>
+                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                  {t('dashboard.salaryOtBillsPart')}{' '}
+                  <span className="font-extrabold text-[var(--text-primary)]">
+                    +{formatCurrencyBDT(monthOtTotalTaka, language)}
+                  </span>
+                </p>
+                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                  {t('dashboard.salaryBonusPart')}{' '}
+                  <span
+                    className={`font-extrabold ${
+                      salaryNetAdjustments < 0
+                        ? 'text-[#D91E18] dark:text-[#FF7B7B]'
+                        : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {salaryNetAdjustments < 0
+                      ? `-${formatCurrencyBDT(Math.abs(salaryNetAdjustments), language)}`
+                      : `+${formatCurrencyBDT(salaryNetAdjustments, language)}`}
+                  </span>
+                </p>
+              </div>
+            </div>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums truncate">
-            {formatCurrencyBDT(payroll.netSalary, language)}
-          </p>
-          <p className="mt-1 text-xs font-bold text-[#C85A00] dark:text-[#FF8A24] truncate">
-            {t('dashboard.basePlusOt')}
+
+          <p className="mt-2 pt-1.5 border-t border-[#FF8A24]/20 w-full text-[9px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
+            {t('dashboard.salaryNetHint')}
           </p>
         </motion.button>
 
-        {/* Card 4: Deep Subcard — Lifetime OT */}
+        {/* Card 4: Deep Subcard — Lifetime OT with inline right-side equations & Highlighted Nights */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="rounded-3xl glossy-subcard p-4 text-left transition-all hover:border-[#75E900]/40"
+          className="h-full flex flex-col justify-between rounded-3xl glossy-subcard p-3 sm:p-3.5 text-left transition-all hover:border-[#75E900]/40"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
-              {t('dashboard.lifetimeOt')}
+          <div className="w-full min-w-0">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.lifetimeOt')}
+              </span>
+              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl ot-fire-badge border border-[#FFB703]/65 text-[#FFF8DC] flex items-center justify-center shrink-0">
+                <Flame
+                  className="w-3.5 h-3.5 animate-flame-flicker drop-shadow-[0_0_6px_rgba(255,224,130,0.9)]"
+                  aria-hidden="true"
+                />
+              </span>
+            </div>
+
+            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+              <div className="shrink-0 leading-none">
+                <p className="text-[19px] sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
+                </p>
+                <p className="mt-0.5 text-[9.5px] sm:text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('attendance.hoursSuffix')}
+                </p>
+              </div>
+
+              {/* Right-aligned inline equations (no empty gap before '=') */}
+              <div className="min-w-0 text-right text-[8.5px] sm:text-[10px] leading-[1.3] tabular-nums space-y-0.5">
+                <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                  {t('dashboard.otLineLabel', {
+                    rate: formatCompactMetric(lifetimeOtSummary.hourlyOtRate, 2),
+                    hours: formatCompactMetric(lifetimeOtSummary.totalHours, 1),
+                  })}
+                  =
+                  <span className="font-extrabold text-[var(--text-primary)]">
+                    {formatCurrencyBDT(lifetimeOtSummary.otPayOnly, language)}
+                  </span>
+                </p>
+
+                {lifetimeOtSummary.snackCount > 0 && (
+                  <p className="font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                    {t('dashboard.snackLineLabel', {
+                      rate: formatCompactMetric(lifetimeOtSummary.snackRate, 0),
+                      count: formatNumberLocalized(lifetimeOtSummary.snackCount, language),
+                    })}
+                    =
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      {formatCurrencyBDT(lifetimeOtSummary.snackPay, language)}
+                    </span>
+                  </p>
+                )}
+
+                <div
+                  className={`inline-flex items-center justify-end gap-0.5 rounded-md border px-1 py-0.5 whitespace-nowrap ${
+                    lifetimeOtSummary.nightCount > 0
+                      ? 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#B84E00] dark:text-[#FFB703]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                  <span className="font-extrabold">
+                    {t('dashboard.lifetimeTotalNightsHighlight', {
+                      count: formatNumberLocalized(lifetimeOtSummary.nightCount, language),
+                    })}
+                    {lifetimeOtSummary.nightCount > 0
+                      ? `·${formatCompactMetric(lifetimeOtSummary.nightRate, 0)}×${formatNumberLocalized(
+                          lifetimeOtSummary.nightCount,
+                          language
+                        )}=${formatCurrencyBDT(lifetimeOtSummary.nightPay, language)}`
+                      : `·${formatCurrencyBDT(0, language)}`}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full flex items-center justify-between gap-1">
+            <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
+              {t('dashboard.totalOtCombinedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl ot-fire-badge border border-[#FFB703]/65 text-[#FFF8DC] flex items-center justify-center shrink-0">
-              <Flame
-                className="w-4 h-4 animate-flame-flicker drop-shadow-[0_0_6px_rgba(255,224,130,0.9)]"
-                aria-hidden="true"
-              />
+            <span className="text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
+              {formatCurrencyBDT(lifetimeOtSummary.totalCombinedPay, language)}
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
-            {formatNumberLocalized(lifetimeOtHours, language, 1)}{' '}
-            <span className="text-xs font-semibold text-[var(--text-muted)]">
-              {t('attendance.hoursSuffix')}
-            </span>
-          </p>
-          <p className="mt-1 text-xs font-semibold text-[var(--text-muted)] truncate tabular-nums">
-            {formatCurrencyBDT(payroll.hourlyOtRate, language, 2)}/{t('attendance.hoursSuffix')}
-          </p>
         </motion.button>
       </section>
 

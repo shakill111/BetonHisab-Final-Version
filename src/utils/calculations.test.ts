@@ -53,6 +53,7 @@ import {
   calculateDailyEarningBreakdown,
   calculateDailyTotalEarned,
   calculateLifetimeOtHours,
+  calculateLifetimeOtSummary,
   calculateOtFromEndTime,
   calculatePresentDaysForMonth,
   countCompletedHolidayAdjustments,
@@ -285,6 +286,38 @@ test('Grade-to-designation default sync maps Grades 1-4 and resolves custom labe
   assert.equal(resolveDesignationLabel('sewing-operator', 'grade-1', 'en'), 'Sewing Operator');
   assert.equal(resolveDesignationLabel('Line Leader', 'grade-2', 'bn'), 'Line Leader');
 });
+
+test('calculateLifetimeOtSummary computes lifetime OT, snack count, night count, and combined total', () => {
+  const records: OvertimeRecord[] = [
+    { id: '1', user_id: 'u1', date: '2026-11-20', hours: 8, snack_bill: true, night_bill: true, calculated_amount: 0 },
+    { id: '2', user_id: 'u1', date: '2026-12-01', hours: 4, snack_bill: true, night_bill: false, calculated_amount: 0 },
+    { id: '3', user_id: 'u1', date: '2026-12-08', hours: 3, snack_bill: true, night_bill: true, calculated_amount: 0 },
+  ];
+
+  const summary = calculateLifetimeOtSummary({
+    overtime: records,
+    hourlyOtRate: 108,
+    snackRate: 40,
+    nightRate: 100,
+  });
+
+  assert.equal(summary.totalHours, 15);
+  assert.equal(summary.otPayOnly, 1620); // 108 * 15
+  assert.equal(summary.snackCount, 3);
+  assert.equal(summary.snackPay, 120); // 40 * 3
+  assert.equal(summary.nightCount, 2);
+  assert.equal(summary.nightPay, 200); // 100 * 2
+  assert.equal(summary.totalCombinedPay, 1940); // 1620 + 120 + 200
+
+  const emptySummary = calculateLifetimeOtSummary({
+    overtime: [],
+    hourlyOtRate: 88.27,
+  });
+  assert.equal(emptySummary.totalHours, 0);
+  assert.equal(emptySummary.nightCount, 0);
+  assert.equal(emptySummary.totalCombinedPay, 0);
+});
+
 
 
 

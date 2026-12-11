@@ -352,6 +352,68 @@ export function calculateLifetimeOtHours(overtime: OvertimeRecord[]): number {
   return roundCurrency(total);
 }
 
+export interface LifetimeOtSummary {
+  totalHours: number;
+  hourlyOtRate: number;
+  otPayOnly: number;
+  snackCount: number;
+  snackRate: number;
+  snackPay: number;
+  nightCount: number;
+  nightRate: number;
+  nightPay: number;
+  totalCombinedPay: number;
+}
+
+export function calculateLifetimeOtSummary(params: {
+  overtime: OvertimeRecord[];
+  hourlyOtRate: number;
+  snackRate?: number;
+  nightRate?: number;
+}): LifetimeOtSummary {
+  const safeRate = Math.max(0, Number.isFinite(params.hourlyOtRate) ? params.hourlyOtRate : 0);
+  const safeSnackRate =
+    typeof params.snackRate === 'number' && Number.isFinite(params.snackRate) && params.snackRate >= 0
+      ? params.snackRate
+      : DEFAULT_SNACK_BILL_BDT;
+  const safeNightRate =
+    typeof params.nightRate === 'number' && Number.isFinite(params.nightRate) && params.nightRate >= 0
+      ? params.nightRate
+      : DEFAULT_NIGHT_BILL_BDT;
+
+  let totalHours = 0;
+  let otPayOnly = 0;
+  let snackCount = 0;
+  let nightCount = 0;
+
+  for (const entry of params.overtime) {
+    const hrs = Math.max(0, Number(entry.hours) || 0);
+    totalHours += hrs;
+    if (entry.snack_bill) snackCount += 1;
+    if (entry.night_bill) nightCount += 1;
+    otPayOnly += roundCurrency(hrs * safeRate);
+  }
+
+  totalHours = roundCurrency(totalHours);
+  otPayOnly = roundCurrency(otPayOnly);
+  const snackPay = roundCurrency(snackCount * safeSnackRate);
+  const nightPay = roundCurrency(nightCount * safeNightRate);
+  const totalCombinedPay = roundCurrency(otPayOnly + snackPay + nightPay);
+
+  return {
+    totalHours,
+    hourlyOtRate: safeRate,
+    otPayOnly,
+    snackCount,
+    snackRate: safeSnackRate,
+    snackPay,
+    nightCount,
+    nightRate: safeNightRate,
+    nightPay,
+    totalCombinedPay,
+  };
+}
+
 export function calculatePresentDaysForMonth(attendance: AttendanceRecord[], monthYear: string): number {
   return attendance.filter(
     (a) =>
