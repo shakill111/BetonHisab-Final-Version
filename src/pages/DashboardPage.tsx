@@ -12,6 +12,7 @@ import {
   Flame,
   Moon,
   Plus,
+  Scale,
   Sparkles,
   Timer,
   UserCheck,
@@ -766,20 +767,37 @@ export const DashboardPage: React.FC = () => {
           </button>
         </div>
 
-        <Link
-          to="/calculator"
-          className="w-full min-h-[48px] rounded-2xl glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-              <Calculator className="w-4 h-4" aria-hidden="true" />
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <Link
+            to="/calculator"
+            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          >
+            <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
+                {t('dashboard.openCalculator')}
+              </span>
             </span>
-            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
-              {t('dashboard.openCalculator')}
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          </Link>
+
+          <Link
+            to="/settlement"
+            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#FF8A24]/50 active:scale-[0.99] transition-all"
+          >
+            <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#FFA754] border border-[#FF8A24]/35 flex items-center justify-center shrink-0">
+                <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+              </span>
+              <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
+                {t('dashboard.openSettlement')}
+              </span>
             </span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-        </Link>
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
       {/* Holiday Compensation Progress Bar (shown when target > 0) */}
