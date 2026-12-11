@@ -10,18 +10,42 @@ export function isPreviousHistoryDate(isoDate: string, todayIsoDate: string): bo
 }
 
 /**
- * Past dates are locked by default and only interactive once `isPastUnlocked` is active.
+ * Past dates are locked by default and only interactive if either all past dates
+ * are unlocked OR that specific single `isoDate` was unlocked.
  * Today and future dates remain unlocked.
  */
 export function canInteractWithHistoryDate(params: {
   isoDate: string;
   todayIsoDate: string;
-  isPastUnlocked: boolean;
+  isAllPastUnlocked: boolean;
+  unlockedDates?: ReadonlySet<string> | readonly string[];
 }): boolean {
   if (!isPreviousHistoryDate(params.isoDate, params.todayIsoDate)) {
     return true;
   }
-  return params.isPastUnlocked;
+  if (params.isAllPastUnlocked) {
+    return true;
+  }
+  if (!params.unlockedDates) {
+    return false;
+  }
+  if (Array.isArray(params.unlockedDates)) {
+    return params.unlockedDates.includes(params.isoDate);
+  }
+  return (params.unlockedDates as ReadonlySet<string>).has(params.isoDate);
+}
+
+/**
+ * Returns true when either all past days or at least one single past day is currently unlocked.
+ */
+export function hasAnyPastUnlock(params: {
+  isAllPastUnlocked: boolean;
+  unlockedDates: ReadonlySet<string> | readonly string[];
+}): boolean {
+  if (params.isAllPastUnlocked) return true;
+  return Array.isArray(params.unlockedDates)
+    ? params.unlockedDates.length > 0
+    : (params.unlockedDates as ReadonlySet<string>).size > 0;
 }
 
 /**
@@ -44,14 +68,14 @@ export function computeHoldProgress(
  * so the full 10-second window starts only after exiting.
  */
 export function shouldAutoLockTick(params: {
-  isPastUnlocked: boolean;
+  hasAnyUnlock: boolean;
   isEditingOrInspecting: boolean;
   remainingSeconds: number;
 }): {
   nextRemainingSeconds: number;
   shouldLockNow: boolean;
 } {
-  if (!params.isPastUnlocked) {
+  if (!params.hasAnyUnlock) {
     return { nextRemainingSeconds: 0, shouldLockNow: false };
   }
   if (params.isEditingOrInspecting) {

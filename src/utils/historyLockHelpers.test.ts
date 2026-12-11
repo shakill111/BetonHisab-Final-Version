@@ -5,6 +5,7 @@ import {
   HOLD_TO_UNLOCK_MS,
   canInteractWithHistoryDate,
   computeHoldProgress,
+  hasAnyPastUnlock,
   isPreviousHistoryDate,
   shouldAutoLockTick,
 } from './historyLockHelpers.ts';
@@ -16,31 +17,59 @@ test('isPreviousHistoryDate marks only dates strictly before today as previous',
   assert.equal(isPreviousHistoryDate('2026-12-12', '2026-12-11'), false);
 });
 
-test('canInteractWithHistoryDate locks past days until unlocked while keeping today unlocked', () => {
+test('canInteractWithHistoryDate supports single-day unlock independently from unlock-all', () => {
+  const onlyDec9 = new Set(['2026-12-09']);
+
+  // Single-day unlock opens only 2026-12-09, leaving 2026-12-10 locked
   assert.equal(
     canInteractWithHistoryDate({
-      isoDate: '2026-12-10',
+      isoDate: '2026-12-09',
       todayIsoDate: '2026-12-11',
-      isPastUnlocked: false,
-    }),
-    false
-  );
-  assert.equal(
-    canInteractWithHistoryDate({
-      isoDate: '2026-12-10',
-      todayIsoDate: '2026-12-11',
-      isPastUnlocked: true,
+      isAllPastUnlocked: false,
+      unlockedDates: onlyDec9,
     }),
     true
   );
+  assert.equal(
+    canInteractWithHistoryDate({
+      isoDate: '2026-12-10',
+      todayIsoDate: '2026-12-11',
+      isAllPastUnlocked: false,
+      unlockedDates: onlyDec9,
+    }),
+    false
+  );
+
+  // Unlock-all opens every previous day
+  assert.equal(
+    canInteractWithHistoryDate({
+      isoDate: '2026-12-10',
+      todayIsoDate: '2026-12-11',
+      isAllPastUnlocked: true,
+      unlockedDates: new Set(),
+    }),
+    true
+  );
+
+  // Today stays unlocked regardless
   assert.equal(
     canInteractWithHistoryDate({
       isoDate: '2026-12-11',
       todayIsoDate: '2026-12-11',
-      isPastUnlocked: false,
+      isAllPastUnlocked: false,
+      unlockedDates: new Set(),
     }),
     true
   );
+});
+
+test('hasAnyPastUnlock detects either unlock-all or single unlocked dates', () => {
+  assert.equal(hasAnyPastUnlock({ isAllPastUnlocked: false, unlockedDates: new Set() }), false);
+  assert.equal(
+    hasAnyPastUnlock({ isAllPastUnlocked: false, unlockedDates: new Set(['2026-12-09']) }),
+    true
+  );
+  assert.equal(hasAnyPastUnlock({ isAllPastUnlocked: true, unlockedDates: new Set() }), true);
 });
 
 test('computeHoldProgress clamps 2-second hold progress cleanly between 0 and 100', () => {
@@ -55,40 +84,36 @@ test('computeHoldProgress clamps 2-second hold progress cleanly between 0 and 10
 test('shouldAutoLockTick pauses during edit/inspect and locks 10 seconds after exiting', () => {
   assert.equal(AUTO_RELOCK_SECONDS, 10);
 
-  // Locked -> inert
   assert.deepEqual(
     shouldAutoLockTick({
-      isPastUnlocked: false,
+      hasAnyUnlock: false,
       isEditingOrInspecting: false,
       remainingSeconds: 0,
     }),
     { nextRemainingSeconds: 0, shouldLockNow: false }
   );
 
-  // While editing/inspecting -> stays reset at 10s
   assert.deepEqual(
     shouldAutoLockTick({
-      isPastUnlocked: true,
+      hasAnyUnlock: true,
       isEditingOrInspecting: true,
       remainingSeconds: 4,
     }),
     { nextRemainingSeconds: 10, shouldLockNow: false }
   );
 
-  // Counting down after exiting edit
   assert.deepEqual(
     shouldAutoLockTick({
-      isPastUnlocked: true,
+      hasAnyUnlock: true,
       isEditingOrInspecting: false,
       remainingSeconds: 10,
     }),
     { nextRemainingSeconds: 9, shouldLockNow: false }
   );
 
-  // Final second locks automatically
   assert.deepEqual(
     shouldAutoLockTick({
-      isPastUnlocked: true,
+      hasAnyUnlock: true,
       isEditingOrInspecting: false,
       remainingSeconds: 1,
     }),

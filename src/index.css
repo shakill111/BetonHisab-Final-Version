@@ -115,6 +115,14 @@
     user-select: text;
     -webkit-user-select: text;
   }
+
+  .hold-unlock-target,
+  .hold-unlock-target * {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none !important;
+  }
 }
 
 /* Glossy Liquid-Light & Obsidian Design Primitives */
