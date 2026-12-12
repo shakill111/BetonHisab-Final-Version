@@ -557,7 +557,7 @@ export const FinalSettlementPage: React.FC = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               {REASON_OPTIONS.map(({ key, icon: Icon }) => {
                 const selected = reason === key;
                 return (
@@ -566,7 +566,7 @@ export const FinalSettlementPage: React.FC = () => {
                     type="button"
                     onClick={() => setReason(key)}
                     aria-pressed={selected}
-                    className={`min-h-[54px] rounded-2xl border px-3.5 py-2.5 text-left transition-all active:scale-[0.98] flex items-center gap-3 ${
+                    className={`min-h-[54px] rounded-2xl border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-all active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50'
@@ -578,12 +578,12 @@ export const FinalSettlementPage: React.FC = () => {
                       }`}
                       aria-hidden="true"
                     />
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-[13px] font-extrabold truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11.5px] sm:text-[13px] font-extrabold leading-tight">
                         {t(`settlement.reasons.${key}`)}
                       </p>
                       <p
-                        className={`text-[11px] font-semibold truncate ${
+                        className={`mt-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight ${
                           selected ? 'text-[#090D0A]/75' : 'text-[var(--text-muted)]'
                         }`}
                       >
