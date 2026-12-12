@@ -803,7 +803,7 @@ export const HistoryPage: React.FC = () => {
               otSubClass = 'text-white/85';
             } else if (isSelected) {
               cellStyle =
-                'bg-[#090D0A] dark:bg-white border-[#090D0A] dark:border-white text-white dark:text-[#090D0A] shadow-md';
+                'bg-[#090D0A] dark:bg-[#1A241D] border-[#090D0A] dark:border-[#B8FF35] text-[#B8FF35] shadow-md';
               otSubClass = 'opacity-80';
             }
 

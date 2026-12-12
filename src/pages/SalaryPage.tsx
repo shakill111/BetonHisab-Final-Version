@@ -314,9 +314,9 @@ export const SalaryPage: React.FC = () => {
         </div>
 
         {isEmptyMonthPreview && (
-          <div className="rounded-2xl glossy-card border-[#FF8A24]/35 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl glossy-card border-[#75E900]/35 dark:border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
-              <Info className="w-4 h-4 text-[#C85A00] dark:text-[#FF8A24] shrink-0 mt-0.5" aria-hidden="true" />
+              <Info className="w-4 h-4 text-accent-neon shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-xs font-medium text-[var(--text-secondary)] leading-relaxed">
                 {t('salary.emptyMonthNotice', { monthYear: monthLabelLocalized })}
               </p>

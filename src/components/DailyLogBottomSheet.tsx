@@ -663,7 +663,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               onClick={() => handleToggleHasOt(false)}
                               className={`min-h-[46px] rounded-2xl border text-[15px] font-extrabold active:scale-95 transition-all ${
                                 !hasOt
-                                  ? 'border-[#090D0A] dark:border-white bg-[#090D0A] dark:bg-white text-white dark:text-[#090D0A]'
+                                  ? 'border-[#090D0A] dark:border-[#B8FF35]/60 bg-[#090D0A] dark:bg-[#18221B] text-[#B8FF35]'
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                               }`}
                             >

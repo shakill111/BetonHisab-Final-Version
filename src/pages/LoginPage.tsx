@@ -355,7 +355,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
-                      className="text-xs font-extrabold text-[#C85A00] dark:text-[#FF8A24] hover:underline"
+                      className="text-xs font-extrabold text-accent-neon hover:underline"
                     >
                       {t('auth.forgotPasswordLink')}
                     </button>
@@ -703,7 +703,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleQuickDemoWorker}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white px-3 py-2 text-[13px] font-extrabold text-[#B8FF35] dark:text-[#090D0A] hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 px-3 py-2 text-[13px] font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-1.5"
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('auth.demoWorkerBtn')}</span>

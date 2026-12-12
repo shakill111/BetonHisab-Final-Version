@@ -546,7 +546,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* 2. Separation Reason & Notice Status */}
           <section className="rounded-3xl glossy-card p-5 space-y-3.5">
             <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+              <Briefcase className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
                 {t('settlement.reasonHeading')}
               </h2>
@@ -1144,7 +1144,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
           <section className="rounded-3xl glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF8A24]/16 text-[#C85A00] dark:text-[#FF8A24]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -1172,7 +1172,7 @@ export const FinalSettlementPage: React.FC = () => {
                 to="/info?tab=laws"
                 className="min-h-[42px] rounded-2xl glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Scale className="w-3.5 h-3.5 text-[#FF8A24] shrink-0" aria-hidden="true" />
+                <Scale className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('settlement.readLawBtn')}</span>
               </Link>
             </div>

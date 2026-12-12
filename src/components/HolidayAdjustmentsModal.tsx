@@ -71,7 +71,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
         <div className="rounded-2xl glossy-hero p-4 space-y-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-bold text-white">
-              <CalendarHeart className="w-4 h-4 text-[#FF8A24] shrink-0" aria-hidden="true" />
+              <CalendarHeart className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
               <span>{t('holidayComp.progressTitle')}</span>
             </span>
             <span className="text-xs font-extrabold text-[#B8FF35] tabular-nums">
@@ -90,7 +90,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
             aria-valuemax={Math.max(1, targetInput)}
           >
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#FF8A24] via-[#B8FF35] to-[#75E900]"
+              className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ type: 'spring', stiffness: 260, damping: 28 }}

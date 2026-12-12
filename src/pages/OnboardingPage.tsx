@@ -579,7 +579,7 @@ export const OnboardingPage: React.FC = () => {
                   </label>
                   <div className="relative">
                     <Search
-                      className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-accent-neon absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -631,7 +631,7 @@ export const OnboardingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCustomSheetOpen(true)}
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C85A00] dark:text-[#FF8A24] hover:underline"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-extrabold text-accent-neon hover:underline"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('onboarding.addCustomCompany')}</span>
@@ -1012,7 +1012,7 @@ export const OnboardingPage: React.FC = () => {
             </label>
             <div className="relative">
               <Building2
-                className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-accent-neon absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input

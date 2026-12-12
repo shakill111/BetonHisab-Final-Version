@@ -556,7 +556,7 @@ export const ProfilePage: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FF8A24]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
                 <Briefcase className="h-4 w-4" aria-hidden="true" />
               </span>
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">

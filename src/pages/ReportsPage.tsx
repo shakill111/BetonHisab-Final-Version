@@ -680,7 +680,7 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <span className="h-7 w-7 rounded-xl bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
@@ -692,7 +692,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData || pieSlices.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border border-[#FF8A24]/30">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
                 <PieChartIcon className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">

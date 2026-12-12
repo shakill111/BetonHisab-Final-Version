@@ -141,7 +141,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white text-sm font-extrabold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
+                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
                 >
                   {t('common.close')}
                 </button>

@@ -1161,7 +1161,7 @@ export const AppShell: React.FC = () => {
                 if (ok) toast.success(t('nav.linkCopiedToast'));
                 setShareSheetOpen(false);
               }}
-              className="min-h-[46px] rounded-2xl bg-[#090D0A] dark:bg-white text-white dark:text-[#090D0A] px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-transform"
+              className="min-h-[46px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-all"
             >
               <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('nav.copyLinkBtn')}</span>

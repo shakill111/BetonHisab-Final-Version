@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-white py-2.5 text-sm font-bold text-white dark:text-[#090D0A] active:scale-95 transition-transform"
+                className="mt-5 w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 py-2.5 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
               >
                 {t('common.close')}
               </button>

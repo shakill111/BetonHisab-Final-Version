@@ -263,7 +263,7 @@ export const DashboardPage: React.FC = () => {
             aria-label={t('dashboard.notificationsTitle')}
             className="relative min-h-[44px] min-w-[44px] rounded-2xl glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
-            <Bell className="w-5 h-5" aria-hidden="true" />
+            <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {unreadCount > 0 && (
               <span
                 className="absolute top-2.5 right-2.5 h-2.5 w-2.5 rounded-full bg-[#FF4545] ring-2 ring-[var(--bg-surface)]"
@@ -806,11 +806,11 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#FF8A24]/50 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
-                <span className="h-7 w-7 rounded-xl bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon flex items-center justify-center shrink-0">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>
@@ -831,7 +831,7 @@ export const DashboardPage: React.FC = () => {
               aria-valuemax={holidayCompensationTarget}
             >
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-[#FF8A24] via-[#B8FF35] to-[#75E900]"
+                className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
                 initial={false}
                 animate={{
                   width: `${Math.min(
