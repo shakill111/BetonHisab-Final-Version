@@ -117,26 +117,26 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
         <span>{t('demo.resetNote')}</span>
       </p>
 
-      <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2.5">
+      <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2 sm:gap-2.5">
         <button
           type="button"
           disabled={switching}
           onClick={() => void handleGoToAuth('signup')}
-          className="min-h-[44px] flex-1 sm:flex-none rounded-2xl liquid-neon-btn px-4 py-2 text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          className="min-h-[46px] min-w-0 rounded-2xl liquid-neon-btn px-2.5 sm:px-4 py-2 text-[11px] sm:text-[13px] font-extrabold leading-tight inline-flex items-center justify-center gap-1.5 text-center"
         >
-          <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{t('demo.signUpCta')}</span>
-          <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{t('demo.signUpCta')}</span>
+          <ArrowRight className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         </button>
 
         <button
           type="button"
           disabled={switching}
           onClick={() => void handleGoToAuth('login')}
-          className="min-h-[44px] flex-1 sm:flex-none rounded-2xl glossy-subcard px-3.5 py-2 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          className="min-h-[46px] min-w-0 rounded-2xl glossy-subcard px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-[13px] font-extrabold leading-tight text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all inline-flex items-center justify-center gap-1.5 text-center"
         >
-          <LogIn className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-          <span>{t('demo.loginCta')}</span>
+          <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-neon shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{t('demo.loginCta')}</span>
         </button>
       </div>
     </section>
