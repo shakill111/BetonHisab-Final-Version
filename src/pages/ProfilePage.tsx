@@ -472,7 +472,7 @@ export const ProfilePage: React.FC = () => {
                   </dt>
                   <dd className="mt-1 text-xs font-bold text-[var(--text-primary)] truncate">
                     {profile.blood_group ? (
-                      <span className="inline-flex items-center gap-1 text-[#D90429] dark:text-[#FF7B7B] font-extrabold">
+                      <span className="inline-flex items-center gap-1 text-[#C81E1E] dark:text-[#FF6060] font-extrabold">
                         <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{profile.blood_group}</span>
                       </span>

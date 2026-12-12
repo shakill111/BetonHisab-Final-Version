@@ -361,8 +361,17 @@ export const AppShell: React.FC = () => {
                     }`
                   }
                 >
-                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={`w-[18px] h-[18px] shrink-0 ${
+                          isActive ? 'text-[#090D0A]' : 'text-accent-neon'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                    </>
+                  )}
                 </NavLink>
               );
             })}
@@ -397,13 +406,22 @@ export const AppShell: React.FC = () => {
                   className={({ isActive }) =>
                     `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-extrabold shadow-xs'
+                        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35] dark:text-[#090D0A] dark:border-transparent font-extrabold shadow-xs'
                         : 'font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
                     }`
                   }
                 >
-                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={`w-[18px] h-[18px] shrink-0 ${
+                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-accent-neon'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                    </>
+                  )}
                 </NavLink>
               );
             })}
@@ -417,10 +435,10 @@ export const AppShell: React.FC = () => {
               className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-all"
             >
               <span className="flex items-center gap-3.5 min-w-0">
-                <CalendarHeart className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
+                <CalendarHeart className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
+              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--bg-surface)] border border-[#75E900]/35 dark:border-[#B8FF35]/30 text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -464,7 +482,7 @@ export const AppShell: React.FC = () => {
               className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
             >
               <span className="flex items-center gap-3.5 min-w-0">
-                <KeyRound className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
+                <KeyRound className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.changePasswordBtn')}</span>
               </span>
               <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -501,16 +519,30 @@ export const AppShell: React.FC = () => {
               className={({ isActive }) =>
                 `w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight transition-colors ${
                   isActive
-                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-white dark:text-[#090D0A] font-extrabold'
+                    ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35] dark:text-[#090D0A] dark:border-transparent font-extrabold'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
                 }`
               }
             >
-              <span className="flex items-center gap-3.5 min-w-0">
-                <FileLock2 className="w-[18px] h-[18px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                <span className="truncate">{t('profile.privacyPolicyLink')}</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+              {({ isActive }) => (
+                <>
+                  <span className="flex items-center gap-3.5 min-w-0">
+                    <FileLock2
+                      className={`w-[18px] h-[18px] shrink-0 ${
+                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-accent-neon'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{t('profile.privacyPolicyLink')}</span>
+                  </span>
+                  <ChevronRight
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </>
+              )}
             </NavLink>
 
             <button
@@ -587,7 +619,7 @@ export const AppShell: React.FC = () => {
                 className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
               >
                 <span className="flex items-center gap-3.5 min-w-0">
-                  <Bell className="w-[18px] h-[18px] text-[#FF8A24] shrink-0" aria-hidden="true" />
+                  <Bell className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('profile.notificationsHeading')}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -603,9 +635,9 @@ export const AppShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleInstallClick}
-                    className="flex-1 min-w-0 min-h-[42px] rounded-2xl liquid-orange-btn px-3 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold"
+                    className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/40 px-3 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all shadow-xs"
                   >
-                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Download className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.installApp')}</span>
                   </button>
                 )}
@@ -813,7 +845,7 @@ export const AppShell: React.FC = () => {
                       `relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-2xl active:scale-95 transition-all ${
                         isActive
                           ? 'text-[#090D0A]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`
                     }
                   >

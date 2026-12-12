@@ -512,8 +512,8 @@ export const SalaryPage: React.FC = () => {
                       row.isLocked
                         ? 'bg-[#75E900]/16 dark:bg-[#B8FF35]/16 text-accent-neon'
                         : hasNet
-                          ? 'bg-[#75E900]/12 dark:bg-[#B8FF35]/12 text-[#1E3B00] dark:text-[#B8FF35]'
-                          : 'glossy-subcard text-[var(--text-muted)]'
+                          ? 'bg-[#75E900]/12 dark:bg-[#B8FF35]/12 text-accent-neon'
+                          : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {row.isLocked ? (
@@ -544,7 +544,7 @@ export const SalaryPage: React.FC = () => {
                       {formatCurrencyBDT(row.estimatedNet!, language, 2)}
                     </span>
                   ) : (
-                    <span className="text-xs font-bold text-[var(--text-muted)]">
+                    <span className="text-xs font-bold text-[var(--text-secondary)]">
                       {t('salary.noDataBadge')}
                     </span>
                   )}

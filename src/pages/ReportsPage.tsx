@@ -466,7 +466,9 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <CalendarDays className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2" aria-hidden="true" />
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+                <CalendarDays className="w-6 h-6" aria-hidden="true" />
+              </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
                 {t('reports.emptyYearTitle', { year: localizedYear })}
               </p>
@@ -591,7 +593,9 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasOtData ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <Clock className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2" aria-hidden="true" />
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+                <Clock className="w-6 h-6" aria-hidden="true" />
+              </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
                 {t('reports.emptyOtTitle', { year: localizedYear })}
               </p>
@@ -688,7 +692,9 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData || pieSlices.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <PieChartIcon className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2" aria-hidden="true" />
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border border-[#FF8A24]/30">
+                <PieChartIcon className="w-6 h-6" aria-hidden="true" />
+              </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
                 {t('reports.emptyYearTitle', { year: localizedYear })}
               </p>

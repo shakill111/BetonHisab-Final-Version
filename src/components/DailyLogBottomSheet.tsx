@@ -743,7 +743,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   </div>
                                   <div className="relative">
                                     <Clock
-                                      className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                      className="w-4 h-4 text-accent-neon absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                                       aria-hidden="true"
                                     />
                                     <input

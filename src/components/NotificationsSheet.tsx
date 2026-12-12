@@ -127,7 +127,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {notifications.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl glossy-subcard text-[var(--text-muted)]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>

@@ -36,10 +36,13 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
               className={`min-h-[42px] rounded-xl px-2.5 text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap active:scale-95 ${
                 active
                   ? 'liquid-neon-btn'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <Icon
+                className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#090D0A]' : 'text-accent-neon'}`}
+                aria-hidden="true"
+              />
               <span>{opt.label}</span>
             </button>
           );
@@ -59,7 +62,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       {resolvedTheme === 'dark' ? (
         <Sun className="w-4 h-4 text-[#B8FF35]" aria-hidden="true" />
       ) : (
-        <Moon className="w-4 h-4 text-[#090D0A]" aria-hidden="true" />
+        <Moon className="w-4 h-4 text-accent-neon" aria-hidden="true" />
       )}
     </button>
   );

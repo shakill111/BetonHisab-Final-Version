@@ -105,7 +105,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
+                      <Copy className="w-4 h-4 text-accent-neon" aria-hidden="true" />
                       <span>{t('helplines.copyNumber')}</span>
                     </>
                   )}

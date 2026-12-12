@@ -436,7 +436,7 @@ export const DashboardPage: React.FC = () => {
 
                 {payroll.snackBillCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-sky-500/16 dark:bg-sky-400/18 text-sky-700 dark:text-sky-300">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]">
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -603,7 +603,7 @@ export const DashboardPage: React.FC = () => {
                     className={`rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
                       salaryNetAdjustments < 0
                         ? 'bg-[#FF4545]/16 text-[#C81E1E] dark:text-[#FF7B7B]'
-                        : 'bg-amber-500/18 text-amber-800 dark:text-amber-300'
+                        : 'bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]'
                     }`}
                   >
                     {t('dashboard.salaryBonusPart')}
@@ -676,7 +676,7 @@ export const DashboardPage: React.FC = () => {
 
                 {lifetimeOtSummary.snackCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-sky-500/16 dark:bg-sky-400/18 text-sky-700 dark:text-sky-300">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]">
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -785,10 +785,10 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#FF8A24]/50 active:scale-[0.99] transition-all"
+            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
             <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#FFA754] border border-[#FF8A24]/35 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               </span>
               <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">

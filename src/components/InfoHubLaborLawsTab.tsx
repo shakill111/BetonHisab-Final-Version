@@ -30,7 +30,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           {t('infoHub.lawsSearchPlaceholder')}
         </label>
         <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-accent-neon"
           aria-hidden="true"
         />
         <input
@@ -62,7 +62,9 @@ export const InfoHubLaborLawsTab: React.FC = () => {
       {/* Accordion List */}
       {filteredLaws.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center space-y-3">
-          <Scale className="mx-auto h-7 w-7 text-[var(--text-muted)]" aria-hidden="true" />
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+            <Scale className="h-6 w-6" aria-hidden="true" />
+          </span>
           <p className="text-sm font-medium text-[var(--text-secondary)]">{t('infoHub.lawsEmpty')}</p>
           <button
             type="button"
