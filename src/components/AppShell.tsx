@@ -1,9 +1,8 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
-  AlertCircle,
   BarChart3,
   Bell,
   BookOpen,
@@ -15,8 +14,6 @@ import {
   ChevronRight,
   Copy,
   Download,
-  Eye,
-  EyeOff,
   FileLock2,
   Globe,
   Headphones,
@@ -35,21 +32,18 @@ import {
   UserPlus,
   Wallet,
   X,
-  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { formatNumberLocalized } from '../utils/dateHelpers';
-import { getPasswordMatchState } from '../utils/passwordStrength';
 import { BottomSheet } from './BottomSheet';
 import { BrandLogo } from './BrandLogo';
 import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineIndicator } from './OfflineIndicator';
-import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
 import { SkeletonLoader } from './SkeletonLoader';
 import { ThemeToggle } from './ThemeToggle';
@@ -107,7 +101,6 @@ export const AppShell: React.FC = () => {
     requestPushPermission,
     holidayCompensationTarget,
     completedHolidayAdjustments,
-    changePassword,
     signOut,
   } = useApp();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -117,21 +110,9 @@ export const AppShell: React.FC = () => {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [remindersSheetOpen, setRemindersSheetOpen] = useState(false);
   const [holidayModalOpen, setHolidayModalOpen] = useState(false);
-  const [passwordSheetOpen, setPasswordSheetOpen] = useState(false);
   const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const [logoutSheetOpen, setLogoutSheetOpen] = useState(false);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
-
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPasswords, setShowPasswords] = useState(false);
-  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
-
-  const currPassInputRef = useRef<HTMLInputElement | null>(null);
-  const newPassInputRef = useRef<HTMLInputElement | null>(null);
-  const confirmNewPassInputRef = useRef<HTMLInputElement | null>(null);
-  const passwordMatchState = getPasswordMatchState(newPassword, confirmPassword);
 
   useOverlayLayer({
     id: 'app-mobile-drawer',
@@ -281,34 +262,15 @@ export const AppShell: React.FC = () => {
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      toast.error(t('auth.invalidCreds'));
-      return;
+  const handleOpenAccountSecurity = (isMobileDrawer: boolean) => {
+    if (location.pathname !== '/profile') {
+      overlayHistory?.prepareRouteExit();
     }
-    if (newPassword !== confirmPassword) {
-      toast.error(t('auth.passwordMismatch'));
-      return;
-    }
-
-    setIsUpdatingPassword(true);
-    try {
-      await changePassword({ currentPassword, newPassword });
-      toast.success(t('profile.passwordChangedToast'));
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSheetOpen(false);
-    } catch (err) {
-      if (err instanceof Error && err.message === 'WRONG_CURRENT_PASSWORD') {
-        toast.error(t('profile.wrongCurrentPass'));
-      } else {
-        toast.error(err instanceof Error ? err.message : t('profile.wrongCurrentPass'));
-      }
-    } finally {
-      setIsUpdatingPassword(false);
-    }
+    setSidebarOpen(false);
+    navigate('/profile?section=security#account-security', {
+      replace: isMobileDrawer,
+      state: { focusSecurity: true, ts: Date.now() },
+    });
   };
 
   const renderSidebarContent = (isMobileDrawer: boolean) => (
@@ -475,15 +437,12 @@ export const AppShell: React.FC = () => {
             )}
             <button
               type="button"
-              onClick={() => {
-                setSidebarOpen(false);
-                setPasswordSheetOpen(true);
-              }}
+              onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
               className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
             >
               <span className="flex items-center gap-3.5 min-w-0">
                 <KeyRound className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
-                <span className="truncate">{t('profile.changePasswordBtn')}</span>
+                <span className="truncate">{t('nav.accountSecurityLink')}</span>
               </span>
               <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
             </button>
@@ -921,145 +880,6 @@ export const AppShell: React.FC = () => {
             onChange={(val) => setNotificationPrefs({ holidayCompAlert: val })}
           />
         </div>
-      </BottomSheet>
-
-      {/* BottomSheet: Change Password */}
-      <BottomSheet
-        isOpen={passwordSheetOpen}
-        onClose={() => setPasswordSheetOpen(false)}
-        title={t('profile.changePasswordBtn')}
-        historyId="app-password"
-        onRestore={() => setPasswordSheetOpen(true)}
-      >
-        <form onSubmit={handleChangePassword} className="space-y-3.5">
-          <div>
-            <label htmlFor="sidebar-curr-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-              {t('profile.currentPasswordLabel')}
-            </label>
-            <div className="relative">
-              <input
-                ref={currPassInputRef}
-                id="sidebar-curr-pass"
-                type={showPasswords ? 'text' : 'password'}
-                autoComplete="current-password"
-                enterKeyHint="next"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    newPassInputRef.current?.focus();
-                  }
-                }}
-                required
-                className="app-input pr-11"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPasswords((v) => !v)}
-                aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
-              >
-                {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="sidebar-new-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
-              {t('profile.newPasswordLabel')}
-            </label>
-            <input
-              ref={newPassInputRef}
-              id="sidebar-new-pass"
-              type={showPasswords ? 'text' : 'password'}
-              autoComplete="new-password"
-              enterKeyHint="next"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  confirmNewPassInputRef.current?.focus();
-                }
-              }}
-              minLength={6}
-              required
-              className="app-input"
-            />
-            <PasswordStrengthMeter password={newPassword} />
-          </div>
-
-          <div>
-            <label
-              htmlFor="sidebar-confirm-new-pass"
-              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-            >
-              {t('profile.confirmNewPasswordLabel')}
-            </label>
-            <div className="relative">
-              <input
-                ref={confirmNewPassInputRef}
-                id="sidebar-confirm-new-pass"
-                type={showPasswords ? 'text' : 'password'}
-                autoComplete="new-password"
-                enterKeyHint="done"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                minLength={6}
-                required
-                className={`app-input ${passwordMatchState !== 'idle' ? 'pr-10' : ''} ${
-                  passwordMatchState === 'match'
-                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
-                    : passwordMatchState === 'mismatch'
-                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
-                      : ''
-                }`}
-              />
-              {passwordMatchState === 'match' && (
-                <CheckCircle2
-                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-              )}
-              {passwordMatchState === 'mismatch' && (
-                <XCircle
-                  className="w-4 h-4 text-[#FF4545] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-            {passwordMatchState !== 'idle' && (
-              <p
-                aria-live="polite"
-                className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
-                  passwordMatchState === 'match'
-                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
-                    : 'text-[#FF4545]'
-                }`}
-              >
-                {passwordMatchState === 'match' ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span>
-                  {passwordMatchState === 'match'
-                    ? t('auth.passwordsMatch')
-                    : t('auth.passwordsDoNotMatch')}
-                </span>
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isUpdatingPassword}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
-          >
-            {t('profile.changePasswordBtn')}
-          </button>
-        </form>
       </BottomSheet>
 
       {/* BottomSheet: Contact Support */}

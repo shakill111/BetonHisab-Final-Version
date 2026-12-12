@@ -1,15 +1,40 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Briefcase, Check, ChevronRight, Droplets, Pencil, Scale, UserRound } from 'lucide-react';
+import {
+  AlertCircle,
+  Bell,
+  Briefcase,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Cloud,
+  Download,
+  Droplets,
+  Eye,
+  EyeOff,
+  HardDrive,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Mail,
+  Pencil,
+  Scale,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  XCircle,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { DigitalIdCard } from '../components/DigitalIdCard';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
+import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
+import { useOverlayHistory } from '../context/OverlayHistoryContext';
 import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
@@ -33,6 +58,14 @@ import {
   getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
+import {
+  buildAccountBackupPayload,
+  formatBackupFilename,
+} from '../utils/accountSecurityHelpers';
+import {
+  getPasswordMatchState,
+  isValidEmailAddress,
+} from '../utils/passwordStrength';
 
 const CUSTOM_DESIGNATION_KEY = '__custom__';
 
@@ -63,18 +96,63 @@ const ProfileSkeleton: React.FC = () => (
 
 export const ProfilePage: React.FC = () => {
   const { t } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const overlayHistory = useOverlayHistory();
   const {
     user,
     isDemoAccount,
+    isSupabaseReady,
+    hasAccountPassword,
     language,
     profile,
     activeGrade,
     companies,
+    attendance,
+    overtime,
+    leaves,
+    paySlips,
+    holidayCompensationTarget,
+    notificationPrefs,
+    setNotificationPrefs,
+    requestPushPermission,
     updateProfile,
+    changeEmail,
+    changePassword,
+    requestPasswordReset,
+    signOut,
   } = useApp();
 
   const [personalEditOpen, setPersonalEditOpen] = useState(false);
   const [jobEditOpen, setJobEditOpen] = useState(false);
+  const [emailSheetOpen, setEmailSheetOpen] = useState(false);
+  const [passwordSheetOpen, setPasswordSheetOpen] = useState(false);
+  const [remindersSheetOpen, setRemindersSheetOpen] = useState(false);
+  const [logoutSheetOpen, setLogoutSheetOpen] = useState(false);
+  const [securityHighlighted, setSecurityHighlighted] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+
+  // Account & Security forms state
+  const [newEmail, setNewEmail] = useState('');
+  const [confirmNewEmail, setConfirmNewEmail] = useState('');
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+  const [showEmailPassword, setShowEmailPassword] = useState(false);
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+
+  const securitySectionRef = useRef<HTMLElement | null>(null);
+  const newEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const confirmEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const emailPassInputRef = useRef<HTMLInputElement | null>(null);
+  const currPassInputRef = useRef<HTMLInputElement | null>(null);
+  const newPassInputRef = useRef<HTMLInputElement | null>(null);
+  const confirmNewPassInputRef = useRef<HTMLInputElement | null>(null);
 
   // Personal Details form state
   const [fullName, setFullName] = useState(profile.full_name);
@@ -265,6 +343,259 @@ export const ProfilePage: React.FC = () => {
 
     toast.success(t('profile.savedToast'));
     setJobEditOpen(false);
+  };
+
+  // Scroll to & briefly highlight Account & Security when navigated from Sidebar
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const routeState = location.state as { focusSecurity?: boolean; ts?: number } | null;
+    const shouldFocusSecurity =
+      params.get('section') === 'security' ||
+      location.hash === '#account-security' ||
+      Boolean(routeState?.focusSecurity);
+
+    if (!shouldFocusSecurity) return;
+
+    const scrollTimer = window.setTimeout(() => {
+      securitySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setSecurityHighlighted(true);
+    }, 100);
+
+    const clearTimer = window.setTimeout(() => {
+      setSecurityHighlighted(false);
+    }, 2400);
+
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [location.hash, location.key, location.search, location.state]);
+
+  const emailMatchState = useMemo(() => {
+    const trimmedConfirm = confirmNewEmail.trim().toLowerCase();
+    if (!trimmedConfirm) return 'idle' as const;
+    return newEmail.trim().toLowerCase() === trimmedConfirm ? ('match' as const) : ('mismatch' as const);
+  }, [confirmNewEmail, newEmail]);
+
+  const passwordMatchState = getPasswordMatchState(newPassword, confirmPassword);
+
+  const activeReminderCount = useMemo(
+    () =>
+      [
+        notificationPrefs.pushEnabled,
+        notificationPrefs.dailyLogReminder,
+        notificationPrefs.paydayAlert,
+        notificationPrefs.holidayCompAlert,
+      ].filter(Boolean).length,
+    [notificationPrefs]
+  );
+
+  const openChangeEmailSheet = () => {
+    if (isDemoAccount) return;
+    setNewEmail('');
+    setConfirmNewEmail('');
+    setEmailCurrentPassword('');
+    setShowEmailPassword(false);
+    setEmailSheetOpen(true);
+  };
+
+  const openChangePasswordSheet = () => {
+    if (isDemoAccount) return;
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowPasswords(false);
+    setPasswordSheetOpen(true);
+  };
+
+  const handleUpdateEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedEmail = newEmail.trim().toLowerCase();
+    const trimmedConfirm = confirmNewEmail.trim().toLowerCase();
+
+    if (!isValidEmailAddress(trimmedEmail)) {
+      toast.error(t('auth.invalidEmailError'));
+      newEmailInputRef.current?.focus();
+      return;
+    }
+    if (user?.email && trimmedEmail === user.email.trim().toLowerCase()) {
+      toast.error(t('profile.sameEmailError'));
+      newEmailInputRef.current?.focus();
+      return;
+    }
+    if (trimmedEmail !== trimmedConfirm) {
+      toast.error(t('profile.emailsDoNotMatch'));
+      confirmEmailInputRef.current?.focus();
+      return;
+    }
+    if (hasAccountPassword && !emailCurrentPassword) {
+      toast.error(t('profile.wrongCurrentPass'));
+      emailPassInputRef.current?.focus();
+      return;
+    }
+
+    setIsUpdatingEmail(true);
+    try {
+      const result = await changeEmail({
+        currentPassword: emailCurrentPassword,
+        newEmail: trimmedEmail,
+      });
+
+      if (result.needsEmailConfirmation) {
+        setPendingEmail(result.pendingEmail);
+        toast.success(
+          t('profile.emailConfirmationSentToast', { email: result.pendingEmail ?? trimmedEmail }),
+          { duration: 5500 }
+        );
+      } else {
+        setPendingEmail(null);
+        toast.success(t('profile.emailChangedToast'));
+      }
+
+      setNewEmail('');
+      setConfirmNewEmail('');
+      setEmailCurrentPassword('');
+      setEmailSheetOpen(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'INVALID_EMAIL') {
+        toast.error(t('auth.invalidEmailError'));
+      } else if (msg === 'SAME_EMAIL') {
+        toast.error(t('profile.sameEmailError'));
+      } else if (msg === 'WRONG_CURRENT_PASSWORD') {
+        toast.error(t('profile.wrongCurrentPass'));
+      } else if (msg === 'EMAIL_ALREADY_EXISTS') {
+        toast.error(t('profile.emailAlreadyExistsError'));
+      } else if (msg === 'DEMO_ACCOUNT_IMMUTABLE') {
+        toast.error(t('profile.demoSecurityNotice'));
+      } else {
+        toast.error(msg || t('profile.wrongCurrentPass'));
+      }
+    } finally {
+      setIsUpdatingEmail(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      toast.error(t('auth.shortPasswordError'));
+      newPassInputRef.current?.focus();
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error(t('auth.passwordMismatch'));
+      confirmNewPassInputRef.current?.focus();
+      return;
+    }
+    if (hasAccountPassword && !currentPassword) {
+      toast.error(t('profile.wrongCurrentPass'));
+      currPassInputRef.current?.focus();
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      await changePassword({ currentPassword, newPassword });
+      toast.success(t('profile.passwordChangedToast'));
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSheetOpen(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'WRONG_CURRENT_PASSWORD') {
+        toast.error(t('profile.wrongCurrentPass'));
+      } else if (msg === 'PASSWORD_TOO_SHORT') {
+        toast.error(t('auth.shortPasswordError'));
+      } else if (msg === 'DEMO_ACCOUNT_IMMUTABLE') {
+        toast.error(t('profile.demoSecurityNotice'));
+      } else {
+        toast.error(msg || t('profile.wrongCurrentPass'));
+      }
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleSendResetEmail = async () => {
+    if (!user?.email || isDemoAccount) return;
+    if (!isSupabaseReady) {
+      toast(t('profile.resetEmailLocalNotice'));
+      return;
+    }
+    setIsSendingReset(true);
+    try {
+      await requestPasswordReset(user.email);
+      toast.success(t('auth.resetSent'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.networkError'));
+    } finally {
+      setIsSendingReset(false);
+    }
+  };
+
+  const handleTogglePush = async (next: boolean) => {
+    if (!next) {
+      setNotificationPrefs({ pushEnabled: false });
+      return;
+    }
+    const result = await requestPushPermission();
+    if (result.granted) {
+      toast.success(t('profile.pushEnabledToast'));
+    } else if (result.status === 'unsupported') {
+      toast(t('profile.pushUnsupportedToast'));
+    } else {
+      toast.error(t('profile.pushPermissionDeniedToast'));
+    }
+  };
+
+  const handleExportBackup = () => {
+    const today = getTodayIsoDate();
+    const filename = formatBackupFilename(today);
+    const payload = buildAccountBackupPayload({
+      userId: user?.id ?? profile.id,
+      email: user?.email ?? '',
+      profile,
+      attendance,
+      overtime,
+      leaves,
+      paySlips,
+      holidayCompensationTarget,
+      notificationPrefs,
+    });
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      toast.success(t('profile.backupExportedToast', { filename }));
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    overlayHistory?.prepareRouteExit();
+    if (user) {
+      await signOut();
+    }
+    navigate('/login', { replace: true });
+  };
+
+  const handleCreateRealAccount = async () => {
+    overlayHistory?.prepareRouteExit();
+    if (user) {
+      await signOut();
+    }
+    navigate('/login?mode=signup', { replace: true });
   };
 
   const companyOptions = useMemo<ModernSelectOption[]>(
@@ -547,142 +878,321 @@ export const ProfilePage: React.FC = () => {
           </motion.section>
         </div>
 
-        {/* 3. Job Details Section */}
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.06 }}
-          className="rounded-3xl glossy-card p-5 xl:col-span-7"
-        >
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
-                <Briefcase className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
-                {t('profile.jobDetailsHeading')}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={openJobEditSheet}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
-            >
-              <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
-              <span>{t('profile.editDetailsBtn')}</span>
-            </button>
-          </div>
-
-          <dl className="divide-y divide-[var(--border-subtle)] text-sm">
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.workerId')}</dt>
-              <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                {displayWorkerId || <span className="text-[var(--text-muted)]">{t('profile.notSet')}</span>}
-              </dd>
+        <div className="space-y-4 xl:col-span-7">
+          {/* 3. Job Details Section */}
+          <motion.section
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.06 }}
+            className="rounded-3xl glossy-card p-5"
+          >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+                  <Briefcase className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                  {t('profile.jobDetailsHeading')}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={openJobEditSheet}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+              >
+                <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+                <span>{t('profile.editDetailsBtn')}</span>
+              </button>
             </div>
 
-            <div className="flex items-start justify-between gap-4 py-2.5">
-              <dt className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-muted)] pt-0.5">
-                <span>{t('profile.joinDate')}</span>
-                <InfoHintButton
-                  title={t('profile.joinDateInfoTitle')}
-                  body={t('profile.joinDateInfoBody')}
-                  ariaLabel={t('profile.joinDateInfoTitle')}
-                />
-              </dt>
-              <dd className="text-right">
-                <div className="font-bold text-[var(--text-primary)] tabular-nums">
-                  {formatDateLocalized(profile.join_date, language)}
-                </div>
-                {serviceTenureText && (
-                  <div className="mt-0.5 text-[11px] font-semibold text-accent-neon tabular-nums">
-                    {t('profile.serviceTenureLabel')}: {serviceTenureText}
+            <dl className="divide-y divide-[var(--border-subtle)] text-sm">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.workerId')}</dt>
+                <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
+                  {displayWorkerId || <span className="text-[var(--text-muted)]">{t('profile.notSet')}</span>}
+                </dd>
+              </div>
+
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-muted)] pt-0.5">
+                  <span>{t('profile.joinDate')}</span>
+                  <InfoHintButton
+                    title={t('profile.joinDateInfoTitle')}
+                    body={t('profile.joinDateInfoBody')}
+                    ariaLabel={t('profile.joinDateInfoTitle')}
+                  />
+                </dt>
+                <dd className="text-right">
+                  <div className="font-bold text-[var(--text-primary)] tabular-nums">
+                    {formatDateLocalized(profile.join_date, language)}
                   </div>
-                )}
-              </dd>
-            </div>
+                  {serviceTenureText && (
+                    <div className="mt-0.5 text-[11px] font-semibold text-accent-neon tabular-nums">
+                      {t('profile.serviceTenureLabel')}: {serviceTenureText}
+                    </div>
+                  )}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.designationLabel')}</dt>
-              <dd className="text-right font-bold text-accent-neon">{designationDisplay}</dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.designationLabel')}</dt>
+                <dd className="text-right font-bold text-accent-neon">{designationDisplay}</dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.factory')}</dt>
-              <dd className="text-right font-bold text-[var(--text-primary)]">
-                {profile.branch ? `${selectedCompany?.name ?? ''} · ${profile.branch}` : (selectedCompany?.name ?? t('profile.notSet'))}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.factory')}</dt>
+                <dd className="text-right font-bold text-[var(--text-primary)]">
+                  {profile.branch ? `${selectedCompany?.name ?? ''} · ${profile.branch}` : (selectedCompany?.name ?? t('profile.notSet'))}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.wageSchedule')}</dt>
-              <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
-                {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.wageSchedule')}</dt>
+                <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
+                  {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.grade')}</dt>
-              <dd className="text-right font-bold text-[var(--text-primary)]">{gradeName}</dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.grade')}</dt>
+                <dd className="text-right font-bold text-[var(--text-primary)]">{gradeName}</dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
-              <dd className="text-right font-extrabold text-[var(--text-primary)] tabular-nums">
-                {formatCurrencyBDT(profile.base_salary, language)}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
+                <dd className="text-right font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrencyBDT(profile.base_salary, language)}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
-              <dd className="text-right font-bold text-accent-neon tabular-nums">
-                {formatCurrencyBDT(effectiveOtRate, language, 2)}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
+                <dd className="text-right font-bold text-accent-neon tabular-nums">
+                  {formatCurrencyBDT(effectiveOtRate, language, 2)}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">
-                {t('profile.factoryPolicyHeading')}
-              </dt>
-              <dd className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
-                {formatCurrencyBDT(configuredSnack, language)} / {formatCurrencyBDT(configuredNight, language)}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">
+                  {t('profile.factoryPolicyHeading')}
+                </dt>
+                <dd className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrencyBDT(configuredSnack, language)} / {formatCurrencyBDT(configuredNight, language)}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 py-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">
-                {t('profile.attendanceBonusLabel')}
-              </dt>
-              <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                {formatCurrencyBDT(profile.attendance_bonus, language)}
-              </dd>
-            </div>
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">
+                  {t('profile.attendanceBonusLabel')}
+                </dt>
+                <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrencyBDT(profile.attendance_bonus, language)}
+                </dd>
+              </div>
 
-            <div className="flex items-center justify-between gap-4 pt-2.5">
-              <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
-              <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                {formatCurrencyBDT(profile.target_bonus, language)}
-              </dd>
-            </div>
-          </dl>
+              <div className="flex items-center justify-between gap-4 pt-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
+                <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrencyBDT(profile.target_bonus, language)}
+                </dd>
+              </div>
+            </dl>
 
-          <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
-            <Link
-              to="/settlement"
-              className="w-full min-h-[46px] rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
-                  <Scale className="w-4 h-4" aria-hidden="true" />
+            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
+              <Link
+                to="/settlement"
+                className="w-full min-h-[46px] rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                    <Scale className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
+                    {t('settlement.openFromProfileBtn')}
+                  </span>
                 </span>
-                <span className="text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
-                  {t('settlement.openFromProfileBtn')}
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.section>
+
+          {/* 4. Account & Security Section */}
+          <motion.section
+            id="account-security"
+            ref={securitySectionRef}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.09 }}
+            className={`scroll-mt-20 rounded-3xl glossy-card p-5 transition-all duration-300 ${
+              securityHighlighted
+                ? 'ring-2 ring-[#75E900] dark:ring-[#B8FF35] shadow-[0_0_28px_rgba(117,233,0,0.24)]'
+                : ''
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                    {t('profile.accountSecurityHeading')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('profile.accountSecurityInfoTitle')}
+                    body={t('profile.accountSecurityInfoBody')}
+                    ariaLabel={t('profile.accountSecurityInfoTitle')}
+                  />
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-secondary)] shrink-0">
+                {isSupabaseReady ? (
+                  <Cloud className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                ) : (
+                  <HardDrive className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {isSupabaseReady ? t('profile.syncModeCloud') : t('profile.syncModeLocal')}
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-            </Link>
-          </div>
-        </motion.section>
+            </div>
+
+            {isDemoAccount && (
+              <div className="mt-3 rounded-2xl border border-[#FFB86C]/45 bg-[#FF8A24]/10 p-3.5 space-y-3">
+                <p className="text-xs font-bold leading-relaxed text-[#9A4200] dark:text-[#FFCA95]">
+                  {t('profile.demoSecurityNotice')}
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateRealAccount()}
+                    className="min-h-[42px] rounded-2xl liquid-neon-btn px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('auth.signupTab')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSwitchAccount()}
+                    className="min-h-[42px] rounded-2xl glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('auth.loginTab')}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="divide-y divide-[var(--border-subtle)] text-sm">
+              {/* Row 1: Login Email + Change Email */}
+              <div className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.loginEmailLabel')}
+                  </p>
+                  <p className="mt-0.5 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    {user?.email || t('profile.notSet')}
+                  </p>
+                  {pendingEmail && (
+                    <p className="mt-1 text-[11px] font-bold text-[#B84E00] dark:text-[#FFA754] break-all">
+                      {t('profile.emailConfirmationPendingNote', { email: pendingEmail })}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={openChangeEmailSheet}
+                  disabled={isDemoAccount}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
+                >
+                  <Mail className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+                  <span>{t('profile.changeEmailBtn')}</span>
+                </button>
+              </div>
+
+              {/* Row 2: Password + Change Password */}
+              <div className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.passwordSecurityLabel')}
+                  </p>
+                  <p className="mt-0.5 text-xs font-bold text-[var(--text-secondary)]">
+                    {hasAccountPassword || isDemoAccount
+                      ? t('profile.passwordProtectedHint')
+                      : t('profile.passwordUnsetHint')}
+                  </p>
+                  {isSupabaseReady && !isDemoAccount && user?.email && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSendResetEmail()}
+                      disabled={isSendingReset}
+                      className="mt-1 inline-flex items-center text-[11px] font-extrabold text-accent-neon hover:underline disabled:opacity-50"
+                    >
+                      {t('profile.sendResetEmailBtn')}
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={openChangePasswordSheet}
+                  disabled={isDemoAccount}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+                  <span>
+                    {hasAccountPassword || isDemoAccount
+                      ? t('profile.changePasswordBtn')
+                      : t('profile.setPasswordBtn')}
+                  </span>
+                </button>
+              </div>
+
+              {/* Row 3: Reminders & Push Alerts */}
+              <div className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.remindersManageBtn')}
+                  </p>
+                  <p className="mt-0.5 text-xs font-bold text-accent-neon tabular-nums">
+                    {t('profile.remindersActiveCount', {
+                      active: formatNumberLocalized(activeReminderCount, language),
+                    })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRemindersSheetOpen(true)}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+                >
+                  <Bell className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
+                  <span>{t('profile.editDetailsBtn')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Row 4: Data Backup Export & Account Switch / Sign Out */}
+            <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                className="min-h-[44px] rounded-2xl glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+              >
+                <Download className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('profile.exportBackupBtn')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLogoutSheetOpen(true)}
+                className="min-h-[44px] rounded-2xl glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[#C81E1E] dark:text-[#FF7070] flex items-center justify-center gap-1.5 hover:border-[#FF4545]/50 active:scale-95 transition-all"
+              >
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('profile.switchOrSignOutBtn')}</span>
+              </button>
+            </div>
+          </motion.section>
+        </div>
       </div>
 
       {/* BottomSheet: Edit Personal Details */}
@@ -1235,6 +1745,402 @@ export const ProfilePage: React.FC = () => {
             {t('profile.saveProfile')}
           </button>
         </form>
+      </BottomSheet>
+
+      {/* BottomSheet: Change Login Email */}
+      <BottomSheet
+        isOpen={emailSheetOpen}
+        onClose={() => setEmailSheetOpen(false)}
+        title={t('profile.editEmailTitle')}
+        historyId="profile-change-email"
+        onRestore={() => setEmailSheetOpen(true)}
+      >
+        <form onSubmit={handleUpdateEmail} className="space-y-3.5">
+          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5">
+            <p className="text-[11px] font-bold text-[var(--text-muted)]">
+              {t('profile.currentEmailLabel')}
+            </p>
+            <p className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] break-all">
+              {user?.email || t('profile.notSet')}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="profile-new-email" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              {t('profile.newEmailLabel')}
+            </label>
+            <input
+              ref={newEmailInputRef}
+              id="profile-new-email"
+              type="email"
+              autoComplete="email"
+              enterKeyHint="next"
+              placeholder="name@example.com"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  confirmEmailInputRef.current?.focus();
+                }
+              }}
+              required
+              className="app-input"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="profile-confirm-email" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              {t('profile.confirmNewEmailLabel')}
+            </label>
+            <div className="relative">
+              <input
+                ref={confirmEmailInputRef}
+                id="profile-confirm-email"
+                type="email"
+                autoComplete="email"
+                enterKeyHint={hasAccountPassword ? 'next' : 'done'}
+                placeholder="name@example.com"
+                value={confirmNewEmail}
+                onChange={(e) => setConfirmNewEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (hasAccountPassword && e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    emailPassInputRef.current?.focus();
+                  }
+                }}
+                required
+                className={`app-input ${emailMatchState !== 'idle' ? 'pr-10' : ''} ${
+                  emailMatchState === 'match'
+                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                    : emailMatchState === 'mismatch'
+                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                      : ''
+                }`}
+              />
+              {emailMatchState === 'match' && (
+                <CheckCircle2
+                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+              {emailMatchState === 'mismatch' && (
+                <XCircle
+                  className="w-4 h-4 text-[#FF4545] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+            {emailMatchState !== 'idle' && (
+              <p
+                aria-live="polite"
+                className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
+                  emailMatchState === 'match'
+                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                    : 'text-[#FF4545]'
+                }`}
+              >
+                {emailMatchState === 'match' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {emailMatchState === 'match'
+                    ? t('profile.emailsMatch')
+                    : t('profile.emailsDoNotMatch')}
+                </span>
+              </p>
+            )}
+          </div>
+
+          {hasAccountPassword && (
+            <div>
+              <label htmlFor="profile-email-curr-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {t('profile.currentPasswordLabel')}
+              </label>
+              <div className="relative">
+                <input
+                  ref={emailPassInputRef}
+                  id="profile-email-curr-pass"
+                  type={showEmailPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  value={emailCurrentPassword}
+                  onChange={(e) => setEmailCurrentPassword(e.target.value)}
+                  required
+                  className="app-input pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowEmailPassword((v) => !v)}
+                  aria-label={showEmailPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                >
+                  {showEmailPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isUpdatingEmail}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+          >
+            {t('profile.changeEmailBtn')}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* BottomSheet: Change / Set Password */}
+      <BottomSheet
+        isOpen={passwordSheetOpen}
+        onClose={() => setPasswordSheetOpen(false)}
+        title={hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+        historyId="profile-change-password"
+        onRestore={() => setPasswordSheetOpen(true)}
+      >
+        <form onSubmit={handleUpdatePassword} className="space-y-3.5">
+          {hasAccountPassword && (
+            <div>
+              <label htmlFor="profile-curr-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {t('profile.currentPasswordLabel')}
+              </label>
+              <div className="relative">
+                <input
+                  ref={currPassInputRef}
+                  id="profile-curr-pass"
+                  type={showPasswords ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  enterKeyHint="next"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      newPassInputRef.current?.focus();
+                    }
+                  }}
+                  required
+                  className="app-input pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                >
+                  {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="profile-new-pass" className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              {t('profile.newPasswordLabel')}
+            </label>
+            <div className="relative">
+              <input
+                ref={newPassInputRef}
+                id="profile-new-pass"
+                type={showPasswords ? 'text' : 'password'}
+                autoComplete="new-password"
+                enterKeyHint="next"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    confirmNewPassInputRef.current?.focus();
+                  }
+                }}
+                minLength={6}
+                required
+                className={`app-input ${!hasAccountPassword ? 'pr-11' : ''}`}
+              />
+              {!hasAccountPassword && (
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                >
+                  {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              )}
+            </div>
+            <PasswordStrengthMeter password={newPassword} />
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-confirm-new-pass"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+            >
+              {t('profile.confirmNewPasswordLabel')}
+            </label>
+            <div className="relative">
+              <input
+                ref={confirmNewPassInputRef}
+                id="profile-confirm-new-pass"
+                type={showPasswords ? 'text' : 'password'}
+                autoComplete="new-password"
+                enterKeyHint="done"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                minLength={6}
+                required
+                className={`app-input ${passwordMatchState !== 'idle' ? 'pr-10' : ''} ${
+                  passwordMatchState === 'match'
+                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                    : passwordMatchState === 'mismatch'
+                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                      : ''
+                }`}
+              />
+              {passwordMatchState === 'match' && (
+                <CheckCircle2
+                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+              {passwordMatchState === 'mismatch' && (
+                <XCircle
+                  className="w-4 h-4 text-[#FF4545] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+            {passwordMatchState !== 'idle' && (
+              <p
+                aria-live="polite"
+                className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
+                  passwordMatchState === 'match'
+                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                    : 'text-[#FF4545]'
+                }`}
+              >
+                {passwordMatchState === 'match' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {passwordMatchState === 'match'
+                    ? t('auth.passwordsMatch')
+                    : t('auth.passwordsDoNotMatch')}
+                </span>
+              </p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={isUpdatingPassword}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+          >
+            {hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* BottomSheet: Reminders & Push Alerts */}
+      <BottomSheet
+        isOpen={remindersSheetOpen}
+        onClose={() => setRemindersSheetOpen(false)}
+        title={t('profile.notificationsHeading')}
+        historyId="profile-reminders"
+        onRestore={() => setRemindersSheetOpen(true)}
+      >
+        <div className="divide-y divide-[var(--border-subtle)]">
+          {[
+            {
+              id: 'profile-pref-push',
+              label: t('profile.pushNotificationsLabel'),
+              description: t('profile.pushNotificationsDesc'),
+              checked: notificationPrefs.pushEnabled,
+              onChange: (val: boolean) => {
+                void handleTogglePush(val);
+              },
+            },
+            {
+              id: 'profile-pref-daily',
+              label: t('profile.dailyLogReminder'),
+              description: t('profile.dailyLogReminderDesc'),
+              checked: notificationPrefs.dailyLogReminder,
+              onChange: (val: boolean) => setNotificationPrefs({ dailyLogReminder: val }),
+            },
+            {
+              id: 'profile-pref-payday',
+              label: t('profile.paydayAlert'),
+              description: t('profile.paydayAlertDesc'),
+              checked: notificationPrefs.paydayAlert,
+              onChange: (val: boolean) => setNotificationPrefs({ paydayAlert: val }),
+            },
+            {
+              id: 'profile-pref-holiday',
+              label: t('profile.holidayAlert'),
+              description: t('profile.holidayAlertDesc'),
+              checked: notificationPrefs.holidayCompAlert,
+              onChange: (val: boolean) => setNotificationPrefs({ holidayCompAlert: val }),
+            },
+          ].map((item) => (
+            <div key={item.id} className="flex min-h-[56px] items-center justify-between gap-3 py-2.5">
+              <label htmlFor={item.id} className="min-w-0 flex-1 cursor-pointer">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{item.label}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">{item.description}</p>
+              </label>
+              <button
+                id={item.id}
+                type="button"
+                role="switch"
+                aria-checked={item.checked}
+                onClick={() => item.onChange(!item.checked)}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none ${
+                  item.checked ? 'bg-[#75E900] dark:bg-[#B8FF35]' : 'bg-[var(--border-strong)]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
+                    item.checked ? 'translate-x-6 bg-white dark:bg-[#090D0A]' : 'translate-x-1 bg-white'
+                  }`}
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+      </BottomSheet>
+
+      {/* BottomSheet: Switch Account / Sign Out Confirmation */}
+      <BottomSheet
+        isOpen={logoutSheetOpen}
+        onClose={() => setLogoutSheetOpen(false)}
+        title={t('profile.logoutConfirmTitle')}
+        subtitle={t('profile.logoutConfirmDesc')}
+        historyId="profile-logout"
+        onRestore={() => setLogoutSheetOpen(true)}
+      >
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setLogoutSheetOpen(false)}
+            className="min-h-[48px] rounded-2xl glossy-subcard px-4 text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform"
+          >
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              setLogoutSheetOpen(false);
+              await handleSwitchAccount();
+            }}
+            className="min-h-[48px] rounded-2xl liquid-red-btn px-4 text-sm font-extrabold"
+          >
+            {t('profile.confirmLogoutBtn')}
+          </button>
+        </div>
       </BottomSheet>
     </div>
   );

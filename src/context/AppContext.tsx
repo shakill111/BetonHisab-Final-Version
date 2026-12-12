@@ -63,6 +63,12 @@ import {
   isDemoUserId,
   shouldClearOnSupabaseSignedOut,
 } from '../utils/authSessionHelpers';
+import {
+  doesLocalAccountHavePassword,
+  validateAndPrepareLocalEmailChange,
+  validateAndPrepareLocalPasswordChange,
+} from '../utils/accountSecurityHelpers';
+import { isValidEmailAddress } from '../utils/passwordStrength';
 
 const STORAGE_KEY = 'shromikmate_rmg_state_v2';
 type PersistedState = PersistedAppState;
@@ -239,6 +245,15 @@ interface AppContextValue {
   completedHolidayAdjustments: number;
   setHolidayCompensationTarget: (target: number) => void;
   setNotificationPrefs: (patch: Partial<NotificationPreferences>) => void;
+  hasAccountPassword: boolean;
+  changeEmail: (params: {
+    currentPassword?: string;
+    newEmail: string;
+  }) => Promise<{
+    needsEmailConfirmation: boolean;
+    updatedEmail: string;
+    pendingEmail: string | null;
+  }>;
   changePassword: (params: { currentPassword: string; newPassword: string }) => Promise<void>;
   isSupabaseReady: boolean;
   signIn: (params: {
@@ -1888,13 +1903,153 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.profile.id, state.user?.id]
   );
 
+  const hasAccountPassword = useMemo(() => {
+    if (!state.user || isDemoUserId(state.user.id)) return false;
+    if (isSupabaseConfigured && supabase && isUuid(state.user.id)) {
+      return true;
+    }
+    return doesLocalAccountHavePassword(
+      state.registeredAccounts,
+      state.user.id,
+      state.user.email
+    );
+  }, [state.registeredAccounts, state.user]);
+
+  const changeEmail = useCallback(
+    async ({
+      currentPassword = '',
+      newEmail,
+    }: {
+      currentPassword?: string;
+      newEmail: string;
+    }): Promise<{
+      needsEmailConfirmation: boolean;
+      updatedEmail: string;
+      pendingEmail: string | null;
+    }> => {
+      if (isDemoUserId(state.user?.id)) {
+        throw new Error('DEMO_ACCOUNT_IMMUTABLE');
+      }
+
+      const cleanNewEmail = newEmail.trim().toLowerCase();
+      const cleanCurrentEmail = (state.user?.email ?? '').trim().toLowerCase();
+
+      if (!isValidEmailAddress(cleanNewEmail)) {
+        throw new Error('INVALID_EMAIL');
+      }
+      if (cleanCurrentEmail && cleanNewEmail === cleanCurrentEmail) {
+        throw new Error('SAME_EMAIL');
+      }
+
+      if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
+        const uid = state.user.id;
+        const { data: userData } = await supabase.auth.getUser();
+        const hasEmailIdentity = Boolean(
+          userData?.user?.identities?.some((identity) => identity.provider === 'email')
+        );
+
+        if (hasEmailIdentity && cleanCurrentEmail) {
+          if (!currentPassword) {
+            throw new Error('WRONG_CURRENT_PASSWORD');
+          }
+          const { error: reauthError } = await supabase.auth.signInWithPassword({
+            email: cleanCurrentEmail,
+            password: currentPassword,
+          });
+          if (reauthError) {
+            throw new Error('WRONG_CURRENT_PASSWORD');
+          }
+        }
+
+        const { data, error } = await supabase.auth.updateUser({
+          email: cleanNewEmail,
+        });
+        if (error) {
+          const lower = error.message.toLowerCase();
+          if (lower.includes('already') || lower.includes('registered') || lower.includes('exists')) {
+            throw new Error('EMAIL_ALREADY_EXISTS');
+          }
+          throw new Error(error.message);
+        }
+
+        const confirmedImmediately = data.user?.email?.trim().toLowerCase() === cleanNewEmail;
+        if (confirmedImmediately) {
+          try {
+            await supabase.from('users').update({ email: cleanNewEmail }).eq('id', uid);
+          } catch {
+            // Non-blocking sync to public.users
+          }
+          setState((prev) => ({
+            ...prev,
+            user: prev.user ? { ...prev.user, email: cleanNewEmail } : prev.user,
+          }));
+          return {
+            needsEmailConfirmation: false,
+            updatedEmail: cleanNewEmail,
+            pendingEmail: null,
+          };
+        }
+
+        return {
+          needsEmailConfirmation: true,
+          updatedEmail: cleanCurrentEmail,
+          pendingEmail: cleanNewEmail,
+        };
+      }
+
+      const { updatedEmail, updatedAccounts } = validateAndPrepareLocalEmailChange({
+        currentUserId: state.user?.id,
+        currentEmail: state.user?.email,
+        newEmail: cleanNewEmail,
+        currentPassword,
+        registeredAccounts: state.registeredAccounts,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        user: prev.user ? { ...prev.user, email: updatedEmail } : prev.user,
+        registeredAccounts: updatedAccounts,
+      }));
+
+      return {
+        needsEmailConfirmation: false,
+        updatedEmail,
+        pendingEmail: null,
+      };
+    },
+    [state.registeredAccounts, state.user?.email, state.user?.id]
+  );
+
   const changePassword = useCallback(
     async ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) => {
+      if (isDemoUserId(state.user?.id)) {
+        throw new Error('DEMO_ACCOUNT_IMMUTABLE');
+      }
+
       if (newPassword.length < 6) {
         throw new Error('PASSWORD_TOO_SHORT');
       }
 
       if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
+        const cleanCurrentEmail = (state.user?.email ?? '').trim().toLowerCase();
+        const { data: userData } = await supabase.auth.getUser();
+        const hasEmailIdentity = Boolean(
+          userData?.user?.identities?.some((identity) => identity.provider === 'email')
+        );
+
+        if (hasEmailIdentity && cleanCurrentEmail) {
+          if (!currentPassword) {
+            throw new Error('WRONG_CURRENT_PASSWORD');
+          }
+          const { error: reauthError } = await supabase.auth.signInWithPassword({
+            email: cleanCurrentEmail,
+            password: currentPassword,
+          });
+          if (reauthError) {
+            throw new Error('WRONG_CURRENT_PASSWORD');
+          }
+        }
+
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) {
           throw new Error(error.message);
@@ -1902,19 +2057,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const activeEmail = state.user?.email?.toLowerCase();
-      if (activeEmail) {
-        const account = state.registeredAccounts.find((a) => a.email === activeEmail);
-        if (account && account.password && account.password !== currentPassword) {
-          throw new Error('WRONG_CURRENT_PASSWORD');
-        }
-        setState((prev) => ({
-          ...prev,
-          registeredAccounts: prev.registeredAccounts.map((acc) =>
-            acc.email === activeEmail ? { ...acc, password: newPassword } : acc
-          ),
-        }));
-      }
+      const { updatedAccounts } = validateAndPrepareLocalPasswordChange({
+        currentUserId: state.user?.id,
+        currentEmail: state.user?.email,
+        currentPassword,
+        newPassword,
+        registeredAccounts: state.registeredAccounts,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        registeredAccounts: updatedAccounts,
+      }));
     },
     [state.registeredAccounts, state.user?.email, state.user?.id]
   );
@@ -1947,6 +2101,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       completedHolidayAdjustments,
       setHolidayCompensationTarget,
       setNotificationPrefs,
+      hasAccountPassword,
+      changeEmail,
       changePassword,
       isSupabaseReady: isSupabaseConfigured,
       signIn,
@@ -1975,10 +2131,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addCustomCompany,
       authLoading,
       cancelLeaveRequest,
+      changeEmail,
       changePassword,
       completedHolidayAdjustments,
       completeOnboarding,
       dismissNotification,
+      hasAccountPassword,
       language,
       markAllNotificationsRead,
       markNotificationRead,
