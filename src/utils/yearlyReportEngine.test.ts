@@ -178,3 +178,28 @@ test('generateYearlyReportCsv escapes fields safely and outputs 12 months plus s
   assert.ok(csv.includes('Nov 2026,Locked Pay Slip,26,0,15.0,12500.00'));
   assert.ok(csv.includes('TOTAL (2026),1 active months,26,0,15.0,12500.00'));
 });
+
+test('generateYearlyReportCsv neutralizes spreadsheet formula prefixes', () => {
+  const report = buildYearlyReportData({
+    userId: 'worker-1',
+    year: 2026,
+    profile: PROFILE,
+    grade: GRADE_4,
+    attendance: [],
+    overtime: [],
+    paySlips: [],
+    language: 'en',
+  });
+
+  const csv = generateYearlyReportCsv(report, {
+    workerName: '=CMD("calc")',
+    workerId: '+SUM(1,2)',
+    companyName: '@Factory',
+    branch: '-Unit1',
+  });
+
+  assert.ok(csv.includes('Worker Name,"\'=CMD(""calc"")"'));
+  assert.ok(csv.includes('Worker ID,"\'+SUM(1,2)"'));
+  assert.ok(csv.includes('Factory,\'@Factory'));
+  assert.ok(csv.includes('Branch / Unit,\'-Unit1'));
+});

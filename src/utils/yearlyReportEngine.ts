@@ -298,11 +298,13 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = String(value);
+  const neutralized =
+    typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return neutralized;
 }
 
 export function generateYearlyReportCsv(

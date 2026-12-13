@@ -45,6 +45,10 @@ import {
   getTimeOfDayGreetingKey,
   getTodayIsoDate,
 } from '../utils/dateHelpers';
+import {
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+} from '../utils/fridayDutyEngine';
 
 interface RecentFeedItem {
   id: string;
@@ -152,26 +156,39 @@ export const DashboardPage: React.FC = () => {
     const items: RecentFeedItem[] = [];
 
     for (const ot of overtime) {
+      const matchingAtt = attendance.find((a) => a.date === ot.date);
+      const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt);
       const dayLabel = getRelativeDayLabel(ot.date, language, today);
       const hrsText = `${formatNumberLocalized(ot.hours, language, 1)} ${t('attendance.hoursSuffix')}`;
       items.push({
         id: `log-ot-${ot.id}`,
         type: 'ot',
         date: ot.date,
-        title: `${dayLabel}: ${hrsText} ${t('dashboard.otShort')}`,
-        subtitle: t('dashboard.thisMonthOt'),
+        title: isOtOnly
+          ? `${dayLabel}: ${t('fridayDuty.overtimeDutyShort')} · ${hrsText}`
+          : `${dayLabel}: ${hrsText} ${t('dashboard.otShort')}`,
+        subtitle: isOtOnly ? t('fridayDuty.otOnlyZeroBaseNote') : t('dashboard.thisMonthOt'),
         valueLabel: formatCurrencyBDT(ot.calculated_amount, language),
       });
     }
 
     for (const att of attendance) {
       const dayLabel = getRelativeDayLabel(att.date, language, today);
+      const isGen = isGeneralDutyRecord(att);
       items.push({
         id: `log-att-${att.id}`,
         type: 'attendance',
         date: att.date,
-        title: `${dayLabel}: ${t(`attendance.${att.status}`)}`,
-        subtitle: att.note || t('dashboard.attendanceCard'),
+        title: isGen
+          ? `${dayLabel}: ${t('fridayDuty.generalDutyShort')}`
+          : `${dayLabel}: ${t(`attendance.${att.status}`)}`,
+        subtitle:
+          isGen && att.alternative_holiday_date
+            ? t('fridayDuty.linkedPairBadge', {
+                workDate: formatDateLocalized(att.date, language),
+                holidayDate: formatDateLocalized(att.alternative_holiday_date, language),
+              })
+            : att.note || t('dashboard.attendanceCard'),
         valueLabel: att.is_holiday_adjustment ? t('dashboard.holidayAdjust') : '',
       });
     }
@@ -317,7 +334,11 @@ export const DashboardPage: React.FC = () => {
                 ? t('dashboard.todayAbsentBadge')
                 : todayAttendance || todayOvertime
                   ? `${t('dashboard.todayLoggedSummary', {
-                      status: t(`attendance.${todayAttendance?.status ?? 'present'}`),
+                      status: isGeneralDutyRecord(todayAttendance)
+                        ? t('fridayDuty.generalDutyShort')
+                        : todayAttendance
+                          ? t(`attendance.${todayAttendance.status}`)
+                          : t('fridayDuty.overtimeDutyShort'),
                     })}${
                       todayOvertime && todayOvertime.hours > 0
                         ? ` · +${formatNumberLocalized(todayOvertime.hours, language, 1)} ${t(
@@ -926,6 +947,7 @@ export const DashboardPage: React.FC = () => {
         targetDate={selectedDate}
         initialStep={dailyLogStep}
         initialHasOt={dailyLogHasOt}
+        entrySource="daily_log"
         historyId="dashboard-daily-log"
         onRestore={(meta) => {
           openDailyLog({

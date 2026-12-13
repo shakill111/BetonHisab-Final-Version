@@ -3,6 +3,7 @@ import {
   calculateDailyEarningBreakdown,
   type DailyEarningBreakdown,
 } from './calculations';
+import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
 
 export interface UnifiedDayLog {
   date: string;
@@ -17,6 +18,8 @@ export interface MonthLogGroup {
   totalOtHours: number;
   totalEarned: number;
   presentCount: number;
+  generalDutyCount: number;
+  fridayOvertimeOnlyCount: number;
 }
 
 export function buildMonthlyGroupedHistory(params: {
@@ -47,8 +50,11 @@ export function buildMonthlyGroupedHistory(params: {
     const att = attMap.get(date);
     const ot = otMap.get(date);
     const breakdown = calculateDailyEarningBreakdown({
-      status: att?.status ?? (ot ? 'present' : undefined),
+      status: att?.status,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
+      dutyType: att?.duty_type,
+      alternativeHolidayDate: att?.alternative_holiday_date,
+      overtimeDutyType: ot?.duty_type,
       grade,
       otEarned: ot?.calculated_amount ?? 0,
     });
@@ -61,6 +67,8 @@ export function buildMonthlyGroupedHistory(params: {
         totalOtHours: 0,
         totalEarned: 0,
         presentCount: 0,
+        generalDutyCount: 0,
+        fridayOvertimeOnlyCount: 0,
       };
       groupMap.set(monthYear, group);
     }
@@ -68,13 +76,19 @@ export function buildMonthlyGroupedHistory(params: {
     group.logs.push({ date, att, ot, breakdown });
     group.totalOtHours = Number((group.totalOtHours + (ot?.hours ?? 0)).toFixed(1));
     group.totalEarned = Number((group.totalEarned + breakdown.total).toFixed(2));
-    const effectiveStatus = att?.status ?? (ot ? 'present' : undefined);
     if (
-      effectiveStatus === 'present' ||
-      effectiveStatus === 'friday_duty' ||
-      effectiveStatus === 'holiday_duty'
+      att &&
+      (att.status === 'present' ||
+        att.status === 'friday_duty' ||
+        att.status === 'holiday_duty')
     ) {
       group.presentCount += 1;
+    }
+    if (isGeneralDutyRecord(att)) {
+      group.generalDutyCount += 1;
+    }
+    if (isOvertimeOnlyDutyRecord(ot, att)) {
+      group.fridayOvertimeOnlyCount += 1;
     }
   }
 

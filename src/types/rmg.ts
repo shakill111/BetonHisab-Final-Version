@@ -94,13 +94,22 @@ export interface NotificationPreferences {
   holidayCompAlert: boolean;
 }
 
+export type AttendanceDutyType = 'normal' | 'general_duty' | 'holiday_duty';
+export type AlternativeHolidayStatus = 'scheduled' | 'taken';
+export type OvertimeDutyType = 'regular_ot' | 'general_duty_ot' | 'overtime_duty';
+export type OvertimeEntryMethod = 'hours' | 'time_range' | 'end_time';
+
 export interface AttendanceRecord {
   id: string;
   user_id: string;
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD (work_date)
   status: AttendanceStatus;
   note: string;
   is_holiday_adjustment: boolean;
+  duty_type?: AttendanceDutyType;
+  alternative_holiday_date?: string | null;
+  holiday_reason?: string;
+  alternative_holiday_status?: AlternativeHolidayStatus | null;
 }
 
 export interface OvertimeRecord {
@@ -111,6 +120,11 @@ export interface OvertimeRecord {
   snack_bill: boolean;
   night_bill: boolean;
   calculated_amount: number;
+  duty_type?: OvertimeDutyType;
+  overtime_entry_method?: OvertimeEntryMethod;
+  overtime_start_time?: string | null;
+  overtime_end_time?: string | null;
+  overtime_break_duration?: number; // minutes
 }
 
 export interface LeaveRequest {

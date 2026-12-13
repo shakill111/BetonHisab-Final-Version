@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
+  ArrowLeftRight,
   CalendarCheck,
   CalendarDays,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Clock,
   Coffee,
   Flame,
+  Link2,
   Moon,
   Plus,
 } from 'lucide-react';
@@ -22,12 +24,13 @@ import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
-import type { AttendanceRecord } from '../types/rmg';
+import type { AttendanceRecord, OvertimeRecord } from '../types/rmg';
 import {
   calculateDailyEarningBreakdown,
   calculateMonthlyPayroll,
 } from '../utils/calculations';
 import {
+  formatClockTimeDisplay,
   formatCurrencyBDT,
   formatDateLocalized,
   formatMonthYearLocalized,
@@ -38,6 +41,14 @@ import {
   getWeekdayShort,
   toBengaliDigits,
 } from '../utils/dateHelpers';
+import {
+  buildAlternativeHolidayLinks,
+  buildApprovedLeaveDateSet,
+  calculateGeneralDutyOtFromTimeRange,
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+  isWeeklyOffDate,
+} from '../utils/fridayDutyEngine';
 import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
 import {
   AUTO_RELOCK_SECONDS,
@@ -101,7 +112,7 @@ const HoldProgressRing: React.FC<{ progress: number; size?: number; className?: 
 
 export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
-  const { authLoading, language, profile, activeGrade, attendance, overtime } = useApp();
+  const { authLoading, language, profile, activeGrade, attendance, overtime, leaves } = useApp();
 
   const today = getTodayIsoDate();
   const initialMonth = getCurrentMonthYear();
@@ -112,6 +123,7 @@ export const HistoryPage: React.FC = () => {
   const [inspectedDate, setInspectedDate] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetTargetDate, setSheetTargetDate] = useState(today);
+  const [sheetSource, setSheetSource] = useState<'calendar' | 'daily_log'>('calendar');
   const [isAllPastUnlocked, setIsAllPastUnlocked] = useState(false);
   const [unlockedDates, setUnlockedDates] = useState<Set<string>>(() => new Set());
   const [autoLockSeconds, setAutoLockSeconds] = useState(AUTO_RELOCK_SECONDS);
@@ -179,18 +191,42 @@ export const HistoryPage: React.FC = () => {
     [monthlyGroups]
   );
 
+  const altHolidayLinks = useMemo(
+    () => buildAlternativeHolidayLinks(attendance, today),
+    [attendance, today]
+  );
+
+  const approvedLeaveDates = useMemo(
+    () => buildApprovedLeaveDateSet(leaves),
+    [leaves]
+  );
+
   const inspectedSummary = useMemo(() => {
     if (!inspectedDate) return null;
     const att = attendance.find((a) => a.date === inspectedDate);
     const ot = overtime.find((o) => o.date === inspectedDate);
     const breakdown = calculateDailyEarningBreakdown({
-      status: att?.status ?? (ot ? 'present' : undefined),
+      status: att?.status,
+      dutyType: att?.duty_type,
+      alternativeHolidayDate: att?.alternative_holiday_date,
+      overtimeDutyType: ot?.duty_type,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
       grade: activeGrade,
       otEarned: ot?.calculated_amount ?? 0,
     });
-    return { date: inspectedDate, att, ot, breakdown };
-  }, [activeGrade, attendance, inspectedDate, overtime]);
+    const linkedHoliday = altHolidayLinks.byWorkDate.get(inspectedDate) ?? null;
+    const linkedWork = altHolidayLinks.byHolidayDate.get(inspectedDate) ?? null;
+    const isApprovedLeave = approvedLeaveDates.has(inspectedDate);
+    return {
+      date: inspectedDate,
+      att,
+      ot,
+      breakdown,
+      linkedHoliday,
+      linkedWork,
+      isApprovedLeave,
+    };
+  }, [activeGrade, altHolidayLinks, approvedLeaveDates, attendance, inspectedDate, overtime]);
 
   const cancelHold = useCallback(() => {
     if (holdRafRef.current !== null) {
@@ -380,7 +416,11 @@ export const HistoryPage: React.FC = () => {
     return () => window.clearInterval(timerId);
   }, [hasAnyUnlock, inspectedDate, sheetOpen, t]);
 
-  const openEditorForDate = (isoDate: string) => {
+  const openEditorForDate = (
+    isoDate: string,
+    source: 'calendar' | 'daily_log' = 'calendar'
+  ) => {
+    setSheetSource(source);
     setSheetTargetDate(isoDate);
     setSheetOpen(true);
   };
@@ -423,11 +463,13 @@ export const HistoryPage: React.FC = () => {
     setExpandedMonths((prev) => ({ ...prev, [nextMonth]: true }));
   };
 
-  const getStatusDotClass = (status?: AttendanceRecord['status']) => {
-    if (status === 'present') return 'bg-[#75E900] dark:bg-[#B8FF35]';
-    if (status === 'friday_duty') return 'bg-[#FF8A24]';
-    if (status === 'holiday_duty') return 'bg-[#090D0A] dark:bg-white';
-    if (status === 'absent') return 'bg-[#FF4545]';
+  const getStatusDotClass = (att?: AttendanceRecord, ot?: OvertimeRecord) => {
+    if (isGeneralDutyRecord(att)) return 'bg-[#0EA5E9] dark:bg-[#38BDF8]';
+    if (isOvertimeOnlyDutyRecord(ot, att)) return 'bg-[#FF8A24]';
+    if (att?.status === 'present') return 'bg-[#75E900] dark:bg-[#B8FF35]';
+    if (att?.status === 'friday_duty') return 'bg-[#FF8A24]';
+    if (att?.status === 'holiday_duty') return 'bg-[#090D0A] dark:bg-white';
+    if (att?.status === 'absent') return 'bg-[#FF4545]';
     return 'bg-[var(--text-muted)]';
   };
 
@@ -464,7 +506,7 @@ export const HistoryPage: React.FC = () => {
           </Link>
           <button
             type="button"
-            onClick={() => openEditorForDate(today)}
+            onClick={() => openEditorForDate(today, 'daily_log')}
             className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -739,6 +781,28 @@ export const HistoryPage: React.FC = () => {
             </p>
           </div>
         </div>
+
+        {(payroll.generalDutyDays > 0 || payroll.fridayOvertimeDutyDays > 0) && (
+          <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold tabular-nums">
+            {payroll.generalDutyDays > 0 && (
+              <span className="inline-flex items-center gap-1 text-[#0369A1] dark:text-[#38BDF8]">
+                <span className="h-2 w-2 rounded-full bg-[#0EA5E9] dark:bg-[#38BDF8]" aria-hidden="true" />
+                {t('fridayDuty.generalDutyCountTag', {
+                  count: formatNumberLocalized(payroll.generalDutyDays, language),
+                })}
+              </span>
+            )}
+            {payroll.fridayOvertimeDutyDays > 0 && (
+              <span className="inline-flex items-center gap-1 text-[#C85A00] dark:text-[#FFA754]">
+                <span className="h-2 w-2 rounded-full bg-[#FF8A24]" aria-hidden="true" />
+                {t('fridayDuty.fridayOtCountTag', {
+                  hours: formatNumberLocalized(payroll.fridayOvertimeHours, language, 1),
+                  count: formatNumberLocalized(payroll.fridayOvertimeDutyDays, language),
+                })}
+              </span>
+            )}
+          </div>
+        )}
       </section>
 
           {/* Interactive Calendar Grid */}
@@ -764,6 +828,11 @@ export const HistoryPage: React.FC = () => {
             const isIntenseFireOt = otHours > 5;
             const isFireOt = otHours === 5;
             const hasFireOt = isIntenseFireOt || isFireOt;
+            const isGeneralDuty = isGeneralDutyRecord(att);
+            const isOtOnly = isOvertimeOnlyDutyRecord(ot, att);
+            const linkedAltHoliday = altHolidayLinks.byHolidayDate.get(isoDate);
+            const isApprovedLeave = approvedLeaveDates.has(isoDate);
+            const isWeeklyOff = isWeeklyOffDate(isoDate);
             const isToday = isoDate === today;
             const isPastDate = isPreviousHistoryDate(isoDate, today);
             const isLockedDay = !canInteractWithHistoryDate({
@@ -780,11 +849,27 @@ export const HistoryPage: React.FC = () => {
             let otSubClass = 'text-[var(--text-muted)]';
 
             if (isIntenseFireOt) {
-              cellStyle = 'ot-fire-intense border-[1.5px] ring-1 ring-[#FF4545]/75';
+              cellStyle = isOtOnly
+                ? 'ot-fire-intense border-[1.5px] border-dashed ring-1 ring-[#FF8A24]/85'
+                : isGeneralDuty
+                  ? 'ot-fire-intense border-[1.5px] ring-1 ring-[#38BDF8]/85'
+                  : 'ot-fire-intense border-[1.5px] ring-1 ring-[#FF4545]/75';
               otSubClass = 'text-[#FFE082] font-black';
             } else if (isFireOt) {
-              cellStyle = 'ot-fire-5 border-[1.5px]';
+              cellStyle = isOtOnly
+                ? 'ot-fire-5 border-[1.5px] border-dashed ring-1 ring-[#FF8A24]/70'
+                : isGeneralDuty
+                  ? 'ot-fire-5 border-[1.5px] ring-1 ring-[#38BDF8]/70'
+                  : 'ot-fire-5 border-[1.5px]';
               otSubClass = 'text-[#FFF8DC] font-black';
+            } else if (isGeneralDuty) {
+              cellStyle =
+                'bg-gradient-to-br from-[#7DD3FC] via-[#38BDF8] to-[#0284C7] border-[#0EA5E9]/70 text-[#04141D] shadow-[0_6px_14px_rgba(14,165,233,0.3)]';
+              otSubClass = 'text-[#04141D]/90';
+            } else if (isOtOnly) {
+              cellStyle =
+                'border-[1.5px] border-dashed border-[#FF8A24] bg-[#FF8A24]/18 dark:bg-[#FF8A24]/22 text-[#9A3412] dark:text-[#FDBA74] shadow-[0_4px_12px_rgba(255,138,36,0.2)]';
+              otSubClass = 'text-[#C2410C] dark:text-[#FDBA74] font-extrabold';
             } else if (att?.status === 'present') {
               cellStyle =
                 'bg-gradient-to-br from-[#CCFF66] via-[#B8FF35] to-[#75E900] border-[#75E900]/50 text-[#090D0A] shadow-[0_6px_14px_rgba(117,233,0,0.3)]';
@@ -801,6 +886,18 @@ export const HistoryPage: React.FC = () => {
               cellStyle =
                 'bg-[#090D0A] dark:bg-[#222B24] border-[#B8FF35]/45 text-[#B8FF35] shadow-[0_6px_14px_rgba(0,0,0,0.28)]';
               otSubClass = 'text-white/85';
+            } else if (linkedAltHoliday) {
+              cellStyle =
+                'border-[1.5px] border-dashed border-[#A855F7] bg-[#A855F7]/14 dark:bg-[#A855F7]/20 text-[#6B21A8] dark:text-[#E9D5FF]';
+              otSubClass = 'text-[#7E22CE] dark:text-[#D8B4FE]';
+            } else if (isApprovedLeave) {
+              cellStyle =
+                'border-[#14B8A6]/65 bg-[#14B8A6]/14 text-[#0F766E] dark:text-[#5EEAD4]';
+              otSubClass = 'text-[#0F766E] dark:text-[#5EEAD4]';
+            } else if (isWeeklyOff) {
+              cellStyle =
+                'bg-[var(--bg-surface-2)]/65 border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[#38BDF8]/60';
+              otSubClass = 'text-[var(--text-muted)]';
             } else if (isSelected) {
               cellStyle =
                 'bg-[#090D0A] dark:bg-[#1A241D] border-[#090D0A] dark:border-[#B8FF35] text-[#B8FF35] shadow-md';
@@ -877,6 +974,34 @@ export const HistoryPage: React.FC = () => {
                   </span>
                 )}
 
+                {(isGeneralDuty || linkedAltHoliday) && !isHoldingCell && (
+                  <span
+                    className="pointer-events-none absolute top-0.5 left-0.5 sm:top-1 sm:left-1 leading-none"
+                    aria-hidden="true"
+                  >
+                    <Link2
+                      className={`w-2.5 h-2.5 ${
+                        hasFireOt && isGeneralDuty
+                          ? 'text-white'
+                          : isGeneralDuty
+                            ? 'text-[#04141D]/80'
+                            : 'text-[#7E22CE] dark:text-[#D8B4FE]'
+                      }`}
+                    />
+                  </span>
+                )}
+
+                {isOtOnly && !isHoldingCell && (
+                  <span
+                    className={`pointer-events-none absolute top-0.5 left-0.5 sm:top-1 sm:left-1 leading-none text-[7px] font-black tracking-tighter ${
+                      hasFireOt ? 'text-[#FFE082]' : 'text-[#C2410C] dark:text-[#FDBA74]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    OT
+                  </span>
+                )}
+
                 <span className="relative z-10 text-[13px] sm:text-base font-extrabold tracking-tight tabular-nums leading-none">
                   {language === 'bn' ? toBengaliDigits(dayNum) : dayNum}
                 </span>
@@ -885,24 +1010,31 @@ export const HistoryPage: React.FC = () => {
                   <span className="relative z-10 mt-0.5 inline-flex items-center justify-center rounded-full bg-[#090D0A]/88 px-1 py-0.5 text-[8px] sm:text-[9px] font-black text-[#B8FF35] tabular-nums leading-none shadow-sm">
                     {formatNumberLocalized(holdProgress, language)}%
                   </span>
-                ) : (
-                  ot &&
-                  ot.hours > 0 && (
-                    <span
-                      className={`relative z-10 mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9px] sm:text-[10px] font-bold tabular-nums leading-none ${otSubClass}`}
-                    >
-                      {hasFireOt && (
-                        <Flame
-                          className={`w-2.5 h-2.5 shrink-0 animate-flame-flicker ${
-                            isIntenseFireOt ? 'text-[#FFD166]' : 'text-[#FFF3B0]'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{language === 'bn' ? toBengaliDigits(ot.hours) : ot.hours}h</span>
-                    </span>
-                  )
-                )}
+                ) : ot && ot.hours > 0 ? (
+                  <span
+                    className={`relative z-10 mt-0.5 inline-flex items-center justify-center gap-0.5 text-[9px] sm:text-[10px] font-bold tabular-nums leading-none ${otSubClass}`}
+                  >
+                    {hasFireOt && (
+                      <Flame
+                        className={`w-2.5 h-2.5 shrink-0 animate-flame-flicker ${
+                          isIntenseFireOt ? 'text-[#FFD166]' : 'text-[#FFF3B0]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{language === 'bn' ? toBengaliDigits(ot.hours) : ot.hours}h</span>
+                  </span>
+                ) : linkedAltHoliday && !att ? (
+                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase leading-none opacity-85">
+                    {linkedAltHoliday.status === 'scheduled'
+                      ? language === 'bn'
+                        ? 'ছুটি*'
+                        : 'OFF*'
+                      : language === 'bn'
+                        ? 'ছুটি'
+                        : 'OFF'}
+                  </span>
+                ) : null}
 
                 {isHoldingCell && (
                   <span
@@ -918,6 +1050,42 @@ export const HistoryPage: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        {/* Compact Calendar State Legend */}
+        <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] sm:text-[11px] font-semibold text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#75E900] dark:bg-[#B8FF35]" aria-hidden="true" />
+            <span>{t('fridayDuty.legendNormalPresent')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" aria-hidden="true" />
+            <span>{t('fridayDuty.legendGeneralDuty')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#FF8A24] bg-[#FF8A24]/30" aria-hidden="true" />
+            <span>{t('fridayDuty.legendFridayOtOnly')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#A855F7] bg-[#A855F7]/25" aria-hidden="true" />
+            <span>{t('fridayDuty.legendAltHoliday')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
+            <span>{t('fridayDuty.legendWeeklyOff')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#090D0A] dark:bg-[#222B24] border border-[#B8FF35]/50" aria-hidden="true" />
+            <span>{t('fridayDuty.legendGovtHoliday')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#FF4545]" aria-hidden="true" />
+            <span>{t('fridayDuty.legendAbsent')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-[#14B8A6] bg-[#14B8A6]/25" aria-hidden="true" />
+            <span>{t('fridayDuty.legendLeave')}</span>
+          </span>
         </div>
           </section>
         </div>
@@ -1085,7 +1253,10 @@ export const HistoryPage: React.FC = () => {
                           {group.logs.map((item) => {
                             const weekday = getWeekdayShort(item.date, language);
                             const dateText = formatDateLocalized(item.date, language);
-                            const attStatus = item.att?.status ?? 'present';
+                            const itemIsGeneralDuty = isGeneralDutyRecord(item.att);
+                            const itemIsOtOnly = isOvertimeOnlyDutyRecord(item.ot, item.att);
+                            const itemLink = altHolidayLinks.byWorkDate.get(item.date);
+                            const attStatus = item.att?.status;
                             const logOtHours = item.ot?.hours ?? 0;
                             const logIntenseFire = logOtHours > 5;
                             const logFire = logOtHours === 5;
@@ -1097,6 +1268,14 @@ export const HistoryPage: React.FC = () => {
                               unlockedDates,
                             });
                             const isHoldingLog = holdingDate === item.date;
+
+                            const statusLabel = itemIsGeneralDuty
+                              ? t('fridayDuty.generalDutyShort')
+                              : itemIsOtOnly
+                                ? t('fridayDuty.overtimeDutyShort')
+                                : attStatus
+                                  ? t(`attendance.${attStatus}`)
+                                  : t('fridayDuty.overtimeDutyShort');
 
                             return (
                               <button
@@ -1181,10 +1360,10 @@ export const HistoryPage: React.FC = () => {
                                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
                                       <span
-                                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${getStatusDotClass(attStatus)}`}
+                                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${getStatusDotClass(item.att, item.ot)}`}
                                         aria-hidden="true"
                                       />
-                                      <span>{t(`attendance.${attStatus}`)}</span>
+                                      <span>{statusLabel}</span>
                                     </span>
 
                                     {item.ot && item.ot.hours > 0 && (
@@ -1213,12 +1392,40 @@ export const HistoryPage: React.FC = () => {
                                       </span>
                                     )}
 
-                                    {item.att?.note && (
-                                      <span className="text-[var(--text-muted)] truncate max-w-[160px]">
-                                        · {item.att.note}
-                                      </span>
-                                    )}
+                                    {item.att?.note &&
+                                      item.att.note.trim() !== (itemLink?.reason ?? '').trim() && (
+                                        <span className="text-[var(--text-muted)] truncate max-w-[160px]">
+                                          · {item.att.note}
+                                        </span>
+                                      )}
                                   </div>
+
+                                  {itemLink && (
+                                    <p className="text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1 tabular-nums">
+                                      <ArrowLeftRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                      <span>
+                                        {formatDateLocalized(itemLink.holidayDate, language)} ·{' '}
+                                        {itemLink.status === 'scheduled'
+                                          ? t('fridayDuty.statusScheduled')
+                                          : t('fridayDuty.statusTaken')}
+                                      </span>
+                                    </p>
+                                  )}
+
+                                  {item.breakdown.formulaType === 'overtime_only' && (
+                                    <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
+                                      {item.ot?.overtime_start_time && item.ot?.overtime_end_time
+                                        ? `${formatClockTimeDisplay(
+                                            item.ot.overtime_start_time,
+                                            language
+                                          )}–${formatClockTimeDisplay(
+                                            item.ot.overtime_end_time,
+                                            language
+                                          )} · `
+                                        : ''}
+                                      {t('fridayDuty.otOnlyZeroBaseNote')}
+                                    </p>
+                                  )}
 
                                   {item.breakdown.formulaType === 'friday_or_holiday' && (
                                     <p className="text-[11px] font-semibold text-accent-neon tabular-nums">
@@ -1309,21 +1516,92 @@ export const HistoryPage: React.FC = () => {
       >
         {inspectedSummary && (
           <div className="space-y-4">
+            {/* Linked Alternative Holiday Info Banner */}
+            {inspectedSummary.linkedWork && (
+              <div className="rounded-2xl border border-[#A855F7]/35 bg-[#A855F7]/10 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC]" aria-hidden="true" />
+                    <span>{t('fridayDuty.altHolidayCardTitle')}</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#E9D5FF] text-[10px] font-extrabold">
+                    {inspectedSummary.linkedWork.status === 'scheduled'
+                      ? t('fridayDuty.statusScheduled')
+                      : t('fridayDuty.statusTaken')}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {t('fridayDuty.altHolidayLinkedFrom', {
+                    workDate: formatDateLocalized(inspectedSummary.linkedWork.workDate, language),
+                  })}
+                </p>
+                {inspectedSummary.linkedWork.reason && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {inspectedSummary.linkedWork.reason}
+                  </p>
+                )}
+                {canInteractWithHistoryDate({
+                  isoDate: inspectedSummary.linkedWork.workDate,
+                  todayIsoDate: today,
+                  isAllPastUnlocked,
+                  unlockedDates,
+                }) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const workDate = inspectedSummary.linkedWork!.workDate;
+                      setInspectedDate(workDate);
+                    }}
+                    className="min-h-[38px] px-3 rounded-xl border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {t('fridayDuty.inspectLinkedWorkDate', {
+                        workDate: formatDateLocalized(inspectedSummary.linkedWork.workDate, language),
+                      })}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {inspectedSummary.isApprovedLeave && (
+              <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 text-xs font-bold text-[#0F766E] dark:text-[#5EEAD4]">
+                {t('fridayDuty.approvedLeaveTitle')}
+              </div>
+            )}
+
             {!inspectedSummary.att && !inspectedSummary.ot ? (
-              <p className="text-sm text-[var(--text-muted)]">{t('history.noLogForDay')}</p>
+              !inspectedSummary.linkedWork && (
+                <p className="text-sm text-[var(--text-muted)]">
+                  {isWeeklyOffDate(inspectedSummary.date)
+                    ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
+                    : t('history.noLogForDay')}
+                </p>
+              )
             ) : (
               <div className="rounded-2xl glossy-subcard p-4 space-y-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm">
-                  {inspectedSummary.att && (
+                  {inspectedSummary.att ? (
                     <span className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${getStatusDotClass(
-                          inspectedSummary.att.status
+                          inspectedSummary.att,
+                          inspectedSummary.ot
                         )}`}
                         aria-hidden="true"
                       />
-                      {t(`attendance.${inspectedSummary.att.status}`)}
+                      {isGeneralDutyRecord(inspectedSummary.att)
+                        ? t('fridayDuty.generalDutyShort')
+                        : t(`attendance.${inspectedSummary.att.status}`)}
                     </span>
+                  ) : (
+                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att) && (
+                      <span className="inline-flex items-center gap-2 font-bold text-[#C85A00] dark:text-[#FFA754]">
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#FF8A24]" aria-hidden="true" />
+                        {t('fridayDuty.overtimeDutyShort')}
+                      </span>
+                    )
                   )}
                   {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
                     <span className="inline-flex items-center gap-1 font-bold text-accent-neon tabular-nums">
@@ -1334,6 +1612,87 @@ export const HistoryPage: React.FC = () => {
                     </span>
                   )}
                 </div>
+
+                {/* General Duty Linked Holiday Details */}
+                {inspectedSummary.linkedHoliday && (
+                  <div className="rounded-xl border border-[#0EA5E9]/35 bg-[#0EA5E9]/10 px-3 py-2 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
+                        <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          {t('fridayDuty.altHolidayCardTitle')}:{' '}
+                          {formatDateLocalized(inspectedSummary.linkedHoliday.holidayDate, language)}
+                        </span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#7DD3FC] text-[10px] font-extrabold">
+                        {inspectedSummary.linkedHoliday.status === 'scheduled'
+                          ? t('fridayDuty.statusScheduled')
+                          : t('fridayDuty.statusTaken')}
+                      </span>
+                    </div>
+                    {inspectedSummary.linkedHoliday.reason && (
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {inspectedSummary.linkedHoliday.reason}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {t('fridayDuty.generalNormalRuleNote')}
+                    </p>
+                  </div>
+                )}
+
+                {inspectedSummary.ot?.overtime_entry_method === 'time_range' &&
+                  inspectedSummary.ot.overtime_start_time &&
+                  inspectedSummary.ot.overtime_end_time &&
+                  (() => {
+                    const startDisplay = formatClockTimeDisplay(
+                      inspectedSummary.ot.overtime_start_time,
+                      language
+                    );
+                    const endDisplay = formatClockTimeDisplay(
+                      inspectedSummary.ot.overtime_end_time,
+                      language
+                    );
+                    const breakMins = inspectedSummary.ot.overtime_break_duration ?? 0;
+
+                    if (isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att)) {
+                      return (
+                        <p className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+                          {t('fridayDuty.otOnlyRangeSummary', {
+                            start: startDisplay,
+                            end: endDisplay,
+                            break: formatNumberLocalized(breakMins, language),
+                            ot: formatNumberLocalized(inspectedSummary.ot.hours, language, 1),
+                          })}
+                        </p>
+                      );
+                    }
+
+                    const rangeCalc = calculateGeneralDutyOtFromTimeRange({
+                      startTime: inspectedSummary.ot.overtime_start_time,
+                      endTime: inspectedSummary.ot.overtime_end_time,
+                      breakMinutes: breakMins,
+                    });
+                    const netHours = Math.max(0, rangeCalc.totalSpanHours - rangeCalc.breakHours);
+
+                    return (
+                      <div className="space-y-0.5 text-xs tabular-nums">
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {startDisplay} – {endDisplay} ·{' '}
+                          {t('fridayDuty.totalTimeRangeResult', {
+                            total: formatNumberLocalized(rangeCalc.totalSpanHours, language, 1),
+                            break: formatNumberLocalized(breakMins, language),
+                          })}
+                        </p>
+                        <p className="font-semibold text-[var(--text-secondary)]">
+                          {t('fridayDuty.generalOtRangeSummary', {
+                            net: formatNumberLocalized(netHours, language, 1),
+                            ot: formatNumberLocalized(inspectedSummary.ot.hours, language, 1),
+                          })}
+                        </p>
+                      </div>
+                    );
+                  })()}
 
                 {(inspectedSummary.ot?.snack_bill || inspectedSummary.ot?.night_bill) && (
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
@@ -1352,9 +1711,11 @@ export const HistoryPage: React.FC = () => {
                   </div>
                 )}
 
-                {inspectedSummary.att?.note && (
-                  <p className="text-xs text-[var(--text-muted)]">{inspectedSummary.att.note}</p>
-                )}
+                {inspectedSummary.att?.note &&
+                  inspectedSummary.att.note.trim() !==
+                    (inspectedSummary.linkedHoliday?.reason ?? '').trim() && (
+                    <p className="text-xs text-[var(--text-muted)]">{inspectedSummary.att.note}</p>
+                  )}
 
                 <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5 text-xs">
                   {inspectedSummary.breakdown.formulaType !== 'absent' && (
@@ -1374,6 +1735,11 @@ export const HistoryPage: React.FC = () => {
                           )}
                         </span>
                       </div>
+                      {inspectedSummary.breakdown.formulaType === 'overtime_only' && (
+                        <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFA754]">
+                          {t('fridayDuty.otOnlyZeroBaseNote')}
+                        </p>
+                      )}
                       <div className="flex items-center justify-between text-[var(--text-secondary)] tabular-nums">
                         <span>{t('history.otShareLabel')}</span>
                         <span className="font-bold text-accent-neon">
@@ -1415,9 +1781,13 @@ export const HistoryPage: React.FC = () => {
         isOpen={sheetOpen}
         onClose={() => setSheetOpen(false)}
         targetDate={sheetTargetDate}
+        entrySource={sheetSource}
         historyId="history-daily-log"
         onRestore={(meta) => {
-          openEditorForDate(typeof meta?.date === 'string' ? meta.date : today);
+          openEditorForDate(
+            typeof meta?.date === 'string' ? meta.date : today,
+            meta?.source === 'daily_log' ? 'daily_log' : 'calendar'
+          );
         }}
       />
     </div>

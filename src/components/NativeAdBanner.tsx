@@ -9,6 +9,23 @@ function normalizeAdPlacement(slot: string | undefined): AdPlacementSlot {
   return slot === 'dashboard' || slot === 'history' || slot === 'payslip' ? slot : 'dashboard';
 }
 
+function sanitizeSafeUrl(raw: string | undefined, fallback: string, allowRelative = false): string {
+  const value = (raw ?? '').trim();
+  if (!value) return fallback;
+  if (allowRelative && value.startsWith('/') && !value.startsWith('//')) {
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 interface NativeAdBannerProps {
   placement?: AdPlacementSlot;
 }
@@ -30,9 +47,10 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
     return null;
   }
 
-  const targetUrl = activeAd.target_url || '/info';
+  const targetUrl = sanitizeSafeUrl(activeAd.target_url, '/info', true);
+  const safeImageUrl = sanitizeSafeUrl(activeAd.image_url, '', true);
   const isInternal = targetUrl.startsWith('/');
-  const showImage = Boolean(activeAd.image_url) && !imgFailed;
+  const showImage = Boolean(safeImageUrl) && !imgFailed;
   const headline = activeAd.title?.trim() || t('dashboard.adFallbackTitle');
   const subtitle = activeAd.description?.trim() || t('dashboard.adFallbackDesc');
 
@@ -48,7 +66,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
       {showImage ? (
         <div className="space-y-2.5">
           <img
-            src={activeAd.image_url}
+            src={safeImageUrl}
             alt={headline}
             onError={() => setImgFailed(true)}
             className="w-full h-28 object-cover rounded-2xl bg-[var(--bg-surface-2)]"

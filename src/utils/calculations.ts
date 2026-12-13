@@ -1,4 +1,9 @@
 import type { AttendanceRecord, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
+import {
+  isExtraWageHolidayDutyRecord,
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+} from './fridayDutyEngine';
 
 export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (Bangladesh Labour Act Sec. 108 & Labour Rules 2015 Rule 102)
 export const DEFAULT_SNACK_BILL_BDT = 40;
@@ -93,7 +98,7 @@ export function getSmartAllowancesForOt(params: {
 }
 
 export interface DailyEarningBreakdown {
-  formulaType: 'present' | 'friday_or_holiday' | 'holiday_adjustment' | 'absent';
+  formulaType: 'present' | 'friday_or_holiday' | 'holiday_adjustment' | 'overtime_only' | 'absent';
   baseWageComponent: number;
   otComponent: number;
   total: number;
@@ -102,13 +107,41 @@ export interface DailyEarningBreakdown {
 export function calculateDailyEarningBreakdown(params: {
   status?: AttendanceRecord['status'];
   isHolidayAdjustment?: boolean;
+  dutyType?: AttendanceRecord['duty_type'];
+  alternativeHolidayDate?: string | null;
+  overtimeDutyType?: OvertimeRecord['duty_type'];
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   otEarned?: number;
 }): DailyEarningBreakdown {
-  const { status, isHolidayAdjustment = false, grade, otEarned = 0 } = params;
+  const {
+    status,
+    isHolidayAdjustment = false,
+    dutyType,
+    alternativeHolidayDate,
+    overtimeDutyType,
+    grade,
+    otEarned = 0,
+  } = params;
   const safeOt = roundCurrency(Math.max(0, otEarned));
 
-  if (!status || status === 'absent') {
+  if (!status) {
+    if (safeOt > 0 || overtimeDutyType === 'overtime_duty') {
+      return {
+        formulaType: 'overtime_only',
+        baseWageComponent: 0,
+        otComponent: safeOt,
+        total: safeOt,
+      };
+    }
+    return {
+      formulaType: 'absent',
+      baseWageComponent: 0,
+      otComponent: 0,
+      total: 0,
+    };
+  }
+
+  if (status === 'absent') {
     return {
       formulaType: 'absent',
       baseWageComponent: 0,
@@ -123,6 +156,18 @@ export function calculateDailyEarningBreakdown(params: {
       baseWageComponent: 0,
       otComponent: safeOt,
       total: safeOt,
+    };
+  }
+
+  // General Duty (worked in exchange for an alternative holiday) follows normal working-day rules
+  if (dutyType === 'general_duty' || (status === 'friday_duty' && Boolean(alternativeHolidayDate))) {
+    const gross = calculateGrossFromGrade(grade);
+    const baseDaily = roundCurrency(gross / 26);
+    return {
+      formulaType: 'present',
+      baseWageComponent: baseDaily,
+      otComponent: safeOt,
+      total: roundCurrency(baseDaily + safeOt),
     };
   }
 
@@ -149,6 +194,9 @@ export function calculateDailyEarningBreakdown(params: {
 export function calculateDailyTotalEarned(params: {
   status?: AttendanceRecord['status'];
   isHolidayAdjustment?: boolean;
+  dutyType?: AttendanceRecord['duty_type'];
+  alternativeHolidayDate?: string | null;
+  overtimeDutyType?: OvertimeRecord['duty_type'];
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   otEarned?: number;
 }): number {
@@ -215,6 +263,11 @@ export interface MonthlyPayrollSummary {
   nightBillCount: number;
   otAllowancePay: number;
   presentDays: number;
+  normalPresentDays: number;
+  generalDutyDays: number;
+  fridayOvertimeDutyDays: number;
+  fridayOvertimeHours: number;
+  generalDutyOtHours: number;
   absentDays: number;
   fridayDutyDays: number;
   holidayDutyDays: number;
@@ -240,14 +293,25 @@ export function calculateMonthlyPayroll(params: {
   const monthAttendance = attendance.filter((a) => a.date.startsWith(monthYear));
   const monthOvertime = overtime.filter((o) => o.date.startsWith(monthYear));
 
-  const presentDays = monthAttendance.filter((a) => a.status === 'present').length;
+  const attByDate = new Map<string, AttendanceRecord>();
+  for (const row of monthAttendance) {
+    if (row.date) attByDate.set(row.date, row);
+  }
+
+  const generalDutyDays = monthAttendance.filter((a) => isGeneralDutyRecord(a)).length;
+  const normalPresentDays = monthAttendance.filter(
+    (a) => a.status === 'present' && !isGeneralDutyRecord(a)
+  ).length;
+  const presentDays = normalPresentDays + generalDutyDays;
   const absentDays = monthAttendance.filter((a) => a.status === 'absent').length;
-  const fridayDutyDays = monthAttendance.filter((a) => a.status === 'friday_duty').length;
+  const fridayDutyDays = monthAttendance.filter(
+    (a) => a.status === 'friday_duty' && !isGeneralDutyRecord(a)
+  ).length;
   const holidayDutyDays = monthAttendance.filter((a) => a.status === 'holiday_duty').length;
 
-  // Working a Friday or Govt holiday without taking a compensatory leave day yields 1x daily basic substitute/duty pay
-  const unadjustedHolidayDutyDays = monthAttendance.filter(
-    (a) => (a.status === 'friday_duty' || a.status === 'holiday_duty') && !a.is_holiday_adjustment
+  // Legacy unlinked Friday Duty or Govt Holiday Duty (without adjustment) retains Basic/30 bonus
+  const unadjustedHolidayDutyDays = monthAttendance.filter((a) =>
+    isExtraWageHolidayDutyRecord(a)
   ).length;
 
   const hourlyOtRate = calculateHourlyOtRate(
@@ -269,12 +333,24 @@ export function calculateMonthlyPayroll(params: {
   let otAllowancePay = 0;
   let snackBillCount = 0;
   let nightBillCount = 0;
+  let fridayOvertimeDutyDays = 0;
+  let fridayOvertimeHours = 0;
+  let generalDutyOtHours = 0;
 
   for (const entry of monthOvertime) {
     const hrs = Math.max(0, entry.hours);
     totalOtHours += hrs;
     if (entry.snack_bill) snackBillCount += 1;
     if (entry.night_bill) nightBillCount += 1;
+
+    const attForDate = attByDate.get(entry.date);
+    if (isOvertimeOnlyDutyRecord(entry, attForDate)) {
+      fridayOvertimeDutyDays += 1;
+      fridayOvertimeHours += hrs;
+    } else if (isGeneralDutyRecord(attForDate)) {
+      generalDutyOtHours += hrs;
+    }
+
     const daily = calculateDailyOtAmount({
       hours: hrs,
       hourlyOtRate,
@@ -288,6 +364,8 @@ export function calculateMonthlyPayroll(params: {
   }
 
   totalOtHours = roundCurrency(totalOtHours);
+  fridayOvertimeHours = roundCurrency(fridayOvertimeHours);
+  generalDutyOtHours = roundCurrency(generalDutyOtHours);
   otPayOnly = roundCurrency(otPayOnly);
   otAllowancePay = roundCurrency(otAllowancePay);
 
@@ -297,7 +375,7 @@ export function calculateMonthlyPayroll(params: {
   // Daily deduction for unapproved absence is basic_wage / 30 (per Bangladesh Labour Act wage rules)
   const absenceDeduction = roundCurrency((grade.basic_wage / 30) * absentDays);
 
-  // Unadjusted holiday/Friday duty adds 1 day of basic wage per duty day (on top of monthly gross)
+  // Legacy unadjusted holiday/Friday duty adds 1 day of basic wage per duty day (on top of monthly gross)
   const holidayDutyBonus = roundCurrency((grade.basic_wage / 30) * unadjustedHolidayDutyDays);
 
   const grossBaseSalary = calculateGrossFromGrade(grade);
@@ -334,6 +412,11 @@ export function calculateMonthlyPayroll(params: {
     nightBillCount,
     otAllowancePay: roundCurrency(nonBasicAllowances + otAllowancePay),
     presentDays,
+    normalPresentDays,
+    generalDutyDays,
+    fridayOvertimeDutyDays,
+    fridayOvertimeHours,
+    generalDutyOtHours,
     absentDays,
     fridayDutyDays,
     holidayDutyDays,

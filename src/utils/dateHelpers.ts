@@ -304,3 +304,39 @@ export function getMonthLabelLocalized(month: number, lang: LanguagePref): strin
   const safeMonth = Math.max(1, Math.min(12, Math.floor(month)));
   return lang === 'bn' ? BENGALI_MONTHS[safeMonth - 1] : ENGLISH_MONTHS[safeMonth - 1].slice(0, 3);
 }
+
+export function formatShiftTimeLabel(totalMinutes24: number, lang: LanguagePref): string {
+  const wrapped = ((Math.round(totalMinutes24) % (24 * 60)) + 24 * 60) % (24 * 60);
+  const hour24 = Math.floor(wrapped / 60);
+  const minute = wrapped % 60;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+
+  if (lang === 'bn') {
+    let period = 'রাত';
+    if (hour24 >= 5 && hour24 < 12) period = 'সকাল';
+    else if (hour24 >= 12 && hour24 < 16) period = 'দুপুর';
+    else if (hour24 >= 16 && hour24 < 18) period = 'বিকেল';
+    else if (hour24 >= 18 && hour24 < 20) period = 'সন্ধ্যা';
+    const hhBn = toBengaliDigits(hour12);
+    const mmBn = toBengaliDigits(String(minute).padStart(2, '0'));
+    return `${period} ${hhBn}:${mmBn}`;
+  }
+
+  const suffix = hour24 >= 12 ? 'PM' : 'AM';
+  return `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
+}
+
+export function formatClockTimeDisplay(
+  timeStr: string | null | undefined,
+  lang: LanguagePref,
+  fallbackMinutes = 17 * 60
+): string {
+  if (!timeStr || typeof timeStr !== 'string') {
+    return formatShiftTimeLabel(fallbackMinutes, lang);
+  }
+  const [hhRaw, mmRaw] = timeStr.split(':').map(Number);
+  if (!Number.isFinite(hhRaw) || !Number.isFinite(mmRaw)) {
+    return formatShiftTimeLabel(fallbackMinutes, lang);
+  }
+  return formatShiftTimeLabel(hhRaw * 60 + mmRaw, lang);
+}

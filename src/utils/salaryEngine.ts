@@ -12,6 +12,7 @@ import {
   calculateHourlyOtRate,
   roundCurrency,
 } from './calculations';
+import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -40,6 +41,9 @@ export interface CalculatedMonthSalary {
   nightAllowance: number;
   allowances: number;
   presentDays: number;
+  generalDutyDays: number;
+  fridayOvertimeDays: number;
+  fridayOvertimeHours: number;
   absentDays: number;
   attendanceBonusEligible: boolean;
   attendanceBonus: number;
@@ -108,14 +112,27 @@ export function calculateMonthSalary(
     (o) => o.user_id === userId && o.date.startsWith(monthYear)
   );
 
+  const attByDate = new Map<string, AttendanceRecord>();
+  for (const a of monthAttendance) {
+    if (a.date) attByDate.set(a.date, a);
+  }
+
   let otHours = 0;
   let otAmount = 0;
   let snackBillCount = 0;
   let nightBillCount = 0;
+  let fridayOvertimeDays = 0;
+  let fridayOvertimeHours = 0;
 
   for (const entry of monthOvertime) {
     const hrs = Math.max(0, Number(entry.hours) || 0);
     otHours += hrs;
+
+    const attForDate = attByDate.get(entry.date);
+    if (isOvertimeOnlyDutyRecord(entry, attForDate)) {
+      fridayOvertimeDays += 1;
+      fridayOvertimeHours += hrs;
+    }
 
     const rowSnack = entry.snack_bill ? snackRate : 0;
     const rowNight = entry.night_bill ? nightRate : 0;
@@ -141,12 +158,14 @@ export function calculateMonthSalary(
   }
 
   otHours = roundCurrency(otHours);
+  fridayOvertimeHours = roundCurrency(fridayOvertimeHours);
   otAmount = roundCurrency(otAmount);
 
   const snackAllowance = roundCurrency(snackBillCount * snackRate);
   const nightAllowance = roundCurrency(nightBillCount * nightRate);
   const allowances = roundCurrency(snackAllowance + nightAllowance);
 
+  const generalDutyDays = monthAttendance.filter((a) => isGeneralDutyRecord(a)).length;
   const presentDays = monthAttendance.filter(
     (a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty'
   ).length;
@@ -189,6 +208,9 @@ export function calculateMonthSalary(
     nightAllowance,
     allowances,
     presentDays,
+    generalDutyDays,
+    fridayOvertimeDays,
+    fridayOvertimeHours,
     absentDays,
     attendanceBonusEligible,
     attendanceBonus,
