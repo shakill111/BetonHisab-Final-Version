@@ -39,7 +39,7 @@ import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryCon
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { formatNumberLocalized } from '../utils/dateHelpers';
 import { BottomSheet } from './BottomSheet';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, BrandWordmark } from './BrandLogo';
 import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { LanguageToggle } from './LanguageToggle';
@@ -759,8 +759,8 @@ export const AppShell: React.FC = () => {
                 to="/"
                 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
               >
-                <BrandLogo size={30} />
-                <span>{t('appName')}</span>
+                <BrandLogo size={32} />
+                <BrandWordmark className="text-[17px] font-extrabold tracking-tight text-[var(--text-primary)]" />
               </NavLink>
             </div>
 

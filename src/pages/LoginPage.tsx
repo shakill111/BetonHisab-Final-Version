@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo } from '../components/BrandLogo';
+import { BrandLogo, BrandWordmark } from '../components/BrandLogo';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { PWAInstallButton } from '../components/PWAInstallButton';
@@ -199,7 +199,7 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await signIn({
-        email: 'rahima.worker@shromikmate.bd',
+        email: 'rahima.worker@betonhisab.bd',
         isQuickDemo: true,
       });
       toast.success(t('auth.loginSuccess'));
@@ -224,10 +224,8 @@ export const LoginPage: React.FC = () => {
       {/* Top Header Bar */}
       <div className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <BrandLogo size={38} glow />
-          <span className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]">
-            {t('appName')}
-          </span>
+          <BrandLogo size={40} glow />
+          <BrandWordmark className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]" />
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle variant="compact" />

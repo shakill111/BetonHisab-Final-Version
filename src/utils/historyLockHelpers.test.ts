@@ -8,6 +8,7 @@ import {
   computeHoldProgress,
   hasAnyPastUnlock,
   isPreviousHistoryDate,
+  resolveCalendarHorizontalSwipe,
   shouldAutoLockTick,
 } from './historyLockHelpers.ts';
 
@@ -124,4 +125,21 @@ test('shouldAutoLockTick pauses during edit/inspect and locks 10 seconds after e
     }),
     { nextRemainingSeconds: 0, shouldLockNow: true }
   );
+});
+
+test('resolveCalendarHorizontalSwipe switches months on horizontal drag or fast flick and ignores vertical scrolls or short taps', () => {
+  // Swiping left (dx <= -44) navigates to next month (+1)
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: -68, dy: 10 }), 1);
+  // Swiping right (dx >= 44) navigates to previous month (-1)
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: 64, dy: -12 }), -1);
+  // Fast horizontal flicks (>= 20px within <= 220ms) switch months smoothly
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: -26, dy: 4, durationMs: 120 }), 1);
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: 24, dy: -5, durationMs: 150 }), -1);
+  // Slow short drags below threshold do not navigate
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: 30, dy: 0, durationMs: 420 }), 0);
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: -30, dy: 0 }), 0);
+  // Predominantly vertical drags yield to page scrolling
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: 55, dy: 70 }), 0);
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: -50, dy: 45 }), 0);
+  assert.equal(resolveCalendarHorizontalSwipe({ dx: -24, dy: 20, durationMs: 110 }), 0);
 });

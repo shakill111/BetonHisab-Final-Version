@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo } from './BrandLogo';
+import { BrandLogo, BrandWordmark } from './BrandLogo';
 
 export const AuthLoadingScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -15,7 +15,7 @@ export const AuthLoadingScreen: React.FC = () => {
       <div className="flex flex-col items-center gap-4 text-center">
         <div className="relative flex h-20 w-20 items-center justify-center">
           <span
-            className="absolute inset-0 rounded-3xl border-2 border-[#B8FF35]/40 animate-ping"
+            className="absolute inset-0 rounded-3xl border-2 border-[#39FF14]/45 animate-ping"
             style={{ animationDuration: '1.8s' }}
             aria-hidden="true"
           />
@@ -23,7 +23,7 @@ export const AuthLoadingScreen: React.FC = () => {
         </div>
         <div>
           <p className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-            {t('appName')}
+            <BrandWordmark className="text-lg font-extrabold tracking-tight text-[var(--text-primary)]" />
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)]">{t('common.checkingSession')}</p>
         </div>

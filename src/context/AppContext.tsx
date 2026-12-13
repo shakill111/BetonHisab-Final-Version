@@ -74,7 +74,8 @@ import {
 } from '../utils/accountSecurityHelpers';
 import { isValidEmailAddress } from '../utils/passwordStrength';
 
-const STORAGE_KEY = 'shromikmate_rmg_state_v2';
+const STORAGE_KEY = 'betonhisab_rmg_state_v2';
+const LEGACY_STORAGE_KEY = 'shromikmate_rmg_state_v2';
 type PersistedState = PersistedAppState;
 
 const VALID_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set([
@@ -129,7 +130,9 @@ function loadInitialState(): PersistedState {
   const defaultState = createDefaultPersistedState();
 
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return defaultState;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const dismissedSet = new Set(
@@ -878,7 +881,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     // Local preview fallback when Supabase OAuth credentials are not configured yet
-    const googleEmail = 'google.worker@shromikmate.bd';
+    const googleEmail = 'google.worker@betonhisab.bd';
     const existing = state.registeredAccounts.find((a) => a.email === googleEmail);
     const uid = existing?.userId ?? `worker-google-${Date.now()}`;
 
@@ -1618,12 +1621,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (granted) {
       await dispatchBrowserPushNotification({
-        title: language === 'bn' ? 'শ্রমসাথী রিমাইন্ডার চালু হয়েছে' : 'ShromikMate Reminders Enabled',
+        title: language === 'bn' ? 'BetonHisab রিমাইন্ডার চালু হয়েছে' : 'BetonHisab Reminders Enabled',
         body:
           language === 'bn'
             ? 'বিকেল ৬টায় হাজিরা ও মাসের ১ তারিখে বেতন রিমাইন্ডার পাঠানো হবে।'
             : 'You will receive 6:00 PM attendance reminders and 1st-of-month salary alerts.',
-        tag: 'shromikmate-push-welcome',
+        tag: 'betonhisab-push-welcome',
       });
     }
 

@@ -302,7 +302,7 @@ export function formatSettlementShareText(params: {
 
   if (language === 'bn') {
     const lines = [
-      `শ্রমসাথী — চূড়ান্ত পাওনা হিসাব (সংশোধিত শ্রম আইন ২০২৬)`,
+      `BetonHisab — চূড়ান্ত পাওনা হিসাব (সংশোধিত শ্রম আইন ২০২৬)`,
       `নাম: ${workerName} (${workerId})`,
       `কারখানা: ${companyName}`,
       `যোগদান: ${formatDateLocalized(joinDate, 'bn')} | বিদায়: ${formatDateLocalized(separationDate, 'bn')}`,
@@ -326,7 +326,7 @@ export function formatSettlementShareText(params: {
   }
 
   const lines = [
-    `ShromikMate — Final Settlement Estimate (Bangladesh Labour Act, Amended 2026)`,
+    `BetonHisab — Final Settlement Estimate (Bangladesh Labour Act, Amended 2026)`,
     `Worker: ${workerName} (${workerId})`,
     `Factory: ${companyName}`,
     `Joined: ${formatDateLocalized(joinDate, 'en')} | Separation: ${formatDateLocalized(separationDate, 'en')}`,

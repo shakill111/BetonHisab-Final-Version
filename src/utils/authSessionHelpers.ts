@@ -26,7 +26,7 @@ import type { ReminderTracker } from './notificationEngine';
 import { createBlankProfile, isUuid } from './profileHydrationHelpers';
 
 export const DEMO_WORKER_ID = 'worker-local-01';
-export const DEMO_WORKER_EMAIL = 'rahima.worker@shromikmate.bd';
+export const DEMO_WORKER_EMAIL = 'rahima.worker@betonhisab.bd';
 
 export interface LocalRegisteredAccount {
   email: string;

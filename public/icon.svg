@@ -1,63 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="sm-obsidian" x1="120" y1="80" x2="904" y2="944" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#171F19"/>
-      <stop offset="55%" stop-color="#0C110D"/>
-      <stop offset="100%" stop-color="#070A08"/>
+    <linearGradient id="bh-obsidian" x1="120" y1="80" x2="904" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14181A"/>
+      <stop offset="55%" stop-color="#0B0D0E"/>
+      <stop offset="100%" stop-color="#050708"/>
     </linearGradient>
-    <radialGradient id="sm-aura" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 420) rotate(90) scale(430)">
-      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.22"/>
-      <stop offset="65%" stop-color="#75E900" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#090D0A" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="sm-neon" x1="250" y1="240" x2="770" y2="790" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D4FF7A"/>
-      <stop offset="45%" stop-color="#B8FF35"/>
-      <stop offset="100%" stop-color="#75E900"/>
+    <linearGradient id="bh-neon" x1="360" y1="240" x2="760" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4DFF2B"/>
+      <stop offset="55%" stop-color="#39FF14"/>
+      <stop offset="100%" stop-color="#22C55E"/>
     </linearGradient>
-    <linearGradient id="sm-gloss" x1="512" y1="40" x2="512" y2="520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="sm-rim" x1="160" y1="100" x2="860" y2="920" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#75E900" stop-opacity="0.35"/>
+    <linearGradient id="bh-white" x1="250" y1="180" x2="760" y2="850" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
     </linearGradient>
   </defs>
 
-  <!-- Adaptive-safe Obsidian Base -->
-  <rect width="1024" height="1024" rx="236" fill="url(#sm-obsidian)"/>
-  <rect width="1024" height="1024" rx="236" fill="url(#sm-aura)"/>
-  <path d="M64 236C64 141.007 141.007 64 236 64H788C882.993 64 960 141.007 960 236V360C740 448 284 448 64 360V236Z" fill="url(#sm-gloss)"/>
-  <rect x="28" y="28" width="968" height="968" rx="212" stroke="url(#sm-rim)" stroke-width="6"/>
+  <rect width="1024" height="1024" rx="236" fill="url(#bh-obsidian)"/>
+  <rect x="26" y="26" width="972" height="972" rx="212" stroke="#39FF14" stroke-opacity="0.32" stroke-width="8"/>
 
-  <!-- Precision Chrono-Shift Arc (Open 270deg swept time ring) -->
+  <!-- Inner neon folded ribbon accents -->
   <path
-    d="M 512 246 A 266 266 0 1 1 281.6 645"
-    stroke="url(#sm-neon)"
-    stroke-width="68"
-    stroke-linecap="round"
+    d="M 410 220 L 675 362 L 675 442 L 410 300 Z"
+    fill="url(#bh-neon)"
+  />
+  <path
+    d="M 432 518 L 570 426 L 642 470 L 504 562 Z"
+    fill="url(#bh-neon)"
+  />
+  <path
+    d="M 498 564 L 742 642 L 664 708 L 434 624 Z"
+    fill="url(#bh-neon)"
   />
 
-  <!-- Secondary Punctuality Accent Track -->
+  <!-- Crisp outer white folded 'B' ribbon -->
   <path
-    d="M 272 418 A 256 256 0 0 1 398 272"
-    stroke="#FFFFFF"
-    stroke-opacity="0.88"
-    stroke-width="34"
-    stroke-linecap="round"
-  />
-
-  <!-- Core Verified Shift / Duty Needle Check -->
-  <path
-    d="M 382 524 L 478 620 L 678 402"
-    stroke="#FFFFFF"
-    stroke-width="64"
+    d="M 326 242 C 326 208 358 190 388 206 L 412 220 L 412 798 C 412 830 444 848 474 832 L 732 694 C 762 678 780 648 780 614 L 780 572 C 780 546 764 522 740 512 L 548 432 L 660 364 C 686 348 702 320 702 290 L 702 362 C 702 396 684 426 654 442 L 244 696 L 244 614 L 584 402 C 602 390 612 372 612 350 L 392 232 C 362 216 326 238 326 272 L 326 764 C 326 798 344 828 374 844 L 468 892 C 492 904 520 904 544 890 L 764 762 C 788 748 802 722 802 694 L 802 630"
+    stroke="url(#bh-white)"
+    stroke-width="62"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-
-  <!-- Luminous Shift Pivot Point -->
-  <circle cx="678" cy="402" r="34" fill="#B8FF35"/>
 </svg>

@@ -3,7 +3,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-const THEME_STORAGE_KEY = 'shromikmate_theme_pref_v1';
+const THEME_STORAGE_KEY = 'betonhisab_theme_pref_v1';
+const LEGACY_THEME_STORAGE_KEY = 'shromikmate_theme_pref_v1';
 
 interface ThemeContextValue {
   themeMode: ThemeMode;
@@ -16,7 +17,9 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getStoredThemeMode(): ThemeMode {
   try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(THEME_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') {
       return raw;
     }

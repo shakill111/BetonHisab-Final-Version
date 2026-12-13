@@ -1,5 +1,5 @@
 {
-  "appName": "শ্রমসাথী",
+  "appName": "BetonHisab",
   "appTagline": "বাংলাদেশ গার্মেন্টস শ্রমিক বেতন ও হাজিরা সহায়ক",
   "nav": {
     "home": "হোম",
@@ -23,13 +23,13 @@
     "closeMenu": "মেনু বন্ধ করুন",
     "installApp": "অ্যাপ ইনস্টল করুন",
     "appInstalled": "অ্যাপ ইনস্টল করা আছে",
-    "installGuideTitle": "শ্রমসাথী অ্যাপ ইনস্টল করুন",
+    "installGuideTitle": "BetonHisab অ্যাপ ইনস্টল করুন",
     "installGuideAndroid": "অ্যান্ড্রয়েড Chrome-এ ডানদিকের ৩-ডট মেনু (⋮) থেকে \"Install app\" বা \"Add to Home screen\" চাপুন।",
     "installGuideIos": "আইফোন Safari-তে নিচের Share বাটনে ট্যাপ করে \"Add to Home Screen\" চাপুন।",
     "loginSignup": "লগইন / সাইন-আপ",
     "switchAccount": "অ্যাকাউন্ট পরিবর্তন / লগইন",
     "shareApp": "শেয়ার",
-    "shareMessage": "শ্রমসাথী অ্যাপ দিয়ে সহজেই প্রতিদিনের হাজিরা, ওভারটাইম এবং বেতনের হিসাব রাখুন!",
+    "shareMessage": "BetonHisab অ্যাপ দিয়ে সহজেই প্রতিদিনের হাজিরা, ওভারটাইম এবং বেতনের হিসাব রাখুন!",
     "linkCopiedToast": "অ্যাপের লিংক কপি হয়েছে!",
     "shareSheetTitle": "অ্যাপ শেয়ার করুন",
     "copyLinkBtn": "লিংক কপি করুন",
@@ -312,7 +312,10 @@
     "lockedTapToast": "লক করা আছে: শুধু এই দিনটি খুলতে ২ সেকেন্ড ধরুন, অথবা 'সব দিন আনলক' বাটন ব্যবহার করুন",
     "unlockedToast": "আগের সব দিন আনলক হয়েছে · বের হওয়ার ১০ সেকেন্ড পর আবার লক হবে",
     "unlockedSingleToast": "{{date}} আনলক হয়েছে · বের হওয়ার ১০ সেকেন্ড পর আবার লক হবে",
-    "autoLockedToast": "আগের দিনগুলো আবার স্বয়ংক্রিয়ভাবে লক হয়েছে"
+    "autoLockedToast": "আগের দিনগুলো আবার স্বয়ংক্রিয়ভাবে লক হয়েছে",
+    "todayBtn": "আজ",
+    "jumpToTodayAria": "আজকের তারিখে ফিরুন ({{date}})",
+    "swipeMonthsHint": "মাস পরিবর্তন করতে ক্যালেন্ডারে ডানে বা বামে সোয়াইপ করুন"
   },
   "attendance": {
     "title": "হাজিরা ও ওভারটাইম",
@@ -561,7 +564,7 @@
     "wrongCurrentPass": "বর্তমান পাসওয়ার্ড সঠিক নয়।",
     "contactUsBtn": "সহায়তা কেন্দ্র (Contact Us)",
     "contactUsDesc": "মজুরি বা হিসাব সংক্রান্ত কোনো সহায়তা প্রয়োজন হলে আমাদের সহায়তা ডেস্কে অথবা ১৬৩৫৭ নম্বরে যোগাযোগ করুন।",
-    "supportEmailLabel": "ইমেইল: support@shromikmate.bd",
+    "supportEmailLabel": "ইমেইল: support@betonhisab.bd",
     "privacyPolicyLink": "গোপনীয়তা নীতি (Privacy Policy)",
     "privacyPolicyBody": "আপনার দৈনিক হাজিরা, ওভারটাইম, পে-স্লিপ এবং ব্যক্তিগত প্রোফাইল তথ্য সম্পূর্ণ আপনার নিজস্ব। সব তথ্য এনক্রিপ্টেড অবস্থায় নিরাপদে থাকে এবং আপনার অনুমতি ছাড়া কারও সাথে শেয়ার করা হয় না।",
     "logoutConfirmTitle": "লগআউট করতে চান?",
@@ -741,13 +744,13 @@
     "offlineBanner": "অফলাইন মোড — তথ্য আপনার ডিভাইসে সংরক্ষিত হচ্ছে।",
     "networkError": "কোনো ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে আবার চেষ্টা করুন।",
     "checkingSession": "নিরাপদ সেশন যাচাই করা হচ্ছে...",
-    "installIosTitle": "আইফোনে শ্রমসাথী ইনস্টল করুন",
+    "installIosTitle": "আইফোনে BetonHisab ইনস্টল করুন",
     "installIosStep1": "১. সাফারি ব্রাউজারের Share বাটনে ট্যাপ করুন।",
     "installIosStep2": "২. নিচে স্ক্রল করে Add to Home Screen চাপুন।"
   },
   "pwa": {
-    "installPromptTitle": "শ্রমসাথী অ্যাপ ইনস্টল করুন",
-    "installPromptDesc": "দ্রুত ও অফলাইন অভিজ্ঞতার জন্য আপনার ফোনে শ্রমসাথী ইনস্টল করুন।",
+    "installPromptTitle": "BetonHisab অ্যাপ ইনস্টল করুন",
+    "installPromptDesc": "দ্রুত ও অফলাইন অভিজ্ঞতার জন্য আপনার ফোনে BetonHisab ইনস্টল করুন।",
     "installBtn": "ইনস্টল করুন",
     "notNowBtn": "এখন না"
   },

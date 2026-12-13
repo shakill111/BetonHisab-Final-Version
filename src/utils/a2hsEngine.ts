@@ -1,6 +1,6 @@
-export const VISIT_COUNT_KEY = 'shromikmate_visit_count';
-export const SESSION_COUNTED_KEY = 'shromikmate_session_counted';
-export const A2HS_DISMISSED_AT_KEY = 'shromikmate_a2hs_dismissed_at';
+export const VISIT_COUNT_KEY = 'betonhisab_visit_count';
+export const SESSION_COUNTED_KEY = 'betonhisab_session_counted';
+export const A2HS_DISMISSED_AT_KEY = 'betonhisab_a2hs_dismissed_at';
 export const A2HS_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface A2HSVisibilityInput {

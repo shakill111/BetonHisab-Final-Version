@@ -28,8 +28,8 @@ interface CapacitorConfigShape {
 }
 
 const config: CapacitorConfigShape = {
-  appId: 'com.shromikmate.workerapp',
-  appName: 'ShromikMate',
+  appId: 'com.betonhisab.workerapp',
+  appName: 'BetonHisab',
   webDir: 'dist',
   bundledWebRuntime: false,
   server: {

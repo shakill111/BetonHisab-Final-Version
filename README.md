@@ -1,6 +1,6 @@
-# ShromikMate (শ্রমসাথী) — RMG Worker Management & Digital Pay Slip PWA
+# BetonHisab (বেতন হিসাব) — RMG Worker Management & Digital Pay Slip PWA
 
-**ShromikMate** is a bilingual (**Bengali default** / **English**) Progressive Web App built for Bangladeshi Readymade Garment (RMG) workers to track daily attendance, overtime hours, allowances, holiday compensations, leave applications, verified labor laws/helplines, and export corporate A4 PDF pay slips—backed by Supabase Auth, Postgres RLS, and Storage, with seamless offline `localStorage` fallback.
+**BetonHisab** is a bilingual (**Bengali default** / **English**) Progressive Web App built for Bangladeshi Readymade Garment (RMG) workers to track daily attendance, overtime hours, allowances, holiday compensations, leave applications, verified labor laws/helplines, and export corporate A4 PDF pay slips—backed by Supabase Auth, Postgres RLS, and Storage, with seamless offline `localStorage` fallback.
 
 ---
 
@@ -90,7 +90,7 @@ npm run build
 
 ### Option C: Android / Play Store & iOS App Store via Capacitor
 
-`capacitor.config.ts` is pre-configured with `appId: 'com.shromikmate.workerapp'`, `webDir: 'dist'`, and `@capacitor/splash-screen` (`backgroundColor: '#F8FAFC'`, centered Emerald `#00C853` emblem).
+`capacitor.config.ts` is pre-configured with `appId: 'com.betonhisab.workerapp'`, `webDir: 'dist'`, and `@capacitor/splash-screen` (`backgroundColor: '#0B0D0E'`, centered BetonHisab `#39FF14` emblem).
 
 #### Generating Store & Splash Assets from the `1024x1024` Logo
 

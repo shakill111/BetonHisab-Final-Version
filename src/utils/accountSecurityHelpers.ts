@@ -10,7 +10,7 @@ import { type LocalRegisteredAccount, isDemoUserId } from './authSessionHelpers'
 import { isValidEmailAddress } from './passwordStrength';
 
 export interface AccountBackupPayload {
-  app: 'ShromikMate';
+  app: 'BetonHisab';
   version: 1;
   exportedAt: string;
   account: {
@@ -156,7 +156,7 @@ export function buildAccountBackupPayload(params: {
   exportedAt?: string;
 }): AccountBackupPayload {
   return {
-    app: 'ShromikMate',
+    app: 'BetonHisab',
     version: 1,
     exportedAt: params.exportedAt ?? new Date().toISOString(),
     account: {
@@ -176,5 +176,5 @@ export function buildAccountBackupPayload(params: {
 
 export function formatBackupFilename(dateIso: string): string {
   const safeDate = dateIso.replace(/[^0-9-]/g, '').slice(0, 10) || 'backup';
-  return `ShromikMate_Backup_${safeDate}.json`;
+  return `BetonHisab_Backup_${safeDate}.json`;
 }

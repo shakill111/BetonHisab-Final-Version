@@ -98,3 +98,36 @@ export function shouldAutoLockTick(params: {
     shouldLockNow: false,
   };
 }
+
+export const CALENDAR_SWIPE_THRESHOLD_PX = 44;
+export const CALENDAR_FLICK_MIN_PX = 20;
+export const CALENDAR_FLICK_MAX_DURATION_MS = 220;
+
+/**
+ * Evaluates a horizontal drag or quick flick gesture across the calendar chart.
+ * Swiping left (negative dx) moves to next month (+1);
+ * swiping right (positive dx) moves to previous month (-1).
+ */
+export function resolveCalendarHorizontalSwipe(params: {
+  dx: number;
+  dy: number;
+  durationMs?: number;
+  thresholdPx?: number;
+}): -1 | 0 | 1 {
+  const { dx, dy, durationMs, thresholdPx = CALENDAR_SWIPE_THRESHOLD_PX } = params;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return 0;
+
+  const absDx = Math.abs(dx);
+  const absDy = Math.abs(dy);
+  const isFastFlick =
+    typeof durationMs === 'number' &&
+    Number.isFinite(durationMs) &&
+    durationMs > 0 &&
+    durationMs <= CALENDAR_FLICK_MAX_DURATION_MS &&
+    absDx >= CALENDAR_FLICK_MIN_PX &&
+    absDx > absDy * 1.35;
+
+  if (!isFastFlick && absDx < thresholdPx) return 0;
+  if (absDx <= absDy * 1.2) return 0;
+  return dx < 0 ? 1 : -1;
+}

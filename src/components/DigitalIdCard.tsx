@@ -283,7 +283,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         {/* Barcode & Pass ID */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#5C675E] uppercase">
-            <span>SHROMIKMATE RMG PASS</span>
+            <span>BETONHISAB RMG PASS</span>
             <span className="tabular-nums text-[#2A6400]">{displayWorkerId}</span>
           </div>
           <svg viewBox="0 0 140 18" className="mt-1 h-4 w-full" aria-hidden="true">

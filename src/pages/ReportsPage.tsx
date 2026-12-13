@@ -240,7 +240,7 @@ export const ReportsPage: React.FC = () => {
       type: 'text/csv;charset=utf-8;',
     });
     const url = URL.createObjectURL(blob);
-    const filename = `ShromikMate_Report_${selectedYear}.csv`;
+    const filename = `BetonHisab_Report_${selectedYear}.csv`;
 
     const link = document.createElement('a');
     link.href = url;

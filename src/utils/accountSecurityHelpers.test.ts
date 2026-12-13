@@ -38,7 +38,7 @@ const baseAccounts: LocalRegisteredAccount[] = [
     userId: 'worker-200',
   },
   {
-    email: 'google.worker@shromikmate.bd',
+    email: 'google.worker@betonhisab.bd',
     password: '',
     role: 'worker',
     hasCompletedProfile: true,
@@ -136,7 +136,7 @@ describe('validateAndPrepareLocalEmailChange', () => {
   it('allows OAuth preview local user with empty password to update email without a prior password', () => {
     const result = validateAndPrepareLocalEmailChange({
       currentUserId: 'worker-google-1',
-      currentEmail: 'google.worker@shromikmate.bd',
+      currentEmail: 'google.worker@betonhisab.bd',
       newEmail: 'mina.rmg@example.com',
       currentPassword: '',
       registeredAccounts: baseAccounts,
@@ -206,7 +206,7 @@ describe('validateAndPrepareLocalPasswordChange', () => {
   it('reports whether local account has an existing password', () => {
     assert.equal(doesLocalAccountHavePassword(baseAccounts, 'worker-100', 'sumi@example.com'), true);
     assert.equal(
-      doesLocalAccountHavePassword(baseAccounts, 'worker-google-1', 'google.worker@shromikmate.bd'),
+      doesLocalAccountHavePassword(baseAccounts, 'worker-google-1', 'google.worker@betonhisab.bd'),
       false
     );
   });
@@ -229,10 +229,10 @@ describe('backup payload & filename helpers', () => {
     });
 
     const serialized = JSON.stringify(payload);
-    assert.equal(payload.app, 'ShromikMate');
+    assert.equal(payload.app, 'BetonHisab');
     assert.equal(payload.account.email, 'sumi@example.com');
     assert.equal(serialized.includes('password'), false);
     assert.equal(serialized.includes('registeredAccounts'), false);
-    assert.equal(formatBackupFilename('2026-12-12'), 'ShromikMate_Backup_2026-12-12.json');
+    assert.equal(formatBackupFilename('2026-12-12'), 'BetonHisab_Backup_2026-12-12.json');
   });
 });

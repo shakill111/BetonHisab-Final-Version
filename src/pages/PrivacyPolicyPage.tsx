@@ -47,7 +47,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             </span>
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-                {isBn ? 'গোপনীয়তা নীতি (Privacy Policy)' : 'ShromikMate Privacy Policy'}
+                {isBn ? 'গোপনীয়তা নীতি (Privacy Policy)' : 'BetonHisab Privacy Policy'}
               </h1>
               <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">
                 {isBn
@@ -64,8 +64,8 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               {isBn
-                ? 'শ্রমসাথী শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা, গ্রেড ও আইডি কার্ডের ছবি) সংরক্ষণ করে।'
-                : 'ShromikMate stores only the workplace records you enter: full name, worker ID, factory and 2026 minimum wage grade, optional ID card photo, daily attendance and overtime logs, leave requests, and pay slips.'}
+                ? 'BetonHisab শুধুমাত্র আপনার দৈনিক হাজিরা, ওভারটাইম ঘণ্টা, ছুটির আবেদন, বেতন স্লিপ হিসাব এবং প্রোফাইল তথ্য (নাম, শ্রমিক আইডি, কারখানা, গ্রেড ও আইডি কার্ডের ছবি) সংরক্ষণ করে।'
+                : 'BetonHisab stores only the workplace records you enter: full name, worker ID, factory and 2026 minimum wage grade, optional ID card photo, daily attendance and overtime logs, leave requests, and pay slips.'}
             </p>
           </section>
 
@@ -105,7 +105,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-2xl glossy-subcard px-4 py-3 text-sm font-bold text-[var(--text-primary)]">
               <Mail className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
-              <span>support@shromikmate.bd</span>
+              <span>support@betonhisab.bd</span>
             </div>
           </section>
         </article>

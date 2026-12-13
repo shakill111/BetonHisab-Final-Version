@@ -1,5 +1,5 @@
 {
-  "appName": "ShromikMate",
+  "appName": "BetonHisab",
   "appTagline": "Bangladesh RMG Wage & Duty Companion",
   "nav": {
     "home": "Home",
@@ -23,13 +23,13 @@
     "closeMenu": "Close menu",
     "installApp": "Install App",
     "appInstalled": "App Installed",
-    "installGuideTitle": "Install ShromikMate App",
+    "installGuideTitle": "Install BetonHisab App",
     "installGuideAndroid": "On Android Chrome: tap the 3-dot menu (⋮) and choose \"Install app\" or \"Add to Home screen\".",
     "installGuideIos": "On iPhone Safari: tap the Share button and choose \"Add to Home Screen\".",
     "loginSignup": "Login / Sign Up",
     "switchAccount": "Switch / New Account",
     "shareApp": "Share",
-    "shareMessage": "Track your daily attendance, overtime, and RMG salary easily with ShromikMate!",
+    "shareMessage": "Track your daily attendance, overtime, and RMG salary easily with BetonHisab!",
     "linkCopiedToast": "App link copied!",
     "shareSheetTitle": "Share App",
     "copyLinkBtn": "Copy Link",
@@ -138,7 +138,7 @@
     "backToLoginBtn": "Back to Login",
     "skipBtn": "Skip for now",
     "skipHint": "You can complete your factory profile anytime from Profile",
-    "savedToast": "Profile saved! Welcome to ShromikMate.",
+    "savedToast": "Profile saved! Welcome to BetonHisab.",
     "skippedToast": "Setup skipped for now. You can complete your profile anytime.",
     "step1Error": "Please enter your full name, worker ID, and join date.",
     "step2Error": "Please select a company, branch, and wage grade.",
@@ -312,7 +312,10 @@
     "lockedTapToast": "Locked: Hold 2s on that day to unlock it, or hold 'Unlock All'",
     "unlockedToast": "All previous days unlocked · Auto-locks 10s after exiting",
     "unlockedSingleToast": "{{date}} unlocked · Auto-locks 10s after exiting",
-    "autoLockedToast": "Previous days automatically locked again"
+    "autoLockedToast": "Previous days automatically locked again",
+    "todayBtn": "Today",
+    "jumpToTodayAria": "Jump to today ({{date}})",
+    "swipeMonthsHint": "Swipe left or right on the calendar to switch months"
   },
   "attendance": {
     "title": "Attendance & Overtime",
@@ -561,10 +564,10 @@
     "wrongCurrentPass": "Current password does not match.",
     "contactUsBtn": "Contact Support",
     "contactUsDesc": "Need help with wage calculations or factory records? Reach our worker support desk or call DIFE 16357.",
-    "supportEmailLabel": "Support Email: support@shromikmate.bd",
+    "supportEmailLabel": "Support Email: support@betonhisab.bd",
     "privacyPolicyLink": "Privacy Policy",
     "privacyPolicyBody": "Your attendance logs, overtime, pay slips, and personal profile details belong strictly to you. Data is stored privately in your encrypted workspace and never shared with factories or third parties without your consent.",
-    "logoutConfirmTitle": "Sign out of ShromikMate?",
+    "logoutConfirmTitle": "Sign out of BetonHisab?",
     "logoutConfirmDesc": "Your locally saved logs and records remain safe on this device.",
     "confirmLogoutBtn": "Yes, Sign Out",
     "accountSecurityHeading": "Account & Security",
@@ -741,13 +744,13 @@
     "offlineBanner": "Offline Mode — Changes are saved locally on your device.",
     "networkError": "No internet connection. Please try again.",
     "checkingSession": "Verifying secure session...",
-    "installIosTitle": "Install ShromikMate on iPhone",
+    "installIosTitle": "Install BetonHisab on iPhone",
     "installIosStep1": "1. Tap the Share button in Safari.",
     "installIosStep2": "2. Scroll down and tap Add to Home Screen."
   },
   "pwa": {
-    "installPromptTitle": "Install ShromikMate",
-    "installPromptDesc": "Install ShromikMate for a faster, offline experience — even with zero network.",
+    "installPromptTitle": "Install BetonHisab",
+    "installPromptDesc": "Install BetonHisab for a faster, offline experience — even with zero network.",
     "installBtn": "Install",
     "notNowBtn": "Not Now"
   },
