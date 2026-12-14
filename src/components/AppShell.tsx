@@ -759,7 +759,7 @@ export const AppShell: React.FC = () => {
                 to="/"
                 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
               >
-                <BrandLogo size={32} />
+                <BrandLogo size={34} />
                 <BrandWordmark className="text-[17px] font-extrabold tracking-tight text-[var(--text-primary)]" />
               </NavLink>
             </div>

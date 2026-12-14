@@ -1,7 +1,6 @@
 import React from 'react';
 
-export const BETONHISAB_ICON_SRC =
-  '/assets/aistudio/3f4ad510-f688-11f1-b7b1-9d7aa7cbd28f_95df40a5.png';
+export const BETONHISAB_ICON_SRC = '/brand-logo.png';
 export const BETONHISAB_LOCKUP_SRC =
   '/assets/aistudio/64b22390-f687-11f1-b7b1-9d7aa7cbd28f__1__58d953ef.png';
 
@@ -12,8 +11,8 @@ interface BrandLogoProps {
 }
 
 /**
- * BetonHisab — Official 3D Folded Ribbon 'B' Emblem
- * Uses Graphite Black (#0B0D0E), Pure White (#FFFFFF), and Neon Lime Green (#39FF14).
+ * BetonHisab — Official 3D Folded Ribbon 'B' PNG Emblem
+ * Uses transparent background PNG with Graphite Black (#0B0D0E) / Neon Lime (#39FF14) adaptive shadows.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 36,
@@ -21,19 +20,20 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   glow = false,
 }) => {
   return (
-    <span
+    <img
+      src={BETONHISAB_ICON_SRC}
+      alt="BetonHisab logo"
+      width={size}
+      height={size}
       style={{ width: size, height: size }}
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[24%] bg-[#0B0D0E] border border-[#39FF14]/35 ${
-        glow ? 'shadow-[0_0_16px_rgba(57,255,20,0.34)]' : 'shadow-[0_2px_8px_rgba(11,13,14,0.28)]'
+      draggable={false}
+      decoding="async"
+      className={`inline-block shrink-0 object-contain select-none pointer-events-none ${
+        glow
+          ? 'drop-shadow-[0_2px_6px_rgba(11,13,14,0.38)] dark:drop-shadow-[0_0_14px_rgba(57,255,20,0.45)]'
+          : 'drop-shadow-[0_1px_2.5px_rgba(11,13,14,0.42)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]'
       } ${className}`}
-    >
-      <img
-        src={BETONHISAB_ICON_SRC}
-        alt="BetonHisab logo"
-        draggable={false}
-        className="h-full w-full object-cover scale-[1.24] select-none pointer-events-none"
-      />
-    </span>
+    />
   );
 };
 

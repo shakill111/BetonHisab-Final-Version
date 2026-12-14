@@ -108,7 +108,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
-                <BrandLogo size={48} glow className="rounded-2xl" />
+                <BrandLogo size={48} glow />
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {t('pwa.installPromptTitle')}
