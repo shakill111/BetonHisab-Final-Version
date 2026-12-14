@@ -414,13 +414,22 @@
   }
 }
 
-@keyframes bhMiniBreathe {
+@keyframes bhLogoBreathe {
   0%,
   100% {
-    transform: scale(0.95);
+    transform: translate3d(0, 1px, 0) scale(0.97);
   }
   50% {
-    transform: scale(1.06);
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+}
+
+@keyframes bhShimmer {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
   }
 }
 
@@ -429,85 +438,19 @@
   will-change: transform;
 }
 
-.bh-mini-breathe {
-  animation: bhMiniBreathe 1.4s ease-in-out infinite;
+.bh-orbit-ring-reverse {
+  animation: bhOrbit 2.2s linear infinite reverse;
   will-change: transform;
 }
 
-@keyframes bhRibbonFront {
-  0% {
-    stroke-dashoffset: 102;
-  }
-  9.5% {
-    stroke-dashoffset: 0;
-  }
-  60% {
-    stroke-dashoffset: 0;
-  }
-  69% {
-    stroke-dashoffset: -102;
-  }
-  100% {
-    stroke-dashoffset: -102;
-  }
+.bh-logo-breathe {
+  animation: bhLogoBreathe 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
 }
 
-@keyframes bhRibbonBack {
-  0%,
-  9% {
-    stroke-dashoffset: 102;
-  }
-  46% {
-    stroke-dashoffset: 0;
-  }
-  68.5% {
-    stroke-dashoffset: 0;
-  }
-  95.5%,
-  100% {
-    stroke-dashoffset: -102;
-  }
-}
-
-@keyframes bhRibbonGloss {
-  0%,
-  39% {
-    opacity: 0;
-    transform: translate3d(-340px, 0, 0) rotate(-24deg);
-  }
-  45% {
-    opacity: 1;
-  }
-  61% {
-    opacity: 1;
-    transform: translate3d(520px, 0, 0) rotate(-24deg);
-  }
-  65%,
-  100% {
-    opacity: 0;
-    transform: translate3d(520px, 0, 0) rotate(-24deg);
-  }
-}
-
-.bh-ribbon-stroke-front {
-  stroke-dasharray: 102 102;
-  stroke-dashoffset: 102;
-  animation: bhRibbonFront 2.8s linear infinite;
-  will-change: stroke-dashoffset;
-}
-
-.bh-ribbon-stroke-back {
-  stroke-dasharray: 102 102;
-  stroke-dashoffset: 102;
-  animation: bhRibbonBack 2.8s linear infinite;
-  will-change: stroke-dashoffset;
-}
-
-.bh-ribbon-gloss-rect {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bhRibbonGloss 2.8s cubic-bezier(0.22, 0.1, 0.25, 1) infinite;
-  will-change: transform, opacity;
+.bh-shimmer-beam {
+  animation: bhShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -515,9 +458,5 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  .bh-ribbon-stroke-front,
-  .bh-ribbon-stroke-back {
-    stroke-dashoffset: 0 !important;
   }
 }

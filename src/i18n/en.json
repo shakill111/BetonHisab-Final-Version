@@ -744,8 +744,6 @@
     "offlineBanner": "Offline Mode — Changes are saved locally on your device.",
     "networkError": "No internet connection. Please try again.",
     "checkingSession": "Verifying secure session...",
-    "saving": "Saving...",
-    "updating": "Updating...",
     "installIosTitle": "Install BetonHisab on iPhone",
     "installIosStep1": "1. Tap the Share button in Safari.",
     "installIosStep2": "2. Scroll down and tap Add to Home Screen."

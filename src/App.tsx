@@ -13,7 +13,7 @@ import {
   ProtectedRoute,
 } from './components/ProtectedRoute';
 import { AuthLoadingScreen } from './components/AuthLoadingScreen';
-import { UserProvider, useApp } from './context/AuthContext';
+import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
 import {
@@ -133,39 +133,6 @@ function ToastLimitController() {
   return null;
 }
 
-function BootSplashController() {
-  const { authLoading } = useApp();
-
-  useEffect(() => {
-    if (authLoading) return;
-    const splash = document.getElementById('bh-boot-splash');
-    if (!splash) return;
-
-    const bootStart =
-      (window as unknown as { __bhBootStart?: number }).__bhBootStart ?? performance.now();
-    const prefersReduced =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-    const minHoldMs = prefersReduced ? 350 : 2350;
-    const elapsed = Math.max(0, performance.now() - bootStart);
-    const remaining = Math.max(0, minHoldMs - elapsed);
-
-    let removeTimer: number | undefined;
-    const fadeTimer = window.setTimeout(() => {
-      splash.classList.add('bh-boot-splash--done');
-      removeTimer = window.setTimeout(() => {
-        splash.remove();
-      }, 340);
-    }, remaining);
-
-    return () => {
-      window.clearTimeout(fadeTimer);
-      if (removeTimer !== undefined) window.clearTimeout(removeTimer);
-    };
-  }, [authLoading]);
-
-  return null;
-}
-
 export default function App() {
   useEffect(() => {
     const win = window as unknown as {
@@ -216,7 +183,6 @@ export default function App() {
     <ThemeProvider>
       <ErrorBoundary>
         <UserProvider>
-          <BootSplashController />
           <ToastLimitController />
           <Toaster
             position="top-center"
