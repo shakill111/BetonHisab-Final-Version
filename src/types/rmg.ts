@@ -6,6 +6,7 @@ export type LeaveStatus = 'pending' | 'approved' | 'rejected';
 export type WageScheduleId = 'rmg-2026' | 'rmg-2023';
 export type WageVerificationStatus = 'gazetted_verified' | 'board_finalized_sro_pending';
 export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'O+' | 'O-' | 'AB+' | 'AB-';
+export type Gender = 'male' | 'female';
 
 export interface WageScheduleMetadata {
   id: WageScheduleId;
@@ -68,6 +69,7 @@ export interface WorkerProfile {
   wage_schedule_id?: WageScheduleId;
   grade_id: string | null;
   designation?: string;
+  gender?: Gender | '';
   blood_group?: BloodGroup | '';
   height?: string;
   weight?: number | null;

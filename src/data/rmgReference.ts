@@ -522,6 +522,7 @@ export function createInitialSeedData(
       wage_schedule_id: 'rmg-2026',
       grade_id: 'grade-4',
       designation: 'general-helper',
+      gender: 'female',
       blood_group: 'O+',
       base_salary: 17000,
       custom_ot_rate: null,

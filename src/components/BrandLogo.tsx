@@ -12,7 +12,7 @@ interface BrandLogoProps {
 
 /**
  * BetonHisab — Official 3D Folded Ribbon 'B' PNG Emblem
- * Uses transparent background PNG with Graphite Black (#0B0D0E) / Neon Lime (#39FF14) adaptive shadows.
+ * Uses transparent background PNG; optional Neon Lime glow only in dark mode when glow=true.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 36,
@@ -29,9 +29,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       draggable={false}
       decoding="async"
       className={`inline-block shrink-0 object-contain select-none pointer-events-none ${
-        glow
-          ? 'drop-shadow-[0_2px_6px_rgba(11,13,14,0.38)] dark:drop-shadow-[0_0_14px_rgba(57,255,20,0.45)]'
-          : 'drop-shadow-[0_1px_2.5px_rgba(11,13,14,0.42)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]'
+        glow ? 'dark:drop-shadow-[0_0_14px_rgba(57,255,20,0.45)]' : ''
       } ${className}`}
     />
   );

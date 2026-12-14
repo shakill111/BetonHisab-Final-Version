@@ -133,12 +133,14 @@ export const HistoryPage: React.FC = () => {
   const [holdFraction, setHoldFraction] = useState(0);
   const [lockHintPulse, setLockHintPulse] = useState(false);
   const [bannerPromptIndex, setBannerPromptIndex] = useState<0 | 1>(0);
-  const [monthTransitionDir, setMonthTransitionDir] = useState<-1 | 0 | 1>(0);
   const [todayPulse, setTodayPulse] = useState(false);
 
+  const todayMonth = today.slice(0, 7);
   const holdProgress = Math.round(holdFraction * 100);
   const swipeX = useMotionValue(0);
+  const swipeOpacity = useMotionValue(1);
 
+  const calendarGridInnerRef = useRef<HTMLDivElement | null>(null);
   const holdArmTimerRef = useRef<number | null>(null);
   const holdRafRef = useRef<number | null>(null);
   const holdStartAtRef = useRef<number>(0);
@@ -148,6 +150,7 @@ export const HistoryPage: React.FC = () => {
   const pulseTimerRef = useRef<number | null>(null);
   const todayPulseTimerRef = useRef<number | null>(null);
   const swipeAnimRef = useRef<{ stop: () => void } | null>(null);
+  const swipeOpacityAnimRef = useRef<{ stop: () => void } | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number; pointerId: number; startedAt: number } | null>(null);
   const swipeActiveRef = useRef<boolean>(false);
 
@@ -257,7 +260,7 @@ export const HistoryPage: React.FC = () => {
       params: { targetId: string; mode: 'all' | 'single'; isoDate?: string },
       e: React.PointerEvent
     ) => {
-      if (isAllPastUnlocked) return;
+      if (isAllPastUnlocked || swipeActiveRef.current) return;
       if (params.mode === 'single' && params.isoDate && unlockedDates.has(params.isoDate)) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
 
@@ -328,7 +331,7 @@ export const HistoryPage: React.FC = () => {
         holdRafRef.current = window.requestAnimationFrame(tick);
       };
 
-      // Defer visual hold arming by 95ms so quick taps or horizontal calendar swipes cause zero React re-renders
+      // Defer visual hold arming by 145ms so quick taps or calendar swipes never arm hold-to-unlock
       holdArmTimerRef.current = window.setTimeout(() => {
         holdArmTimerRef.current = null;
         if (!holdStartPosRef.current || swipeActiveRef.current) return;
@@ -341,7 +344,7 @@ export const HistoryPage: React.FC = () => {
         setHoldingDate(params.mode === 'single' && params.isoDate ? params.isoDate : null);
         setHoldFraction(computeExactHoldFraction(performance.now() - holdStartAtRef.current, HOLD_TO_UNLOCK_MS));
         holdRafRef.current = window.requestAnimationFrame(tick);
-      }, 95);
+      }, 145);
     },
     [cancelHold, isAllPastUnlocked, language, t, unlockedDates]
   );
@@ -353,7 +356,7 @@ export const HistoryPage: React.FC = () => {
         e.clientX - holdStartPosRef.current.x,
         e.clientY - holdStartPosRef.current.y
       );
-      if (dist > (holdingTarget ? 16 : 10)) {
+      if (dist > (holdingTarget ? 12 : 6)) {
         cancelHold();
       }
     },
@@ -407,6 +410,7 @@ export const HistoryPage: React.FC = () => {
         window.clearTimeout(todayPulseTimerRef.current);
       }
       swipeAnimRef.current?.stop();
+      swipeOpacityAnimRef.current?.stop();
     };
   }, []);
 
@@ -481,42 +485,94 @@ export const HistoryPage: React.FC = () => {
     }));
   };
 
+  const setGridPointerEventsBlocked = useCallback((blocked: boolean) => {
+    if (calendarGridInnerRef.current) {
+      calendarGridInnerRef.current.style.pointerEvents = blocked ? 'none' : '';
+    }
+  }, []);
+
   const triggerMonthGlide = useCallback(
-    (dir: -1 | 1, startOffsetPx = dir * 48) => {
+    (dir: -1 | 1, startOffsetPx = dir * 52) => {
       swipeAnimRef.current?.stop();
+      swipeOpacityAnimRef.current?.stop();
       swipeX.set(startOffsetPx);
+      swipeOpacity.set(0.55);
+      swipeAnimRef.current = animate(swipeX, 0, {
+        type: 'spring',
+        stiffness: 420,
+        damping: 34,
+        mass: 0.6,
+      });
+      swipeOpacityAnimRef.current = animate(swipeOpacity, 1, {
+        duration: 0.18,
+        ease: [0.22, 1, 0.36, 1],
+      });
+    },
+    [swipeOpacity, swipeX]
+  );
+
+  const springSwipeBack = useCallback(() => {
+    swipeAnimRef.current?.stop();
+    swipeOpacityAnimRef.current?.stop();
+    if (swipeX.get() !== 0) {
       swipeAnimRef.current = animate(swipeX, 0, {
         type: 'spring',
         stiffness: 520,
-        damping: 38,
-        mass: 0.65,
+        damping: 36,
+        mass: 0.55,
       });
-    },
-    [swipeX]
-  );
+    }
+    if (swipeOpacity.get() !== 1) {
+      swipeOpacityAnimRef.current = animate(swipeOpacity, 1, {
+        duration: 0.14,
+        ease: [0.22, 1, 0.36, 1],
+      });
+    }
+  }, [swipeOpacity, swipeX]);
+
+  const resetSwipe = useCallback(() => {
+    swipeStartRef.current = null;
+    swipeActiveRef.current = false;
+    setGridPointerEventsBlocked(false);
+    springSwipeBack();
+  }, [setGridPointerEventsBlocked, springSwipeBack]);
 
   const handleShiftMonth = useCallback(
     (delta: number) => {
+      cancelHold();
+      swipeStartRef.current = null;
+      swipeActiveRef.current = false;
+      setGridPointerEventsBlocked(false);
       const nextMonth = shiftMonth(monthYear, delta);
       const dir: -1 | 1 = delta < 0 ? -1 : 1;
-      setMonthTransitionDir(dir);
       setMonthYear(nextMonth);
       setInspectedDate(null);
       setExpandedMonths((prev) => ({ ...prev, [nextMonth]: true }));
       triggerMonthGlide(dir);
     },
-    [monthYear, triggerMonthGlide]
+    [cancelHold, monthYear, setGridPointerEventsBlocked, triggerMonthGlide]
   );
 
   const handleJumpToToday = useCallback(() => {
+    cancelHold();
+    swipeStartRef.current = null;
+    swipeActiveRef.current = false;
+    suppressNextClickRef.current = false;
+    if (suppressClearTimerRef.current !== null) {
+      window.clearTimeout(suppressClearTimerRef.current);
+      suppressClearTimerRef.current = null;
+    }
+    setGridPointerEventsBlocked(false);
+
     const currentMonth = getCurrentMonthYear();
     if (monthYear !== currentMonth) {
       const dir: -1 | 1 = monthYear < currentMonth ? 1 : -1;
-      setMonthTransitionDir(dir);
       setMonthYear(currentMonth);
       setInspectedDate(null);
       setExpandedMonths((prev) => ({ ...prev, [currentMonth]: true }));
       triggerMonthGlide(dir);
+    } else {
+      springSwipeBack();
     }
     setTodayPulse(true);
     if (todayPulseTimerRef.current !== null) {
@@ -526,30 +582,32 @@ export const HistoryPage: React.FC = () => {
       setTodayPulse(false);
       todayPulseTimerRef.current = null;
     }, 1300);
-  }, [monthYear, triggerMonthGlide]);
+  }, [cancelHold, monthYear, setGridPointerEventsBlocked, springSwipeBack, triggerMonthGlide]);
 
-  const springSwipeBack = useCallback(() => {
-    swipeAnimRef.current?.stop();
-    if (swipeX.get() !== 0) {
-      swipeAnimRef.current = animate(swipeX, 0, {
-        type: 'spring',
-        stiffness: 560,
-        damping: 36,
-        mass: 0.6,
-      });
-    }
-  }, [swipeX]);
-
-  const resetSwipe = useCallback(() => {
-    swipeStartRef.current = null;
-    swipeActiveRef.current = false;
-    springSwipeBack();
-  }, [springSwipeBack]);
+  useEffect(() => {
+    const cleanupDanglingSwipe = () => {
+      if (!swipeStartRef.current && !swipeActiveRef.current) return;
+      cancelHold();
+      resetSwipe();
+    };
+    window.addEventListener('pointerup', cleanupDanglingSwipe);
+    window.addEventListener('pointercancel', cleanupDanglingSwipe);
+    window.addEventListener('blur', cleanupDanglingSwipe);
+    return () => {
+      window.removeEventListener('pointerup', cleanupDanglingSwipe);
+      window.removeEventListener('pointercancel', cleanupDanglingSwipe);
+      window.removeEventListener('blur', cleanupDanglingSwipe);
+    };
+  }, [cancelHold, resetSwipe]);
 
   const handleCalendarPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       swipeAnimRef.current?.stop();
+      swipeOpacityAnimRef.current?.stop();
+      if (swipeX.get() !== 0) swipeX.set(0);
+      if (swipeOpacity.get() !== 1) swipeOpacity.set(1);
+      setGridPointerEventsBlocked(false);
       swipeStartRef.current = {
         x: e.clientX,
         y: e.clientY,
@@ -558,7 +616,7 @@ export const HistoryPage: React.FC = () => {
       };
       swipeActiveRef.current = false;
     },
-    []
+    [setGridPointerEventsBlocked, swipeOpacity, swipeX]
   );
 
   const handleCalendarPointerMove = useCallback(
@@ -568,15 +626,26 @@ export const HistoryPage: React.FC = () => {
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
 
-      if (!swipeActiveRef.current && Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      if (Math.hypot(dx, dy) > 6) {
+        cancelHold();
+      }
+
+      if (!swipeActiveRef.current && Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.5) {
         resetSwipe();
         return;
       }
 
-      if (Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.05) {
         if (!swipeActiveRef.current) {
           swipeActiveRef.current = true;
           cancelHold();
+          setGridPointerEventsBlocked(true);
+          if (
+            document.activeElement instanceof HTMLElement &&
+            calendarGridInnerRef.current?.contains(document.activeElement)
+          ) {
+            document.activeElement.blur();
+          }
           try {
             e.currentTarget.setPointerCapture?.(e.pointerId);
           } catch {
@@ -584,11 +653,12 @@ export const HistoryPage: React.FC = () => {
           }
         }
         // Pure GPU compositor transform update — zero React re-renders during drag for 120fps smoothness
-        const dampedDx = Math.max(-76, Math.min(76, dx * 0.65));
+        const dampedDx = Math.max(-110, Math.min(110, dx * 0.85));
         swipeX.set(dampedDx);
+        swipeOpacity.set(Math.max(0.76, 1 - Math.abs(dampedDx) / 520));
       }
     },
-    [cancelHold, resetSwipe, swipeX]
+    [cancelHold, resetSwipe, setGridPointerEventsBlocked, swipeOpacity, swipeX]
   );
 
   const handleCalendarPointerEnd = useCallback(
@@ -605,6 +675,7 @@ export const HistoryPage: React.FC = () => {
 
       swipeStartRef.current = null;
       swipeActiveRef.current = false;
+      setGridPointerEventsBlocked(false);
 
       try {
         if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
@@ -632,7 +703,7 @@ export const HistoryPage: React.FC = () => {
         springSwipeBack();
       }
     },
-    [handleShiftMonth, resetSwipe, springSwipeBack]
+    [handleShiftMonth, resetSwipe, setGridPointerEventsBlocked, springSwipeBack]
   );
 
   const getStatusDotClass = (att?: AttendanceRecord, ot?: OvertimeRecord) => {
@@ -930,7 +1001,7 @@ export const HistoryPage: React.FC = () => {
               })}
               title={formatDateLocalized(today, language)}
               className={`min-h-[32px] px-2.5 rounded-xl border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
-                monthYear !== initialMonth
+                monthYear !== todayMonth
                   ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#75E900]/60 shadow-[0_4px_12px_rgba(117,233,0,0.28)]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#75E900]/45'
               }`}
@@ -1005,10 +1076,15 @@ export const HistoryPage: React.FC = () => {
             onPointerDown={handleCalendarPointerDown}
             onPointerMove={handleCalendarPointerMove}
             onPointerUp={handleCalendarPointerEnd}
-            onPointerCancel={resetSwipe}
-            onPointerLeave={() => {
-              if (!swipeActiveRef.current) {
-                resetSwipe();
+            onPointerCancel={() => {
+              cancelHold();
+              resetSwipe();
+            }}
+            onClickCapture={(e) => {
+              if (suppressNextClickRef.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                suppressNextClickRef.current = false;
               }
             }}
             className="rounded-3xl glossy-card p-4 max-w-xl mx-auto xl:max-w-none w-full overflow-hidden touch-pan-y select-none"
@@ -1022,11 +1098,8 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         <motion.div
-          key={monthYear}
-          initial={monthTransitionDir === 0 ? false : { opacity: 0.45 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          style={{ x: swipeX, willChange: 'transform' }}
+          ref={calendarGridInnerRef}
+          style={{ x: swipeX, opacity: swipeOpacity, willChange: 'transform, opacity' }}
           className="grid grid-cols-7 gap-1.5"
         >
           {Array.from({ length: leadingEmptyCells }).map((_, idx) => (

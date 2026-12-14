@@ -11,6 +11,7 @@ import type {
   AppUser,
   AttendanceRecord,
   Company,
+  Gender,
   Helpline,
   LanguagePref,
   LeaveRequest,
@@ -34,6 +35,7 @@ export interface LocalRegisteredAccount {
   role: UserRole;
   hasCompletedProfile: boolean;
   userId?: string;
+  gender?: Gender | '';
 }
 
 export interface PersistedAppState {
@@ -124,6 +126,7 @@ export function createDefaultPersistedState(): PersistedAppState {
         role: 'worker',
         hasCompletedProfile: true,
         userId: DEMO_WORKER_ID,
+        gender: 'female',
       },
     ],
     profile: createBlankProfile(''),

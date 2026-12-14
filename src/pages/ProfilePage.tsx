@@ -29,6 +29,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { DigitalIdCard } from '../components/DigitalIdCard';
+import { FemaleIcon, GenderSelector, MaleIcon } from '../components/GenderSelector';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
@@ -43,7 +44,7 @@ import {
   getGradesForSchedule,
   resolveDesignationLabel,
 } from '../data/rmgReference';
-import type { BloodGroup, WageScheduleId } from '../types/rmg';
+import type { BloodGroup, Gender, WageScheduleId } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -156,6 +157,7 @@ export const ProfilePage: React.FC = () => {
 
   // Personal Details form state
   const [fullName, setFullName] = useState(profile.full_name);
+  const [gender, setGender] = useState<Gender | ''>(profile.gender ?? '');
   const [bloodGroup, setBloodGroup] = useState<string>(profile.blood_group ?? '');
   const [height, setHeight] = useState(profile.height ?? '');
   const [weight, setWeight] = useState(profile.weight != null ? String(profile.weight) : '');
@@ -233,6 +235,7 @@ export const ProfilePage: React.FC = () => {
 
   const openPersonalEditSheet = () => {
     setFullName(profile.full_name);
+    setGender(profile.gender ?? '');
     setBloodGroup(profile.blood_group ?? '');
     setHeight(profile.height ?? '');
     setWeight(profile.weight != null ? String(profile.weight) : '');
@@ -304,6 +307,7 @@ export const ProfilePage: React.FC = () => {
 
     await updateProfile({
       full_name: fullName.trim(),
+      gender,
       blood_group: (bloodGroup as BloodGroup | '') || '',
       height: height.trim(),
       weight: parsedWeight,
@@ -796,6 +800,25 @@ export const ProfilePage: React.FC = () => {
                 </div>
               )}
 
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.genderLabel')}</dt>
+                <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
+                  {profile.gender === 'male' ? (
+                    <span className="inline-flex items-center gap-1.5 font-extrabold">
+                      <MaleIcon className="h-4 w-4 text-accent-neon shrink-0" />
+                      <span>{t('profile.genderMale')}</span>
+                    </span>
+                  ) : profile.gender === 'female' ? (
+                    <span className="inline-flex items-center gap-1.5 font-extrabold">
+                      <FemaleIcon className="h-4 w-4 text-accent-neon shrink-0" />
+                      <span>{t('profile.genderFemale')}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[var(--text-muted)]">{t('profile.notSet')}</span>
+                  )}
+                </dd>
+              </div>
+
               <div className="grid grid-cols-3 gap-2 py-2.5">
                 <div className="min-w-0">
                   <dt className="text-[11px] sm:text-xs font-bold text-[var(--text-muted)] truncate">
@@ -1221,6 +1244,13 @@ export const ProfilePage: React.FC = () => {
               />
               {fullName.trim().length > 0 && <FilledCheckBadge />}
             </div>
+          </div>
+
+          <div>
+            <span className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+              {t('profile.genderLabel')}
+            </span>
+            <GenderSelector value={gender} onChange={setGender} />
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">

@@ -18,6 +18,7 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   Company,
+  Gender,
   Helpline,
   LanguagePref,
   LeaveRequest,
@@ -56,6 +57,7 @@ import {
   extractProfileMeta,
   isUuid,
   mergeHydratedProfile,
+  normalizeGender,
   parseProfileMeta,
 } from '../utils/profileHydrationHelpers';
 import {
@@ -169,6 +171,7 @@ function loadInitialState(): PersistedState {
       wage_schedule_id: inferredScheduleId,
       designation:
         parsedProfile?.designation ?? getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
+      gender: normalizeGender(parsedProfile?.gender),
       height: typeof parsedProfile?.height === 'string' ? parsedProfile.height : '',
       weight:
         typeof parsedProfile?.weight === 'number' && Number.isFinite(parsedProfile.weight)
@@ -271,6 +274,7 @@ interface AppContextValue {
   signUp: (params: {
     email: string;
     password: string;
+    gender?: Gender | '';
   }) => Promise<{ needsEmailConfirmation: boolean }>;
   signInWithGoogle: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
@@ -740,6 +744,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         setState((prev) => {
           const isSameUser = prev.profile.id === localUid;
+          const blankWithGender: WorkerProfile = {
+            ...createBlankProfile(localUid),
+            gender: normalizeGender(found.gender),
+          };
           return {
             ...(isSameUser ? prev : buildCleanSignedOutState(prev)),
             user: {
@@ -749,7 +757,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               language_pref: language,
             },
             hasCompletedProfile: hasProfile,
-            profile: isSameUser ? prev.profile : createBlankProfile(localUid),
+            profile: isSameUser ? prev.profile : blankWithGender,
           };
         });
         return { hasProfile, role: 'worker' };
@@ -789,16 +797,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async ({
       email,
       password,
+      gender,
     }: {
       email: string;
       password: string;
+      gender?: Gender | '';
     }): Promise<{ needsEmailConfirmation: boolean }> => {
       const cleanEmail = email.trim().toLowerCase();
+      const normalizedGender = normalizeGender(gender);
 
       if (isSupabaseConfigured && supabase) {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
+          options: normalizedGender ? { data: { gender: normalizedGender } } : undefined,
         });
         if (error) {
           throw new Error(error.message);
@@ -828,7 +840,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...buildCleanSignedOutState(prev),
           user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
           hasCompletedProfile: false,
-          profile: createBlankProfile(uid),
+          profile: {
+            ...createBlankProfile(uid),
+            gender: normalizedGender,
+          },
         }));
         return { needsEmailConfirmation: false };
       }
@@ -856,9 +871,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               role: 'worker',
               hasCompletedProfile: false,
               userId: newUserId,
+              gender: normalizedGender,
             },
           ],
-          profile: createBlankProfile(newUserId),
+          profile: {
+            ...createBlankProfile(newUserId),
+            gender: normalizedGender,
+          },
         };
       });
       return { needsEmailConfirmation: false };
@@ -1052,7 +1071,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           grades: scheduleGrades,
           profile: nextProfile,
           registeredAccounts: prev.registeredAccounts.map((acc) =>
-            acc.email === prev.user?.email ? { ...acc, hasCompletedProfile: true } : acc
+            acc.email === prev.user?.email
+              ? {
+                  ...acc,
+                  hasCompletedProfile: true,
+                  gender: normalizeGender(nextProfile.gender),
+                }
+              : acc
           ),
         };
         stateRef.current = nextState;
@@ -1073,9 +1098,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               },
               { onConflict: 'id' }
             );
-            const { error: profileError } = await supabase
+            const profilePayload = buildSupabaseProfilePayload(nextProfile);
+            let { error: profileError } = await supabase
               .from('profiles')
-              .upsert(buildSupabaseProfilePayload(nextProfile), { onConflict: 'id' });
+              .upsert(profilePayload, { onConflict: 'id' });
+            if (profileError && /column|schema cache/i.test(profileError.message)) {
+              const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
+              ({ error: profileError } = await supabase
+                .from('profiles')
+                .upsert(fallbackPayload, { onConflict: 'id' }));
+            }
             const dbSynced = !profileError;
             if (profileError) {
               notifyNetworkFailure();
@@ -1085,6 +1117,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             profileMutationSeqRef.current += 1;
             await supabase.auth.updateUser({
               data: {
+                gender: normalizeGender(nextProfile.gender),
                 sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
               },
             });
@@ -1135,6 +1168,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...prev,
           grades: nextGrades,
           profile: nextProfileSnapshot,
+          registeredAccounts: prev.registeredAccounts.map((acc) =>
+            acc.email === prev.user?.email
+              ? { ...acc, gender: normalizeGender(nextProfileSnapshot.gender) }
+              : acc
+          ),
         };
         stateRef.current = nextState;
         return nextState;
@@ -1154,9 +1192,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               },
               { onConflict: 'id' }
             );
-            const { error: profileError } = await supabase
+            const profilePayload = buildSupabaseProfilePayload(nextProfileSnapshot);
+            let { error: profileError } = await supabase
               .from('profiles')
-              .upsert(buildSupabaseProfilePayload(nextProfileSnapshot), { onConflict: 'id' });
+              .upsert(profilePayload, { onConflict: 'id' });
+            if (profileError && /column|schema cache/i.test(profileError.message)) {
+              const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
+              ({ error: profileError } = await supabase
+                .from('profiles')
+                .upsert(fallbackPayload, { onConflict: 'id' }));
+            }
             const dbSynced = !profileError;
             if (profileError) {
               notifyNetworkFailure();
@@ -1166,6 +1211,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             profileMutationSeqRef.current += 1;
             await supabase.auth.updateUser({
               data: {
+                gender: normalizeGender(nextProfileSnapshot.gender),
                 sm_profile_meta: extractProfileMeta(nextProfileSnapshot, true, { dbSynced }),
               },
             });

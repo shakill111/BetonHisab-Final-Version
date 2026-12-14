@@ -1,5 +1,5 @@
 import { INITIAL_COMPANIES, RMG_2026_GRADES, getDefaultDesignationIdForGrade } from '../data/rmgReference';
-import type { WageScheduleId, WorkerProfile } from '../types/rmg';
+import type { Gender, WageScheduleId, WorkerProfile } from '../types/rmg';
 import { DEFAULT_NIGHT_BILL_BDT, DEFAULT_SNACK_BILL_BDT } from './calculations';
 import { getTodayIsoDate, parseIsoDateParts } from './dateHelpers';
 
@@ -21,6 +21,7 @@ export interface ProfileMetaSnapshot {
   wage_schedule_id: WageScheduleId;
   grade_id: string | null;
   designation?: string;
+  gender?: Gender | '';
   blood_group?: WorkerProfile['blood_group'];
   height?: string;
   weight?: number | null;
@@ -49,6 +50,7 @@ export function createBlankProfile(userId: string): WorkerProfile {
     wage_schedule_id: 'rmg-2026',
     grade_id: defaultGrade.id,
     designation: getDefaultDesignationIdForGrade(defaultGrade.id),
+    gender: '',
     blood_group: '',
     height: '',
     weight: null,
@@ -88,6 +90,7 @@ export function extractProfileMeta(
     wage_schedule_id: prof.wage_schedule_id ?? 'rmg-2026',
     grade_id: prof.grade_id,
     designation: prof.designation,
+    gender: prof.gender,
     blood_group: prof.blood_group,
     height: prof.height,
     weight: prof.weight,
@@ -118,6 +121,7 @@ export function buildSupabaseProfilePayload(prof: WorkerProfile) {
     grade_id: isUuid(prof.grade_id) ? prof.grade_id : null,
     grade_code: prof.grade_id ?? 'grade-4',
     designation: prof.designation ?? getDefaultDesignationIdForGrade(prof.grade_id),
+    gender: prof.gender === 'male' || prof.gender === 'female' ? prof.gender : '',
     blood_group: prof.blood_group ?? '',
     height: prof.height ?? '',
     weight:
@@ -151,11 +155,29 @@ export function buildSupabaseProfilePayload(prof: WorkerProfile) {
   };
 }
 
+export function normalizeGender(val: unknown): Gender | '' {
+  return val === 'male' || val === 'female' ? val : '';
+}
+
 export function parseProfileMeta(userMetadata: unknown): Partial<ProfileMetaSnapshot> | undefined {
   if (!userMetadata || typeof userMetadata !== 'object') return undefined;
-  const raw = (userMetadata as Record<string, unknown>).sm_profile_meta;
-  if (!raw || typeof raw !== 'object') return undefined;
-  return raw as Partial<ProfileMetaSnapshot>;
+  const metaRecord = userMetadata as Record<string, unknown>;
+  const raw = metaRecord.sm_profile_meta;
+  const topLevelGender = normalizeGender(metaRecord.gender);
+
+  if (raw && typeof raw === 'object') {
+    const parsed = raw as Partial<ProfileMetaSnapshot>;
+    if (!normalizeGender(parsed.gender) && topLevelGender) {
+      return { ...parsed, gender: topLevelGender };
+    }
+    return parsed;
+  }
+
+  if (topLevelGender) {
+    return { gender: topLevelGender };
+  }
+
+  return undefined;
 }
 
 function isValidIsoDateString(val: unknown): val is string {
@@ -254,6 +276,16 @@ export function mergeHydratedProfile(params: {
       local?.designation ||
       getDefaultDesignationIdForGrade(resolvedGradeId ?? undefined);
 
+  const resolvedGender: Gender | '' = dbIsStaleOrUnsynced
+    ? normalizeGender(local?.gender) ||
+      normalizeGender(meta?.gender) ||
+      normalizeGender(db?.gender) ||
+      ''
+    : normalizeGender(db?.gender) ||
+      normalizeGender(meta?.gender) ||
+      normalizeGender(local?.gender) ||
+      '';
+
   return {
     ...merged,
     id: params.uid,
@@ -262,5 +294,6 @@ export function mergeHydratedProfile(params: {
     join_date: resolvedJoinDate,
     wage_schedule_id: 'rmg-2026',
     designation: resolvedDesignation,
+    gender: resolvedGender,
   };
 }

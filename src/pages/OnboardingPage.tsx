@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { BrandLogo } from '../components/BrandLogo';
+import { GenderSelector } from '../components/GenderSelector';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
@@ -21,7 +22,7 @@ import {
   getGradesForSchedule,
   resolveDesignationLabel,
 } from '../data/rmgReference';
-import type { BloodGroup, WageScheduleId } from '../types/rmg';
+import type { BloodGroup, Gender, WageScheduleId } from '../types/rmg';
 import { calculateGrossFromGrade, calculateHourlyOtRate } from '../utils/calculations';
 import {
   formatCurrencyBDT,
@@ -35,6 +36,7 @@ export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
   const {
     user,
+    profile,
     language,
     companies,
     addCustomCompany,
@@ -57,7 +59,14 @@ export const OnboardingPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [workerId, setWorkerId] = useState('');
   const [joinDate, setJoinDate] = useState(getTodayIsoDate());
+  const [gender, setGender] = useState<Gender | ''>(profile.gender ?? '');
   const [bloodGroup, setBloodGroup] = useState<string>('O+');
+
+  useEffect(() => {
+    if (profile.gender && !gender) {
+      setGender(profile.gender);
+    }
+  }, [profile.gender, gender]);
 
   const [companySearch, setCompanySearch] = useState('');
   const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
@@ -356,6 +365,7 @@ export const OnboardingPage: React.FC = () => {
         wage_schedule_id: wageScheduleId,
         grade_id: fallbackGrade?.id ?? 'grade-4',
         designation: resolvedDesignationValue,
+        gender,
         blood_group: (bloodGroup as BloodGroup | '') ?? '',
         base_salary: resolvedBase,
         custom_ot_rate: hasCustomOt ? otNum : null,
@@ -395,6 +405,7 @@ export const OnboardingPage: React.FC = () => {
         wage_schedule_id: wageScheduleId,
         grade_id: selectedGradeId,
         designation: resolvedDesignationValue,
+        gender,
         blood_group: (bloodGroup as BloodGroup | '') ?? '',
         base_salary: baseNum,
         custom_ot_rate: isCustomOt ? otNum : null,
@@ -422,7 +433,7 @@ export const OnboardingPage: React.FC = () => {
       <div className="max-w-md mx-auto">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BrandLogo size={36} glow />
+            <BrandLogo size={36} />
             <div className="min-w-0">
               <p className="text-xs font-bold text-accent-neon">
                 {t('onboarding.stepLabel', { current: step, total: 4 })}
@@ -532,6 +543,13 @@ export const OnboardingPage: React.FC = () => {
                     maxDate={getTodayIsoDate()}
                     ariaLabel={t('onboarding.joinDate')}
                   />
+                </div>
+
+                <div>
+                  <span className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                    {t('profile.genderLabel')}
+                  </span>
+                  <GenderSelector value={gender} onChange={setGender} />
                 </div>
 
                 <div>
@@ -884,6 +902,16 @@ export const OnboardingPage: React.FC = () => {
                   <SummaryRow
                     label={t('onboarding.joinDate')}
                     value={formatDateLocalized(joinDate, language)}
+                  />
+                  <SummaryRow
+                    label={t('profile.genderLabel')}
+                    value={
+                      gender === 'male'
+                        ? t('profile.genderMale')
+                        : gender === 'female'
+                          ? t('profile.genderFemale')
+                          : t('profile.genderUnset')
+                    }
                   />
                   <SummaryRow
                     label={t('profile.bloodGroupLabel')}

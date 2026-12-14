@@ -14,11 +14,13 @@ import {
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo, BrandWordmark } from '../components/BrandLogo';
+import { GenderSelector } from '../components/GenderSelector';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
+import type { Gender } from '../types/rmg';
 import {
   getPasswordMatchState,
   isValidEmailAddress,
@@ -43,6 +45,7 @@ export const LoginPage: React.FC = () => {
 
   const [mode, setMode] = useState<AuthMode>(requestedMode);
   const [email, setEmail] = useState('');
+  const [gender, setGender] = useState<Gender | ''>('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -83,6 +86,7 @@ export const LoginPage: React.FC = () => {
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
+    setGender('');
     setPassword('');
     setConfirmPassword('');
     setShowPassword(false);
@@ -130,6 +134,10 @@ export const LoginPage: React.FC = () => {
       signupEmailRef.current?.focus();
       return;
     }
+    if (!gender) {
+      toast.error(t('auth.selectGenderError'));
+      return;
+    }
     if (password.trim().length < 6) {
       toast.error(t('auth.shortPasswordError'));
       signupPasswordRef.current?.focus();
@@ -142,7 +150,7 @@ export const LoginPage: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      const result = await signUp({ email: trimmed, password });
+      const result = await signUp({ email: trimmed, password, gender });
       if (result.needsEmailConfirmation) {
         toast.success(t('auth.confirmEmailRequired'), { duration: 6000 });
         switchMode('login');
@@ -224,7 +232,7 @@ export const LoginPage: React.FC = () => {
       {/* Top Header Bar */}
       <div className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <BrandLogo size={40} glow />
+          <BrandLogo size={40} />
           <BrandWordmark className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]" />
         </div>
         <div className="flex items-center gap-2">
@@ -454,6 +462,26 @@ export const LoginPage: React.FC = () => {
                     <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{t('auth.invalidEmailError')}</span>
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <span className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+                    {t('profile.genderLabel')}
+                  </span>
+                  <GenderSelector
+                    value={gender}
+                    onChange={(opt) => {
+                      setGender(opt);
+                      if (attemptedSubmit) setAttemptedSubmit(false);
+                    }}
+                    hasError={attemptedSubmit && !gender}
+                  />
+                  {attemptedSubmit && !gender && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('auth.selectGenderError')}</span>
                     </p>
                   )}
                 </div>

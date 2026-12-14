@@ -99,6 +99,9 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       `${profile.full_name}`,
       `${t('profile.workerId')}: ${profile.worker_id || t('profile.notSet')}`,
       `${t('profile.designationLabel')}: ${designationLabel}`,
+      ...(profile.gender
+        ? [`${t('profile.genderLabel')}: ${t(profile.gender === 'male' ? 'profile.genderMale' : 'profile.genderFemale')}`]
+        : []),
       ...(profile.blood_group ? [`${t('profile.bloodGroupLabel')}: ${profile.blood_group}`] : []),
       `${t('profile.factory')}: ${profile.branch ? `${companyName} (${profile.branch})` : companyName}`,
       `${t('profile.grade')}: ${gradeName}`,

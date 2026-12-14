@@ -16,6 +16,7 @@ create table if not exists public.profiles (
   grade_id uuid references public.grades(id) on delete set null,
   grade_code text not null default 'grade-4',
   designation text not null default 'general-helper',
+  gender text not null default '' check (gender in ('', 'male', 'female')),
   blood_group text not null default '',
   height text not null default '',
   weight numeric(5, 1) check (weight is null or weight > 0),
@@ -37,6 +38,9 @@ create table if not exists public.profiles (
 
 alter table public.profiles
   add column if not exists photo_url text not null default '';
+
+alter table public.profiles
+  add column if not exists gender text not null default '';
 
 drop trigger if exists set_profiles_updated_at on public.profiles;
 create trigger set_profiles_updated_at

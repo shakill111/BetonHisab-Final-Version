@@ -26,7 +26,7 @@ function getStoredThemeMode(): ThemeMode {
   } catch {
     // ignore storage errors
   }
-  return 'system';
+  return 'dark';
 }
 
 function getSystemPrefersDark(): boolean {
