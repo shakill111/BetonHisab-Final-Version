@@ -16,8 +16,10 @@ import {
   readActiveOverlayStack,
   withOverlayStackInState,
 } from '../utils/overlayHistoryHelpers';
+import { closeAllFloatingOverlays } from '../utils/floatingOverlayBus';
 
 const SESSION_BOOT_ID = `${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
+const DEFERRED_POP_DELAY_MS = 180;
 
 interface LayerHandlers {
   onDismiss: () => void;
@@ -69,10 +71,18 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
 
   const pendingSelfNavRef = useRef<PendingSelfNavigation | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
+  const deferredPopTimerRef = useRef<number | null>(null);
   const reconcileScheduledRef = useRef<boolean>(false);
   const scheduleReconcileRef = useRef<() => void>(() => {});
   const suppressUnmountReconcileRef = useRef<boolean>(false);
   const suppressTimerRef = useRef<number | null>(null);
+
+  const clearDeferredPop = useCallback(() => {
+    if (deferredPopTimerRef.current !== null) {
+      window.clearTimeout(deferredPopTimerRef.current);
+      deferredPopTimerRef.current = null;
+    }
+  }, []);
 
   const clearPendingSelfNav = useCallback(() => {
     pendingSelfNavRef.current = null;
@@ -87,6 +97,8 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       return;
     }
     reconcileScheduledRef.current = false;
+
+    clearDeferredPop();
 
     if (
       suppressUnmountReconcileRef.current ||
@@ -108,19 +120,49 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       return;
     }
 
-    pendingSelfNavRef.current = { expectedStack: action.nextStack };
-    if (pendingTimerRef.current !== null) {
-      window.clearTimeout(pendingTimerRef.current);
-    }
-    pendingTimerRef.current = window.setTimeout(() => {
-      clearPendingSelfNav();
-      scheduleReconcileRef.current();
-    }, 600);
+    const startPendingTimeout = (expectedStack: OverlayLayerEntry[]) => {
+      pendingSelfNavRef.current = { expectedStack };
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+      pendingTimerRef.current = window.setTimeout(() => {
+        clearPendingSelfNav();
+        scheduleReconcileRef.current();
+      }, 600);
+    };
 
     if (action.type === 'pop') {
-      navigateRef.current(-action.delta);
+      // Wait for modal/drawer GPU exit animation to finish before popping browser history
+      // so React Router location updates never stall the closing frames.
+      const expectedStack = action.nextStack;
+      const delta = action.delta;
+      deferredPopTimerRef.current = window.setTimeout(() => {
+        deferredPopTimerRef.current = null;
+        if (
+          suppressUnmountReconcileRef.current ||
+          pendingSelfNavRef.current !== null ||
+          locationRef.current.pathname !== prevPathnameRef.current
+        ) {
+          return;
+        }
+        const rechecked = computeStackReconciliation({
+          committedStack: committedStackRef.current,
+          desiredLayers: Array.from(desiredMapRef.current.values()),
+          bootId: SESSION_BOOT_ID,
+          suppressedPushIds: suppressedPushIdsRef.current,
+          suppressedPopIds: suppressedPopIdsRef.current,
+        });
+        if (rechecked.type !== 'pop') {
+          scheduleReconcileRef.current();
+          return;
+        }
+        startPendingTimeout(rechecked.nextStack.length === expectedStack.length ? rechecked.nextStack : expectedStack);
+        navigateRef.current(-rechecked.delta || -delta);
+      }, DEFERRED_POP_DELAY_MS);
       return;
     }
+
+    startPendingTimeout(action.nextStack);
 
     const loc = locationRef.current;
     const href = `${loc.pathname}${loc.search}${loc.hash}`;
@@ -130,7 +172,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       replace: action.type === 'replace',
       state: nextState,
     });
-  }, [clearPendingSelfNav]);
+  }, [clearDeferredPop, clearPendingSelfNav]);
 
   const scheduleReconcile = useCallback(() => {
     if (suppressUnmountReconcileRef.current || reconcileScheduledRef.current) return;
@@ -142,6 +184,8 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
   const prepareRouteExit = useCallback(() => {
     suppressUnmountReconcileRef.current = true;
     reconcileScheduledRef.current = false;
+    clearDeferredPop();
+    closeAllFloatingOverlays();
     desiredMapRef.current.clear();
     clearPendingSelfNav();
     if (suppressTimerRef.current !== null) {
@@ -151,7 +195,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
       suppressUnmountReconcileRef.current = false;
       suppressTimerRef.current = null;
     }, 500);
-  }, [clearPendingSelfNav]);
+  }, [clearDeferredPop, clearPendingSelfNav]);
 
   // Handle browser Back / Forward (popstate) and route changes
   useEffect(() => {
@@ -170,13 +214,16 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     });
 
     if (transition.kind === 'self_nav') {
+      clearDeferredPop();
       clearPendingSelfNav();
       scheduleReconcile();
       return;
     }
 
     if (transition.kind === 'route_change') {
+      clearDeferredPop();
       clearPendingSelfNav();
+      closeAllFloatingOverlays();
       reconcileScheduledRef.current = false;
       suppressUnmountReconcileRef.current = false;
       if (suppressTimerRef.current !== null) {
@@ -210,7 +257,9 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     }
 
     if (transition.kind === 'pop_history') {
+      clearDeferredPop();
       clearPendingSelfNav();
+      closeAllFloatingOverlays();
 
       for (const id of transition.dismissedIds) {
         suppressedPushIdsRef.current.add(id);
@@ -232,7 +281,14 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
         }
       }
     }
-  }, [location.key, location.pathname, committedStack, clearPendingSelfNav, scheduleReconcile]);
+  }, [
+    location.key,
+    location.pathname,
+    committedStack,
+    clearDeferredPop,
+    clearPendingSelfNav,
+    scheduleReconcile,
+  ]);
 
   // Android / Capacitor / Cordova WebView hardware backbutton bridge
   useEffect(() => {
@@ -245,6 +301,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
     document.addEventListener('backbutton', handleHardwareBackButton);
     return () => {
       document.removeEventListener('backbutton', handleHardwareBackButton);
+      clearDeferredPop();
       if (pendingTimerRef.current !== null) {
         window.clearTimeout(pendingTimerRef.current);
       }
@@ -252,7 +309,7 @@ export const OverlayHistoryProvider: React.FC<{ children: React.ReactNode }> = (
         window.clearTimeout(suppressTimerRef.current);
       }
     };
-  }, []);
+  }, [clearDeferredPop]);
 
   const hasCommittedLayer = useCallback((id: string) => {
     return committedStackRef.current.some((entry) => entry.id === id);

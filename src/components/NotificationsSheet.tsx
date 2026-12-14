@@ -12,6 +12,7 @@ import {
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
+import { useIsDesktopViewport } from '../hooks/useIsDesktopViewport';
 import type { NotificationType } from '../types/rmg';
 import { formatDateLocalized } from '../utils/dateHelpers';
 import { getNotificationLocalizedText } from '../utils/notificationEngine';
@@ -75,6 +76,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
   onRestore,
 }) => {
   const { t } = useTranslation();
+  const isDesktop = useIsDesktopViewport();
   const {
     language,
     notifications,
@@ -146,13 +148,14 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                     layout="position"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: 140, scale: 0.94 }}
-                    transition={{ duration: 0.2 }}
-                    drag="x"
+                    exit={{ opacity: 0, x: 140, scale: 0.94, pointerEvents: 'none' }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    drag={isDesktop ? false : 'x'}
                     dragConstraints={{ left: -120, right: 120 }}
                     dragElastic={0.35}
                     dragSnapToOrigin
                     onDragEnd={(_event, info) => {
+                      if (isDesktop) return;
                       if (Math.abs(info.offset.x) > 75 || Math.abs(info.velocity.x) > 500) {
                         void handleDismiss(item.id);
                       }
@@ -162,7 +165,11 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         markNotificationRead(item.id);
                       }
                     }}
-                    className={`cursor-grab active:cursor-grabbing rounded-2xl border p-3.5 transition-colors ${
+                    style={{
+                      touchAction: isDesktop ? 'auto' : 'pan-y',
+                      willChange: 'transform, opacity',
+                    }}
+                    className={`${isDesktop ? '' : 'cursor-grab active:cursor-grabbing '}rounded-2xl border p-3.5 transition-colors ${
                       item.is_read
                         ? 'glossy-card'
                         : item.type === 'holiday'
