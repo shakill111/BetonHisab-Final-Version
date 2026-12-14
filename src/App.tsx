@@ -145,7 +145,7 @@ function BootSplashController() {
       (window as unknown as { __bhBootStart?: number }).__bhBootStart ?? performance.now();
     const prefersReduced =
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-    const minHoldMs = prefersReduced ? 350 : 2050;
+    const minHoldMs = prefersReduced ? 350 : 2350;
     const elapsed = Math.max(0, performance.now() - bootStart);
     const remaining = Math.max(0, minHoldMs - elapsed);
 
