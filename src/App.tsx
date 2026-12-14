@@ -12,7 +12,7 @@ import {
   OnboardingRoute,
   ProtectedRoute,
 } from './components/ProtectedRoute';
-import { SkeletonLoader } from './components/SkeletonLoader';
+import { AuthLoadingScreen } from './components/AuthLoadingScreen';
 import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -206,7 +206,7 @@ export default function App() {
           </Toaster>
           <BrowserRouter>
             <OverlayHistoryProvider>
-              <Suspense fallback={<SkeletonLoader />}>
+              <Suspense fallback={<AuthLoadingScreen showStatus={false} />}>
                 <Routes>
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />

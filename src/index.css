@@ -405,6 +405,54 @@
   }
 }
 
+@keyframes bhOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bhLogoBreathe {
+  0%,
+  100% {
+    transform: translate3d(0, 1px, 0) scale(0.97);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) scale(1.04);
+  }
+}
+
+@keyframes bhShimmer {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+.bh-orbit-ring {
+  animation: bhOrbit 1.15s linear infinite;
+  will-change: transform;
+}
+
+.bh-orbit-ring-reverse {
+  animation: bhOrbit 2.2s linear infinite reverse;
+  will-change: transform;
+}
+
+.bh-logo-breathe {
+  animation: bhLogoBreathe 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.bh-shimmer-beam {
+  animation: bhShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
