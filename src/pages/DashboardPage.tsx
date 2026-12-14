@@ -95,8 +95,12 @@ export const DashboardPage: React.FC = () => {
   };
 
   const factoryName = useMemo(() => {
-    return companies.find((c) => c.id === profile.company_id)?.name ?? '';
-  }, [companies, profile.company_id]);
+    return (
+      companies.find((c) => c.id === profile.company_id)?.name ??
+      profile.custom_company_name ??
+      ''
+    );
+  }, [companies, profile.company_id, profile.custom_company_name]);
 
   const payroll = useMemo(() => {
     return calculateMonthlyPayroll({

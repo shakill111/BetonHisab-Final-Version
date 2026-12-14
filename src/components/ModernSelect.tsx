@@ -1,8 +1,11 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown, Search } from 'lucide-react';
-import { useOverlayLayer } from '../context/OverlayHistoryContext';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import {
+  announceFloatingOverlayOpen,
+  subscribeFloatingOverlayClose,
+} from '../utils/floatingOverlayBus';
 
 export interface ModernSelectOption {
   value: string;
@@ -25,6 +28,10 @@ interface ModernSelectProps {
   disabled?: boolean;
   className?: string;
   showSelectedCheck?: boolean;
+  onAddCustom?: (customValue: string) => void | Promise<void>;
+  customAddLabel?: string;
+  customAddInputPlaceholder?: string;
+  customAddConfirmLabel?: string;
 }
 
 interface DropdownRect {
@@ -48,23 +55,35 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   disabled = false,
   className = '',
   showSelectedCheck = false,
+  onAddCustom,
+  customAddLabel = 'Add Custom',
+  customAddInputPlaceholder = 'Type custom name...',
+  customAddConfirmLabel = 'Add',
 }) => {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [customDraft, setCustomDraft] = useState('');
+  const [addingCustom, setAddingCustom] = useState(false);
   const [rect, setRect] = useState<DropdownRect | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const customInputRef = useRef<HTMLInputElement | null>(null);
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
+  const floatingId = `select:${listboxId}`;
+  const hasAddCustom = Boolean(onAddCustom);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
     [options, value]
   );
 
+  const trimmedQuery = searchQuery.trim();
+
   const filteredOptions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     if (!q) return options;
     return options.filter(
       (opt) =>
@@ -73,9 +92,17 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         (opt.hint && opt.hint.toLowerCase().includes(q)) ||
         (opt.badge && opt.badge.toLowerCase().includes(q))
     );
-  }, [options, searchQuery]);
+  }, [options, trimmedQuery]);
 
-  const measurePosition = () => {
+  const hasExactMatch = useMemo(() => {
+    if (!trimmedQuery) return false;
+    const q = trimmedQuery.toLowerCase();
+    return options.some(
+      (opt) => opt.label.trim().toLowerCase() === q || opt.value.trim().toLowerCase() === q
+    );
+  }, [options, trimmedQuery]);
+
+  const measurePosition = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
@@ -85,90 +112,176 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     const gap = 6;
     const spaceBelow = viewportH - box.bottom - margin;
     const spaceAbove = box.top - margin;
-    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(160, Math.min(300, availableSpace - gap));
+    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (hasAddCustom ? 46 : 0)));
     const width = Math.min(Math.max(box.width, 280), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
+    const top = Math.round(openUpward ? box.top - gap : box.bottom + gap);
+    const roundedLeft = Math.round(left);
+    const roundedWidth = Math.round(width);
+    const roundedMaxHeight = Math.round(maxHeight);
 
-    setRect({
-      top: openUpward ? box.top - gap : box.bottom + gap,
-      left,
-      width,
-      maxHeight,
-      openUpward,
+    setRect((prev) => {
+      if (
+        prev &&
+        prev.top === top &&
+        prev.left === roundedLeft &&
+        prev.width === roundedWidth &&
+        prev.maxHeight === roundedMaxHeight &&
+        prev.openUpward === openUpward
+      ) {
+        return prev;
+      }
+      return {
+        top,
+        left: roundedLeft,
+        width: roundedWidth,
+        maxHeight: roundedMaxHeight,
+        openUpward,
+      };
     });
-  };
+  }, [hasAddCustom]);
 
-  useOverlayLayer({
-    id: `select:${listboxId}`,
-    isOpen: open,
-    onDismiss: () => setOpen(false),
-    onRestore: () => {
-      measurePosition();
-      setOpen(true);
-    },
-  });
+  useEffect(() => {
+    return subscribeFloatingOverlayClose(floatingId, () => {
+      setOpen(false);
+    });
+  }, [floatingId]);
 
   useEffect(() => {
     if (!open) {
       setSearchQuery('');
+      setIsCustomMode(false);
+      setCustomDraft('');
+      setAddingCustom(false);
       return;
     }
 
     measurePosition();
 
-    const handleReposition = () => measurePosition();
+    let rafId: number | null = null;
+    const scheduleReposition = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        measurePosition();
+      });
+    };
+
+    const handleScroll = (e: Event) => {
+      const target = e.target;
+      if (target instanceof Node && menuRef.current?.contains(target)) {
+        return;
+      }
+      scheduleReposition();
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
+        if (isCustomMode) {
+          setIsCustomMode(false);
+          setCustomDraft('');
+          window.setTimeout(() => searchInputRef.current?.focus(), 20);
+          return;
+        }
         setOpen(false);
         triggerRef.current?.focus();
       }
     };
-    const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as Node;
+
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
       if (
-        triggerRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
+        target &&
+        (triggerRef.current?.contains(target) || menuRef.current?.contains(target))
       ) {
         return;
       }
       setOpen(false);
     };
 
-    window.addEventListener('resize', handleReposition);
-    window.addEventListener('scroll', handleReposition, true);
-    window.addEventListener('keydown', handleKeyDown, true);
-    document.addEventListener('pointerdown', handlePointerDown);
+    const handleOutsideFocusIn = (e: FocusEvent) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        (triggerRef.current?.contains(target) || menuRef.current?.contains(target))
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
 
-    if (searchable) {
-      window.setTimeout(() => searchInputRef.current?.focus(), 30);
+    window.addEventListener('resize', scheduleReposition, { passive: true });
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('pointerdown', handleOutsidePointerDown, true);
+    document.addEventListener('focusin', handleOutsideFocusIn, true);
+
+    let focusTimer: number | undefined;
+    if (searchable && !isCustomMode) {
+      focusTimer = window.setTimeout(() => {
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 24);
     }
 
     return () => {
-      window.removeEventListener('resize', handleReposition);
-      window.removeEventListener('scroll', handleReposition, true);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (focusTimer !== undefined) window.clearTimeout(focusTimer);
+      window.removeEventListener('resize', scheduleReposition);
+      window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('keydown', handleKeyDown, true);
-      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
+      document.removeEventListener('focusin', handleOutsideFocusIn, true);
     };
-  }, [open, searchable]);
+  }, [open, searchable, isCustomMode, measurePosition]);
+
+  useEffect(() => {
+    if (open && isCustomMode) {
+      const timer = window.setTimeout(() => {
+        customInputRef.current?.focus({ preventScroll: true });
+      }, 20);
+      return () => window.clearTimeout(timer);
+    }
+  }, [open, isCustomMode]);
 
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
+      announceFloatingOverlayOpen(floatingId);
       measurePosition();
+      setOpen(true);
+    } else {
+      setOpen(false);
     }
-    setOpen((prev) => !prev);
   };
 
   const handleSelect = (optValue: string) => {
     onChange(optValue);
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({ preventScroll: true });
   };
+
+  const submitCustom = async (rawValue: string) => {
+    const cleaned = rawValue.trim();
+    if (!cleaned || !onAddCustom || addingCustom) return;
+    setAddingCustom(true);
+    try {
+      await onAddCustom(cleaned);
+      setIsCustomMode(false);
+      setCustomDraft('');
+      setSearchQuery('');
+      setOpen(false);
+      triggerRef.current?.focus({ preventScroll: true });
+    } finally {
+      setAddingCustom(false);
+    }
+  };
+
+  const displayLabel = selectedOption ? selectedOption.label : value || '';
 
   return (
     <>
@@ -189,8 +302,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         } ${className}`}
       >
         <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">
-          {selectedOption ? (
-            selectedOption.label
+          {displayLabel ? (
+            displayLabel
           ) : (
             <span className="text-[var(--text-muted)] font-normal">{placeholder}</span>
           )}
@@ -221,12 +334,12 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 ref={menuRef}
                 id={listboxId}
                 role="listbox"
-                data-floating-overlay="true"
+                data-floating-overlay={open ? 'true' : undefined}
                 aria-label={ariaLabel ?? placeholder}
-                initial={{ opacity: 0, y: rect.openUpward ? 6 : -6, scale: 0.98 }}
+                initial={{ opacity: 0, y: rect.openUpward ? 4 : -4, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: rect.openUpward ? 6 : -6, scale: 0.98 }}
-                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+                exit={{ opacity: 0, y: rect.openUpward ? 4 : -4, scale: 0.98, pointerEvents: 'none' }}
+                transition={{ duration: 0.1, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   position: 'fixed',
                   left: rect.left,
@@ -235,31 +348,111 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                     ? { bottom: window.innerHeight - rect.top }
                     : { top: rect.top }),
                   zIndex: 140,
+                  willChange: 'transform, opacity',
                 }}
                 className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.58)] overflow-hidden"
               >
                 {searchable && (
-                  <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-                    <div className="relative">
-                      <Search
-                        className="w-3.5 h-3.5 text-accent-neon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        ref={searchInputRef}
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={searchPlaceholder}
-                        className="w-full min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#75E900] dark:focus:border-[#B8FF35]"
-                      />
-                    </div>
+                  <div className="p-2 space-y-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+                    {isCustomMode && onAddCustom ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          ref={customInputRef}
+                          type="text"
+                          value={customDraft}
+                          onChange={(e) => setCustomDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                              e.preventDefault();
+                              void submitCustom(customDraft);
+                            }
+                          }}
+                          placeholder={customAddInputPlaceholder}
+                          className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={!customDraft.trim() || addingCustom}
+                          onClick={() => void submitCustom(customDraft)}
+                          className="min-h-[38px] shrink-0 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 dark:bg-[#B8FF35] dark:text-[#090D0A] px-3 text-xs font-extrabold active:scale-95 transition-transform disabled:opacity-45"
+                        >
+                          {customAddConfirmLabel}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Cancel custom input"
+                          onClick={() => {
+                            setIsCustomMode(false);
+                            setCustomDraft('');
+                            window.setTimeout(
+                              () => searchInputRef.current?.focus({ preventScroll: true }),
+                              20
+                            );
+                          }}
+                          className="min-h-[38px] min-w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="relative">
+                          <Search
+                            className="w-3.5 h-3.5 text-accent-neon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                          />
+                          <input
+                            ref={searchInputRef}
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (
+                                e.key === 'Enter' &&
+                                !e.nativeEvent.isComposing &&
+                                onAddCustom &&
+                                trimmedQuery.length > 0 &&
+                                filteredOptions.length === 0
+                              ) {
+                                e.preventDefault();
+                                void submitCustom(trimmedQuery);
+                              }
+                            }}
+                            placeholder={searchPlaceholder}
+                            className="w-full min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#75E900] dark:focus:border-[#B8FF35]"
+                          />
+                        </div>
+
+                        {onAddCustom && (
+                          <button
+                            type="button"
+                            disabled={addingCustom}
+                            onClick={() => {
+                              if (trimmedQuery && !hasExactMatch) {
+                                void submitCustom(trimmedQuery);
+                              } else {
+                                setCustomDraft(trimmedQuery);
+                                setIsCustomMode(true);
+                              }
+                            }}
+                            className="w-full min-h-[36px] rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/40 px-3 py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-[0.99] transition-transform disabled:opacity-50"
+                          >
+                            <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" aria-hidden="true" />
+                            <span className="truncate">
+                              {trimmedQuery && !hasExactMatch
+                                ? `${customAddLabel}: "${trimmedQuery}"`
+                                : customAddLabel}
+                            </span>
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
 
                 <div
                   style={{ maxHeight: rect.maxHeight }}
-                  className="overflow-y-auto p-1.5 space-y-1"
+                  className="overflow-y-auto overscroll-contain p-1.5 space-y-1"
                 >
                   {filteredOptions.length === 0 ? (
                     <p className="px-3 py-4 text-center text-xs font-medium text-[var(--text-muted)]">

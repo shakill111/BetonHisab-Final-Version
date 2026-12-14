@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { Suspense, lazy, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
 import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -146,8 +147,15 @@ export default function App() {
       if (!target) return;
       const tag = target.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return;
+      if (target.closest('[data-floating-overlay="true"]')) return;
+      // Only run virtual-keyboard scroll assist on mobile/touch viewports; desktop never needs scroll hijacking on click.
+      const isCoarsePointer =
+        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+      if (!isCoarsePointer || window.innerWidth >= 1024) return;
       if (focusTimer) window.clearTimeout(focusTimer);
       focusTimer = window.setTimeout(() => {
+        const box = target.getBoundingClientRect();
+        if (box.top >= 72 && box.bottom <= window.innerHeight * 0.56) return;
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 180);
     };
@@ -180,69 +188,70 @@ export default function App() {
   }, []);
 
   return (
-    <ThemeProvider>
-      <ErrorBoundary>
-        <UserProvider>
-          <ToastLimitController />
-          <Toaster
-            position="top-center"
-            gutter={10}
-            containerClassName="pointer-events-none"
-            toastOptions={TOAST_OPTIONS}
-          >
-            {(t) => (
-              <ToastBar
-                toast={t}
-                position="top-center"
-                style={{
-                  animation: t.visible
-                    ? 'smToastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
-                    : 'smToastOut 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards',
-                  pointerEvents: t.visible ? 'auto' : 'none',
-                  willChange: 'transform, opacity',
-                }}
-              />
-            )}
-          </Toaster>
-          <BrowserRouter>
-            <OverlayHistoryProvider>
-              <Suspense fallback={<AuthLoadingScreen showStatus={false} />}>
-                <Routes>
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <ErrorBoundary>
+          <UserProvider>
+            <ToastLimitController />
+            <Toaster
+              position="top-center"
+              gutter={10}
+              containerClassName="pointer-events-none"
+              toastOptions={TOAST_OPTIONS}
+            >
+              {(t) => (
+                <ToastBar
+                  toast={t}
+                  position="top-center"
+                  style={{
+                    animation: t.visible
+                      ? 'smToastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                      : 'smToastOut 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards',
+                    pointerEvents: t.visible ? 'auto' : 'none',
+                    willChange: 'transform, opacity',
+                  }}
+                />
+              )}
+            </Toaster>
+            <BrowserRouter>
+              <OverlayHistoryProvider>
+                <Suspense fallback={<AuthLoadingScreen showStatus={false} />}>
+                  <Routes>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
+                    <Route element={<ProtectedRoute />}>
+                      <Route element={<OnboardingPageGuard />}>
+                        <Route path="/onboarding" element={<OnboardingPage />} />
+                      </Route>
 
-                  <Route element={<ProtectedRoute />}>
-                    <Route element={<OnboardingPageGuard />}>
-                      <Route path="/onboarding" element={<OnboardingPage />} />
-                    </Route>
-
-                    <Route element={<OnboardingRoute />}>
-                      <Route element={<AppShell />}>
-                        <Route path="/" element={<DashboardPage />} />
-                        <Route path="/history" element={<HistoryPage />} />
-                        <Route path="/attendance" element={<Navigate to="/history" replace />} />
-                        <Route path="/overtime" element={<Navigate to="/history" replace />} />
-                        <Route path="/payslip" element={<SalaryPage />} />
-                        <Route path="/salary" element={<Navigate to="/payslip" replace />} />
-                        <Route path="/leaves" element={<LeavesPage />} />
-                        <Route path="/profile" element={<ProfilePage />} />
-                        <Route path="/reports" element={<ReportsPage />} />
-                        <Route path="/calculator" element={<CalculatorPage />} />
-                        <Route path="/settlement" element={<FinalSettlementPage />} />
-                        <Route path="/info" element={<InfoHubPage />} />
-                        <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                      <Route element={<OnboardingRoute />}>
+                        <Route element={<AppShell />}>
+                          <Route path="/" element={<DashboardPage />} />
+                          <Route path="/history" element={<HistoryPage />} />
+                          <Route path="/attendance" element={<Navigate to="/history" replace />} />
+                          <Route path="/overtime" element={<Navigate to="/history" replace />} />
+                          <Route path="/payslip" element={<SalaryPage />} />
+                          <Route path="/salary" element={<Navigate to="/payslip" replace />} />
+                          <Route path="/leaves" element={<LeavesPage />} />
+                          <Route path="/profile" element={<ProfilePage />} />
+                          <Route path="/reports" element={<ReportsPage />} />
+                          <Route path="/calculator" element={<CalculatorPage />} />
+                          <Route path="/settlement" element={<FinalSettlementPage />} />
+                          <Route path="/info" element={<InfoHubPage />} />
+                          <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                        </Route>
                       </Route>
                     </Route>
-                  </Route>
 
-                  <Route path="*" element={<NotFound404Page />} />
-                </Routes>
-              </Suspense>
-            </OverlayHistoryProvider>
-          </BrowserRouter>
-        </UserProvider>
-      </ErrorBoundary>
-    </ThemeProvider>
+                    <Route path="*" element={<NotFound404Page />} />
+                  </Routes>
+                </Suspense>
+              </OverlayHistoryProvider>
+            </BrowserRouter>
+          </UserProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }

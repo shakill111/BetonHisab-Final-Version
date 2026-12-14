@@ -264,8 +264,73 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
   },
 };
 
+export const CUSTOM_GRADE_PREFIX = 'custom:';
+
+export function isCustomGradeId(gradeId: string | null | undefined): boolean {
+  return typeof gradeId === 'string' && gradeId.startsWith(CUSTOM_GRADE_PREFIX);
+}
+
+export function extractCustomGradeName(gradeId: string | null | undefined): string {
+  if (!isCustomGradeId(gradeId) || !gradeId) return '';
+  return gradeId.slice(CUSTOM_GRADE_PREFIX.length).trim();
+}
+
+export function createCustomGradeId(name: string): string {
+  return `${CUSTOM_GRADE_PREFIX}${name.trim()}`;
+}
+
+export function buildCustomWageGrade(
+  gradeId: string,
+  baseSalary: number,
+  customOtRate?: number | null
+): WageGrade {
+  const label = extractCustomGradeName(gradeId) || 'Custom Grade';
+  const gross = Number.isFinite(baseSalary) && baseSalary > 0 ? Math.round(baseSalary * 100) / 100 : 17000;
+  const rawBasic = Math.round(gross * 0.54);
+  const basic_wage = Math.min(gross, Math.max(1, rawBasic));
+  const rawHouseRent = Math.round(basic_wage * 0.5);
+  const house_rent = Math.min(Math.max(0, gross - basic_wage), rawHouseRent);
+  const remaining = Math.max(0, gross - basic_wage - house_rent);
+  const medical = Math.min(900, Math.round(remaining * 0.28));
+  const conveyance = Math.min(600, Math.round(remaining * 0.18));
+  const food = Math.max(0, Math.round((gross - basic_wage - house_rent - medical - conveyance) * 100) / 100);
+  const computedOt =
+    typeof customOtRate === 'number' && Number.isFinite(customOtRate) && customOtRate > 0
+      ? Math.round(customOtRate * 100) / 100
+      : Math.round(((basic_wage / 208) * 2) * 100) / 100;
+
+  return {
+    id: gradeId,
+    grade_name: label,
+    grade_name_bn: label,
+    basic_wage,
+    house_rent,
+    medical,
+    conveyance,
+    food,
+    default_ot_rate: computedOt,
+  };
+}
+
 export function getGradesForSchedule(scheduleId?: WageScheduleId): WageGrade[] {
   return scheduleId === 'rmg-2023' ? OFFICIAL_2023_GRADES : RMG_2026_GRADES;
+}
+
+export function resolveGradeFromSchedule(
+  gradeId: string | null | undefined,
+  baseSalary: number,
+  scheduleId?: WageScheduleId,
+  customOtRate?: number | null
+): WageGrade {
+  const scheduleGrades = getGradesForSchedule(scheduleId);
+  if (isCustomGradeId(gradeId) && gradeId) {
+    return buildCustomWageGrade(gradeId, baseSalary, customOtRate);
+  }
+  return (
+    scheduleGrades.find((g) => g.id === gradeId) ??
+    scheduleGrades[scheduleGrades.length - 1] ??
+    RMG_2026_GRADES[3]
+  );
 }
 
 export const INITIAL_COMPANIES: Company[] = [

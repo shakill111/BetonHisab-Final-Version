@@ -17,7 +17,11 @@ import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
-import { WAGE_SCHEDULES_METADATA, getGradesForSchedule } from '../data/rmgReference';
+import {
+  WAGE_SCHEDULES_METADATA,
+  getGradesForSchedule,
+  isCustomGradeId,
+} from '../data/rmgReference';
 import type { AttendanceStatus } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
@@ -67,7 +71,13 @@ export const CalculatorPage: React.FC = () => {
   };
 
   const scheduleId = 'rmg-2026' as const;
-  const scheduleGrades = useMemo(() => getGradesForSchedule(scheduleId), []);
+  const scheduleGrades = useMemo(() => {
+    const baseGrades = getGradesForSchedule(scheduleId);
+    if (isCustomGradeId(activeGrade.id)) {
+      return [activeGrade, ...baseGrades];
+    }
+    return baseGrades;
+  }, [activeGrade]);
 
   const [gradeId, setGradeId] = useState<string>(() =>
     scheduleGrades.some((g) => g.id === activeGrade.id)
@@ -122,8 +132,10 @@ export const CalculatorPage: React.FC = () => {
       scheduleGrades.map((g) => ({
         value: g.id,
         label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
+        badge: isCustomGradeId(g.id)
+          ? t('profile.customTag')
+          : formatCurrencyBDT(calculateGrossFromGrade(g), language),
         hint: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
-        badge: formatCurrencyBDT(calculateGrossFromGrade(g), language),
       })),
     [language, scheduleGrades, t]
   );
