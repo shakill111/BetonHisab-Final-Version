@@ -40,7 +40,7 @@ const config: CapacitorConfigShape = {
       launchShowDuration: 1500,
       launchAutoHide: true,
       launchFadeOutDuration: 300,
-      backgroundColor: '#090D0A',
+      backgroundColor: '#000000',
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
@@ -49,7 +49,7 @@ const config: CapacitorConfigShape = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#090D0A',
+      backgroundColor: '#0B0D0E',
       overlaysWebView: false,
     },
   },

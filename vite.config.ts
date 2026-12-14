@@ -18,7 +18,6 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'assets/aistudio/3f4ad510-f688-11f1-b7b1-9d7aa7cbd28f_95df40a5.png',
         ],
         manifest: {
           id: '/',
@@ -26,7 +25,7 @@ export default defineConfig(() => {
           short_name: 'BetonHisab',
           description: 'Bangladesh garment worker companion PWA for 2023 minimum wage tracking, 208-hour overtime calculation, attendance, leaves, and pay slips.',
           theme_color: '#0B0D0E',
-          background_color: '#0B0D0E',
+          background_color: '#000000',
           display: 'standalone',
           start_url: '/',
           scope: '/',

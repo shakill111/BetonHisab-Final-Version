@@ -98,10 +98,10 @@ Source master assets live in [`assets/icon-only.png`](./assets/icon-only.png) (`
 
 ```bash
 # Option 1: Generate Android & iOS native icons + splash screens cleanly via Capacitor Assets
-npx @capacitor/assets generate --iconBackgroundColor '#00C853' --splashBackgroundColor '#F8FAFC'
+npx @capacitor/assets generate --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'
 
 # Option 2: Regenerate PWA manifest icons & iOS Apple Touch icons from a single logo
-npx pwa-asset-generator assets/icon-only.png public/ --background "#00C853" --splash-only false --favicon false
+npx pwa-asset-generator assets/icon-only.png public/ --background "#000000" --splash-only false --favicon false
 
 # Build & sync into native Android / iOS workspaces
 npm run build

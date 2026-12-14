@@ -1,47 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732" fill="none">
-  <defs>
-    <radialGradient id="sp-bg-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1366 1210) rotate(90) scale(1100)">
-      <stop offset="0%" stop-color="#B8FF35" stop-opacity="0.18"/>
-      <stop offset="55%" stop-color="#75E900" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#090D0A" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="sp-obsidian" x1="1080" y1="940" x2="1652" y2="1520" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1A241D"/>
-      <stop offset="100%" stop-color="#0B100C"/>
-    </linearGradient>
-    <linearGradient id="sp-neon" x1="1190" y1="1050" x2="1540" y2="1410" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D4FF7A"/>
-      <stop offset="50%" stop-color="#B8FF35"/>
-      <stop offset="100%" stop-color="#75E900"/>
-    </linearGradient>
-  </defs>
+  <rect width="2732" height="2732" fill="#000000"/>
 
-  <rect width="2732" height="2732" fill="#090D0A"/>
-  <rect width="2732" height="2732" fill="url(#sp-bg-glow)"/>
-
-  <!-- Centered Brand Icon Container -->
-  <rect x="1086" y="936" width="560" height="560" rx="138" fill="url(#sp-obsidian)" stroke="#B8FF35" stroke-opacity="0.4" stroke-width="5"/>
-  <path
-    d="M 1366 1068 A 148 148 0 1 1 1237.8 1290"
-    stroke="url(#sp-neon)"
-    stroke-width="38"
-    stroke-linecap="round"
-  />
-  <path
-    d="M 1232 1164 A 142 142 0 0 1 1302 1082"
-    stroke="#FFFFFF"
-    stroke-opacity="0.9"
-    stroke-width="19"
-    stroke-linecap="round"
-  />
-  <path
-    d="M 1294 1223 L 1347 1276 L 1458 1154"
-    stroke="#FFFFFF"
-    stroke-width="36"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="1458" cy="1154" r="19" fill="#B8FF35"/>
+  <!-- Centered BetonHisab Folded 'B' Emblem -->
+  <g transform="translate(1086 926) scale(0.546875)">
+    <rect width="1024" height="1024" rx="236" fill="#0B0D0E" stroke="#39FF14" stroke-opacity="0.32" stroke-width="8"/>
+    <path d="M 410 220 L 675 362 L 675 442 L 410 300 Z" fill="#39FF14"/>
+    <path d="M 432 518 L 570 426 L 642 470 L 504 562 Z" fill="#39FF14"/>
+    <path d="M 498 564 L 742 642 L 664 708 L 434 624 Z" fill="#39FF14"/>
+    <path
+      d="M 326 242 C 326 208 358 190 388 206 L 412 220 L 412 798 C 412 830 444 848 474 832 L 732 694 C 762 678 780 648 780 614 L 780 572 C 780 546 764 522 740 512 L 548 432 L 660 364 C 686 348 702 320 702 290 L 702 362 C 702 396 684 426 654 442 L 244 696 L 244 614 L 584 402 C 602 390 612 372 612 350 L 392 232 C 362 216 326 238 326 272 L 326 764 C 326 798 344 828 374 844 L 468 892 C 492 904 520 904 544 890 L 764 762 C 788 748 802 722 802 694 L 802 630"
+      stroke="#FFFFFF"
+      stroke-width="62"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
 
   <text
     x="1366"
@@ -49,22 +22,10 @@
     text-anchor="middle"
     fill="#FFFFFF"
     font-family="Plus Jakarta Sans, Manrope, system-ui, sans-serif"
-    font-size="88"
+    font-size="96"
     font-weight="800"
     letter-spacing="-2"
   >
-    BetonHisab
-  </text>
-  <text
-    x="1366"
-    y="1712"
-    text-anchor="middle"
-    fill="#B8FF35"
-    font-family="Plus Jakarta Sans, Manrope, system-ui, sans-serif"
-    font-size="36"
-    font-weight="600"
-    letter-spacing="1.5"
-  >
-    WAGE &amp; DUTY PRECISION
+    Beton<tspan fill="#39FF14">Hisab</tspan>
   </text>
 </svg>
