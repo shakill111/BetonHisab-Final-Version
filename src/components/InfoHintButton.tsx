@@ -1,11 +1,8 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Info, X } from 'lucide-react';
-import {
-  announceFloatingOverlayOpen,
-  subscribeFloatingOverlayClose,
-} from '../utils/floatingOverlayBus';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 interface InfoHintButtonProps {
   title: string;
@@ -30,69 +27,41 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
-  const floatingId = `info-hint:${popoverId}`;
 
-  const updatePosition = useCallback(() => {
+  const updatePosition = () => {
     const el = btnRef.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
     const margin = 14;
-    const width = Math.round(Math.min(300, viewportW - margin * 2));
+    const width = Math.min(300, viewportW - margin * 2);
     const spaceBelow = viewportH - box.bottom - margin;
     const spaceAbove = box.top - margin;
     const openUpward = spaceBelow < 150 && spaceAbove > spaceBelow;
-    const left = Math.round(
-      Math.max(margin, Math.min(box.left - width / 2 + box.width / 2, viewportW - width - margin))
-    );
-    const top = Math.round(openUpward ? box.top - 8 : box.bottom + 8);
+    const left = Math.max(margin, Math.min(box.left - width / 2 + box.width / 2, viewportW - width - margin));
 
-    setPos((prev) => {
-      if (
-        prev &&
-        prev.top === top &&
-        prev.left === left &&
-        prev.width === width &&
-        prev.openUpward === openUpward
-      ) {
-        return prev;
-      }
-      return {
-        top,
-        left,
-        width,
-        openUpward,
-      };
+    setPos({
+      top: openUpward ? box.top - 8 : box.bottom + 8,
+      left,
+      width,
+      openUpward,
     });
-  }, []);
+  };
 
-  useEffect(() => {
-    return subscribeFloatingOverlayClose(floatingId, () => {
-      setOpen(false);
-    });
-  }, [floatingId]);
+  useOverlayLayer({
+    id: `info-hint:${popoverId}`,
+    isOpen: open,
+    onDismiss: () => setOpen(false),
+    onRestore: () => {
+      updatePosition();
+      setOpen(true);
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
     updatePosition();
-
-    let rafId: number | null = null;
-    const scheduleReposition = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        updatePosition();
-      });
-    };
-
-    const onScroll = (e: Event) => {
-      const target = e.target;
-      if (target instanceof Node && popoverRef.current?.contains(target)) {
-        return;
-      }
-      scheduleReposition();
-    };
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -100,40 +69,29 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
         e.stopPropagation();
         e.stopImmediatePropagation();
         setOpen(false);
-        btnRef.current?.focus({ preventScroll: true });
+        btnRef.current?.focus();
       }
     };
-
     const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node | null;
-      if (target && (btnRef.current?.contains(target) || popoverRef.current?.contains(target))) {
+      const target = e.target as Node;
+      if (btnRef.current?.contains(target) || popoverRef.current?.contains(target)) {
         return;
       }
       setOpen(false);
     };
-
-    const onFocusIn = (e: FocusEvent) => {
-      const target = e.target as Node | null;
-      if (target && (btnRef.current?.contains(target) || popoverRef.current?.contains(target))) {
-        return;
-      }
-      setOpen(false);
-    };
+    const onResize = () => updatePosition();
 
     window.addEventListener('keydown', onKey, true);
-    document.addEventListener('pointerdown', onPointer, true);
-    document.addEventListener('focusin', onFocusIn, true);
-    window.addEventListener('resize', scheduleReposition, { passive: true });
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onPointer);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, true);
     return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('pointerdown', onPointer, true);
-      document.removeEventListener('focusin', onFocusIn, true);
-      window.removeEventListener('resize', scheduleReposition);
-      window.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onResize, true);
     };
-  }, [open, updatePosition]);
+  }, [open]);
 
   return (
     <>
@@ -146,15 +104,10 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (!open) {
-            announceFloatingOverlayOpen(floatingId);
-            updatePosition();
-            setOpen(true);
-          } else {
-            setOpen(false);
-          }
+          if (!open) updatePosition();
+          setOpen((v) => !v);
         }}
-        className={`inline-flex h-[18px] w-[18px] items-center justify-center rounded-full align-middle shrink-0 transition-transform active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
+        className={`inline-flex h-[18px] w-[18px] items-center justify-center rounded-full align-middle shrink-0 transition-all active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
           open
             ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
             : 'text-accent-neon hover:bg-[#75E900]/15 dark:hover:bg-[#B8FF35]/15'
@@ -171,12 +124,12 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                 ref={popoverRef}
                 id={popoverId}
                 role="dialog"
-                data-floating-overlay={open ? 'true' : undefined}
+                data-floating-overlay="true"
                 aria-label={title}
-                initial={{ opacity: 0, y: pos.openUpward ? 4 : -4, scale: 0.97 }}
+                initial={{ opacity: 0, y: pos.openUpward ? 6 : -6, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: pos.openUpward ? 4 : -4, scale: 0.97, pointerEvents: 'none' }}
-                transition={{ duration: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, y: pos.openUpward ? 6 : -6, scale: 0.96 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
                 style={{
                   position: 'fixed',
                   left: pos.left,
@@ -185,7 +138,6 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                     ? { bottom: window.innerHeight - pos.top }
                     : { top: pos.top }),
                   zIndex: 150,
-                  willChange: 'transform, opacity',
                 }}
                 className="rounded-2xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[var(--bg-surface)] p-3.5 shadow-[0_18px_42px_-12px_rgba(0,0,0,0.55)]"
               >

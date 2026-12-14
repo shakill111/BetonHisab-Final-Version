@@ -492,17 +492,19 @@ export const HistoryPage: React.FC = () => {
   }, []);
 
   const triggerMonthGlide = useCallback(
-    (dir: -1 | 1, startOffsetPx = dir * 48) => {
+    (dir: -1 | 1, startOffsetPx = dir * 52) => {
       swipeAnimRef.current?.stop();
       swipeOpacityAnimRef.current?.stop();
       swipeX.set(startOffsetPx);
-      swipeOpacity.set(0.6);
+      swipeOpacity.set(0.55);
       swipeAnimRef.current = animate(swipeX, 0, {
-        duration: 0.2,
-        ease: [0.22, 1, 0.36, 1],
+        type: 'spring',
+        stiffness: 420,
+        damping: 34,
+        mass: 0.6,
       });
       swipeOpacityAnimRef.current = animate(swipeOpacity, 1, {
-        duration: 0.16,
+        duration: 0.18,
         ease: [0.22, 1, 0.36, 1],
       });
     },
@@ -514,8 +516,10 @@ export const HistoryPage: React.FC = () => {
     swipeOpacityAnimRef.current?.stop();
     if (swipeX.get() !== 0) {
       swipeAnimRef.current = animate(swipeX, 0, {
-        duration: 0.16,
-        ease: [0.22, 1, 0.36, 1],
+        type: 'spring',
+        stiffness: 520,
+        damping: 36,
+        mass: 0.55,
       });
     }
     if (swipeOpacity.get() !== 1) {
@@ -756,7 +760,7 @@ export const HistoryPage: React.FC = () => {
 
       {/* Previous Days Lock / Unlock Disclaimer Notice */}
       <section
-        className={`relative overflow-hidden rounded-3xl glossy-card p-3.5 sm:p-4 transition-colors ${
+        className={`relative overflow-hidden rounded-3xl glossy-card p-3.5 sm:p-4 transition-all ${
           hasAnyUnlock
             ? 'border-[#75E900]/55 ring-1 ring-[#75E900]/30'
             : holdingTarget !== null

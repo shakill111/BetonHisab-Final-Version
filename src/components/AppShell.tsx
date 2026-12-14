@@ -644,29 +644,21 @@ export const AppShell: React.FC = () => {
 
       <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-clip lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
         {/* Desktop Navigation Rail */}
-        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-3xl glossy-card p-5 overflow-y-auto overscroll-contain">
+        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-3xl glossy-card p-5 overflow-y-auto">
           {renderSidebarContent(false)}
         </aside>
 
         {/* Mobile Left Slide-Over Sidebar Drawer */}
         <AnimatePresence>
           {sidebarOpen && (
-            <motion.div
-              key="app-mobile-drawer-layer"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 1, pointerEvents: 'none' }}
-              transition={{ duration: 0.18 }}
-              className="fixed inset-0 z-50 lg:hidden overscroll-contain"
-            >
+            <div className="fixed inset-0 z-50 lg:hidden">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, pointerEvents: 'none' }}
-                transition={{ duration: 0.14 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.08 }}
                 onClick={() => setSidebarOpen(false)}
-                style={{ willChange: 'opacity' }}
-                className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+                className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
                 aria-hidden="true"
               />
               <motion.aside
@@ -675,47 +667,35 @@ export const AppShell: React.FC = () => {
                 aria-label={t('nav.openMenu')}
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
-                exit={{ x: '-100%', pointerEvents: 'none' }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                style={{ willChange: 'transform' }}
-                className="relative z-10 h-full w-[min(86vw,328px)] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+                exit={{ x: '-100%' }}
+                transition={{ type: 'spring', damping: 38, stiffness: 580, mass: 0.7 }}
+                className="relative z-10 h-full w-[min(86vw,328px)] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto"
               >
                 {renderSidebarContent(true)}
               </motion.aside>
-            </motion.div>
+            </div>
           )}
         </AnimatePresence>
 
         {/* Install Guide Modal when native browser prompt isn't available yet */}
         <AnimatePresence>
           {installGuideOpen && (
-            <motion.div
-              key="app-install-guide-layer"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 1, pointerEvents: 'none' }}
-              transition={{ duration: 0.14 }}
-              className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center p-4 overscroll-contain"
-            >
+            <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center p-4">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0, pointerEvents: 'none' }}
-                transition={{ duration: 0.12 }}
+                exit={{ opacity: 0 }}
                 onClick={() => setInstallGuideOpen(false)}
-                style={{ willChange: 'opacity' }}
-                className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+                className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
                 aria-hidden="true"
               />
               <motion.div
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('nav.installGuideTitle')}
-                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                initial={{ opacity: 0, y: 20, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.97, pointerEvents: 'none' }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                style={{ willChange: 'transform, opacity' }}
+                exit={{ opacity: 0, y: 12, scale: 0.96 }}
                 className="relative z-10 w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -756,7 +736,7 @@ export const AppShell: React.FC = () => {
                   {t('common.close')}
                 </button>
               </motion.div>
-            </motion.div>
+            </div>
           )}
         </AnimatePresence>
 

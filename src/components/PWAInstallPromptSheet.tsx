@@ -3,14 +3,12 @@ import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/r
 import { Download, Share, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useOverlayLayer } from '../context/OverlayHistoryContext';
-import { useIsDesktopViewport } from '../hooks/useIsDesktopViewport';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { BrandLogo } from './BrandLogo';
 
 export const PWAInstallPromptSheet: React.FC = () => {
   const { t } = useTranslation();
   const dragControls = useDragControls();
-  const isDesktop = useIsDesktopViewport();
   const { isInstallable, isIOS, shouldPromptA2HS, install, dismissA2HS } = usePWAInstall();
   const [delayedVisible, setDelayedVisible] = useState(false);
   const [showIOSSteps, setShowIOSSteps] = useState(false);
@@ -48,7 +46,6 @@ export const PWAInstallPromptSheet: React.FC = () => {
   };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (isDesktop) return;
     if (info.offset.y > 65 || info.velocity.y > 280) {
       handleDismiss();
     }
@@ -72,22 +69,14 @@ export const PWAInstallPromptSheet: React.FC = () => {
   return (
     <AnimatePresence>
       {delayedVisible && shouldPromptA2HS && (
-        <motion.div
-          key="pwa-install-prompt-layer"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 1, pointerEvents: 'none' }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-end pointer-events-none"
-        >
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-end pointer-events-none">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, pointerEvents: 'none' }}
-            transition={{ duration: 0.13 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             onClick={handleDismiss}
-            style={{ willChange: 'opacity' }}
-            className="fixed inset-0 bg-[#090D0A]/60 pointer-events-auto overscroll-contain"
+            className="fixed inset-0 bg-[#090D0A]/55 backdrop-blur-xs pointer-events-auto"
             aria-hidden="true"
           />
 
@@ -95,24 +84,11 @@ export const PWAInstallPromptSheet: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label={t('pwa.installPromptTitle')}
-            initial={
-              isDesktop
-                ? { opacity: 0, scale: 0.97, y: 14 }
-                : { y: '100%', opacity: 0.94 }
-            }
-            animate={
-              isDesktop
-                ? { opacity: 1, scale: 1, y: 0 }
-                : { y: 0, opacity: 1 }
-            }
-            exit={
-              isDesktop
-                ? { opacity: 0, scale: 0.97, y: 12, pointerEvents: 'none' }
-                : { y: '100%', opacity: 0.94, pointerEvents: 'none' }
-            }
-            transition={{ duration: isDesktop ? 0.14 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            style={{ willChange: 'transform, opacity' }}
-            drag={isDesktop ? false : 'y'}
+            initial={{ y: '100%', opacity: 0.9 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0.9 }}
+            transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+            drag="y"
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0 }}
@@ -120,11 +96,11 @@ export const PWAInstallPromptSheet: React.FC = () => {
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
-              onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
-              className="-mx-5 px-5 pt-1 pb-3 touch-none select-none cursor-grab active:cursor-grabbing sm:hidden"
+              onPointerDown={(e) => dragControls.start(e)}
+              className="-mx-5 px-5 pt-1 pb-3 touch-none select-none cursor-grab active:cursor-grabbing"
               aria-hidden="true"
             >
               <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--border-strong)]" />
@@ -192,7 +168,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
               </div>
             )}
           </motion.section>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

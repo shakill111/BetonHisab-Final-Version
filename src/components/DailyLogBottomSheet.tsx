@@ -25,8 +25,6 @@ import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
-import { useIsDesktopViewport } from '../hooks/useIsDesktopViewport';
-import { closeAllFloatingOverlays } from '../utils/floatingOverlayBus';
 import type { AttendanceStatus, OvertimeEntryMethod } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
@@ -248,7 +246,6 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const step2LayerId = `${baseLayerId}:step2`;
 
   const dragControls = useDragControls();
-  const isDesktop = useIsDesktopViewport();
   const [date, setDate] = useState(targetDate);
   const [step, setStep] = useState<1 | 2>(initialStep);
   const [selectedChoice, setSelectedChoice] = useState<DutyChoiceId>('present');
@@ -451,10 +448,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
   // Escape key closes sheet (unless an InfoHintButton popover is open)
   useEffect(() => {
-    if (!isOpen) {
-      closeAllFloatingOverlays();
-      return;
-    }
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (document.querySelector('[data-floating-overlay="true"]')) return;
@@ -780,7 +774,6 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (isDesktop) return;
     if (info.offset.y > 70 || info.velocity.y > 300) {
       onClose();
     }
@@ -936,22 +929,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
-          key="daily-log-sheet-layer"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 1, pointerEvents: 'none' }}
-          transition={{ duration: 0.14 }}
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4 overscroll-contain"
-        >
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, pointerEvents: 'none' }}
-            transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.08 }}
             onClick={onClose}
-            style={{ willChange: 'opacity' }}
-            className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+            className="fixed inset-0 bg-[#090D0A]/65 backdrop-blur-xs"
             aria-hidden="true"
           />
 
@@ -959,27 +944,11 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={t('dailyLog.title')}
-            initial={
-              isDesktop
-                ? { opacity: 0, scale: 0.97, y: 10 }
-                : { y: '100%', opacity: 0.96 }
-            }
-            animate={
-              isDesktop
-                ? { opacity: 1, scale: 1, y: 0 }
-                : { y: 0, opacity: 1 }
-            }
-            exit={
-              isDesktop
-                ? { opacity: 0, scale: 0.97, y: 8, pointerEvents: 'none' }
-                : { y: '100%', opacity: 0.96, pointerEvents: 'none' }
-            }
-            transition={{
-              duration: isDesktop ? 0.14 : 0.2,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            style={{ willChange: 'transform, opacity' }}
-            drag={isDesktop ? false : 'y'}
+            initial={{ y: '100%', opacity: 0.94 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0.94 }}
+            transition={{ type: 'spring', damping: 38, stiffness: 560, mass: 0.72 }}
+            drag="y"
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0 }}
@@ -991,13 +960,11 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
           >
             {/* Top Drag Handle + Header */}
             <div
-              onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
-              className={`shrink-0 px-5 pt-3 sm:pt-4 pb-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] select-none ${
-                isDesktop ? '' : 'touch-none cursor-grab active:cursor-grabbing'
-              }`}
+              onPointerDown={(e) => dragControls.start(e)}
+              className="shrink-0 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)] glass-bar touch-none select-none cursor-grab active:cursor-grabbing"
             >
               <div
-                className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--border-strong)] sm:hidden"
+                className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--border-strong)]"
                 aria-hidden="true"
               />
               <div className="flex items-start justify-between gap-3">
@@ -1033,7 +1000,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onClose}
                   aria-label={t('common.close')}
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-colors"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1041,7 +1008,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div className="flex-1 overflow-y-auto px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               <AnimatePresence initial={false}>
                 {step === 1 ? (
                   <motion.div
@@ -1975,7 +1942,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
             {/* Sticky Final Action Footer */}
             {step === 2 && (
-              <div className="shrink-0 px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2">
+              <div className="shrink-0 px-5 py-3.5 border-t border-[var(--border-subtle)] glass-bar space-y-2">
                 <button
                   type="button"
                   onClick={handleSave}
@@ -1986,7 +1953,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               </div>
             )}
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );

@@ -1,11 +1,8 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
-import {
-  announceFloatingOverlayOpen,
-  subscribeFloatingOverlayClose,
-} from '../utils/floatingOverlayBus';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 export interface ModernSelectOption {
   value: string;
@@ -72,8 +69,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   const customInputRef = useRef<HTMLInputElement | null>(null);
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
-  const floatingId = `select:${listboxId}`;
-  const hasAddCustom = Boolean(onAddCustom);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
@@ -102,7 +97,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     );
   }, [options, trimmedQuery]);
 
-  const measurePosition = useCallback(() => {
+  const measurePosition = () => {
     const el = triggerRef.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
@@ -114,40 +109,28 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     const spaceAbove = box.top - margin;
     const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (hasAddCustom ? 46 : 0)));
+    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (onAddCustom ? 46 : 0)));
     const width = Math.min(Math.max(box.width, 280), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
-    const top = Math.round(openUpward ? box.top - gap : box.bottom + gap);
-    const roundedLeft = Math.round(left);
-    const roundedWidth = Math.round(width);
-    const roundedMaxHeight = Math.round(maxHeight);
 
-    setRect((prev) => {
-      if (
-        prev &&
-        prev.top === top &&
-        prev.left === roundedLeft &&
-        prev.width === roundedWidth &&
-        prev.maxHeight === roundedMaxHeight &&
-        prev.openUpward === openUpward
-      ) {
-        return prev;
-      }
-      return {
-        top,
-        left: roundedLeft,
-        width: roundedWidth,
-        maxHeight: roundedMaxHeight,
-        openUpward,
-      };
+    setRect({
+      top: openUpward ? box.top - gap : box.bottom + gap,
+      left,
+      width,
+      maxHeight,
+      openUpward,
     });
-  }, [hasAddCustom]);
+  };
 
-  useEffect(() => {
-    return subscribeFloatingOverlayClose(floatingId, () => {
-      setOpen(false);
-    });
-  }, [floatingId]);
+  useOverlayLayer({
+    id: `select:${listboxId}`,
+    isOpen: open,
+    onDismiss: () => setOpen(false),
+    onRestore: () => {
+      measurePosition();
+      setOpen(true);
+    },
+  });
 
   useEffect(() => {
     if (!open) {
@@ -160,23 +143,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
 
     measurePosition();
 
-    let rafId: number | null = null;
-    const scheduleReposition = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        measurePosition();
-      });
-    };
-
-    const handleScroll = (e: Event) => {
-      const target = e.target;
-      if (target instanceof Node && menuRef.current?.contains(target)) {
-        return;
-      }
-      scheduleReposition();
-    };
-
+    const handleReposition = () => measurePosition();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -192,77 +159,52 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         triggerRef.current?.focus();
       }
     };
-
-    const handleOutsidePointerDown = (e: PointerEvent) => {
-      const target = e.target as Node | null;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
       if (
-        target &&
-        (triggerRef.current?.contains(target) || menuRef.current?.contains(target))
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
       ) {
         return;
       }
       setOpen(false);
     };
 
-    const handleOutsideFocusIn = (e: FocusEvent) => {
-      const target = e.target as Node | null;
-      if (
-        target &&
-        (triggerRef.current?.contains(target) || menuRef.current?.contains(target))
-      ) {
-        return;
-      }
-      setOpen(false);
-    };
-
-    window.addEventListener('resize', scheduleReposition, { passive: true });
-    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
     window.addEventListener('keydown', handleKeyDown, true);
-    document.addEventListener('pointerdown', handleOutsidePointerDown, true);
-    document.addEventListener('focusin', handleOutsideFocusIn, true);
+    document.addEventListener('pointerdown', handlePointerDown);
 
-    let focusTimer: number | undefined;
     if (searchable && !isCustomMode) {
-      focusTimer = window.setTimeout(() => {
-        searchInputRef.current?.focus({ preventScroll: true });
-      }, 24);
+      window.setTimeout(() => searchInputRef.current?.focus(), 30);
     }
 
     return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      if (focusTimer !== undefined) window.clearTimeout(focusTimer);
-      window.removeEventListener('resize', scheduleReposition);
-      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
       window.removeEventListener('keydown', handleKeyDown, true);
-      document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
-      document.removeEventListener('focusin', handleOutsideFocusIn, true);
+      document.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [open, searchable, isCustomMode, measurePosition]);
+  }, [open, searchable, isCustomMode]);
 
   useEffect(() => {
     if (open && isCustomMode) {
-      const timer = window.setTimeout(() => {
-        customInputRef.current?.focus({ preventScroll: true });
-      }, 20);
-      return () => window.clearTimeout(timer);
+      window.setTimeout(() => customInputRef.current?.focus(), 20);
     }
   }, [open, isCustomMode]);
 
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
-      announceFloatingOverlayOpen(floatingId);
       measurePosition();
-      setOpen(true);
-    } else {
-      setOpen(false);
     }
+    setOpen((prev) => !prev);
   };
 
   const handleSelect = (optValue: string) => {
     onChange(optValue);
     setOpen(false);
-    triggerRef.current?.focus({ preventScroll: true });
+    triggerRef.current?.focus();
   };
 
   const submitCustom = async (rawValue: string) => {
@@ -275,7 +217,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
       setCustomDraft('');
       setSearchQuery('');
       setOpen(false);
-      triggerRef.current?.focus({ preventScroll: true });
+      triggerRef.current?.focus();
     } finally {
       setAddingCustom(false);
     }
@@ -334,12 +276,12 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 ref={menuRef}
                 id={listboxId}
                 role="listbox"
-                data-floating-overlay={open ? 'true' : undefined}
+                data-floating-overlay="true"
                 aria-label={ariaLabel ?? placeholder}
-                initial={{ opacity: 0, y: rect.openUpward ? 4 : -4, scale: 0.98 }}
+                initial={{ opacity: 0, y: rect.openUpward ? 6 : -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: rect.openUpward ? 4 : -4, scale: 0.98, pointerEvents: 'none' }}
-                transition={{ duration: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                exit={{ opacity: 0, y: rect.openUpward ? 6 : -6, scale: 0.98 }}
+                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
                 style={{
                   position: 'fixed',
                   left: rect.left,
@@ -348,7 +290,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                     ? { bottom: window.innerHeight - rect.top }
                     : { top: rect.top }),
                   zIndex: 140,
-                  willChange: 'transform, opacity',
                 }}
                 className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.58)] overflow-hidden"
               >
@@ -384,10 +325,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           onClick={() => {
                             setIsCustomMode(false);
                             setCustomDraft('');
-                            window.setTimeout(
-                              () => searchInputRef.current?.focus({ preventScroll: true }),
-                              20
-                            );
+                            window.setTimeout(() => searchInputRef.current?.focus(), 20);
                           }}
                           className="min-h-[38px] min-w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         >
@@ -435,7 +373,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                 setIsCustomMode(true);
                               }
                             }}
-                            className="w-full min-h-[36px] rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/40 px-3 py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-[0.99] transition-transform disabled:opacity-50"
+                            className="w-full min-h-[36px] rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/40 px-3 py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" aria-hidden="true" />
                             <span className="truncate">
@@ -452,7 +390,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
 
                 <div
                   style={{ maxHeight: rect.maxHeight }}
-                  className="overflow-y-auto overscroll-contain p-1.5 space-y-1"
+                  className="overflow-y-auto p-1.5 space-y-1"
                 >
                   {filteredOptions.length === 0 ? (
                     <p className="px-3 py-4 text-center text-xs font-medium text-[var(--text-muted)]">
