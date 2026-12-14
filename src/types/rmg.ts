@@ -63,6 +63,7 @@ export interface WorkerProfile {
   id: string;
   full_name: string;
   company_id: string | null;
+  custom_company_name?: string;
   branch: string;
   worker_id: string;
   join_date: string;

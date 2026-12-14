@@ -184,8 +184,11 @@ export const ReportsPage: React.FC = () => {
   const activeUserId = user?.id ?? profile.id;
 
   const companyName = useMemo(
-    () => companies.find((c) => c.id === profile.company_id)?.name ?? 'Desh Knitwear & Apparels Ltd.',
-    [companies, profile.company_id]
+    () =>
+      companies.find((c) => c.id === profile.company_id)?.name ??
+      profile.custom_company_name ??
+      'Desh Knitwear & Apparels Ltd.',
+    [companies, profile.company_id, profile.custom_company_name]
   );
 
   const report = useMemo(
