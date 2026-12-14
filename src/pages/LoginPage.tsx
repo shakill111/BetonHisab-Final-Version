@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { BrandLogo, BrandMiniLoader, BrandWordmark } from '../components/BrandLogo';
+import { BrandLogo, BrandWordmark } from '../components/BrandLogo';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { PWAInstallButton } from '../components/PWAInstallButton';
@@ -397,14 +397,10 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
-                  {submitting ? (
-                    <BrandMiniLoader size={20} variant="on-neon" />
-                  ) : (
-                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  )}
                   <span>{t('auth.signInBtn')}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
               </motion.form>
             )}
@@ -590,14 +586,10 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
-                  {submitting ? (
-                    <BrandMiniLoader size={20} variant="on-neon" />
-                  ) : (
-                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  )}
                   <span>{t('auth.signUpBtn')}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
               </motion.form>
             )}
@@ -665,10 +657,9 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
+                  className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
                 >
-                  {submitting && <BrandMiniLoader size={20} variant="on-neon" />}
-                  <span>{t('auth.sendResetBtn')}</span>
+                  {t('auth.sendResetBtn')}
                 </button>
               </motion.form>
             )}

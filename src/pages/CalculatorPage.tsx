@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
-import { BrandMiniLoader } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
@@ -247,18 +246,15 @@ export const CalculatorPage: React.FC = () => {
   const handleSaveToday = async () => {
     setSavingToday(true);
     try {
-      await Promise.all([
-        upsertAttendanceAndOt({
-          date: getTodayIsoDate(),
-          status: dutyType,
-          note: '',
-          isHolidayAdjustment: false,
-          otHours: dailySummary.hours,
-          snackBill: dailySnackBill,
-          nightBill: dailyNightBill,
-        }),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
-      ]);
+      await upsertAttendanceAndOt({
+        date: getTodayIsoDate(),
+        status: dutyType,
+        note: '',
+        isHolidayAdjustment: false,
+        otHours: dailySummary.hours,
+        snackBill: dailySnackBill,
+        nightBill: dailyNightBill,
+      });
       toast.success(t('calculator.savedTodayToast'));
     } finally {
       setSavingToday(false);
@@ -788,19 +784,10 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 disabled={savingToday}
                 onClick={handleSaveToday}
-                className="relative z-10 w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
+                className="relative z-10 w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
               >
-                {savingToday ? (
-                  <>
-                    <BrandMiniLoader size={20} variant="on-neon" />
-                    <span>{t('common.saving')}</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{t('calculator.saveTodayBtn')}</span>
-                  </>
-                )}
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('calculator.saveTodayBtn')}</span>
               </button>
             </>
           ) : (
