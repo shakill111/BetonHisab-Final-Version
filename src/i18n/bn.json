@@ -744,6 +744,8 @@
     "offlineBanner": "অফলাইন মোড — তথ্য আপনার ডিভাইসে সংরক্ষিত হচ্ছে।",
     "networkError": "কোনো ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে আবার চেষ্টা করুন।",
     "checkingSession": "নিরাপদ সেশন যাচাই করা হচ্ছে...",
+    "saving": "সংরক্ষণ হচ্ছে...",
+    "updating": "আপডেট হচ্ছে...",
     "installIosTitle": "আইফোনে BetonHisab ইনস্টল করুন",
     "installIosStep1": "১. সাফারি ব্রাউজারের Share বাটনে ট্যাপ করুন।",
     "installIosStep2": "২. নিচে স্ক্রল করে Add to Home Screen চাপুন।"

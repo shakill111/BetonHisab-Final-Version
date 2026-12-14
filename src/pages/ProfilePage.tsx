@@ -28,6 +28,7 @@ import {
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
+import { BrandMiniLoader } from '../components/BrandLogo';
 import { DigitalIdCard } from '../components/DigitalIdCard';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
@@ -145,6 +146,8 @@ export const ProfilePage: React.FC = () => {
   const [showPasswords, setShowPasswords] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isSavingPersonal, setIsSavingPersonal] = useState(false);
+  const [isSavingJob, setIsSavingJob] = useState(false);
 
   const securitySectionRef = useRef<HTMLElement | null>(null);
   const newEmailInputRef = useRef<HTMLInputElement | null>(null);
@@ -293,7 +296,7 @@ export const ProfilePage: React.FC = () => {
 
   const handleSavePersonalDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return;
+    if (!fullName.trim() || isSavingPersonal) return;
 
     const trimmedWeight = weight.trim();
     const numericWeight = trimmedWeight === '' ? null : Number(trimmedWeight);
@@ -302,22 +305,31 @@ export const ProfilePage: React.FC = () => {
         ? Math.round(numericWeight * 10) / 10
         : null;
 
-    await updateProfile({
-      full_name: fullName.trim(),
-      blood_group: (bloodGroup as BloodGroup | '') || '',
-      height: height.trim(),
-      weight: parsedWeight,
-      address: address.trim(),
-      emergency_contact_name: emergencyName.trim(),
-      emergency_contact_phone: emergencyPhone.trim(),
-    });
+    setIsSavingPersonal(true);
+    try {
+      await Promise.all([
+        updateProfile({
+          full_name: fullName.trim(),
+          blood_group: (bloodGroup as BloodGroup | '') || '',
+          height: height.trim(),
+          weight: parsedWeight,
+          address: address.trim(),
+          emergency_contact_name: emergencyName.trim(),
+          emergency_contact_phone: emergencyPhone.trim(),
+        }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+      ]);
 
-    toast.success(t('profile.savedToast'));
-    setPersonalEditOpen(false);
+      toast.success(t('profile.savedToast'));
+      setPersonalEditOpen(false);
+    } finally {
+      setIsSavingPersonal(false);
+    }
   };
 
   const handleSaveJobDetails = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingJob) return;
 
     const parsedOt = customOtRate.trim() === '' ? null : Math.max(0, Number(customOtRate) || 0);
     const finalDesignation =
@@ -325,24 +337,32 @@ export const ProfilePage: React.FC = () => {
         ? customDesignation.trim() || getDefaultDesignationIdForGrade(gradeId)
         : designationChoice;
 
-    await updateProfile({
-      worker_id: workerId.trim() || profile.worker_id,
-      join_date: joinDate || profile.join_date,
-      company_id: companyId || null,
-      branch,
-      wage_schedule_id: wageScheduleId,
-      grade_id: gradeId || null,
-      designation: finalDesignation,
-      base_salary: Math.max(0, Number(baseSalary) || profile.base_salary),
-      custom_ot_rate: parsedOt,
-      snack_bill_rate: Math.max(0, Number(snackBillRate) || 0),
-      night_bill_rate: Math.max(0, Number(nightBillRate) || 0),
-      target_bonus: Math.max(0, Number(targetBonus) || 0),
-      attendance_bonus: Math.max(0, Number(attendanceBonus) || 0),
-    });
+    setIsSavingJob(true);
+    try {
+      await Promise.all([
+        updateProfile({
+          worker_id: workerId.trim() || profile.worker_id,
+          join_date: joinDate || profile.join_date,
+          company_id: companyId || null,
+          branch,
+          wage_schedule_id: wageScheduleId,
+          grade_id: gradeId || null,
+          designation: finalDesignation,
+          base_salary: Math.max(0, Number(baseSalary) || profile.base_salary),
+          custom_ot_rate: parsedOt,
+          snack_bill_rate: Math.max(0, Number(snackBillRate) || 0),
+          night_bill_rate: Math.max(0, Number(nightBillRate) || 0),
+          target_bonus: Math.max(0, Number(targetBonus) || 0),
+          attendance_bonus: Math.max(0, Number(attendanceBonus) || 0),
+        }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+      ]);
 
-    toast.success(t('profile.savedToast'));
-    setJobEditOpen(false);
+      toast.success(t('profile.savedToast'));
+      setJobEditOpen(false);
+    } finally {
+      setIsSavingJob(false);
+    }
   };
 
   // Scroll to & briefly highlight Account & Security when navigated from Sidebar
@@ -1127,9 +1147,10 @@ export const ProfilePage: React.FC = () => {
                       type="button"
                       onClick={() => void handleSendResetEmail()}
                       disabled={isSendingReset}
-                      className="mt-1 inline-flex items-center text-[11px] font-extrabold text-accent-neon hover:underline disabled:opacity-50"
+                      className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-accent-neon hover:underline disabled:opacity-60"
                     >
-                      {t('profile.sendResetEmailBtn')}
+                      {isSendingReset && <BrandMiniLoader size={14} />}
+                      <span>{t('profile.sendResetEmailBtn')}</span>
                     </button>
                   )}
                 </div>
@@ -1367,9 +1388,17 @@ export const ProfilePage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            disabled={isSavingPersonal}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
           >
-            {t('profile.saveProfile')}
+            {isSavingPersonal ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.saving')}</span>
+              </>
+            ) : (
+              t('profile.saveProfile')
+            )}
           </button>
         </form>
       </BottomSheet>
@@ -1740,9 +1769,17 @@ export const ProfilePage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            disabled={isSavingJob}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
           >
-            {t('profile.saveProfile')}
+            {isSavingJob ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.saving')}</span>
+              </>
+            ) : (
+              t('profile.saveProfile')
+            )}
           </button>
         </form>
       </BottomSheet>
@@ -1886,9 +1923,16 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingEmail}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-75"
           >
-            {t('profile.changeEmailBtn')}
+            {isUpdatingEmail ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.updating')}</span>
+              </>
+            ) : (
+              t('profile.changeEmailBtn')
+            )}
           </button>
         </form>
       </BottomSheet>
@@ -2039,9 +2083,18 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingPassword}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-75"
           >
-            {hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+            {isUpdatingPassword ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.updating')}</span>
+              </>
+            ) : hasAccountPassword ? (
+              t('profile.changePasswordBtn')
+            ) : (
+              t('profile.setPasswordBtn')
+            )}
           </button>
         </form>
       </BottomSheet>

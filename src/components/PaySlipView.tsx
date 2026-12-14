@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Download, FileCheck2, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, Download, FileCheck2, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BrandMiniLoader } from './BrandLogo';
 import { InfoHintButton } from './InfoHintButton';
 import type { LanguagePref } from '../types/rmg';
 import {
@@ -179,7 +180,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
     if (savingSlip) return;
     setSavingSlip(true);
     try {
-      await onGenerateAndLock();
+      await Promise.all([
+        onGenerateAndLock(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+      ]);
       toast.success(t('salary.savedSuccess'));
     } finally {
       setSavingSlip(false);
@@ -219,7 +223,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           >
             {downloadingPdf ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-[#090D0A]" aria-hidden="true" />
+                <BrandMiniLoader size={20} variant="on-neon" />
                 <span>{t('salary.generatingPdfBtn')}</span>
               </>
             ) : (
@@ -898,10 +902,19 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleLockClick}
             disabled={savingSlip}
-            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-75"
           >
-            <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{t('salary.generatePayslipBtn')}</span>
+            {savingSlip ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.saving')}</span>
+              </>
+            ) : (
+              <>
+                <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('salary.generatePayslipBtn')}</span>
+              </>
+            )}
           </button>
         </section>
       )}

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Building2, Check, Plus, Search } from 'lucide-re
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
-import { BrandLogo } from '../components/BrandLogo';
+import { BrandLogo, BrandMiniLoader } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
@@ -958,10 +958,19 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleFinish}
-                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
               >
-                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t('onboarding.finishBtn')}</span>
+                {submitting ? (
+                  <>
+                    <BrandMiniLoader size={20} variant="on-neon" />
+                    <span>{t('common.saving')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('onboarding.finishBtn')}</span>
+                  </>
+                )}
               </button>
             )}
           </div>
