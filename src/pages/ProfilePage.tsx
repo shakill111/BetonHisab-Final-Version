@@ -914,9 +914,16 @@ export const ProfilePage: React.FC = () => {
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
-                  {t('profile.jobDetailsHeading')}
-                </h2>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                    {t('profile.jobDetailsHeading')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('profile.jobInfoTitle')}
+                    body={t('profile.jobInfoBody')}
+                    ariaLabel={t('profile.jobInfoTitle')}
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -1223,6 +1230,13 @@ export const ProfilePage: React.FC = () => {
         isOpen={personalEditOpen}
         onClose={() => setPersonalEditOpen(false)}
         title={t('profile.editPersonalTitle')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.personalInfoTitle')}
+            body={t('profile.personalInfoBody')}
+            ariaLabel={t('profile.personalInfoTitle')}
+          />
+        }
         historyId="profile-personal-edit"
         onRestore={() => {
           if (!personalEditOpen) openPersonalEditSheet();
@@ -1409,6 +1423,13 @@ export const ProfilePage: React.FC = () => {
         isOpen={jobEditOpen}
         onClose={() => setJobEditOpen(false)}
         title={t('profile.editJobTitle')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.jobInfoTitle')}
+            body={t('profile.jobInfoBody')}
+            ariaLabel={t('profile.jobInfoTitle')}
+          />
+        }
         historyId="profile-job-edit"
         onRestore={() => {
           if (!jobEditOpen) openJobEditSheet();
@@ -1782,6 +1803,13 @@ export const ProfilePage: React.FC = () => {
         isOpen={emailSheetOpen}
         onClose={() => setEmailSheetOpen(false)}
         title={t('profile.editEmailTitle')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.changeEmailInfoTitle')}
+            body={t('profile.changeEmailInfoBody')}
+            ariaLabel={t('profile.changeEmailInfoTitle')}
+          />
+        }
         historyId="profile-change-email"
         onRestore={() => setEmailSheetOpen(true)}
       >
@@ -1928,6 +1956,13 @@ export const ProfilePage: React.FC = () => {
         isOpen={passwordSheetOpen}
         onClose={() => setPasswordSheetOpen(false)}
         title={hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.changePasswordInfoTitle')}
+            body={t('profile.changePasswordInfoBody')}
+            ariaLabel={t('profile.changePasswordInfoTitle')}
+          />
+        }
         historyId="profile-change-password"
         onRestore={() => setPasswordSheetOpen(true)}
       >
@@ -2081,6 +2116,13 @@ export const ProfilePage: React.FC = () => {
         isOpen={remindersSheetOpen}
         onClose={() => setRemindersSheetOpen(false)}
         title={t('profile.notificationsHeading')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.remindersInfoTitle')}
+            body={t('profile.remindersInfoBody')}
+            ariaLabel={t('profile.remindersInfoTitle')}
+          />
+        }
         historyId="profile-reminders"
         onRestore={() => setRemindersSheetOpen(true)}
       >

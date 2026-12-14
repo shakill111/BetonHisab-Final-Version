@@ -7,6 +7,7 @@ interface BottomSheetProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  titleExtra?: React.ReactNode;
   subtitle?: string;
   children: React.ReactNode;
   historyId?: string;
@@ -18,6 +19,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   isOpen,
   onClose,
   title,
+  titleExtra,
   subtitle,
   children,
   historyId,
@@ -95,8 +97,18 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
                 aria-hidden="true"
               />
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">{title}</h2>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">{title}</h2>
+                    {titleExtra && (
+                      <span
+                        className="shrink-0 flex items-center"
+                        onPointerDown={(e) => e.stopPropagation()}
+                      >
+                        {titleExtra}
+                      </span>
+                    )}
+                  </div>
                   {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</p>}
                 </div>
                 <button
