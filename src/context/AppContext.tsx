@@ -7,7 +7,6 @@ import {
   RMG_2026_GRADES,
   getDefaultDesignationIdForGrade,
   getGradesForSchedule,
-  resolveGradeFromSchedule,
 } from '../data/rmgReference';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -286,7 +285,6 @@ interface AppContextValue {
     branch: string;
     minWageGrade?: string;
   }) => Promise<Company>;
-  addCompanyBranch: (companyId: string, branchName: string) => Promise<void>;
   completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<void>;
   updateProfile: (patch: Partial<WorkerProfile>) => Promise<void>;
   upsertAttendanceAndOt: (params: {
@@ -517,7 +515,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   preferLocalOrMeta,
                 });
 
-          const baseCompanies = compData?.length
+          const mergedCompanies = compData?.length
             ? [
                 ...(compData as Company[]),
                 ...(isSameUser
@@ -532,21 +530,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : isSameUser
               ? prev.companies
               : INITIAL_COMPANIES;
-
-          const mergedCompanies =
-            nextProfile.company_id &&
-            nextProfile.custom_company_name &&
-            !baseCompanies.some((c) => c.id === nextProfile.company_id)
-              ? [
-                  ...baseCompanies,
-                  {
-                    id: nextProfile.company_id,
-                    name: nextProfile.custom_company_name,
-                    branches: nextProfile.branch ? [nextProfile.branch] : [],
-                    min_wage_grade: 'Grade 4',
-                  },
-                ]
-              : baseCompanies;
 
           const defaultPrefs = createDefaultNotificationPrefs();
 
@@ -683,21 +666,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.profile.wage_schedule_id]
   );
 
-  const activeGrade = useMemo(
-    () =>
-      resolveGradeFromSchedule(
-        state.profile.grade_id,
-        state.profile.base_salary,
-        state.profile.wage_schedule_id,
-        state.profile.custom_ot_rate
-      ),
-    [
-      state.profile.base_salary,
-      state.profile.custom_ot_rate,
-      state.profile.grade_id,
-      state.profile.wage_schedule_id,
-    ]
-  );
+  const activeGrade = useMemo(() => {
+    return (
+      resolvedGrades.find((g) => g.id === state.profile.grade_id) ??
+      resolvedGrades[resolvedGrades.length - 1] ??
+      RMG_2026_GRADES[3]
+    );
+  }, [resolvedGrades, state.profile.grade_id]);
 
   const signIn = useCallback(
     async ({
@@ -1015,33 +990,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addCustomCompany = useCallback(
     async (params: { name: string; branch: string; minWageGrade?: string }): Promise<Company> => {
-      const cleanName = params.name.trim();
-      const cleanBranch = params.branch.trim();
-      const existingMatch = stateRef.current.companies.find(
-        (c) => c.name.trim().toLowerCase() === cleanName.toLowerCase()
-      );
-      if (existingMatch) {
-        if (
-          cleanBranch &&
-          !existingMatch.branches.some((b) => b.trim().toLowerCase() === cleanBranch.toLowerCase())
-        ) {
-          const updated: Company = {
-            ...existingMatch,
-            branches: [...existingMatch.branches, cleanBranch],
-          };
-          setState((prev) => ({
-            ...prev,
-            companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
-          }));
-          return updated;
-        }
-        return existingMatch;
-      }
-
       const newCompany: Company = {
         id: `comp-${Date.now()}`,
-        name: cleanName,
-        branches: cleanBranch ? [cleanBranch] : [],
+        name: params.name.trim(),
+        branches: [params.branch.trim()],
         min_wage_grade: params.minWageGrade ?? 'Grade 4',
       };
 
@@ -1078,54 +1030,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [notifyNetworkFailure, state.user?.id]
   );
 
-  const addCompanyBranch = useCallback(
-    async (companyId: string, branchName: string) => {
-      const cleanBranch = branchName.trim();
-      if (!companyId || !cleanBranch) return;
-      const target = stateRef.current.companies.find((c) => c.id === companyId);
-      if (!target) return;
-      if (target.branches.some((b) => b.trim().toLowerCase() === cleanBranch.toLowerCase())) {
-        return;
-      }
-      const nextBranches = [...target.branches, cleanBranch];
-      setState((prev) => ({
-        ...prev,
-        companies: prev.companies.map((c) =>
-          c.id === companyId ? { ...c, branches: nextBranches } : c
-        ),
-      }));
-      if (isSupabaseConfigured && supabase && isUuid(state.user?.id) && isUuid(companyId)) {
-        try {
-          await supabase
-            .from('companies')
-            .update({ branches: nextBranches })
-            .eq('id', companyId);
-        } catch {
-          // Local state remains updated
-        }
-      }
-    },
-    [state.user?.id]
-  );
-
   const completeOnboarding = useCallback(
     async (patch: Partial<WorkerProfile>) => {
       const curState = stateRef.current;
       const userId = curState.user?.id ?? curState.profile.id;
       const scheduleId = patch.wage_schedule_id ?? curState.profile.wage_schedule_id ?? 'rmg-2026';
       const scheduleGrades = getGradesForSchedule(scheduleId);
-      const nextCompanyId =
-        patch.company_id !== undefined ? patch.company_id : curState.profile.company_id;
-      const matchedCompany = curState.companies.find((c) => c.id === nextCompanyId);
-      const isStarterCompany = INITIAL_COMPANIES.some((ic) => ic.id === nextCompanyId);
-      const resolvedCustomCompanyName =
-        patch.custom_company_name !== undefined
-          ? patch.custom_company_name
-          : matchedCompany && !isStarterCompany
-            ? matchedCompany.name
-            : isStarterCompany
-              ? ''
-              : curState.profile.custom_company_name ?? '';
       const selectedGrade =
         scheduleGrades.find((g) => g.id === patch.grade_id) ??
         scheduleGrades.find((g) => g.id === curState.profile.grade_id) ??
@@ -1135,7 +1045,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...curState.profile,
         ...patch,
         id: userId,
-        custom_company_name: resolvedCustomCompanyName,
         wage_schedule_id: scheduleId,
         designation: patch.designation ?? getDefaultDesignationIdForGrade(selectedGrade.id),
         snack_bill_rate:
@@ -1243,24 +1152,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : prevProfile.base_salary;
 
       const resolvedUid = curState.user?.id ?? prevProfile.id;
-      const nextCompanyId =
-        patch.company_id !== undefined ? patch.company_id : prevProfile.company_id;
-      const matchedCompany = curState.companies.find((c) => c.id === nextCompanyId);
-      const isStarterCompany = INITIAL_COMPANIES.some((ic) => ic.id === nextCompanyId);
-      const resolvedCustomCompanyName =
-        patch.custom_company_name !== undefined
-          ? patch.custom_company_name
-          : patch.company_id !== undefined
-            ? matchedCompany && !isStarterCompany
-              ? matchedCompany.name
-              : ''
-            : prevProfile.custom_company_name ?? '';
-
       const nextProfileSnapshot: WorkerProfile = {
         ...prevProfile,
         ...patch,
         id: resolvedUid,
-        custom_company_name: resolvedCustomCompanyName,
         wage_schedule_id: nextScheduleId,
         base_salary: patch.base_salary ?? computedBase,
       };
@@ -2523,7 +2418,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       signOut,
       setLanguage,
       addCustomCompany,
-      addCompanyBranch,
       completeOnboarding,
       updateProfile,
       upsertAttendanceAndOt,
@@ -2541,7 +2435,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }),
     [
       activeGrade,
-      addCompanyBranch,
       addCustomCompany,
       authLoading,
       cancelLeaveRequest,

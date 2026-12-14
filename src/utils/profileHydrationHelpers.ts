@@ -15,7 +15,6 @@ export interface ProfileMetaSnapshot {
   db_synced?: boolean;
   full_name: string;
   company_id: string | null;
-  custom_company_name?: string;
   branch: string;
   worker_id: string;
   join_date: string;
@@ -45,7 +44,6 @@ export function createBlankProfile(userId: string): WorkerProfile {
     id: userId,
     full_name: '',
     company_id: INITIAL_COMPANIES[0]?.id ?? null,
-    custom_company_name: '',
     branch: INITIAL_COMPANIES[0]?.branches[0] ?? '',
     worker_id: '',
     join_date: getTodayIsoDate(),
@@ -86,7 +84,6 @@ export function extractProfileMeta(
     db_synced: options?.dbSynced ?? true,
     full_name: prof.full_name,
     company_id: prof.company_id,
-    custom_company_name: prof.custom_company_name ?? '',
     branch: prof.branch,
     worker_id: prof.worker_id,
     join_date: prof.join_date,
@@ -289,19 +286,10 @@ export function mergeHydratedProfile(params: {
       normalizeGender(local?.gender) ||
       '';
 
-  const resolvedCustomCompanyName = dbIsStaleOrUnsynced
-    ? (typeof local?.custom_company_name === 'string' && local.custom_company_name) ||
-      (typeof meta?.custom_company_name === 'string' && meta.custom_company_name) ||
-      ''
-    : (typeof meta?.custom_company_name === 'string' && meta.custom_company_name) ||
-      (typeof local?.custom_company_name === 'string' && local.custom_company_name) ||
-      '';
-
   return {
     ...merged,
     id: params.uid,
     company_id: resolvedCompanyId ?? null,
-    custom_company_name: resolvedCustomCompanyName,
     grade_id: resolvedGradeId ?? null,
     join_date: resolvedJoinDate,
     wage_schedule_id: 'rmg-2026',

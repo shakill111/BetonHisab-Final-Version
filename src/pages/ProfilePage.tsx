@@ -40,12 +40,8 @@ import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
   WAGE_SCHEDULES_METADATA,
-  buildCustomWageGrade,
-  createCustomGradeId,
-  extractCustomGradeName,
   getDefaultDesignationIdForGrade,
   getGradesForSchedule,
-  isCustomGradeId,
   resolveDesignationLabel,
 } from '../data/rmgReference';
 import type { BloodGroup, Gender, WageScheduleId } from '../types/rmg';
@@ -72,7 +68,7 @@ import {
   isValidEmailAddress,
 } from '../utils/passwordStrength';
 
-
+const CUSTOM_DESIGNATION_KEY = '__custom__';
 
 const OptionalBadge: React.FC<{ label: string }> = ({ label }) => (
   <span className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-1 py-[1px] text-[9px] font-semibold text-[var(--text-muted)] leading-none shrink-0">
@@ -121,8 +117,6 @@ export const ProfilePage: React.FC = () => {
     notificationPrefs,
     setNotificationPrefs,
     requestPushPermission,
-    addCustomCompany,
-    addCompanyBranch,
     updateProfile,
     changeEmail,
     changePassword,
@@ -180,15 +174,13 @@ export const ProfilePage: React.FC = () => {
     profile.wage_schedule_id ?? 'rmg-2026'
   );
   const [gradeId, setGradeId] = useState(profile.grade_id ?? activeGrade.id);
-  const [customAddedGrades, setCustomAddedGrades] = useState<string[]>(() =>
-    isCustomGradeId(profile.grade_id) && profile.grade_id ? [profile.grade_id] : []
-  );
-  const [designationChoice, setDesignationChoice] = useState<string>(
-    () => profile.designation?.trim() || getDefaultDesignationIdForGrade(profile.grade_id)
-  );
-  const [customAddedDesignations, setCustomAddedDesignations] = useState<string[]>(() => {
-    const raw = profile.designation?.trim() ?? '';
-    return raw && !RMG_DESIGNATIONS.some((d) => d.id === raw) ? [raw] : [];
+  const [designationChoice, setDesignationChoice] = useState<string>(() => {
+    const raw = profile.designation ?? getDefaultDesignationIdForGrade(profile.grade_id);
+    return RMG_DESIGNATIONS.some((d) => d.id === raw) ? raw : CUSTOM_DESIGNATION_KEY;
+  });
+  const [customDesignation, setCustomDesignation] = useState<string>(() => {
+    const raw = profile.designation ?? '';
+    return raw && !RMG_DESIGNATIONS.some((d) => d.id === raw) ? raw : '';
   });
   const [baseSalary, setBaseSalary] = useState(String(profile.base_salary));
   const [customOtRate, setCustomOtRate] = useState(
@@ -204,21 +196,12 @@ export const ProfilePage: React.FC = () => {
   const [attendanceBonus, setAttendanceBonus] = useState(String(profile.attendance_bonus));
 
   const selectedCompany = useMemo(
-    () =>
-      companies.find((c) => c.id === profile.company_id) ??
-      (profile.custom_company_name
-        ? {
-            id: profile.company_id ?? 'custom-company',
-            name: profile.custom_company_name,
-            branches: profile.branch ? [profile.branch] : [],
-            min_wage_grade: 'Grade 4',
-          }
-        : companies[0]),
-    [companies, profile.branch, profile.company_id, profile.custom_company_name]
+    () => companies.find((c) => c.id === profile.company_id) ?? companies[0],
+    [companies, profile.company_id]
   );
 
   const formCompany = useMemo(
-    () => companies.find((c) => c.id === companyId) ?? null,
+    () => companies.find((c) => c.id === companyId) ?? companies[0],
     [companies, companyId]
   );
 
@@ -265,14 +248,10 @@ export const ProfilePage: React.FC = () => {
   const openJobEditSheet = () => {
     const curSchedule: WageScheduleId = 'rmg-2026';
     const available2026Grades = getGradesForSchedule(curSchedule);
-    const isCustomGrade = isCustomGradeId(profile.grade_id);
-    const resolvedGradeId =
-      isCustomGrade && profile.grade_id
-        ? profile.grade_id
-        : available2026Grades.some((g) => g.id === profile.grade_id)
-          ? (profile.grade_id as string)
-          : available2026Grades[available2026Grades.length - 1]?.id ?? activeGrade.id;
-    const rawDesig = profile.designation?.trim() || getDefaultDesignationIdForGrade(resolvedGradeId);
+    const resolvedGradeId = available2026Grades.some((g) => g.id === profile.grade_id)
+      ? (profile.grade_id as string)
+      : available2026Grades[available2026Grades.length - 1]?.id ?? activeGrade.id;
+    const rawDesig = profile.designation ?? getDefaultDesignationIdForGrade(resolvedGradeId);
     const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
 
     setWorkerId(profile.worker_id);
@@ -281,15 +260,8 @@ export const ProfilePage: React.FC = () => {
     setBranch(profile.branch);
     setWageScheduleId(curSchedule);
     setGradeId(resolvedGradeId);
-    if (isCustomGrade && resolvedGradeId) {
-      setCustomAddedGrades((prev) =>
-        prev.includes(resolvedGradeId) ? prev : [resolvedGradeId, ...prev]
-      );
-    }
-    setDesignationChoice(rawDesig);
-    if (!isPreset && rawDesig) {
-      setCustomAddedDesignations((prev) => (prev.includes(rawDesig) ? prev : [rawDesig, ...prev]));
-    }
+    setDesignationChoice(isPreset ? rawDesig : CUSTOM_DESIGNATION_KEY);
+    setCustomDesignation(isPreset ? '' : rawDesig);
     setBaseSalary(String(profile.base_salary));
     setCustomOtRate(profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : '');
     setSnackBillRate(String(profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT));
@@ -302,7 +274,6 @@ export const ProfilePage: React.FC = () => {
   const handleScheduleChange = (nextSched: string) => {
     const typed: WageScheduleId = nextSched === 'rmg-2026' ? 'rmg-2026' : 'rmg-2026';
     setWageScheduleId(typed);
-    if (isCustomGradeId(gradeId)) return;
     const nextGrades = getGradesForSchedule(typed);
     const chosen = nextGrades.find((g) => g.id === gradeId) ?? nextGrades[nextGrades.length - 1];
     if (chosen) {
@@ -313,64 +284,14 @@ export const ProfilePage: React.FC = () => {
 
   const handleEditGradeChange = (nextGradeId: string) => {
     setGradeId(nextGradeId);
-    if (!isCustomGradeId(nextGradeId)) {
-      const chosen = formGrades.find((g) => g.id === nextGradeId);
-      if (chosen) {
-        setBaseSalary(String(calculateGrossFromGrade(chosen)));
-      }
-      // Auto-select matching default Designation when Grade changes (user can freely override anytime)
-      setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+    const chosen = formGrades.find((g) => g.id === nextGradeId);
+    if (chosen) {
+      setBaseSalary(String(calculateGrossFromGrade(chosen)));
     }
-  };
-
-  const handleAddCustomFactory = async (factoryName: string) => {
-    const clean = factoryName.trim();
-    if (!clean) return;
-    const created = await addCustomCompany({ name: clean, branch: '' });
-    setCompanyId(created.id);
-    setBranch(created.branches[0] ?? '');
-    toast.success(t('profile.customAddedToast', { name: created.name }));
-  };
-
-  const handleAddCustomBranch = async (branchName: string) => {
-    const clean = branchName.trim();
-    if (!clean) return;
-    if (companyId) {
-      await addCompanyBranch(companyId, clean);
-    }
-    setBranch(clean);
-    toast.success(t('profile.customAddedToast', { name: clean }));
-  };
-
-  const handleAddCustomGrade = (gradeLabel: string) => {
-    const clean = gradeLabel.trim();
-    if (!clean) return;
-    const nextId = createCustomGradeId(clean);
-    setCustomAddedGrades((prev) => (prev.includes(nextId) ? prev : [nextId, ...prev]));
-    setGradeId(nextId);
-    toast.success(t('profile.customAddedToast', { name: clean }));
-  };
-
-  const handleAddCustomDesignation = (roleName: string) => {
-    const clean = roleName.trim();
-    if (!clean) return;
-    const matchedPreset = RMG_DESIGNATIONS.find(
-      (d) =>
-        d.label_en.toLowerCase() === clean.toLowerCase() ||
-        d.label_bn.toLowerCase() === clean.toLowerCase()
-    );
-    if (matchedPreset) {
-      setDesignationChoice(matchedPreset.id);
-      toast.success(
-        t('profile.customAddedToast', {
-          name: language === 'bn' ? matchedPreset.label_bn : matchedPreset.label_en,
-        })
-      );
-      return;
-    }
-    setCustomAddedDesignations((prev) => (prev.includes(clean) ? prev : [clean, ...prev]));
-    setDesignationChoice(clean);
-    toast.success(t('profile.customAddedToast', { name: clean }));
+    // Auto-select matching default Designation when Grade changes (user can freely override anytime)
+    const suggestedDesignation = getDefaultDesignationIdForGrade(nextGradeId);
+    setDesignationChoice(suggestedDesignation);
+    setCustomDesignation('');
   };
 
   const handleSavePersonalDetails = async (e: React.FormEvent) => {
@@ -403,17 +324,16 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
 
     const parsedOt = customOtRate.trim() === '' ? null : Math.max(0, Number(customOtRate) || 0);
-    const finalDesignation = designationChoice.trim() || getDefaultDesignationIdForGrade(gradeId);
-    const cleanBranch = branch.trim();
-    if (companyId && cleanBranch) {
-      await addCompanyBranch(companyId, cleanBranch);
-    }
+    const finalDesignation =
+      designationChoice === CUSTOM_DESIGNATION_KEY
+        ? customDesignation.trim() || getDefaultDesignationIdForGrade(gradeId)
+        : designationChoice;
 
     await updateProfile({
       worker_id: workerId.trim() || profile.worker_id,
       join_date: joinDate || profile.join_date,
       company_id: companyId || null,
-      branch: cleanBranch,
+      branch,
       wage_schedule_id: wageScheduleId,
       grade_id: gradeId || null,
       designation: finalDesignation,
@@ -719,51 +639,30 @@ export const ProfilePage: React.FC = () => {
     [language]
   );
 
-  const gradeOptions = useMemo<ModernSelectOption[]>(() => {
-    const customGradeIds = new Set(customAddedGrades);
-    if (isCustomGradeId(gradeId) && gradeId) {
-      customGradeIds.add(gradeId);
-    }
-    const numericBase = Math.max(0, Number(baseSalary) || profile.base_salary || 17000);
-    const customOpts: ModernSelectOption[] = Array.from(customGradeIds).map((cid) => {
-      const built = buildCustomWageGrade(cid, numericBase);
-      return {
-        value: cid,
-        label: extractCustomGradeName(cid),
-        badge: t('profile.customTag'),
-        subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(built.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase, language)}`,
-      };
-    });
-    const presetOpts: ModernSelectOption[] = formGrades.map((g) => ({
-      value: g.id,
-      label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
-      subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(g.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(calculateGrossFromGrade(g), language)}`,
-    }));
-    return [...customOpts, ...presetOpts];
-  }, [baseSalary, customAddedGrades, formGrades, gradeId, language, profile.base_salary, t]);
+  const gradeOptions = useMemo<ModernSelectOption[]>(
+    () =>
+      formGrades.map((g) => ({
+        value: g.id,
+        label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
+        subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(g.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(calculateGrossFromGrade(g), language)}`,
+      })),
+    [formGrades, language, t]
+  );
 
-  const designationOptions = useMemo<ModernSelectOption[]>(() => {
-    const customSet = new Set(
-      customAddedDesignations.filter((d) => !RMG_DESIGNATIONS.some((p) => p.id === d))
-    );
-    if (
-      designationChoice &&
-      !RMG_DESIGNATIONS.some((p) => p.id === designationChoice)
-    ) {
-      customSet.add(designationChoice);
-    }
-    const customOpts: ModernSelectOption[] = Array.from(customSet).map((label) => ({
-      value: label,
-      label,
-      badge: t('profile.customTag'),
-    }));
-    const presetOpts: ModernSelectOption[] = RMG_DESIGNATIONS.map((d) => ({
-      value: d.id,
-      label: language === 'bn' ? d.label_bn : d.label_en,
-      subtitle: language === 'bn' ? d.category_bn : d.category_en,
-    }));
-    return [...customOpts, ...presetOpts];
-  }, [customAddedDesignations, designationChoice, language, t]);
+  const designationOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      ...RMG_DESIGNATIONS.map((d) => ({
+        value: d.id,
+        label: language === 'bn' ? d.label_bn : d.label_en,
+        subtitle: language === 'bn' ? d.category_bn : d.category_en,
+      })),
+      {
+        value: CUSTOM_DESIGNATION_KEY,
+        label: t('profile.customDesignationOption'),
+      },
+    ],
+    [language, t]
+  );
 
   const bloodGroupOptions = useMemo<ModernSelectOption[]>(
     () => [
@@ -1591,7 +1490,9 @@ export const ProfilePage: React.FC = () => {
                 onChange={(nextId) => {
                   setCompanyId(nextId);
                   const comp = companies.find((c) => c.id === nextId);
-                  setBranch(comp?.branches[0] ?? '');
+                  if (comp?.branches[0]) {
+                    setBranch(comp.branches[0]);
+                  }
                 }}
                 options={companyOptions}
                 searchable
@@ -1599,10 +1500,6 @@ export const ProfilePage: React.FC = () => {
                 emptyText={t('onboarding.noCompanyFound')}
                 ariaLabel={t('profile.factory')}
                 showSelectedCheck
-                onAddCustom={handleAddCustomFactory}
-                customAddLabel={t('profile.addCustomFactoryBtn')}
-                customAddInputPlaceholder={t('profile.customFactoryPlaceholder')}
-                customAddConfirmLabel={t('profile.addBtn')}
               />
             </div>
 
@@ -1613,32 +1510,14 @@ export const ProfilePage: React.FC = () => {
               >
                 {t('profile.branch')}
               </label>
-              {branchOptions.length > 0 ? (
-                <ModernSelect
-                  id="edit-branch"
-                  value={branch}
-                  onChange={setBranch}
-                  options={branchOptions}
-                  placeholder={t('onboarding.branchPlaceholder')}
-                  searchable
-                  searchPlaceholder={t('profile.searchBranchPlaceholder')}
-                  ariaLabel={t('profile.branch')}
-                  showSelectedCheck
-                  onAddCustom={handleAddCustomBranch}
-                  customAddLabel={t('profile.addCustomBranchBtn')}
-                  customAddInputPlaceholder={t('profile.customBranchPlaceholder')}
-                  customAddConfirmLabel={t('profile.addBtn')}
-                />
-              ) : (
-                <input
-                  id="edit-branch"
-                  type="text"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  placeholder={t('onboarding.branchPlaceholder')}
-                  className="app-input"
-                />
-              )}
+              <ModernSelect
+                id="edit-branch"
+                value={branch}
+                onChange={setBranch}
+                options={branchOptions}
+                ariaLabel={t('profile.branch')}
+                showSelectedCheck
+              />
             </div>
           </div>
 
@@ -1684,14 +1563,8 @@ export const ProfilePage: React.FC = () => {
                 value={gradeId}
                 onChange={handleEditGradeChange}
                 options={gradeOptions}
-                searchable
-                searchPlaceholder={t('profile.searchGradePlaceholder')}
                 ariaLabel={t('profile.grade')}
                 showSelectedCheck
-                onAddCustom={handleAddCustomGrade}
-                customAddLabel={t('profile.addCustomGradeBtn')}
-                customAddInputPlaceholder={t('profile.customGradePlaceholder')}
-                customAddConfirmLabel={t('profile.addBtn')}
               />
             </div>
 
@@ -1715,16 +1588,34 @@ export const ProfilePage: React.FC = () => {
                 onChange={setDesignationChoice}
                 options={designationOptions}
                 searchable
-                searchPlaceholder={t('profile.searchRolePlaceholder')}
+                searchPlaceholder={t('profile.designationLabel')}
                 ariaLabel={t('profile.designationLabel')}
                 showSelectedCheck
-                onAddCustom={handleAddCustomDesignation}
-                customAddLabel={t('profile.addCustomRoleBtn')}
-                customAddInputPlaceholder={t('profile.customDesignationPlaceholder')}
-                customAddConfirmLabel={t('profile.addBtn')}
               />
             </div>
           </div>
+
+          {designationChoice === CUSTOM_DESIGNATION_KEY && (
+            <div>
+              <label
+                htmlFor="edit-custom-designation"
+                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+              >
+                {t('profile.customDesignationLabel')}
+              </label>
+              <div className="relative">
+                <input
+                  id="edit-custom-designation"
+                  type="text"
+                  value={customDesignation}
+                  onChange={(e) => setCustomDesignation(e.target.value)}
+                  placeholder={t('profile.customDesignationPlaceholder')}
+                  className="app-input pr-9"
+                />
+                {customDesignation.trim().length > 0 && <FilledCheckBadge />}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col justify-between">
@@ -1776,10 +1667,7 @@ export const ProfilePage: React.FC = () => {
                   step="0.5"
                   placeholder={String(
                     calculateHourlyOtRate(
-                      isCustomGradeId(gradeId)
-                        ? buildCustomWageGrade(gradeId, Number(baseSalary) || 17000).basic_wage
-                        : formGrades.find((g) => g.id === gradeId)?.basic_wage ??
-                            activeGrade.basic_wage,
+                      formGrades.find((g) => g.id === gradeId)?.basic_wage ?? activeGrade.basic_wage,
                       null,
                       profile.dearness_allowance ?? 0
                     )

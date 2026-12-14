@@ -326,11 +326,8 @@ export const FinalSettlementPage: React.FC = () => {
   );
 
   const companyName = useMemo(
-    () =>
-      companies.find((c) => c.id === profile.company_id)?.name ??
-      profile.custom_company_name ??
-      'RMG Factory',
-    [companies, profile.company_id, profile.custom_company_name]
+    () => companies.find((c) => c.id === profile.company_id)?.name ?? 'RMG Factory',
+    [companies, profile.company_id]
   );
 
   const handleResetWageFromProfile = () => {

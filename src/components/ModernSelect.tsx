@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
 import { useOverlayLayer } from '../context/OverlayHistoryContext';
 
 export interface ModernSelectOption {
@@ -25,10 +25,6 @@ interface ModernSelectProps {
   disabled?: boolean;
   className?: string;
   showSelectedCheck?: boolean;
-  onAddCustom?: (customValue: string) => void | Promise<void>;
-  customAddLabel?: string;
-  customAddInputPlaceholder?: string;
-  customAddConfirmLabel?: string;
 }
 
 interface DropdownRect {
@@ -52,21 +48,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   disabled = false,
   className = '',
   showSelectedCheck = false,
-  onAddCustom,
-  customAddLabel = 'Add Custom',
-  customAddInputPlaceholder = 'Type custom name...',
-  customAddConfirmLabel = 'Add',
 }) => {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isCustomMode, setIsCustomMode] = useState(false);
-  const [customDraft, setCustomDraft] = useState('');
-  const [addingCustom, setAddingCustom] = useState(false);
   const [rect, setRect] = useState<DropdownRect | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const customInputRef = useRef<HTMLInputElement | null>(null);
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
 
@@ -75,10 +63,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     [options, value]
   );
 
-  const trimmedQuery = searchQuery.trim();
-
   const filteredOptions = useMemo(() => {
-    const q = trimmedQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     if (!q) return options;
     return options.filter(
       (opt) =>
@@ -87,15 +73,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         (opt.hint && opt.hint.toLowerCase().includes(q)) ||
         (opt.badge && opt.badge.toLowerCase().includes(q))
     );
-  }, [options, trimmedQuery]);
-
-  const hasExactMatch = useMemo(() => {
-    if (!trimmedQuery) return false;
-    const q = trimmedQuery.toLowerCase();
-    return options.some(
-      (opt) => opt.label.trim().toLowerCase() === q || opt.value.trim().toLowerCase() === q
-    );
-  }, [options, trimmedQuery]);
+  }, [options, searchQuery]);
 
   const measurePosition = () => {
     const el = triggerRef.current;
@@ -107,9 +85,9 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     const gap = 6;
     const spaceBelow = viewportH - box.bottom - margin;
     const spaceAbove = box.top - margin;
-    const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
+    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (onAddCustom ? 46 : 0)));
+    const maxHeight = Math.max(160, Math.min(300, availableSpace - gap));
     const width = Math.min(Math.max(box.width, 280), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
 
@@ -135,9 +113,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   useEffect(() => {
     if (!open) {
       setSearchQuery('');
-      setIsCustomMode(false);
-      setCustomDraft('');
-      setAddingCustom(false);
       return;
     }
 
@@ -149,12 +124,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        if (isCustomMode) {
-          setIsCustomMode(false);
-          setCustomDraft('');
-          window.setTimeout(() => searchInputRef.current?.focus(), 20);
-          return;
-        }
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -175,7 +144,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     window.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('pointerdown', handlePointerDown);
 
-    if (searchable && !isCustomMode) {
+    if (searchable) {
       window.setTimeout(() => searchInputRef.current?.focus(), 30);
     }
 
@@ -185,13 +154,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
       window.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('pointerdown', handlePointerDown);
     };
-  }, [open, searchable, isCustomMode]);
-
-  useEffect(() => {
-    if (open && isCustomMode) {
-      window.setTimeout(() => customInputRef.current?.focus(), 20);
-    }
-  }, [open, isCustomMode]);
+  }, [open, searchable]);
 
   const handleToggle = () => {
     if (disabled) return;
@@ -206,24 +169,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     setOpen(false);
     triggerRef.current?.focus();
   };
-
-  const submitCustom = async (rawValue: string) => {
-    const cleaned = rawValue.trim();
-    if (!cleaned || !onAddCustom || addingCustom) return;
-    setAddingCustom(true);
-    try {
-      await onAddCustom(cleaned);
-      setIsCustomMode(false);
-      setCustomDraft('');
-      setSearchQuery('');
-      setOpen(false);
-      triggerRef.current?.focus();
-    } finally {
-      setAddingCustom(false);
-    }
-  };
-
-  const displayLabel = selectedOption ? selectedOption.label : value || '';
 
   return (
     <>
@@ -244,8 +189,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         } ${className}`}
       >
         <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">
-          {displayLabel ? (
-            displayLabel
+          {selectedOption ? (
+            selectedOption.label
           ) : (
             <span className="text-[var(--text-muted)] font-normal">{placeholder}</span>
           )}
@@ -294,97 +239,21 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.58)] overflow-hidden"
               >
                 {searchable && (
-                  <div className="p-2 space-y-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-                    {isCustomMode && onAddCustom ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          ref={customInputRef}
-                          type="text"
-                          value={customDraft}
-                          onChange={(e) => setCustomDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                              e.preventDefault();
-                              void submitCustom(customDraft);
-                            }
-                          }}
-                          placeholder={customAddInputPlaceholder}
-                          className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={!customDraft.trim() || addingCustom}
-                          onClick={() => void submitCustom(customDraft)}
-                          className="min-h-[38px] shrink-0 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 dark:bg-[#B8FF35] dark:text-[#090D0A] px-3 text-xs font-extrabold active:scale-95 transition-transform disabled:opacity-45"
-                        >
-                          {customAddConfirmLabel}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Cancel custom input"
-                          onClick={() => {
-                            setIsCustomMode(false);
-                            setCustomDraft('');
-                            window.setTimeout(() => searchInputRef.current?.focus(), 20);
-                          }}
-                          className="min-h-[38px] min-w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="relative">
-                          <Search
-                            className="w-3.5 h-3.5 text-accent-neon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <input
-                            ref={searchInputRef}
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (
-                                e.key === 'Enter' &&
-                                !e.nativeEvent.isComposing &&
-                                onAddCustom &&
-                                trimmedQuery.length > 0 &&
-                                filteredOptions.length === 0
-                              ) {
-                                e.preventDefault();
-                                void submitCustom(trimmedQuery);
-                              }
-                            }}
-                            placeholder={searchPlaceholder}
-                            className="w-full min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#75E900] dark:focus:border-[#B8FF35]"
-                          />
-                        </div>
-
-                        {onAddCustom && (
-                          <button
-                            type="button"
-                            disabled={addingCustom}
-                            onClick={() => {
-                              if (trimmedQuery && !hasExactMatch) {
-                                void submitCustom(trimmedQuery);
-                              } else {
-                                setCustomDraft(trimmedQuery);
-                                setIsCustomMode(true);
-                              }
-                            }}
-                            className="w-full min-h-[36px] rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/40 px-3 py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50"
-                          >
-                            <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" aria-hidden="true" />
-                            <span className="truncate">
-                              {trimmedQuery && !hasExactMatch
-                                ? `${customAddLabel}: "${trimmedQuery}"`
-                                : customAddLabel}
-                            </span>
-                          </button>
-                        )}
-                      </>
-                    )}
+                  <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+                    <div className="relative">
+                      <Search
+                        className="w-3.5 h-3.5 text-accent-neon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        ref={searchInputRef}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={searchPlaceholder}
+                        className="w-full min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#75E900] dark:focus:border-[#B8FF35]"
+                      />
+                    </div>
                   </div>
                 )}
 

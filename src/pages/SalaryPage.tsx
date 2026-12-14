@@ -86,11 +86,9 @@ export const SalaryPage: React.FC = () => {
 
   const companyName = useMemo(() => {
     return (
-      companies.find((c) => c.id === profile.company_id)?.name ??
-      profile.custom_company_name ??
-      'Desh Knitwear & Apparels Ltd.'
+      companies.find((c) => c.id === profile.company_id)?.name ?? 'Desh Knitwear & Apparels Ltd.'
     );
-  }, [companies, profile.company_id, profile.custom_company_name]);
+  }, [companies, profile.company_id]);
 
   const gradeName = useMemo(() => {
     return language === 'bn' && activeGrade.grade_name_bn
