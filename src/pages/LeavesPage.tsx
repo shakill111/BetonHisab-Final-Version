@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
+import { BrandMiniLoader } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { useApp } from '../context/AppContext';
 import type { LeaveStatus, LeaveType } from '../types/rmg';
@@ -26,6 +27,7 @@ export const LeavesPage: React.FC = () => {
   const { language, leaves, submitLeaveRequest, cancelLeaveRequest, updateLeaveStatus } = useApp();
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [leaveType, setLeaveType] = useState<LeaveType>('casual');
   const [startDate, setStartDate] = useState(getTodayIsoDate());
   const [endDate, setEndDate] = useState(getTodayIsoDate());
@@ -59,10 +61,18 @@ export const LeavesPage: React.FC = () => {
       setError(t('leaves.reasonRequired'));
       return;
     }
-    await submitLeaveRequest({ leaveType, startDate, endDate, reason });
-    toast.success(t('leaves.submittedToast'));
-    setReason('');
-    setSheetOpen(false);
+    setIsSubmitting(true);
+    try {
+      await Promise.all([
+        submitLeaveRequest({ leaveType, startDate, endDate, reason }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+      ]);
+      toast.success(t('leaves.submittedToast'));
+      setReason('');
+      setSheetOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const leaveCards: LeaveType[] = ['casual', 'sick', 'annual', 'maternity'];
@@ -340,9 +350,17 @@ export const LeavesPage: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
+            disabled={isSubmitting}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
           >
-            {t('leaves.submitRequest')}
+            {isSubmitting ? (
+              <>
+                <BrandMiniLoader size={20} variant="on-neon" />
+                <span>{t('common.saving')}</span>
+              </>
+            ) : (
+              t('leaves.submitRequest')
+            )}
           </button>
         </form>
       </BottomSheet>

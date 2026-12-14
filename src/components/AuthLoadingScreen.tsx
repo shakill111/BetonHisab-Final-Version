@@ -16,35 +16,35 @@ export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({ showStatus
       aria-live="polite"
       className="min-h-screen bg-[var(--bg-canvas)] flex flex-col items-center justify-center px-6"
     >
-      <div className="flex flex-col items-center gap-4 text-center">
-        <div className="relative flex h-28 w-28 items-center justify-center">
+      <div className="flex flex-col items-center gap-3.5 text-center">
+        <div className="relative flex h-36 w-36 items-center justify-center">
+          {/* Calm circular soft halo */}
           <span
-            className="absolute inset-4 rounded-full bg-[#39FF14]/20 blur-xl dark:bg-[#39FF14]/26"
+            className="bh-halo-breath absolute inset-7 rounded-full bg-[#39FF14]/22 blur-xl dark:bg-[#39FF14]/28"
             aria-hidden="true"
           />
+          {/* Expanding circular neon ripple wave 1 */}
           <span
-            className="bh-orbit-ring absolute inset-1 rounded-full border-[2.5px] border-transparent border-t-[#1B8A00] border-r-[#39FF14]/70 dark:border-t-[#39FF14] dark:border-r-[#39FF14]/65"
+            className="bh-ripple-wave-1 absolute inset-5 rounded-full border-[1.5px] border-[#1B8A00]/45 bg-[radial-gradient(circle,rgba(57,255,20,0.16)_0%,rgba(57,255,20,0)_70%)] dark:border-[#39FF14]/55 dark:bg-[radial-gradient(circle,rgba(57,255,20,0.2)_0%,rgba(57,255,20,0)_70%)]"
             aria-hidden="true"
           />
+          {/* Expanding circular neon ripple wave 2 (staggered) */}
           <span
-            className="bh-orbit-ring-reverse absolute inset-3 rounded-full border-[1.5px] border-transparent border-b-[#1B8A00]/45 border-l-[#39FF14]/35 dark:border-b-[#39FF14]/45 dark:border-l-[#39FF14]/25"
+            className="bh-ripple-wave-2 absolute inset-5 rounded-full border-[1.25px] border-[#39FF14]/50 bg-[radial-gradient(circle,rgba(57,255,20,0.12)_0%,rgba(57,255,20,0)_72%)] dark:border-[#39FF14]/45 dark:bg-[radial-gradient(circle,rgba(57,255,20,0.16)_0%,rgba(57,255,20,0)_72%)]"
             aria-hidden="true"
           />
-          <div className="bh-logo-breathe relative z-10 flex items-center justify-center">
-            <BrandLogo size={64} glow />
+          {/* Spring pop-in + gentle calm float logo */}
+          <div className="bh-spring-pop relative z-10 flex items-center justify-center">
+            <div className="bh-gentle-float">
+              <BrandLogo size={68} glow />
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col items-center">
+        <div className="bh-wordmark-rise flex flex-col items-center">
           <BrandWordmark className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]" />
-          <div
-            className="mt-3 h-[3px] w-32 overflow-hidden rounded-full bg-[var(--border-subtle)]"
-            aria-hidden="true"
-          >
-            <div className="bh-shimmer-beam h-full w-14 rounded-full bg-gradient-to-r from-transparent via-[#1B8A00] to-transparent dark:via-[#39FF14]" />
-          </div>
           {showStatus && (
-            <p className="mt-2.5 text-xs font-medium text-[var(--text-muted)]">
+            <p className="mt-2 text-xs font-medium text-[var(--text-muted)]">
               {t('common.checkingSession')}
             </p>
           )}

@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BrandMiniLoader } from './BrandLogo';
 import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
@@ -260,6 +261,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const [confirmRemoveAttendance, setConfirmRemoveAttendance] = useState(false);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [confirmClearArmed, setConfirmClearArmed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Overtime inputs (shared for both Attendance+OT and Friday Overtime-Only)
   const [hasOt, setHasOt] = useState(false);
@@ -780,16 +783,26 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   };
 
   const handleDeleteDayLog = async () => {
+    if (isDeleting || isSaving) return;
     if (!confirmClearArmed) {
       setConfirmClearArmed(true);
       return;
     }
-    await deleteDayLog(date);
-    toast.success(t('fridayDuty.clearedToast'));
-    onClose();
+    setIsDeleting(true);
+    try {
+      await Promise.all([
+        deleteDayLog(date),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 260)),
+      ]);
+      toast.success(t('fridayDuty.clearedToast'));
+      onClose();
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleSave = async () => {
+    if (isSaving || isDeleting) return;
     if (isGeneralDutyMode) {
       setShowValidationErrors(true);
       if (!generalDutyValidation.valid) {
@@ -821,35 +834,43 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             ? 'end_time'
             : 'hours';
 
-      await upsertAttendanceAndOt({
-        date,
-        status: 'present',
-        dutyType: 'general_duty',
-        alternativeHolidayDate: altHolidayDate.trim(),
-        holidayReason: holidayReason.trim(),
-        note: note.trim(),
-        isHolidayAdjustment: false,
-        otHours: hasOt ? computedOtHours : 0,
-        snackBill: hasOt ? snackBill : false,
-        nightBill: hasOt ? nightBill : false,
-        overtimeDutyType: hasOt ? 'general_duty_ot' : undefined,
-        overtimeEntryMethod: hasOt ? methodToken : undefined,
-        overtimeStartTime: hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
-        overtimeEndTime:
-          hasOt && inputMethod === 'timeRange'
-            ? rangeEndTimeInput
-            : hasOt && inputMethod === 'endTime'
-              ? endTimeInput
-              : null,
-        overtimeBreakDuration:
-          hasOt && inputMethod === 'timeRange'
-            ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-            : 0,
-        replaceHolidayConflictWorkDate: generalDutyValidation.holidayConflictWith?.date ?? null,
-      });
+      setIsSaving(true);
+      try {
+        await Promise.all([
+          upsertAttendanceAndOt({
+            date,
+            status: 'present',
+            dutyType: 'general_duty',
+            alternativeHolidayDate: altHolidayDate.trim(),
+            holidayReason: holidayReason.trim(),
+            note: note.trim(),
+            isHolidayAdjustment: false,
+            otHours: hasOt ? computedOtHours : 0,
+            snackBill: hasOt ? snackBill : false,
+            nightBill: hasOt ? nightBill : false,
+            overtimeDutyType: hasOt ? 'general_duty_ot' : undefined,
+            overtimeEntryMethod: hasOt ? methodToken : undefined,
+            overtimeStartTime: hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
+            overtimeEndTime:
+              hasOt && inputMethod === 'timeRange'
+                ? rangeEndTimeInput
+                : hasOt && inputMethod === 'endTime'
+                  ? endTimeInput
+                  : null,
+            overtimeBreakDuration:
+              hasOt && inputMethod === 'timeRange'
+                ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+                : 0,
+            replaceHolidayConflictWorkDate: generalDutyValidation.holidayConflictWith?.date ?? null,
+          }),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+        ]);
 
-      toast.success(t('dailyLog.savedToast'));
-      onClose();
+        toast.success(t('dailyLog.savedToast'));
+        onClose();
+      } finally {
+        setIsSaving(false);
+      }
       return;
     }
 
@@ -865,24 +886,32 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
       const methodToken: OvertimeEntryMethod = inputMethod === 'timeRange' ? 'time_range' : 'hours';
 
-      await upsertOvertimeOnly({
-        date,
-        hours: computedOtHours,
-        snackBill,
-        nightBill,
-        dutyType: 'overtime_duty',
-        overtimeEntryMethod: methodToken,
-        overtimeStartTime: inputMethod === 'timeRange' ? startTimeInput : null,
-        overtimeEndTime: inputMethod === 'timeRange' ? rangeEndTimeInput : null,
-        overtimeBreakDuration:
-          inputMethod === 'timeRange'
-            ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-            : 0,
-        removeExistingAttendance: true,
-      });
+      setIsSaving(true);
+      try {
+        await Promise.all([
+          upsertOvertimeOnly({
+            date,
+            hours: computedOtHours,
+            snackBill,
+            nightBill,
+            dutyType: 'overtime_duty',
+            overtimeEntryMethod: methodToken,
+            overtimeStartTime: inputMethod === 'timeRange' ? startTimeInput : null,
+            overtimeEndTime: inputMethod === 'timeRange' ? rangeEndTimeInput : null,
+            overtimeBreakDuration:
+              inputMethod === 'timeRange'
+                ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+                : 0,
+            removeExistingAttendance: true,
+          }),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+        ]);
 
-      toast.success(t('dailyLog.savedToast'));
-      onClose();
+        toast.success(t('dailyLog.savedToast'));
+        onClose();
+      } finally {
+        setIsSaving(false);
+      }
       return;
     }
 
@@ -893,33 +922,41 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
           ? 'end_time'
           : 'hours';
 
-    await upsertAttendanceAndOt({
-      date,
-      status: activeChoiceMeta.status,
-      note: note.trim(),
-      isHolidayAdjustment: activeChoiceMeta.isHolidayAdjustment,
-      dutyType: 'normal',
-      alternativeHolidayDate: null,
-      holidayReason: '',
-      otHours: isAbsentMode || !hasOt ? 0 : computedOtHours,
-      snackBill: isAbsentMode || !hasOt ? false : snackBill,
-      nightBill: isAbsentMode || !hasOt ? false : nightBill,
-      overtimeDutyType: !isAbsentMode && hasOt ? 'regular_ot' : undefined,
-      overtimeEntryMethod: !isAbsentMode && hasOt ? methodToken : undefined,
-      overtimeStartTime: !isAbsentMode && hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
-      overtimeEndTime:
-        !isAbsentMode && hasOt && inputMethod === 'timeRange'
-          ? rangeEndTimeInput
-          : !isAbsentMode && hasOt && inputMethod === 'endTime'
-            ? endTimeInput
-            : null,
-      overtimeBreakDuration:
-        !isAbsentMode && hasOt && inputMethod === 'timeRange'
-          ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-          : 0,
-    });
-    toast.success(t('dailyLog.savedToast'));
-    onClose();
+    setIsSaving(true);
+    try {
+      await Promise.all([
+        upsertAttendanceAndOt({
+          date,
+          status: activeChoiceMeta.status,
+          note: note.trim(),
+          isHolidayAdjustment: activeChoiceMeta.isHolidayAdjustment,
+          dutyType: 'normal',
+          alternativeHolidayDate: null,
+          holidayReason: '',
+          otHours: isAbsentMode || !hasOt ? 0 : computedOtHours,
+          snackBill: isAbsentMode || !hasOt ? false : snackBill,
+          nightBill: isAbsentMode || !hasOt ? false : nightBill,
+          overtimeDutyType: !isAbsentMode && hasOt ? 'regular_ot' : undefined,
+          overtimeEntryMethod: !isAbsentMode && hasOt ? methodToken : undefined,
+          overtimeStartTime: !isAbsentMode && hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
+          overtimeEndTime:
+            !isAbsentMode && hasOt && inputMethod === 'timeRange'
+              ? rangeEndTimeInput
+              : !isAbsentMode && hasOt && inputMethod === 'endTime'
+                ? endTimeInput
+                : null,
+          overtimeBreakDuration:
+            !isAbsentMode && hasOt && inputMethod === 'timeRange'
+              ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+              : 0,
+        }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 320)),
+      ]);
+      toast.success(t('dailyLog.savedToast'));
+      onClose();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const altHolidayStatusPreview = altHolidayDate
@@ -1236,14 +1273,19 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       <div className="pt-1">
                         <button
                           type="button"
+                          disabled={isDeleting || isSaving}
                           onClick={handleDeleteDayLog}
-                          className={`w-full min-h-[44px] rounded-2xl border px-3.5 py-2.5 text-xs font-extrabold flex items-center justify-center gap-2 active:scale-[0.98] transition-all ${
+                          className={`w-full min-h-[44px] rounded-2xl border px-3.5 py-2.5 text-xs font-extrabold flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-70 ${
                             confirmClearArmed
                               ? 'border-[#FF4545] bg-[#FF4545]/15 text-[#DC2626] dark:text-[#FF7B7B]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-muted)] hover:text-[#DC2626] dark:hover:text-[#FF7B7B]'
                           }`}
                         >
-                          <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          {isDeleting ? (
+                            <BrandMiniLoader size={18} />
+                          ) : (
+                            <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
                           <span>
                             {confirmClearArmed
                               ? t('fridayDuty.clearDayLogConfirm')
@@ -1945,10 +1987,18 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               <div className="shrink-0 px-5 py-3.5 border-t border-[var(--border-subtle)] glass-bar space-y-2">
                 <button
                   type="button"
+                  disabled={isSaving || isDeleting}
                   onClick={handleSave}
-                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold"
+                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-80"
                 >
-                  {t('dailyLog.saveDailyLog')}
+                  {isSaving ? (
+                    <>
+                      <BrandMiniLoader size={20} variant="on-neon" />
+                      <span>{t('common.saving')}</span>
+                    </>
+                  ) : (
+                    t('dailyLog.saveDailyLog')
+                  )}
                 </button>
               </div>
             )}
