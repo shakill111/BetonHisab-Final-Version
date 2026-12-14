@@ -798,9 +798,9 @@ export const HistoryPage: React.FC = () => {
             <span
               className={`relative h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${
                 holdingTarget !== null && !isAllPastUnlocked
-                  ? 'bg-[#B8FF35]/15 text-[#75E900] dark:text-[#B8FF35] border-[#B8FF35]/55 shadow-[0_0_14px_rgba(184,255,53,0.3)]'
+                  ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60 shadow-[0_0_14px_rgba(184,255,53,0.35)]'
                   : hasAnyUnlock
-                    ? 'bg-[#75E900]/18 dark:bg-[#B8FF35]/18 border-[#75E900]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+                    ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
                     : 'bg-[#FF8A24]/14 border-[#FF8A24]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
               }`}
             >
@@ -1621,10 +1621,10 @@ export const HistoryPage: React.FC = () => {
                                       <span
                                         className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${
                                           isHoldingLog
-                                            ? 'border-[#B8FF35]/60 bg-[#B8FF35]/18 text-accent-neon'
+                                            ? 'border-[#B8FF35]/60 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-accent-neon'
                                             : isLockedLog
                                               ? 'border-[#FF8A24]/30 bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FFA754] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
-                                              : 'border-[#75E900]/45 bg-[#75E900]/15 dark:bg-[#B8FF35]/15 text-accent-neon shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                                              : 'border-[#B8FF35]/40 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/15 dark:text-accent-neon shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
                                         }`}
                                         aria-label={isLockedLog ? 'Locked' : 'Unlocked'}
                                       >

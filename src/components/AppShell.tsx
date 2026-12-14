@@ -400,7 +400,7 @@ export const AppShell: React.FC = () => {
                 <CalendarHeart className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-xl bg-[var(--bg-surface)] border border-[#75E900]/35 dark:border-[#B8FF35]/30 text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
+              <span className="px-2.5 py-0.5 rounded-xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#B8FF35]/35 dark:border-[#B8FF35]/30 text-xs font-extrabold text-[#B8FF35] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -586,7 +586,7 @@ export const AppShell: React.FC = () => {
 
               <div className="flex items-center gap-2 px-1">
                 {isInstalled ? (
-                  <div className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#75E900]/12 border border-[#75E900]/35 px-3 py-2 flex items-center gap-2 text-[13px] font-extrabold text-accent-neon">
+                  <div className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#090D0A] dark:bg-[#B8FF35]/12 border border-[#B8FF35]/35 px-3 py-2 flex items-center gap-2 text-[13px] font-extrabold text-[#B8FF35]">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.appInstalled')}</span>
                   </div>
@@ -700,7 +700,7 @@ export const AppShell: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-2xl bg-[#B8FF35]/20 text-accent-neon flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                       <Smartphone className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <h2 className="text-sm font-extrabold text-[var(--text-primary)] truncate">

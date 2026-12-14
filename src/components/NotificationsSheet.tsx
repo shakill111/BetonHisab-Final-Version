@@ -40,7 +40,7 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
     return {
       Icon: Clock,
       badgeClass: isRead
-        ? 'bg-[#75E900]/14 text-accent-neon'
+        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
         : 'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A]',
     };
   }
@@ -48,7 +48,7 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
     return {
       Icon: CheckCircle2,
       badgeClass: isRead
-        ? 'bg-[#75E900]/14 text-accent-neon'
+        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
         : 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A]',
     };
   }
@@ -57,14 +57,14 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
       Icon: CalendarCheck,
       badgeClass: isRead
         ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
-        : 'bg-[#B8FF35]/20 text-accent-neon',
+        : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
     };
   }
   return {
     Icon: Bell,
     badgeClass: isRead
       ? 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
-      : 'bg-[#B8FF35]/20 text-accent-neon',
+      : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
   };
 }
 
@@ -117,7 +117,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="min-h-[38px] px-3.5 rounded-2xl text-[13px] font-extrabold text-accent-neon bg-[#75E900]/12 dark:bg-[#B8FF35]/12 hover:bg-[#B8FF35]/20 active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-3.5 rounded-2xl text-[13px] font-extrabold text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('dashboard.markAllRead')}</span>
@@ -127,7 +127,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {notifications.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>

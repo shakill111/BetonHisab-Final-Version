@@ -91,21 +91,21 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
       <ul className="space-y-1.5 pl-0.5 text-xs sm:text-[13px] text-[var(--text-primary)]">
         <li className="flex items-start gap-2">
           <CheckCircle2
-            className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] shrink-0 mt-0.5"
+            className="w-4 h-4 text-accent-neon shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span className="leading-snug">{t('demo.benefit1')}</span>
         </li>
         <li className="flex items-start gap-2">
           <CheckCircle2
-            className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] shrink-0 mt-0.5"
+            className="w-4 h-4 text-accent-neon shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span className="leading-snug">{t('demo.benefit2')}</span>
         </li>
         <li className="flex items-start gap-2">
           <CheckCircle2
-            className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] shrink-0 mt-0.5"
+            className="w-4 h-4 text-accent-neon shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <span className="leading-snug">{t('demo.benefit3')}</span>

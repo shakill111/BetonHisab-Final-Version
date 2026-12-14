@@ -337,7 +337,7 @@ export const LoginPage: React.FC = () => {
                     />
                     {emailIsValid && (
                       <CheckCircle2
-                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-accent-neon absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
@@ -453,7 +453,7 @@ export const LoginPage: React.FC = () => {
                     />
                     {emailIsValid && (
                       <CheckCircle2
-                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-accent-neon absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
@@ -561,7 +561,7 @@ export const LoginPage: React.FC = () => {
                     />
                     {matchState === 'match' && (
                       <CheckCircle2
-                        className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-accent-neon absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
@@ -592,7 +592,7 @@ export const LoginPage: React.FC = () => {
                         aria-live="polite"
                         className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
                           matchState === 'match'
-                            ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                            ? 'text-accent-neon'
                             : 'text-[#FF4545]'
                         }`}
                       >

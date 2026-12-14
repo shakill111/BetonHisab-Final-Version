@@ -45,7 +45,7 @@ interface BrandWordmarkProps {
  */
 export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
   className = 'text-base font-extrabold tracking-tight text-[var(--text-primary)]',
-  accentClassName = 'text-[#1B8A00] dark:text-[#39FF14]',
+  accentClassName = 'text-[#52C400] dark:text-[#B8FF35]',
 }) => {
   return (
     <span className={`inline-flex items-baseline whitespace-nowrap ${className}`}>

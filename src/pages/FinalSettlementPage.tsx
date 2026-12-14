@@ -432,7 +432,7 @@ export const FinalSettlementPage: React.FC = () => {
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#75E900]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-accent-neon shrink-0">
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('settlement.lawTag')}</span>
         </span>
@@ -621,7 +621,7 @@ export const FinalSettlementPage: React.FC = () => {
                     onClick={() => setNoticeServedOrGiven(true)}
                     className={`min-h-[42px] rounded-xl border px-3 text-xs font-extrabold transition-all active:scale-95 ${
                       noticeServedOrGiven
-                        ? 'border-[#75E900]/65 bg-[#75E900]/16 dark:bg-[#B8FF35]/18 text-accent-neon'
+                        ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}
                   >
@@ -758,7 +758,7 @@ export const FinalSettlementPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleFillFromCurrentMonth}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#75E900]/40 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-accent-neon active:scale-95 transition-transform"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.fillMonthLogBtn')}</span>
@@ -811,7 +811,7 @@ export const FinalSettlementPage: React.FC = () => {
                       aria-pressed={selected}
                       className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
                         selected
-                          ? 'border-[#75E900]/65 bg-[#75E900]/16 dark:bg-[#B8FF35]/18 text-accent-neon'
+                          ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                       }`}
                     >
@@ -1144,7 +1144,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
           <section className="rounded-3xl glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">

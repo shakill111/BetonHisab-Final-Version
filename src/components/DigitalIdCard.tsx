@@ -287,7 +287,9 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#5C675E] uppercase">
             <span>BETONHISAB RMG PASS</span>
-            <span className="tabular-nums text-[#2A6400]">{displayWorkerId}</span>
+            <span className="rounded-md bg-[#090D0A] px-1.5 py-0.5 tabular-nums text-[#B8FF35]">
+              {displayWorkerId}
+            </span>
           </div>
           <svg viewBox="0 0 140 18" className="mt-1 h-4 w-full" aria-hidden="true">
             {barcodeWidths.reduce<{ x: number; els: React.ReactNode[] }>(

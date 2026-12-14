@@ -42,7 +42,7 @@ export const PrivacyPolicyPage: React.FC = () => {
 
         <article className="rounded-3xl glossy-card p-6 sm:p-8 space-y-6">
           <div className="flex items-start gap-3.5 border-b border-[var(--border-subtle)] pb-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#B8FF35]/20 text-accent-neon border border-[#75E900]/30">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
               <FileLock2 className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>

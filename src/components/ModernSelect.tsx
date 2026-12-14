@@ -285,7 +285,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             <div className="flex items-start justify-between gap-2">
                               <span className="text-[13px] font-bold leading-snug">{opt.label}</span>
                               {opt.badge && (
-                                <span className="rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-extrabold text-accent-neon shrink-0 tabular-nums">
+                                <span className="rounded-md bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-extrabold text-[#B8FF35] shrink-0 tabular-nums">
                                   {opt.badge}
                                 </span>
                               )}

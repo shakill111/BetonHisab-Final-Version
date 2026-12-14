@@ -443,7 +443,7 @@ export const DashboardPage: React.FC = () => {
               {/* Clean right-aligned lines with distinct bold color-coded category badges */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/22 dark:bg-[#B8FF35]/18 text-[#245A00] dark:text-[#B8FF35]">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]">
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -524,7 +524,7 @@ export const DashboardPage: React.FC = () => {
                 className={`h-6 w-6 sm:h-7 sm:w-7 rounded-xl flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
                     ? 'bg-[#FF4545]/15 text-[#D91E18] dark:text-[#FF7B7B]'
-                    : 'glossy-subcard text-accent-neon'
+                    : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -559,8 +559,8 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-accent-neon">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <div className="rounded-xl border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
                 <div className="min-w-0 leading-tight">
                   <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
                     {t('dashboard.bonusWillGetTitle')}
@@ -611,7 +611,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/20 dark:bg-[#B8FF35]/16 text-[#245A00] dark:text-[#B8FF35]">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:text-[#B8FF35]">
                     {t('dashboard.salaryOtBillsPart')}
                   </span>
                   <span className="font-extrabold text-[var(--text-primary)]">
@@ -683,7 +683,7 @@ export const DashboardPage: React.FC = () => {
               {/* Clean right-aligned lines matching Card 1 badges */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#75E900]/22 dark:bg-[#B8FF35]/18 text-[#245A00] dark:text-[#B8FF35]">
+                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]">
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -831,7 +831,7 @@ export const DashboardPage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
-                <span className="h-7 w-7 rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>

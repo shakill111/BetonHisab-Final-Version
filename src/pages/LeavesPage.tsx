@@ -150,7 +150,7 @@ export const LeavesPage: React.FC = () => {
                   value: 'approved',
                   label: t('leaves.markApproved'),
                   activeClass:
-                    'border-[#75E900]/65 bg-[#75E900]/16 dark:bg-[#B8FF35]/18 text-accent-neon',
+                    'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18',
                 },
                 {
                   value: 'pending',

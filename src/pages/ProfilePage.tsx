@@ -761,7 +761,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -911,7 +911,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
@@ -1054,7 +1054,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1850,7 +1850,7 @@ export const ProfilePage: React.FC = () => {
               />
               {emailMatchState === 'match' && (
                 <CheckCircle2
-                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-accent-neon absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
               )}
@@ -1866,7 +1866,7 @@ export const ProfilePage: React.FC = () => {
                 aria-live="polite"
                 className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
                   emailMatchState === 'match'
-                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                    ? 'text-accent-neon'
                     : 'text-[#FF4545]'
                 }`}
               >
@@ -2032,7 +2032,7 @@ export const ProfilePage: React.FC = () => {
               />
               {passwordMatchState === 'match' && (
                 <CheckCircle2
-                  className="w-4 h-4 text-[#4FA800] dark:text-[#B8FF35] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-accent-neon absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
               )}
@@ -2048,7 +2048,7 @@ export const ProfilePage: React.FC = () => {
                 aria-live="polite"
                 className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
                   passwordMatchState === 'match'
-                    ? 'text-[#3F9100] dark:text-[#B8FF35]'
+                    ? 'text-accent-neon'
                     : 'text-[#FF4545]'
                 }`}
               >

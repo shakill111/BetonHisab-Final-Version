@@ -35,7 +35,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
               isVerifiedGazette
-                ? 'border-[#75E900]/45 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon'
+                ? 'border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
                 : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
             }`}
           >

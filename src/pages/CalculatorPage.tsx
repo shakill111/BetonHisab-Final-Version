@@ -290,7 +290,7 @@ export const CalculatorPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#75E900]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-accent-neon shrink-0">
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('calculator.ruleBadge')}</span>
         </span>
@@ -355,7 +355,7 @@ export const CalculatorPage: React.FC = () => {
                 {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
               </p>
             </div>
-            <span className="shrink-0 rounded-lg border border-[#75E900]/45 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-accent-neon tabular-nums">
+            <span className="shrink-0 rounded-lg border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums">
               {language === 'bn' ? '২০২৬' : '2026'}
             </span>
           </div>
@@ -534,7 +534,7 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setDailySnackBill((v) => !v)}
                   className={`min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
                     dailySnackBill
-                      ? 'border-[#75E900]/60 bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-[var(--text-primary)]'
+                      ? 'border-[#75E900] bg-[#B8FF35]/20 dark:border-[#75E900]/60 dark:bg-[#B8FF35]/14 text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
                   }`}
                 >

@@ -383,7 +383,7 @@ export const ReportsPage: React.FC = () => {
             <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
               {t('reports.totalOtLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl glossy-subcard text-accent-neon flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0 shadow-xs">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -440,7 +440,7 @@ export const ReportsPage: React.FC = () => {
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.monthlyEarningsTitle')}</span>
@@ -451,7 +451,7 @@ export const ReportsPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {peakMonth && (
-                <span className="inline-flex items-center gap-1 rounded-xl border border-[#75E900]/35 bg-[#75E900]/12 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-accent-neon tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold tabular-nums">
                   <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>
                     {peakMonth.monthShort}: {formatCompactTaka(peakMonth.netSalary, language)}
@@ -466,7 +466,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <CalendarDays className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -501,8 +501,8 @@ export const ReportsPage: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="monthlyEarningsGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={isDark ? '#CCFF66' : '#85F511'} stopOpacity={1} />
-                      <stop offset="100%" stopColor={isDark ? '#75E900' : '#4EA500'} stopOpacity={0.85} />
+                      <stop offset="0%" stopColor={isDark ? '#CCFF66' : '#B8FF35'} stopOpacity={1} />
+                      <stop offset="100%" stopColor="#75E900" stopOpacity={0.9} />
                     </linearGradient>
                     <linearGradient id="monthlyEarningsActiveGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#FFA754" stopOpacity={1} />
@@ -574,7 +574,7 @@ export const ReportsPage: React.FC = () => {
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.otTrendsTitle')}</span>
@@ -593,7 +593,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasOtData ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <Clock className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -652,10 +652,10 @@ export const ReportsPage: React.FC = () => {
                     type="monotone"
                     dataKey="otHours"
                     name={t('reports.otHoursLabel')}
-                    stroke={isDark ? '#B8FF35' : '#5BB800'}
+                    stroke={isDark ? '#B8FF35' : '#75E900'}
                     strokeWidth={2.75}
                     fill="url(#otTrendAreaFill)"
-                    dot={{ r: 3.5, fill: isDark ? '#B8FF35' : '#5BB800', strokeWidth: 0 }}
+                    dot={{ r: 3.5, fill: isDark ? '#B8FF35' : '#75E900', strokeWidth: 0 }}
                     activeDot={{
                       r: 6.5,
                       fill: '#FF8A24',
@@ -680,7 +680,7 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <span className="h-7 w-7 rounded-xl bg-[#75E900]/18 dark:bg-[#B8FF35]/15 text-accent-neon flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
@@ -692,7 +692,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData || pieSlices.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <PieChartIcon className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">

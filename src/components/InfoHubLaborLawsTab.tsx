@@ -62,7 +62,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
       {/* Accordion List */}
       {filteredLaws.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center space-y-3">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon border border-[#75E900]/25">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
             <Scale className="h-6 w-6" aria-hidden="true" />
           </span>
           <p className="text-sm font-medium text-[var(--text-secondary)]">{t('infoHub.lawsEmpty')}</p>

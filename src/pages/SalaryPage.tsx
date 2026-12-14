@@ -509,11 +509,9 @@ export const SalaryPage: React.FC = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                      row.isLocked
-                        ? 'bg-[#75E900]/16 dark:bg-[#B8FF35]/16 text-accent-neon'
-                        : hasNet
-                          ? 'bg-[#75E900]/12 dark:bg-[#B8FF35]/12 text-accent-neon'
-                          : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                      row.isLocked || hasNet
+                        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
+                        : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {row.isLocked ? (

@@ -98,7 +98,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.presentGeneral',
     icon: BadgeCheck,
     idleIconClass:
-      'bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-[#2A6400] dark:text-[#B8FF35] border-[#75E900]/22 dark:border-[#B8FF35]/20',
+      'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/30',
     selectedCardClass:
       'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/36 via-[#B8FF35]/16 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] shadow-[0_10px_24px_-10px_rgba(117,233,0,0.42)]',
     selectedIconClass:
@@ -181,7 +181,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'fridayDuty.govtHolidayDutyTitle',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#75E900]/12 dark:bg-[#B8FF35]/12 text-[#2A6400] dark:text-[#B8FF35] border-[#75E900]/22',
+      'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/30',
     selectedCardClass:
       'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/32 via-[#B8FF35]/14 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] shadow-[0_10px_24px_-10px_rgba(117,233,0,0.36)]',
     selectedIconClass:
@@ -1193,7 +1193,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                         {t('fridayDuty.weeklyOffEntryTitle')}
                                       </span>
                                       {isWeeklyOff && (
-                                        <span className="px-2 py-0.5 rounded-full bg-[#75E900]/22 dark:bg-[#B8FF35]/20 border border-[#75E900]/45 dark:border-[#B8FF35]/40 text-[#2A6400] dark:text-[#B8FF35] text-[10px] font-extrabold leading-tight">
+                                        <span className="px-2 py-0.5 rounded-full bg-[#090D0A] dark:bg-[#B8FF35]/20 border border-[#B8FF35]/35 dark:border-[#B8FF35]/40 text-[#B8FF35] text-[10px] font-extrabold leading-tight">
                                           {t('fridayDuty.weeklyOffEntryActiveBadge')}
                                         </span>
                                       )}
@@ -1295,7 +1295,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                                 altHolidayStatusPreview === 'scheduled'
                                   ? 'bg-[#A855F7]/15 text-[#7E22CE] dark:text-[#D8B4FE]'
-                                  : 'bg-[#75E900]/18 text-[#2A6400] dark:text-[#B8FF35]'
+                                  : 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]'
                               }`}
                             >
                               {altHolidayStatusPreview === 'scheduled'
@@ -1785,7 +1785,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <div className="space-y-2">
                                 <div className="rounded-2xl glossy-subcard px-3 py-2 flex items-center justify-between gap-3">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="h-8 w-8 rounded-xl bg-[#B8FF35]/20 text-accent-neon flex items-center justify-center shrink-0">
+                                    <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                                       <Coffee className="w-4 h-4" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
@@ -1796,7 +1796,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         {isAutoSnackActive && (
-                                          <span className="px-1.5 py-0.5 rounded-md bg-[#75E900]/20 dark:bg-[#B8FF35]/20 text-accent-neon text-[10px] font-extrabold leading-none shrink-0">
+                                          <span className="px-1.5 py-0.5 rounded-md bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[10px] font-extrabold leading-none shrink-0">
                                             {t('dailyLog.autoBadge')}
                                           </span>
                                         )}
