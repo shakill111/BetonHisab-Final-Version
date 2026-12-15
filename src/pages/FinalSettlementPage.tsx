@@ -9,6 +9,7 @@ import {
   Banknote,
   Briefcase,
   Building2,
+  Calculator,
   CalendarCheck,
   CalendarDays,
   Check,
@@ -25,6 +26,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
@@ -154,14 +156,33 @@ export const FinalSettlementPage: React.FC = () => {
   const [isSyncingVisual, setIsSyncingVisual] = useState<boolean>(false);
   const syncFeedbackTimeoutRef = useRef<number | null>(null);
 
+  type CalcPhase = 'idle' | 'calculating' | 'ready';
+  const [calcPhase, setCalcPhase] = useState<CalcPhase>('idle');
+  const [calcStageIndex, setCalcStageIndex] = useState<1 | 2 | 3>(1);
+  const [committedSnapshot, setCommittedSnapshot] = useState<{
+    signature: string;
+    result: ReturnType<typeof calculateFinalSettlement>;
+    joinDate: string;
+    separationDate: string;
+    reason: SeparationReason;
+    tenureText: string;
+  } | null>(null);
+  const calcTimersRef = useRef<number[]>([]);
+
   const hasManualDateEditRef = useRef<boolean>(false);
   const hasManualWageEditRef = useRef<boolean>(false);
+
+  const clearCalcTimers = () => {
+    calcTimersRef.current.forEach((id) => window.clearTimeout(id));
+    calcTimersRef.current = [];
+  };
 
   useEffect(() => {
     return () => {
       if (syncFeedbackTimeoutRef.current !== null) {
         window.clearTimeout(syncFeedbackTimeoutRef.current);
       }
+      clearCalcTimers();
     };
   }, []);
 
@@ -359,6 +380,90 @@ export const FinalSettlementPage: React.FC = () => {
     [joinDate, language, separationDate]
   );
 
+  const currentInputSignature = useMemo(
+    () =>
+      JSON.stringify([
+        joinDate,
+        separationDate,
+        numericBasic,
+        numericGross,
+        effectiveOtRate,
+        reason,
+        noticeServedOrGiven,
+        gratuityPolicy,
+        earnedLeaveDaysInput,
+        pendingDaysInput,
+        pendingOtInput,
+        pendingBonusInput,
+        advanceInput,
+      ]),
+    [
+      advanceInput,
+      earnedLeaveDaysInput,
+      effectiveOtRate,
+      gratuityPolicy,
+      joinDate,
+      noticeServedOrGiven,
+      numericBasic,
+      numericGross,
+      pendingBonusInput,
+      pendingDaysInput,
+      pendingOtInput,
+      reason,
+      separationDate,
+    ]
+  );
+
+  const isDirtyAfterCalc =
+    committedSnapshot !== null && committedSnapshot.signature !== currentInputSignature;
+  const isResultReadyAndFresh =
+    calcPhase === 'ready' && committedSnapshot !== null && !isDirtyAfterCalc;
+  const displayResult = committedSnapshot?.result ?? result;
+
+  const handleCalculateSettlement = () => {
+    if (calcPhase === 'calculating') return;
+    if (isResultReadyAndFresh) {
+      goToStep(5);
+      return;
+    }
+    if (!result.isValidRange) {
+      toast.error(t('settlement.invalidRangeToast'));
+      goToStep(1);
+      return;
+    }
+
+    clearCalcTimers();
+    setCalcPhase('calculating');
+    setCalcStageIndex(1);
+
+    const snapshotToCommit = {
+      signature: currentInputSignature,
+      result,
+      joinDate,
+      separationDate,
+      reason,
+      tenureText,
+    };
+
+    const durationMs = prefersReducedMotion ? 500 : 3500;
+    const t1 = window.setTimeout(() => setCalcStageIndex(2), Math.round(durationMs * 0.34));
+    const t2 = window.setTimeout(() => setCalcStageIndex(3), Math.round(durationMs * 0.68));
+    const t3 = window.setTimeout(() => {
+      setCommittedSnapshot(snapshotToCommit);
+      setCalcPhase('ready');
+      toast.success(t('settlement.calcSuccessToast'));
+      const tScroll = window.setTimeout(
+        () => {
+          goToStep(5);
+        },
+        prefersReducedMotion ? 80 : 450
+      );
+      calcTimersRef.current.push(tScroll);
+    }, durationMs);
+
+    calcTimersRef.current.push(t1, t2, t3);
+  };
+
   const companyName = useMemo(
     () =>
       companies.find((c) => c.id === profile.company_id)?.name ??
@@ -410,14 +515,15 @@ export const FinalSettlementPage: React.FC = () => {
   };
 
   const handleCopySummary = async () => {
+    const activeSnap = committedSnapshot;
     const shareText = formatSettlementShareText({
       workerName: profile.full_name,
       workerId: profile.worker_id,
       companyName,
-      joinDate,
-      separationDate,
-      reasonLabel: t(`settlement.reasons.${reason}`),
-      result,
+      joinDate: activeSnap?.joinDate ?? joinDate,
+      separationDate: activeSnap?.separationDate ?? separationDate,
+      reasonLabel: t(`settlement.reasons.${activeSnap?.reason ?? reason}`),
+      result: activeSnap?.result ?? result,
       language,
     });
 
@@ -1305,22 +1411,81 @@ export const FinalSettlementPage: React.FC = () => {
                   {t('settlement.stepFinalBadge')}
                 </p>
                 <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
-                  {t('settlement.steps.4.nextLabel')} ·{' '}
-                  <span className="text-accent-neon tabular-nums">
-                    {formatCurrencyBDT(result.netSettlement, language, 0)}
-                  </span>
+                  {calcPhase === 'calculating' ? (
+                    t('settlement.calcInProgressNote')
+                  ) : isResultReadyAndFresh ? (
+                    <>
+                      {t('settlement.calcVerifiedSummary')} ·{' '}
+                      <span className="text-accent-neon tabular-nums">
+                        {formatCurrencyBDT(displayResult.netSettlement, language, 0)}
+                      </span>
+                    </>
+                  ) : isDirtyAfterCalc ? (
+                    t('settlement.inputsModifiedNote')
+                  ) : (
+                    t('settlement.readyToCalculateTitle')
+                  )}
                 </p>
               </div>
               <button
                 type="button"
+                disabled={calcPhase === 'calculating'}
+                data-calc-phase={isDirtyAfterCalc && calcPhase === 'ready' ? 'dirty' : calcPhase}
                 onClick={(e) => {
                   e.stopPropagation();
-                  goToStep(5);
+                  handleCalculateSettlement();
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
+                className={`relative overflow-hidden inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                  calcPhase === 'calculating'
+                    ? 'bg-[#090D0A] text-white border border-[#B8FF35]/70 shadow-[0_0_24px_-4px_rgba(184,255,53,0.45)] cursor-wait'
+                    : isResultReadyAndFresh
+                      ? 'liquid-neon-btn ring-2 ring-[#B8FF35]/45'
+                      : 'liquid-neon-btn'
+                }`}
               >
-                <span>{t('settlement.viewResultBtn')}</span>
-                <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {calcPhase === 'calculating' && (
+                  <motion.span
+                    key="calc-progress-sweep"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.5 : 3.5,
+                      ease: 'linear',
+                    }}
+                    className="pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-[#75E900]/25 via-[#B8FF35]/35 to-[#B8FF35]/20"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center justify-center gap-2">
+                  {calcPhase === 'calculating' ? (
+                    <>
+                      <span
+                        className="relative flex h-5 w-5 items-center justify-center shrink-0"
+                        aria-hidden="true"
+                      >
+                        <span className="bh-orbit-ring absolute inset-0 rounded-full border-2 border-transparent border-t-[#B8FF35] border-r-[#75E900]" />
+                        <BrandLogo size={12} />
+                      </span>
+                      <span>{t(`settlement.calculatingStep${calcStageIndex}`)}</span>
+                    </>
+                  ) : isResultReadyAndFresh ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{t('settlement.calcSuccessBtn')}</span>
+                      <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {committedSnapshot !== null
+                          ? t('settlement.recalculateBtn')
+                          : t('settlement.calculateBtn')}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </>
+                  )}
+                </span>
               </button>
             </div>
           </section>
@@ -1342,8 +1507,17 @@ export const FinalSettlementPage: React.FC = () => {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
+            data-result-state={
+              calcPhase === 'calculating'
+                ? 'calculating'
+                : isResultReadyAndFresh
+                  ? 'ready'
+                  : isDirtyAfterCalc
+                    ? 'dirty'
+                    : 'idle'
+            }
             className={`rounded-3xl glossy-hero text-white p-5 space-y-4 [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
-              activeStep === 5 ? 'ring-2 ring-[#B8FF35]/55' : ''
+              activeStep === 5 || isResultReadyAndFresh ? 'ring-2 ring-[#B8FF35]/55' : ''
             }`}
           >
             <div className="hidden print:block border-b border-white/20 pb-2 text-[11px] text-white/85">
@@ -1351,157 +1525,284 @@ export const FinalSettlementPage: React.FC = () => {
                 {profile.full_name} ({profile.worker_id}) · {companyName}
               </p>
               <p className="mt-0.5 tabular-nums">
-                {joinDate} → {separationDate} ({tenureText}) · {t(`settlement.reasons.${reason}`)}
+                {committedSnapshot?.joinDate ?? joinDate} →{' '}
+                {committedSnapshot?.separationDate ?? separationDate} (
+                {committedSnapshot?.tenureText ?? tenureText}) ·{' '}
+                {t(`settlement.reasons.${committedSnapshot?.reason ?? reason}`)}
               </p>
             </div>
-            <div className="relative z-10">
-              <p className="text-[11px] font-bold text-white/70 mb-1 print:hidden">
-                {t('settlement.stepFinalBadge')}
-              </p>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
-                  {t('settlement.resultHeading')}
+
+            {calcPhase === 'calculating' ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="relative z-10 py-8 flex flex-col items-center justify-center text-center space-y-4"
+              >
+                <div className="relative flex h-20 w-20 items-center justify-center">
+                  <span
+                    className="absolute inset-2 rounded-full bg-[#B8FF35]/25 blur-lg"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="bh-orbit-ring absolute inset-0 rounded-full border-[2.5px] border-transparent border-t-[#B8FF35] border-r-[#75E900]"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="bh-orbit-ring-reverse absolute inset-2 rounded-full border-[1.5px] border-transparent border-b-[#B8FF35]/55 border-l-[#75E900]/40"
+                    aria-hidden="true"
+                  />
+                  <div className="bh-logo-breathe relative z-10 flex items-center justify-center">
+                    <BrandLogo size={42} glow />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 max-w-xs">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                    {t('settlement.resultHeading')}
+                  </p>
+                  <p className="text-sm font-extrabold text-white">
+                    {t(`settlement.calculatingStep${calcStageIndex}`)}
+                  </p>
+                  <p className="text-[11.5px] text-white/70 leading-relaxed">
+                    {t('settlement.calcInProgressNote')}
+                  </p>
+                </div>
+
+                <div
+                  className="h-1.5 w-44 overflow-hidden rounded-full bg-white/15"
+                  aria-hidden="true"
+                >
+                  <motion.div
+                    key="hero-calc-bar"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.5 : 3.5,
+                      ease: 'linear',
+                    }}
+                    className="h-full origin-left rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
+                  />
+                </div>
+              </div>
+            ) : !isResultReadyAndFresh ? (
+              <div className="relative z-10 py-3 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                    {t('settlement.resultHeading')}
+                  </p>
+                  <span className="text-[11px] font-bold text-white/70">
+                    {t('settlement.awaitingBadge')}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3.5 pt-1">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#B8FF35]/30 bg-white/5">
+                    <BrandLogo size={30} glow />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-2xl sm:text-3xl font-extrabold text-white/85 tabular-nums">
+                      ৳ — —
+                    </p>
+                    <p className="text-xs font-semibold text-white/65">
+                      {isDirtyAfterCalc
+                        ? t('settlement.inputsModifiedNote')
+                        : t('settlement.awaitingAmountPlaceholder')}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="rounded-xl border border-white/15 bg-white/8 px-3.5 py-2.5 text-[11.5px] font-medium text-white/80 leading-relaxed">
+                  {isDirtyAfterCalc
+                    ? t('settlement.staleResultHint')
+                    : t('settlement.awaitingHint')}
                 </p>
-                <span className="text-[11px] font-bold text-white/70 tabular-nums">
-                  {result.legalSectionRef}
-                </span>
+
+                <button
+                  type="button"
+                  onClick={() => goToStep(4)}
+                  className="w-full min-h-[44px] rounded-2xl border border-[#B8FF35]/45 bg-[#B8FF35]/14 hover:bg-[#B8FF35]/22 px-4 py-2.5 text-xs font-extrabold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('settlement.goToCalculateBtn')}</span>
+                </button>
               </div>
-
-              <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums">
-                {formatCurrencyBDT(result.netSettlement, language, 0)}
-              </p>
-
-              <p
-                className={`mt-2 rounded-xl border px-3 py-2 text-[11.5px] font-semibold leading-relaxed ${
-                  !result.isValidRange
-                    ? 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FFB4B4]'
-                    : result.serviceBenefitEligible
-                      ? 'border-[#B8FF35]/40 bg-[#B8FF35]/14 text-[#D9FF8E]'
-                      : 'border-[#FF8A24]/45 bg-[#FF8A24]/16 text-[#FFD09B]'
-                }`}
+            ) : (
+              <motion.div
+                key={committedSnapshot.signature}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28 }}
+                className="relative z-10 space-y-4"
               >
-                {!result.isValidRange
-                  ? t('settlement.invalidDateRange')
-                  : result.serviceBenefitEligible
-                    ? t('settlement.eligibleSummary', {
-                        years: formatNumberLocalized(result.statutoryCompletedYears, language),
-                        days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-                      })
-                    : t('settlement.under1YearNote')}
-              </p>
-            </div>
+                <div>
+                  <p className="text-[11px] font-bold text-white/70 mb-1 print:hidden">
+                    {t('settlement.stepFinalBadge')}
+                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                      {t('settlement.resultHeading')}
+                    </p>
+                    <span className="text-[11px] font-bold text-white/70 tabular-nums">
+                      {displayResult.legalSectionRef}
+                    </span>
+                  </div>
 
-            {/* Itemized Breakdown */}
-            <div className="relative z-10 space-y-2.5 border-t border-white/15 pt-3.5 text-xs sm:text-[13px] tabular-nums">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-white/75">
-                  {t('settlement.serviceBenefitLine', {
-                    years: formatNumberLocalized(result.statutoryCompletedYears, language),
-                    days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-                  })}
-                </span>
-                <span className="font-extrabold text-[#B8FF35]">
-                  {formatCurrencyBDT(result.serviceBenefitAmount, language, 0)}
-                </span>
-              </div>
+                  <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums">
+                    {formatCurrencyBDT(displayResult.netSettlement, language, 0)}
+                  </p>
 
-              {result.noticePayAmount > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">
-                    {t('settlement.noticePayLine', {
-                      days: formatNumberLocalized(result.noticePayDays, language),
-                    })}
-                  </span>
-                  <span className="font-extrabold text-[#B8FF35]">
-                    {formatCurrencyBDT(result.noticePayAmount, language, 0)}
-                  </span>
+                  <p
+                    className={`mt-2 rounded-xl border px-3 py-2 text-[11.5px] font-semibold leading-relaxed ${
+                      !displayResult.isValidRange
+                        ? 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FFB4B4]'
+                        : displayResult.serviceBenefitEligible
+                          ? 'border-[#B8FF35]/40 bg-[#B8FF35]/14 text-[#D9FF8E]'
+                          : 'border-[#FF8A24]/45 bg-[#FF8A24]/16 text-[#FFD09B]'
+                    }`}
+                  >
+                    {!displayResult.isValidRange
+                      ? t('settlement.invalidDateRange')
+                      : displayResult.serviceBenefitEligible
+                        ? t('settlement.eligibleSummary', {
+                            years: formatNumberLocalized(
+                              displayResult.statutoryCompletedYears,
+                              language
+                            ),
+                            days: formatNumberLocalized(
+                              displayResult.serviceBenefitDaysPerYear,
+                              language
+                            ),
+                          })
+                        : t('settlement.under1YearNote')}
+                  </p>
                 </div>
-              )}
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-white/75">
-                  {t('settlement.leaveEncashmentLine', {
-                    days: formatNumberLocalized(result.leaveEncashmentDays, language, 1),
-                  })}
-                </span>
-                <span className="font-bold text-white">
-                  {formatCurrencyBDT(result.leaveEncashmentAmount, language, 0)}
-                </span>
-              </div>
+                {/* Itemized Breakdown */}
+                <div className="space-y-2.5 border-t border-white/15 pt-3.5 text-xs sm:text-[13px] tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">
+                      {t('settlement.serviceBenefitLine', {
+                        years: formatNumberLocalized(
+                          displayResult.statutoryCompletedYears,
+                          language
+                        ),
+                        days: formatNumberLocalized(
+                          displayResult.serviceBenefitDaysPerYear,
+                          language
+                        ),
+                      })}
+                    </span>
+                    <span className="font-extrabold text-[#B8FF35]">
+                      {formatCurrencyBDT(displayResult.serviceBenefitAmount, language, 0)}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-white/75">
-                  {t('settlement.pendingSalaryLine', {
-                    days: formatNumberLocalized(result.pendingWorkedDays, language),
-                  })}
-                </span>
-                <span className="font-bold text-white">
-                  {formatCurrencyBDT(result.pendingWagesAmount, language, 0)}
-                </span>
-              </div>
+                  {displayResult.noticePayAmount > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">
+                        {t('settlement.noticePayLine', {
+                          days: formatNumberLocalized(displayResult.noticePayDays, language),
+                        })}
+                      </span>
+                      <span className="font-extrabold text-[#B8FF35]">
+                        {formatCurrencyBDT(displayResult.noticePayAmount, language, 0)}
+                      </span>
+                    </div>
+                  )}
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-white/75">
-                  {t('settlement.pendingOtLine', {
-                    hours: formatNumberLocalized(result.pendingOtHours, language, 1),
-                  })}
-                </span>
-                <span className="font-bold text-white">
-                  {formatCurrencyBDT(result.pendingOtAmount, language, 0)}
-                </span>
-              </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">
+                      {t('settlement.leaveEncashmentLine', {
+                        days: formatNumberLocalized(
+                          displayResult.leaveEncashmentDays,
+                          language,
+                          1
+                        ),
+                      })}
+                    </span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyBDT(displayResult.leaveEncashmentAmount, language, 0)}
+                    </span>
+                  </div>
 
-              {result.pendingAllowances > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('settlement.pendingBonusLabel')}</span>
-                  <span className="font-bold text-white">
-                    {formatCurrencyBDT(result.pendingAllowances, language, 0)}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">
+                      {t('settlement.pendingSalaryLine', {
+                        days: formatNumberLocalized(displayResult.pendingWorkedDays, language),
+                      })}
+                    </span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyBDT(displayResult.pendingWagesAmount, language, 0)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">
+                      {t('settlement.pendingOtLine', {
+                        hours: formatNumberLocalized(displayResult.pendingOtHours, language, 1),
+                      })}
+                    </span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyBDT(displayResult.pendingOtAmount, language, 0)}
+                    </span>
+                  </div>
+
+                  {displayResult.pendingAllowances > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('settlement.pendingBonusLabel')}</span>
+                      <span className="font-bold text-white">
+                        {formatCurrencyBDT(displayResult.pendingAllowances, language, 0)}
+                      </span>
+                    </div>
+                  )}
+
+                  {displayResult.resignationNoticeDeduction > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#FFA754]">
+                        {t('settlement.noticeDeductionLine', {
+                          days: formatNumberLocalized(
+                            displayResult.resignationNoticeDeductionDays,
+                            language
+                          ),
+                        })}
+                      </span>
+                      <span className="font-extrabold text-[#FF7B7B]">
+                        -{formatCurrencyBDT(displayResult.resignationNoticeDeduction, language, 0)}
+                      </span>
+                    </div>
+                  )}
+
+                  {displayResult.advanceDeduction > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('settlement.advanceDeductionLabel')}</span>
+                      <span className="font-extrabold text-[#FF7B7B]">
+                        -{formatCurrencyBDT(displayResult.advanceDeduction, language, 0)}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
 
-              {result.resignationNoticeDeduction > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#FFA754]">
-                    {t('settlement.noticeDeductionLine', {
-                      days: formatNumberLocalized(result.resignationNoticeDeductionDays, language),
-                    })}
-                  </span>
-                  <span className="font-extrabold text-[#FF7B7B]">
-                    -{formatCurrencyBDT(result.resignationNoticeDeduction, language, 0)}
-                  </span>
+                <div className="grid grid-cols-2 gap-2.5 pt-1 print:hidden">
+                  <button
+                    type="button"
+                    onClick={handleCopySummary}
+                    className="min-h-[46px] rounded-2xl liquid-neon-btn px-3.5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('settlement.copySummaryBtn')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="min-h-[46px] rounded-2xl border border-white/25 bg-white/10 hover:bg-white/18 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                  >
+                    <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('settlement.printBtn')}</span>
+                  </button>
                 </div>
-              )}
-
-              {result.advanceDeduction > 0 && (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('settlement.advanceDeductionLabel')}</span>
-                  <span className="font-extrabold text-[#FF7B7B]">
-                    -{formatCurrencyBDT(result.advanceDeduction, language, 0)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="relative z-10 grid grid-cols-2 gap-2.5 pt-1 print:hidden">
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="min-h-[46px] rounded-2xl liquid-neon-btn px-3.5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5"
-              >
-                <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t('settlement.copySummaryBtn')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="min-h-[46px] rounded-2xl border border-white/25 bg-white/10 hover:bg-white/18 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-              >
-                <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t('settlement.printBtn')}</span>
-              </button>
-            </div>
+              </motion.div>
+            )}
           </motion.section>
 
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
