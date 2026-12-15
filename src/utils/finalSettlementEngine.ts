@@ -8,6 +8,7 @@ import {
   formatServiceTenure,
   type ServiceTenure,
 } from './dateHelpers';
+import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
 export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
 export type GratuityPolicy = 'statutory' | 'gratuity_auto' | 'gratuity_30' | 'gratuity_45';
@@ -288,38 +289,96 @@ export function formatSettlementShareText(params: {
   workerName: string;
   workerId: string;
   companyName: string;
+  roleLabel?: string;
+  genderLabel?: string;
+  bloodGroup?: string;
   joinDate: string;
   separationDate: string;
   reasonLabel: string;
   result: FinalSettlementResult;
   language: LanguagePref;
+  hiddenFields?: HiddenSettlementFields;
+  lifetimeStats?: {
+    presentDays: number;
+    totalOtHours: number;
+    nightCount: number;
+    totalOtAndBillPay: number;
+  };
 }): string {
-  const { workerName, workerId, companyName, joinDate, separationDate, reasonLabel, result, language } =
-    params;
+  const {
+    workerName,
+    workerId,
+    companyName,
+    roleLabel,
+    genderLabel,
+    bloodGroup,
+    joinDate,
+    separationDate,
+    reasonLabel,
+    result,
+    language,
+    hiddenFields = {},
+    lifetimeStats,
+  } = params;
   const tenureText =
     formatServiceTenure(joinDate, language, separationDate) ||
     (language === 'bn' ? '০ দিন' : '0 days');
 
+  const safeName = maskCardValue(workerName, hiddenFields.name);
+  const safeId = maskCardValue(workerId, hiddenFields.workerId);
+  const safeFactory = maskCardValue(companyName, hiddenFields.factory);
+  const safeJoin = maskCardValue(formatDateLocalized(joinDate, language), hiddenFields.joinDate);
+  const safeExit = maskCardValue(
+    formatDateLocalized(separationDate, language),
+    hiddenFields.separationDate
+  );
+  const safeRole = roleLabel ? maskCardValue(roleLabel, hiddenFields.role) : null;
+  const safeGender = genderLabel ? maskCardValue(genderLabel, hiddenFields.gender) : null;
+  const safeBlood = bloodGroup ? maskCardValue(bloodGroup, hiddenFields.bloodGroup) : null;
+  const maskBreak = (val: string) => maskCardValue(val, hiddenFields.breakdown);
+  const safeNet = maskCardValue(
+    formatCurrencyBDT(result.netSettlement, language, 0),
+    hiddenFields.netSettlement
+  );
+
   if (language === 'bn') {
     const lines = [
-      `BetonHisab — চূড়ান্ত পাওনা হিসাব (সংশোধিত শ্রম আইন ২০২৬)`,
-      `নাম: ${workerName} (${workerId})`,
-      `কারখানা: ${companyName}`,
-      `যোগদান: ${formatDateLocalized(joinDate, 'bn')} | বিদায়: ${formatDateLocalized(separationDate, 'bn')}`,
+      `BetonHisab (বেতন হিসাব) — চূড়ান্ত পাওনা হিসাব (সংশোধিত শ্রম আইন ২০২৬)`,
+      `নাম: ${safeName} (আইডি: ${safeId})`,
+      `কারখানা: ${safeFactory}`,
+      ...(safeRole ? [`পদবি / রোল: ${safeRole}`] : []),
+      ...(safeGender || safeBlood
+        ? [
+            [
+              safeGender ? `লিঙ্গ: ${safeGender}` : '',
+              safeBlood ? `রক্তের গ্রুপ: ${safeBlood}` : '',
+            ]
+              .filter(Boolean)
+              .join(' | '),
+          ]
+        : []),
+      `যোগদান: ${safeJoin} | বিদায়: ${safeExit}`,
       `মোট চাকরিকাল: ${tenureText} (গণ্য বছর: ${formatNumberLocalized(result.statutoryCompletedYears, 'bn')} বছর)`,
       `ধরন: ${reasonLabel}`,
+      ...(lifetimeStats
+        ? [
+            `লাইফটাইম রেকর্ড: উপস্থিতি ${maskCardValue(`${formatNumberLocalized(lifetimeStats.presentDays, 'bn')} দিন`, hiddenFields.lifetimePresent)} | ওটি ${maskCardValue(`${formatNumberLocalized(lifetimeStats.totalOtHours, 'bn', 1)} ঘণ্টা`, hiddenFields.lifetimeOtHours)} | নাইট ${maskCardValue(`${formatNumberLocalized(lifetimeStats.nightCount, 'bn')} টি`, hiddenFields.lifetimeNights)} | ওটি ও বিল আয় ${maskCardValue(formatCurrencyBDT(lifetimeStats.totalOtAndBillPay, 'bn', 0), hiddenFields.lifetimeOtPay)}`,
+          ]
+        : []),
       `----------------------------`,
-      `সার্ভিস বেনিফিট / গ্র্যাচুইটি (${formatNumberLocalized(result.serviceBenefitDaysPerYear, 'bn')} দিন/বছর): ${formatCurrencyBDT(result.serviceBenefitAmount, 'bn', 0)}`,
+      `সার্ভিস বেনিফিট / গ্র্যাচুইটি (${formatNumberLocalized(result.serviceBenefitDaysPerYear, 'bn')} দিন/বছর): ${maskBreak(formatCurrencyBDT(result.serviceBenefitAmount, 'bn', 0))}`,
       ...(result.noticePayAmount > 0
-        ? [`নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${formatCurrencyBDT(result.noticePayAmount, 'bn', 0)}`]
+        ? [
+            `নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'bn', 0))}`,
+          ]
         : []),
-      `অব্যবহৃত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn')} দিন): ${formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0)}`,
-      `চলতি মাসের বকেয়া মজুরি ও ওটি: ${formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'bn', 0)}`,
+      `অব্যবহৃত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
+      `চলতি মাসের বকেয়া মজুরি ও ওটি: ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'bn', 0))}`,
       ...(result.totalDeductions > 0
-        ? [`মোট কর্তন: -${formatCurrencyBDT(result.totalDeductions, 'bn', 0)}`]
+        ? [`মোট কর্তন: ${maskBreak(`-${formatCurrencyBDT(result.totalDeductions, 'bn', 0)}`)}`]
         : []),
       `----------------------------`,
-      `সর্বমোট প্রাপ্য (নিট): ${formatCurrencyBDT(result.netSettlement, 'bn', 0)}`,
+      `সর্বমোট প্রাপ্য (নিট): ${safeNet}`,
       `আইনগত সময়সীমা: চাকরি অবসানের ৩০ কর্মদিবসের মধ্যে পরিশোধ বাধ্যতামূলক (ধারা ১২৩(২))।`,
     ];
     return lines.join('\n');
@@ -327,23 +386,38 @@ export function formatSettlementShareText(params: {
 
   const lines = [
     `BetonHisab — Final Settlement Estimate (Bangladesh Labour Act, Amended 2026)`,
-    `Worker: ${workerName} (${workerId})`,
-    `Factory: ${companyName}`,
-    `Joined: ${formatDateLocalized(joinDate, 'en')} | Separation: ${formatDateLocalized(separationDate, 'en')}`,
+    `Worker: ${safeName} (ID: ${safeId})`,
+    `Factory: ${safeFactory}`,
+    ...(safeRole ? [`Role: ${safeRole}`] : []),
+    ...(safeGender || safeBlood
+      ? [
+          [safeGender ? `Gender: ${safeGender}` : '', safeBlood ? `Blood Group: ${safeBlood}` : '']
+            .filter(Boolean)
+            .join(' | '),
+        ]
+      : []),
+    `Joined: ${safeJoin} | Separation: ${safeExit}`,
     `Tenure: ${tenureText} (Counted Years: ${result.statutoryCompletedYears} yrs)`,
     `Reason: ${reasonLabel}`,
+    ...(lifetimeStats
+      ? [
+          `Lifetime Summary: Present ${maskCardValue(`${lifetimeStats.presentDays}d`, hiddenFields.lifetimePresent)} | OT ${maskCardValue(`${lifetimeStats.totalOtHours}h`, hiddenFields.lifetimeOtHours)} | Nights ${maskCardValue(`${lifetimeStats.nightCount}`, hiddenFields.lifetimeNights)} | OT & Bills ${maskCardValue(formatCurrencyBDT(lifetimeStats.totalOtAndBillPay, 'en', 0), hiddenFields.lifetimeOtPay)}`,
+        ]
+      : []),
     `----------------------------`,
-    `Service Benefit / Gratuity (${result.serviceBenefitDaysPerYear}d/yr): ${formatCurrencyBDT(result.serviceBenefitAmount, 'en', 0)}`,
+    `Service Benefit / Gratuity (${result.serviceBenefitDaysPerYear}d/yr): ${maskBreak(formatCurrencyBDT(result.serviceBenefitAmount, 'en', 0))}`,
     ...(result.noticePayAmount > 0
-      ? [`Notice Pay (${result.noticePayDays} days): ${formatCurrencyBDT(result.noticePayAmount, 'en', 0)}`]
+      ? [
+          `Notice Pay (${result.noticePayDays} days): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'en', 0))}`,
+        ]
       : []),
-    `Earned Leave Encashment (${result.leaveEncashmentDays} days): ${formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0)}`,
-    `Pending Salary, OT & Allowances: ${formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'en', 0)}`,
+    `Earned Leave Encashment (${result.leaveEncashmentDays} days): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0))}`,
+    `Pending Salary, OT & Allowances: ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'en', 0))}`,
     ...(result.totalDeductions > 0
-      ? [`Total Deductions: -${formatCurrencyBDT(result.totalDeductions, 'en', 0)}`]
+      ? [`Total Deductions: ${maskBreak(`-${formatCurrencyBDT(result.totalDeductions, 'en', 0)}`)}`]
       : []),
     `----------------------------`,
-    `Net Payable Settlement: ${formatCurrencyBDT(result.netSettlement, 'en', 0)}`,
+    `Net Payable Settlement: ${safeNet}`,
     `Legal Deadline: Payable within 30 working days (Sec. 123(2)).`,
   ];
   return lines.join('\n');

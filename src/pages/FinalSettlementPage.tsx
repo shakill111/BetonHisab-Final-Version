@@ -14,11 +14,9 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  Copy,
   FileCheck2,
   LogOut,
   PhoneCall,
-  Printer,
   RotateCcw,
   Scale,
   ShieldAlert,
@@ -28,13 +26,16 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
+import { SettlementResultCard } from '../components/SettlementResultCard';
 import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
+import { resolveDesignationLabel } from '../data/rmgReference';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
+  calculateLifetimeOtSummary,
   calculateMonthlyPayroll,
 } from '../utils/calculations';
 import {
@@ -56,6 +57,7 @@ import {
   type GratuityPolicy,
   type SeparationReason,
 } from '../utils/finalSettlementEngine';
+import type { HiddenSettlementFields } from '../utils/settlementCardExport';
 
 const REASON_OPTIONS: Array<{
   key: SeparationReason;
@@ -158,7 +160,7 @@ export const FinalSettlementPage: React.FC = () => {
 
   type CalcPhase = 'idle' | 'calculating' | 'ready';
   const [calcPhase, setCalcPhase] = useState<CalcPhase>('idle');
-  const [calcStageIndex, setCalcStageIndex] = useState<1 | 2 | 3>(1);
+  const [calcStageIndex, setCalcStageIndex] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [committedSnapshot, setCommittedSnapshot] = useState<{
     signature: string;
     result: ReturnType<typeof calculateFinalSettlement>;
@@ -445,10 +447,12 @@ export const FinalSettlementPage: React.FC = () => {
       tenureText,
     };
 
-    const durationMs = prefersReducedMotion ? 500 : 3500;
-    const t1 = window.setTimeout(() => setCalcStageIndex(2), Math.round(durationMs * 0.34));
-    const t2 = window.setTimeout(() => setCalcStageIndex(3), Math.round(durationMs * 0.68));
-    const t3 = window.setTimeout(() => {
+    const durationMs = prefersReducedMotion ? 600 : 6000;
+    const t1 = window.setTimeout(() => setCalcStageIndex(2), Math.round(durationMs * 0.2));
+    const t2 = window.setTimeout(() => setCalcStageIndex(3), Math.round(durationMs * 0.4));
+    const t3 = window.setTimeout(() => setCalcStageIndex(4), Math.round(durationMs * 0.6));
+    const t4 = window.setTimeout(() => setCalcStageIndex(5), Math.round(durationMs * 0.8));
+    const t5 = window.setTimeout(() => {
       setCommittedSnapshot(snapshotToCommit);
       setCalcPhase('ready');
       toast.success(t('settlement.calcSuccessToast'));
@@ -461,7 +465,7 @@ export const FinalSettlementPage: React.FC = () => {
       calcTimersRef.current.push(tScroll);
     }, durationMs);
 
-    calcTimersRef.current.push(t1, t2, t3);
+    calcTimersRef.current.push(t1, t2, t3, t4, t5);
   };
 
   const companyName = useMemo(
@@ -470,6 +474,33 @@ export const FinalSettlementPage: React.FC = () => {
       profile.custom_company_name ??
       'RMG Factory',
     [companies, profile.company_id, profile.custom_company_name]
+  );
+
+  const designationLabel = useMemo(
+    () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
+    [language, profile.designation, profile.grade_id]
+  );
+
+  const lifetimeOtSummary = useMemo(
+    () =>
+      calculateLifetimeOtSummary({
+        overtime,
+        hourlyOtRate: defaultHourlyOtRate,
+        snackRate: profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
+        nightRate: profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [defaultHourlyOtRate, overtime, profile.night_bill_rate, profile.snack_bill_rate]
+  );
+
+  const lifetimeStats = useMemo(
+    () => ({
+      presentDays: loggedPresentTotal,
+      totalOtHours: lifetimeOtSummary.totalHours,
+      nightCount: lifetimeOtSummary.nightCount,
+      snackCount: lifetimeOtSummary.snackCount,
+      totalOtAndBillPay: lifetimeOtSummary.totalCombinedPay,
+    }),
+    [lifetimeOtSummary, loggedPresentTotal]
   );
 
   const handleResetWageFromProfile = () => {
@@ -514,17 +545,29 @@ export const FinalSettlementPage: React.FC = () => {
     toast.success(t('settlement.filledFromMonthToast'));
   };
 
-  const handleCopySummary = async () => {
+  const handleCopySummary = async (hiddenFields: HiddenSettlementFields = {}) => {
     const activeSnap = committedSnapshot;
+    const genderLabel =
+      profile.gender === 'male'
+        ? t('profile.genderMale')
+        : profile.gender === 'female'
+          ? t('profile.genderFemale')
+          : t('profile.notSet');
+
     const shareText = formatSettlementShareText({
-      workerName: profile.full_name,
-      workerId: profile.worker_id,
-      companyName,
+      workerName: profile.full_name || (language === 'bn' ? 'কর্মী' : 'Worker'),
+      workerId: profile.worker_id || t('profile.notSet'),
+      companyName: profile.branch ? `${companyName} · ${profile.branch}` : companyName,
+      roleLabel: designationLabel,
+      genderLabel,
+      bloodGroup: profile.blood_group || t('profile.notSet'),
       joinDate: activeSnap?.joinDate ?? joinDate,
       separationDate: activeSnap?.separationDate ?? separationDate,
       reasonLabel: t(`settlement.reasons.${activeSnap?.reason ?? reason}`),
       result: activeSnap?.result ?? result,
       language,
+      hiddenFields,
+      lifetimeStats,
     });
 
     try {
@@ -1449,7 +1492,7 @@ export const FinalSettlementPage: React.FC = () => {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{
-                      duration: prefersReducedMotion ? 0.5 : 3.5,
+                      duration: prefersReducedMotion ? 0.6 : 6,
                       ease: 'linear',
                     }}
                     className="pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-[#75E900]/25 via-[#B8FF35]/35 to-[#B8FF35]/20"
@@ -1560,6 +1603,12 @@ export const FinalSettlementPage: React.FC = () => {
                   <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
                     {t('settlement.resultHeading')}
                   </p>
+                  <p className="text-[11px] font-extrabold text-white/75 tabular-nums">
+                    {t('settlement.calcStageProgress', {
+                      current: formatNumberLocalized(calcStageIndex, language),
+                      total: formatNumberLocalized(5, language),
+                    })}
+                  </p>
                   <p className="text-sm font-extrabold text-white">
                     {t(`settlement.calculatingStep${calcStageIndex}`)}
                   </p>
@@ -1577,7 +1626,7 @@ export const FinalSettlementPage: React.FC = () => {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{
-                      duration: prefersReducedMotion ? 0.5 : 3.5,
+                      duration: prefersReducedMotion ? 0.6 : 6,
                       ease: 'linear',
                     }}
                     className="h-full origin-left rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
@@ -1627,181 +1676,22 @@ export const FinalSettlementPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <motion.div
-                key={committedSnapshot.signature}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28 }}
-                className="relative z-10 space-y-4"
-              >
-                <div>
-                  <p className="text-[11px] font-bold text-white/70 mb-1 print:hidden">
-                    {t('settlement.stepFinalBadge')}
-                  </p>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
-                      {t('settlement.resultHeading')}
-                    </p>
-                    <span className="text-[11px] font-bold text-white/70 tabular-nums">
-                      {displayResult.legalSectionRef}
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums">
-                    {formatCurrencyBDT(displayResult.netSettlement, language, 0)}
-                  </p>
-
-                  <p
-                    className={`mt-2 rounded-xl border px-3 py-2 text-[11.5px] font-semibold leading-relaxed ${
-                      !displayResult.isValidRange
-                        ? 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FFB4B4]'
-                        : displayResult.serviceBenefitEligible
-                          ? 'border-[#B8FF35]/40 bg-[#B8FF35]/14 text-[#D9FF8E]'
-                          : 'border-[#FF8A24]/45 bg-[#FF8A24]/16 text-[#FFD09B]'
-                    }`}
-                  >
-                    {!displayResult.isValidRange
-                      ? t('settlement.invalidDateRange')
-                      : displayResult.serviceBenefitEligible
-                        ? t('settlement.eligibleSummary', {
-                            years: formatNumberLocalized(
-                              displayResult.statutoryCompletedYears,
-                              language
-                            ),
-                            days: formatNumberLocalized(
-                              displayResult.serviceBenefitDaysPerYear,
-                              language
-                            ),
-                          })
-                        : t('settlement.under1YearNote')}
-                  </p>
-                </div>
-
-                {/* Itemized Breakdown */}
-                <div className="space-y-2.5 border-t border-white/15 pt-3.5 text-xs sm:text-[13px] tabular-nums">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">
-                      {t('settlement.serviceBenefitLine', {
-                        years: formatNumberLocalized(
-                          displayResult.statutoryCompletedYears,
-                          language
-                        ),
-                        days: formatNumberLocalized(
-                          displayResult.serviceBenefitDaysPerYear,
-                          language
-                        ),
-                      })}
-                    </span>
-                    <span className="font-extrabold text-[#B8FF35]">
-                      {formatCurrencyBDT(displayResult.serviceBenefitAmount, language, 0)}
-                    </span>
-                  </div>
-
-                  {displayResult.noticePayAmount > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-white/75">
-                        {t('settlement.noticePayLine', {
-                          days: formatNumberLocalized(displayResult.noticePayDays, language),
-                        })}
-                      </span>
-                      <span className="font-extrabold text-[#B8FF35]">
-                        {formatCurrencyBDT(displayResult.noticePayAmount, language, 0)}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">
-                      {t('settlement.leaveEncashmentLine', {
-                        days: formatNumberLocalized(
-                          displayResult.leaveEncashmentDays,
-                          language,
-                          1
-                        ),
-                      })}
-                    </span>
-                    <span className="font-bold text-white">
-                      {formatCurrencyBDT(displayResult.leaveEncashmentAmount, language, 0)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">
-                      {t('settlement.pendingSalaryLine', {
-                        days: formatNumberLocalized(displayResult.pendingWorkedDays, language),
-                      })}
-                    </span>
-                    <span className="font-bold text-white">
-                      {formatCurrencyBDT(displayResult.pendingWagesAmount, language, 0)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">
-                      {t('settlement.pendingOtLine', {
-                        hours: formatNumberLocalized(displayResult.pendingOtHours, language, 1),
-                      })}
-                    </span>
-                    <span className="font-bold text-white">
-                      {formatCurrencyBDT(displayResult.pendingOtAmount, language, 0)}
-                    </span>
-                  </div>
-
-                  {displayResult.pendingAllowances > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-white/75">{t('settlement.pendingBonusLabel')}</span>
-                      <span className="font-bold text-white">
-                        {formatCurrencyBDT(displayResult.pendingAllowances, language, 0)}
-                      </span>
-                    </div>
-                  )}
-
-                  {displayResult.resignationNoticeDeduction > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#FFA754]">
-                        {t('settlement.noticeDeductionLine', {
-                          days: formatNumberLocalized(
-                            displayResult.resignationNoticeDeductionDays,
-                            language
-                          ),
-                        })}
-                      </span>
-                      <span className="font-extrabold text-[#FF7B7B]">
-                        -{formatCurrencyBDT(displayResult.resignationNoticeDeduction, language, 0)}
-                      </span>
-                    </div>
-                  )}
-
-                  {displayResult.advanceDeduction > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-white/75">{t('settlement.advanceDeductionLabel')}</span>
-                      <span className="font-extrabold text-[#FF7B7B]">
-                        -{formatCurrencyBDT(displayResult.advanceDeduction, language, 0)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 pt-1 print:hidden">
-                  <button
-                    type="button"
-                    onClick={handleCopySummary}
-                    className="min-h-[46px] rounded-2xl liquid-neon-btn px-3.5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5"
-                  >
-                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{t('settlement.copySummaryBtn')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="min-h-[46px] rounded-2xl border border-white/25 bg-white/10 hover:bg-white/18 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-                  >
-                    <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{t('settlement.printBtn')}</span>
-                  </button>
-                </div>
-              </motion.div>
+              <SettlementResultCard
+                signatureKey={committedSnapshot.signature}
+                result={displayResult}
+                profile={profile}
+                companyName={companyName}
+                designationLabel={designationLabel}
+                joinDate={committedSnapshot.joinDate}
+                separationDate={committedSnapshot.separationDate}
+                tenureText={committedSnapshot.tenureText}
+                reason={committedSnapshot.reason}
+                reasonLabel={t(`settlement.reasons.${committedSnapshot.reason}`)}
+                lifetimeStats={lifetimeStats}
+                language={language}
+                onCopySummary={(hidden) => handleCopySummary(hidden)}
+                onPrint={() => window.print()}
+              />
             )}
           </motion.section>
 
