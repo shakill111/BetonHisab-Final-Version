@@ -73,7 +73,6 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
   const floatingId = `select:${listboxId}`;
-  const hasAddCustom = Boolean(onAddCustom);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
@@ -114,7 +113,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     const spaceAbove = box.top - margin;
     const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (hasAddCustom ? 46 : 0)));
+    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (searchable ? 58 : 0)));
     const width = Math.min(Math.max(box.width, 280), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
     const top = Math.round(openUpward ? box.top - gap : box.bottom + gap);
@@ -141,7 +140,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         openUpward,
       };
     });
-  }, [hasAddCustom]);
+  }, [searchable]);
 
   useEffect(() => {
     return subscribeFloatingOverlayClose(floatingId, () => {
@@ -353,9 +352,9 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.58)] overflow-hidden"
               >
                 {searchable && (
-                  <div className="p-2 space-y-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+                  <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
                     {isCustomMode && onAddCustom ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] p-1 pl-3 ring-3 ring-[#B8FF35]/18">
                         <input
                           ref={customInputRef}
                           type="text"
@@ -368,13 +367,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             }
                           }}
                           placeholder={customAddInputPlaceholder}
-                          className="flex-1 min-w-0 min-h-[38px] rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                          className="flex-1 min-w-0 bg-transparent py-1.5 text-xs font-semibold text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                         />
                         <button
                           type="button"
                           disabled={!customDraft.trim() || addingCustom}
                           onClick={() => void submitCustom(customDraft)}
-                          className="min-h-[38px] shrink-0 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 dark:bg-[#B8FF35] dark:text-[#090D0A] px-3 text-xs font-extrabold active:scale-95 transition-transform disabled:opacity-45"
+                          className="liquid-neon-btn min-h-[34px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 disabled:pointer-events-none"
                         >
                           {customAddConfirmLabel}
                         </button>
@@ -389,40 +388,37 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               20
                             );
                           }}
-                          className="min-h-[38px] min-w-[34px] shrink-0 flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
-                      <>
-                        <div className="relative">
-                          <Search
-                            className="w-3.5 h-3.5 text-accent-neon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <input
-                            ref={searchInputRef}
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (
-                                e.key === 'Enter' &&
-                                !e.nativeEvent.isComposing &&
-                                onAddCustom &&
-                                trimmedQuery.length > 0 &&
-                                filteredOptions.length === 0
-                              ) {
-                                e.preventDefault();
-                                void submitCustom(trimmedQuery);
-                              }
-                            }}
-                            placeholder={searchPlaceholder}
-                            className="w-full min-h-[38px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#75E900] dark:focus:border-[#B8FF35]"
-                          />
-                        </div>
-
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35] focus-within:ring-3 focus-within:ring-[#B8FF35]/20">
+                        <Search
+                          className="w-3.5 h-3.5 text-accent-neon shrink-0 pointer-events-none"
+                          aria-hidden="true"
+                        />
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (
+                              e.key === 'Enter' &&
+                              !e.nativeEvent.isComposing &&
+                              onAddCustom &&
+                              trimmedQuery.length > 0 &&
+                              filteredOptions.length === 0
+                            ) {
+                              e.preventDefault();
+                              void submitCustom(trimmedQuery);
+                            }
+                          }}
+                          placeholder={searchPlaceholder}
+                          className="min-w-0 flex-1 bg-transparent py-1.5 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                        />
                         {onAddCustom && (
                           <button
                             type="button"
@@ -435,17 +431,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                 setIsCustomMode(true);
                               }
                             }}
-                            className="w-full min-h-[36px] rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/40 px-3 py-1.5 text-xs font-extrabold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-[0.99] transition-transform disabled:opacity-50"
+                            className="liquid-neon-btn min-h-[34px] shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
-                            <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" aria-hidden="true" />
-                            <span className="truncate">
-                              {trimmedQuery && !hasExactMatch
-                                ? `${customAddLabel}: "${trimmedQuery}"`
-                                : customAddLabel}
-                            </span>
+                            <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" aria-hidden="true" />
+                            <span>{customAddLabel}</span>
                           </button>
                         )}
-                      </>
+                      </div>
                     )}
                   </div>
                 )}

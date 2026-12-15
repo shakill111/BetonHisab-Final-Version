@@ -1600,7 +1600,7 @@ export const ProfilePage: React.FC = () => {
                 ariaLabel={t('profile.factory')}
                 showSelectedCheck
                 onAddCustom={handleAddCustomFactory}
-                customAddLabel={t('profile.addCustomFactoryBtn')}
+                customAddLabel={t('profile.addCustomBtn')}
                 customAddInputPlaceholder={t('profile.customFactoryPlaceholder')}
                 customAddConfirmLabel={t('profile.addBtn')}
               />
@@ -1625,7 +1625,7 @@ export const ProfilePage: React.FC = () => {
                   ariaLabel={t('profile.branch')}
                   showSelectedCheck
                   onAddCustom={handleAddCustomBranch}
-                  customAddLabel={t('profile.addCustomBranchBtn')}
+                  customAddLabel={t('profile.addCustomBtn')}
                   customAddInputPlaceholder={t('profile.customBranchPlaceholder')}
                   customAddConfirmLabel={t('profile.addBtn')}
                 />
@@ -1689,7 +1689,7 @@ export const ProfilePage: React.FC = () => {
                 ariaLabel={t('profile.grade')}
                 showSelectedCheck
                 onAddCustom={handleAddCustomGrade}
-                customAddLabel={t('profile.addCustomGradeBtn')}
+                customAddLabel={t('profile.addCustomBtn')}
                 customAddInputPlaceholder={t('profile.customGradePlaceholder')}
                 customAddConfirmLabel={t('profile.addBtn')}
               />
@@ -1719,7 +1719,7 @@ export const ProfilePage: React.FC = () => {
                 ariaLabel={t('profile.designationLabel')}
                 showSelectedCheck
                 onAddCustom={handleAddCustomDesignation}
-                customAddLabel={t('profile.addCustomRoleBtn')}
+                customAddLabel={t('profile.addCustomBtn')}
                 customAddInputPlaceholder={t('profile.customDesignationPlaceholder')}
                 customAddConfirmLabel={t('profile.addBtn')}
               />

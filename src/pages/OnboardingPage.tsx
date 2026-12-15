@@ -648,7 +648,7 @@ export const OnboardingPage: React.FC = () => {
                     searchPlaceholder={t('onboarding.searchCompanyPlaceholder')}
                     ariaLabel={t('onboarding.companyLabel')}
                     onAddCustom={handleAddCustomFactory}
-                    customAddLabel={t('profile.addCustomFactoryBtn')}
+                    customAddLabel={t('profile.addCustomBtn')}
                     customAddInputPlaceholder={t('profile.customFactoryPlaceholder')}
                     customAddConfirmLabel={t('profile.addBtn')}
                   />
@@ -671,7 +671,7 @@ export const OnboardingPage: React.FC = () => {
                       searchPlaceholder={t('profile.searchBranchPlaceholder')}
                       ariaLabel={t('onboarding.branchLabel')}
                       onAddCustom={handleAddCustomBranch}
-                      customAddLabel={t('profile.addCustomBranchBtn')}
+                      customAddLabel={t('profile.addCustomBtn')}
                       customAddInputPlaceholder={t('profile.customBranchPlaceholder')}
                       customAddConfirmLabel={t('profile.addBtn')}
                     />
@@ -729,7 +729,7 @@ export const OnboardingPage: React.FC = () => {
                     searchPlaceholder={t('profile.searchGradePlaceholder')}
                     ariaLabel={t('onboarding.gradeLabel')}
                     onAddCustom={handleAddCustomGrade}
-                    customAddLabel={t('profile.addCustomGradeBtn')}
+                    customAddLabel={t('profile.addCustomBtn')}
                     customAddInputPlaceholder={t('profile.customGradePlaceholder')}
                     customAddConfirmLabel={t('profile.addBtn')}
                   />
@@ -758,7 +758,7 @@ export const OnboardingPage: React.FC = () => {
                     searchPlaceholder={t('profile.searchRolePlaceholder')}
                     ariaLabel={t('profile.designationLabel')}
                     onAddCustom={handleAddCustomDesignation}
-                    customAddLabel={t('profile.addCustomRoleBtn')}
+                    customAddLabel={t('profile.addCustomBtn')}
                     customAddInputPlaceholder={t('profile.customDesignationPlaceholder')}
                     customAddConfirmLabel={t('profile.addBtn')}
                   />
