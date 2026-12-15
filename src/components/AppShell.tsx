@@ -42,6 +42,7 @@ import { BottomSheet } from './BottomSheet';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
 import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
+import { InfoHintButton } from './InfoHintButton';
 import { LanguageToggle } from './LanguageToggle';
 import { OfflineIndicator } from './OfflineIndicator';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
@@ -865,6 +866,13 @@ export const AppShell: React.FC = () => {
         isOpen={remindersSheetOpen}
         onClose={() => setRemindersSheetOpen(false)}
         title={t('profile.notificationsHeading')}
+        titleExtra={
+          <InfoHintButton
+            title={t('profile.remindersInfoTitle')}
+            body={t('profile.remindersInfoBody')}
+            ariaLabel={t('profile.remindersInfoTitle')}
+          />
+        }
         historyId="app-reminders"
         onRestore={() => setRemindersSheetOpen(true)}
       >

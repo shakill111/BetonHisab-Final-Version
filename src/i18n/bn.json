@@ -869,7 +869,7 @@
     "earnedLeaveDaysLabel": "অব্যবহৃত অর্জিত ছুটি (দিন)",
     "pendingDaysLabel": "চলতি মাসের বকেয়া কর্মদিবস",
     "pendingOtLabel": "বকেয়া ওভারটাইম ঘণ্টা ({{rate}})",
-    "pendingBonusLabel": "বকেয়া টিফিন/নাইট বিল ও বোনাস (৳)",
+    "pendingBonusLabel": "বকেয়া টিফিন/নাইট ও বোনাস (৳)",
     "advanceDeductionLabel": "অগ্রিম বা ঋণ কর্তন (৳)",
     "resultHeading": "সর্বমোট চূড়ান্ত পাওনা (আনুমানিক)",
     "eligibleSummary": "মোট {{years}} বছর হিসেবে প্রতি বছরে {{days}} দিনের মূল বেসিক হারে সার্ভিস বেনিফিট / গ্র্যাচুইটি যুক্ত হয়েছে।",

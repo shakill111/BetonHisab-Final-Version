@@ -660,10 +660,10 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-basic"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.basicWageLabel')}
                 </label>
@@ -680,10 +680,10 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-gross"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.grossSalaryLabel')}
                 </label>
@@ -825,10 +825,10 @@ export const FinalSettlementPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div>
+                <div className="flex flex-col justify-between">
                   <label
                     htmlFor="settlement-worked-days-total"
-                    className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                    className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                   >
                     {t('settlement.totalWorkedDaysLabel')}
                   </label>
@@ -846,10 +846,10 @@ export const FinalSettlementPage: React.FC = () => {
                     className="app-input font-extrabold tabular-nums"
                   />
                 </div>
-                <div>
+                <div className="flex flex-col justify-between">
                   <label
                     htmlFor="settlement-taken-leave-days"
-                    className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                    className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                   >
                     {t('settlement.takenEarnedLeaveLabel')}
                   </label>
@@ -884,10 +884,10 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-earned-leave"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.earnedLeaveDaysLabel')}
                 </label>
@@ -906,10 +906,10 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-pending-days"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.pendingDaysLabel')}
                 </label>
@@ -924,10 +924,10 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-pending-ot"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.pendingOtLabel', {
                     rate: formatCurrencyBDT(effectiveOtRate || defaultHourlyOtRate, language, 2),
@@ -944,10 +944,10 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-between">
                 <label
                   htmlFor="settlement-pending-bonus"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.pendingBonusLabel')}
                 </label>

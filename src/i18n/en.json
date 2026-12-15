@@ -869,7 +869,7 @@
     "earnedLeaveDaysLabel": "Unused Earned Leave (Days)",
     "pendingDaysLabel": "Unpaid Worked Days This Month",
     "pendingOtLabel": "Unpaid OT Hours ({{rate}})",
-    "pendingBonusLabel": "Unpaid Snack/Night Bills & Bonus (৳)",
+    "pendingBonusLabel": "Unpaid Snack/Night & Bonus (৳)",
     "advanceDeductionLabel": "Advance / Loan Deduction (৳)",
     "resultHeading": "Estimated Net Final Settlement",
     "eligibleSummary": "Counted {{years}} years at {{days}} days' Basic wage per year for your service benefit / gratuity.",
