@@ -889,7 +889,37 @@
     "difeHelplineBtn": "DIFE Helpline (16357)",
     "readLawBtn": "Read Labour Laws",
     "openFromProfileBtn": "Estimate Final Settlement & Gratuity",
-    "openFromCalcBtn": "Open Final Settlement & Gratuity Calculator"
+    "openFromCalcBtn": "Open Final Settlement & Gratuity Calculator",
+    "flowGuidePrompt": "Complete Steps 1–4 in order — your net final settlement updates live at the end.",
+    "stepCounter": "Step {{current}} of {{total}}",
+    "stepFinalBadge": "Final Result",
+    "nextStepBtn": "Next Step",
+    "viewResultBtn": "View Final Settlement",
+    "steps": {
+      "1": {
+        "short": "Tenure",
+        "desc": "Set your join and separation dates to calculate eligible service years.",
+        "nextLabel": "Step 2: Reason for Separation"
+      },
+      "2": {
+        "short": "Separation",
+        "desc": "Choose separation type and whether advance notice was served or given.",
+        "nextLabel": "Step 3: Wage Base & Gratuity"
+      },
+      "3": {
+        "short": "Wage Base",
+        "desc": "Verify Basic wage, Gross salary, and applicable gratuity policy.",
+        "nextLabel": "Step 4: Earned Leave & Dues"
+      },
+      "4": {
+        "short": "Leave & Dues",
+        "desc": "Add unused earned leave, pending monthly pay/OT, and deductions.",
+        "nextLabel": "Estimated Net Final Settlement"
+      },
+      "result": {
+        "short": "Result"
+      }
+    }
   },
   "fridayDuty": {
     "weeklyOffBadge": "Friday / Weekly Off",

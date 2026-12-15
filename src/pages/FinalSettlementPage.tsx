@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  Banknote,
   Briefcase,
   Building2,
   CalendarCheck,
   CalendarDays,
+  Check,
   CheckCircle2,
   Copy,
   FileCheck2,
@@ -144,8 +148,38 @@ export const FinalSettlementPage: React.FC = () => {
   const [basicWageInput, setBasicWageInput] = useState<string>(String(activeGrade.basic_wage));
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(String(defaultGross));
 
+  const prefersReducedMotion = useReducedMotion();
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [syncSpinCount, setSyncSpinCount] = useState<number>(0);
+  const [isSyncingVisual, setIsSyncingVisual] = useState<boolean>(false);
+  const syncFeedbackTimeoutRef = useRef<number | null>(null);
+
   const hasManualDateEditRef = useRef<boolean>(false);
   const hasManualWageEditRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    return () => {
+      if (syncFeedbackTimeoutRef.current !== null) {
+        window.clearTimeout(syncFeedbackTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const goToStep = (stepNum: 1 | 2 | 3 | 4 | 5) => {
+    setActiveStep(stepNum);
+    const targetId = stepNum === 5 ? 'settlement-result' : `settlement-step-${stepNum}`;
+    const targetEl = document.getElementById(targetId);
+    if (targetEl) {
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  };
+
+  const markStepInteracted = (stepNum: 1 | 2 | 3 | 4) => {
+    setActiveStep(stepNum);
+  };
 
   // Earned Leave Auto-Calculator State (18 days or 2026 amended 14 days per 1 earned leave)
   const [leaveDivisor, setLeaveDivisor] = useState<EarnedLeaveDivisor>(18);
@@ -334,6 +368,16 @@ export const FinalSettlementPage: React.FC = () => {
   );
 
   const handleResetWageFromProfile = () => {
+    setSyncSpinCount((prev) => prev + 1);
+    setIsSyncingVisual(true);
+    if (syncFeedbackTimeoutRef.current !== null) {
+      window.clearTimeout(syncFeedbackTimeoutRef.current);
+    }
+    syncFeedbackTimeoutRef.current = window.setTimeout(() => {
+      setIsSyncingVisual(false);
+      syncFeedbackTimeoutRef.current = null;
+    }, 900);
+
     hasManualDateEditRef.current = false;
     hasManualWageEditRef.current = false;
     const nextJoin = profile.join_date || '2024-02-01';
@@ -441,33 +485,159 @@ export const FinalSettlementPage: React.FC = () => {
         </span>
       </header>
 
+      {/* Step-by-Step Guided Progress Bar */}
+      <nav
+        aria-label={t('settlement.title')}
+        className="rounded-3xl glossy-card p-3.5 sm:p-4 space-y-3 print:hidden"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11.5px] sm:text-xs font-semibold text-[var(--text-muted)] leading-snug">
+            {t('settlement.flowGuidePrompt')}
+          </p>
+          <span className="text-[11px] font-extrabold text-accent-neon whitespace-nowrap shrink-0 tabular-nums">
+            {activeStep <= 4
+              ? t('settlement.stepCounter', {
+                  current: formatNumberLocalized(activeStep, language),
+                  total: formatNumberLocalized(4, language),
+                })
+              : t('settlement.stepFinalBadge')}
+          </span>
+        </div>
+
+        <div className="relative grid grid-cols-5 gap-1 sm:gap-2">
+          {/* Connecting Progress Rail */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[18px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35] transition-all duration-300"
+              style={{ width: `${((activeStep - 1) / 4) * 100}%` }}
+            />
+          </div>
+
+          {([1, 2, 3, 4, 5] as const).map((stepNum) => {
+            const isCurrent = activeStep === stepNum;
+            const isPast = stepNum < activeStep;
+            const isResultNode = stepNum === 5;
+            const labelKey = isResultNode
+              ? 'settlement.steps.result.short'
+              : `settlement.steps.${stepNum}.short`;
+
+            return (
+              <button
+                key={stepNum}
+                type="button"
+                onClick={() => goToStep(stepNum)}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
+              >
+                <span
+                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums transition-all ${
+                    isCurrent
+                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/70 shadow-[0_6px_16px_-6px_rgba(117,233,0,0.55)] scale-105'
+                      : isPast
+                        ? 'bg-[var(--bg-surface)] text-accent-neon border border-[#75E900]/55'
+                        : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[#75E900]/45'
+                  }`}
+                >
+                  {isPast ? (
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : isResultNode ? (
+                    <Banknote className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    formatNumberLocalized(stepNum, language)
+                  )}
+                </span>
+                <span
+                  className={`max-w-full truncate text-[10px] sm:text-[11px] font-bold leading-tight ${
+                    isCurrent
+                      ? 'text-[var(--text-primary)]'
+                      : isPast
+                        ? 'text-accent-neon'
+                        : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {t(labelKey)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* Main Responsive 12-Col Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Input Sections */}
-        <div className="lg:col-span-7 space-y-4">
+        {/* Left: Connected 4-Step Input Flow */}
+        <div className="lg:col-span-7 space-y-2.5">
           {/* 1. Service Tenure & Dates */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <CalendarDays className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                  {t('settlement.tenureHeading')}
-                </h2>
-                <InfoHintButton
-                  title={t('settlement.sixMonthRuleTitle')}
-                  body={t('settlement.sixMonthRuleBody')}
-                  ariaLabel={t('settlement.sixMonthRuleTitle')}
-                />
-              </div>
+          <section
+            id="settlement-step-1"
+            onClick={() => markStepInteracted(1)}
+            onFocusCapture={() => markStepInteracted(1)}
+            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
+              activeStep === 1 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+            }`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                      activeStep === 1
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                        : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {formatNumberLocalized(1, language)}
+                  </span>
+                  <CalendarDays className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                    {t('settlement.tenureHeading')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('settlement.sixMonthRuleTitle')}
+                    body={t('settlement.sixMonthRuleBody')}
+                    ariaLabel={t('settlement.sixMonthRuleTitle')}
+                  />
+                </div>
 
-              <button
-                type="button"
-                onClick={handleResetWageFromProfile}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--text-secondary)] hover:border-[#75E900]/50 active:scale-95 transition-all shrink-0"
-              >
-                <RotateCcw className="w-3 h-3 text-accent-neon" aria-hidden="true" />
-                <span>{t('settlement.syncProfileBtn')}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleResetWageFromProfile();
+                  }}
+                  data-syncing={isSyncingVisual ? 'true' : 'false'}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition-all ${
+                    isSyncingVisual
+                      ? 'border-[#75E900] bg-[#B8FF35]/18 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(184,255,53,0.22)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
+                  }`}
+                >
+                  <motion.span
+                    data-spin-count={syncSpinCount}
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            rotate: -syncSpinCount * 360,
+                            scale: isSyncingVisual ? [1, 1.18, 1] : 1,
+                          }
+                    }
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-accent-neon" />
+                  </motion.span>
+                  <span>{t('settlement.syncProfileBtn')}</span>
+                </button>
+              </div>
+              <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
+                {t('settlement.steps.1.desc')}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -544,20 +714,70 @@ export const FinalSettlementPage: React.FC = () => {
                 )}
               </div>
             )}
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold text-[var(--text-muted)] truncate">
+                  {t('settlement.nextStepBtn')}
+                </p>
+                <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                  {t('settlement.steps.1.nextLabel')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToStep(2);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+              >
+                <span>{t('settlement.nextStepBtn')}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
           </section>
 
+          {/* Step 1 -> Step 2 Connector */}
+          <div className="flex justify-center py-0.5 print:hidden" aria-hidden="true">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-accent-neon shadow-xs">
+              <ArrowDown className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
           {/* 2. Separation Reason & Notice Status */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3.5">
-            <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                {t('settlement.reasonHeading')}
-              </h2>
-              <InfoHintButton
-                title={t('settlement.reasonInfoTitle')}
-                body={t('settlement.reasonInfoBody')}
-                ariaLabel={t('settlement.reasonInfoTitle')}
-              />
+          <section
+            id="settlement-step-2"
+            onClick={() => markStepInteracted(2)}
+            onFocusCapture={() => markStepInteracted(2)}
+            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
+              activeStep === 2 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+            }`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                    activeStep === 2
+                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                      : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {formatNumberLocalized(2, language)}
+                </span>
+                <Briefcase className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                  {t('settlement.reasonHeading')}
+                </h2>
+                <InfoHintButton
+                  title={t('settlement.reasonInfoTitle')}
+                  body={t('settlement.reasonInfoBody')}
+                  ariaLabel={t('settlement.reasonInfoTitle')}
+                />
+              </div>
+              <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
+                {t('settlement.steps.2.desc')}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
@@ -644,19 +864,70 @@ export const FinalSettlementPage: React.FC = () => {
                 </div>
               </div>
             )}
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold text-[var(--text-muted)] truncate">
+                  {t('settlement.nextStepBtn')}
+                </p>
+                <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                  {t('settlement.steps.2.nextLabel')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToStep(3);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+              >
+                <span>{t('settlement.nextStepBtn')}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
           </section>
 
+          {/* Step 2 -> Step 3 Connector */}
+          <div className="flex justify-center py-0.5 print:hidden" aria-hidden="true">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-accent-neon shadow-xs">
+              <ArrowDown className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
           {/* 3. Wage Base & Gratuity Policy */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3.5">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                {t('settlement.wageHeading')}
-              </h2>
-              <InfoHintButton
-                title={t('calculator.basicInfoTitle')}
-                body={t('calculator.basicInfoBody')}
-                ariaLabel={t('calculator.basicInfoTitle')}
-              />
+          <section
+            id="settlement-step-3"
+            onClick={() => markStepInteracted(3)}
+            onFocusCapture={() => markStepInteracted(3)}
+            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
+              activeStep === 3 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+            }`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                    activeStep === 3
+                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                      : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {formatNumberLocalized(3, language)}
+                </span>
+                <Banknote className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                  {t('settlement.wageHeading')}
+                </h2>
+                <InfoHintButton
+                  title={t('calculator.basicInfoTitle')}
+                  body={t('calculator.basicInfoBody')}
+                  ariaLabel={t('calculator.basicInfoTitle')}
+                />
+              </div>
+              <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
+                {t('settlement.steps.3.desc')}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -742,30 +1013,80 @@ export const FinalSettlementPage: React.FC = () => {
                 })}
               </div>
             </div>
-          </section>
-
-          {/* 4. Earned Leave Auto-Calculator (18-day / 14-day rule), Pending Dues & Deductions */}
-          <section className="rounded-3xl glossy-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                  {t('settlement.duesHeading')}
-                </h2>
-                <InfoHintButton
-                  title={t('settlement.earnedLeaveInfoTitle')}
-                  body={t('settlement.earnedLeaveInfoBody')}
-                  ariaLabel={t('settlement.earnedLeaveInfoTitle')}
-                />
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold text-[var(--text-muted)] truncate">
+                  {t('settlement.nextStepBtn')}
+                </p>
+                <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                  {t('settlement.steps.3.nextLabel')}
+                </p>
               </div>
-
               <button
                 type="button"
-                onClick={handleFillFromCurrentMonth}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToStep(4);
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('settlement.fillMonthLogBtn')}</span>
+                <span>{t('settlement.nextStepBtn')}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </button>
+            </div>
+          </section>
+
+          {/* Step 3 -> Step 4 Connector */}
+          <div className="flex justify-center py-0.5 print:hidden" aria-hidden="true">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-accent-neon shadow-xs">
+              <ArrowDown className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
+          {/* 4. Earned Leave Auto-Calculator (18-day / 14-day rule), Pending Dues & Deductions */}
+          <section
+            id="settlement-step-4"
+            onClick={() => markStepInteracted(4)}
+            onFocusCapture={() => markStepInteracted(4)}
+            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-4 transition-colors ${
+              activeStep === 4 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+            }`}
+          >
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                      activeStep === 4
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                        : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {formatNumberLocalized(4, language)}
+                  </span>
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                    {t('settlement.duesHeading')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('settlement.earnedLeaveInfoTitle')}
+                    body={t('settlement.earnedLeaveInfoBody')}
+                    ariaLabel={t('settlement.earnedLeaveInfoTitle')}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleFillFromCurrentMonth}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('settlement.fillMonthLogBtn')}</span>
+                </button>
+              </div>
+              <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
+                {t('settlement.steps.4.desc')}
+              </p>
             </div>
 
             {/* Auto Earned Leave Sub-Calculator (1 day per 18 or 14 worked days) */}
@@ -978,16 +1299,52 @@ export const FinalSettlementPage: React.FC = () => {
                 className="app-input font-extrabold tabular-nums"
               />
             </div>
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 print:hidden">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-bold text-[var(--text-muted)]">
+                  {t('settlement.stepFinalBadge')}
+                </p>
+                <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                  {t('settlement.steps.4.nextLabel')} ·{' '}
+                  <span className="text-accent-neon tabular-nums">
+                    {formatCurrencyBDT(result.netSettlement, language, 0)}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToStep(5);
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
+              >
+                <span>{t('settlement.viewResultBtn')}</span>
+                <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
           </section>
+
+          {/* Mobile Step 4 -> Final Result Connector */}
+          <div className="flex lg:hidden justify-center py-0.5 print:hidden" aria-hidden="true">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] shadow-xs">
+              <ArrowDown className="w-3.5 h-3.5" />
+            </span>
+          </div>
         </div>
 
         {/* Right: Live Settlement Hero Result & Legal Safeguard */}
-        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6 print:static">
+        <div
+          id="settlement-result"
+          className="scroll-mt-20 lg:col-span-5 space-y-4 lg:sticky lg:top-6 print:static"
+        >
           <motion.section
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
-            className="rounded-3xl glossy-hero text-white p-5 space-y-4 [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none"
+            className={`rounded-3xl glossy-hero text-white p-5 space-y-4 [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
+              activeStep === 5 ? 'ring-2 ring-[#B8FF35]/55' : ''
+            }`}
           >
             <div className="hidden print:block border-b border-white/20 pb-2 text-[11px] text-white/85">
               <p className="font-extrabold text-white">
@@ -998,6 +1355,9 @@ export const FinalSettlementPage: React.FC = () => {
               </p>
             </div>
             <div className="relative z-10">
+              <p className="text-[11px] font-bold text-white/70 mb-1 print:hidden">
+                {t('settlement.stepFinalBadge')}
+              </p>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
                   {t('settlement.resultHeading')}
