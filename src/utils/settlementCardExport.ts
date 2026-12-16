@@ -85,7 +85,7 @@ export async function generateSettlementQrDataUrl(url: string): Promise<string> 
 }
 
 /**
- * Captures the inline-styled 1080px export poster node at 2x scale (2160px UHD 4K portrait width)
+ * Captures the inline-styled 1080px export poster node at 1x scale (1080p crisp PNG width)
  * using html2canvas with safe CSS isolation (stripping oklch/Tailwind stylesheets in onclone).
  */
 export async function renderSettlementCardTo4kPng(
@@ -98,7 +98,7 @@ export async function renderSettlementCardTo4kPng(
 
   const { default: html2canvas } = await import('html2canvas');
   const exportWidth = 1080;
-  const exportScale = 2; // 1080 * 2 = 2160px UHD 4K width
+  const exportScale = 1; // 1080px crisp 1080p export width
   const clonedSlotHolder: { rect: { x: number; y: number; w: number; h: number } | null } = {
     rect: null,
   };
@@ -110,7 +110,7 @@ export async function renderSettlementCardTo4kPng(
     windowHeight: Math.max(node.scrollHeight + 40, 1400),
     scrollX: 0,
     scrollY: 0,
-    backgroundColor: '#090D0A',
+    backgroundColor: '#0B0D0E',
     useCORS: true,
     allowTaint: false,
     logging: false,
@@ -118,7 +118,7 @@ export async function renderSettlementCardTo4kPng(
       clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => el.remove());
       const safeStyle = clonedDoc.createElement('style');
       safeStyle.textContent =
-        '*, *::before, *::after { box-sizing: border-box; } body { margin: 0; background: #090D0A; color: #FFFFFF; font-family: "Hind Siliguri", Arial, sans-serif; -webkit-text-size-adjust: 100%; }';
+        '*, *::before, *::after { box-sizing: border-box; } body { margin: 0; background: #0B0D0E; color: #FFFFFF; font-family: "Hind Siliguri", Arial, sans-serif; -webkit-text-size-adjust: 100%; }';
       clonedDoc.head.appendChild(safeStyle);
 
       const clonedCard = clonedDoc.getElementById('settlement-4k-export-sheet');

@@ -1559,11 +1559,11 @@ export const FinalSettlementPage: React.FC = () => {
                     ? 'dirty'
                     : 'idle'
             }
-            className={`rounded-3xl glossy-hero text-white p-5 space-y-4 [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
-              activeStep === 5 || isResultReadyAndFresh ? 'ring-2 ring-[#B8FF35]/55' : ''
-            }`}
+            className={`rounded-3xl glossy-hero text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
+              calcPhase === 'calculating' || !isResultReadyAndFresh ? 'p-5 space-y-4' : ''
+            } ${activeStep === 5 || isResultReadyAndFresh ? 'ring-2 ring-[#B8FF35]/55' : ''}`}
           >
-            <div className="hidden print:block border-b border-white/20 pb-2 text-[11px] text-white/85">
+            <div className="hidden print:block border-b border-white/20 px-5 pt-4 pb-2 text-[11px] text-white/85">
               <p className="font-extrabold text-white">
                 {profile.full_name} ({profile.worker_id}) · {companyName}
               </p>

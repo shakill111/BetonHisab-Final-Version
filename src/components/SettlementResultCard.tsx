@@ -9,7 +9,7 @@ import {
   Loader2,
   Printer,
   Share2,
-  Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BETONHISAB_ICON_SRC, BrandLogo } from './BrandLogo';
@@ -61,11 +61,11 @@ export interface SettlementResultCardProps {
   onPrint: () => void;
 }
 
-interface ProfileTileConfig {
+interface StatCellConfig {
   key: SettlementCardFieldKey;
   label: string;
   value: string;
-  accent?: boolean;
+  highlight?: boolean;
 }
 
 export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
@@ -87,7 +87,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
   const exportNodeRef = useRef<HTMLDivElement | null>(null);
 
   const [hiddenFields, setHiddenFields] = useState<HiddenSettlementFields>({});
-  const [isExporting4k, setIsExporting4k] = useState<boolean>(false);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
   const [isShareSheetOpen, setIsShareSheetOpen] = useState<boolean>(false);
   const [isGeneratingPreview, setIsGeneratingPreview] = useState<boolean>(false);
   const [sharePreviewUrl, setSharePreviewUrl] = useState<string>('');
@@ -101,7 +101,6 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
   const qrSvg = useMemo(() => buildSettlementQrSvgData(shareAppUrl), [shareAppUrl]);
 
-  // Invalidate cached preview whenever privacy toggles or underlying result change
   useEffect(() => {
     setSharePreviewUrl('');
     setShareCachedBlob(null);
@@ -120,7 +119,6 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     return renderSettlementCardTo4kPng(node, { size: qrSvg.size, matrix: qrSvg.matrix });
   }, [qrSvg]);
 
-  // Automatically render live 4K preview whenever Share sheet opens
   useEffect(() => {
     if (!isShareSheetOpen || sharePreviewUrl) return;
     let cancelled = false;
@@ -150,15 +148,13 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     };
   }, [generateExportAsset, isShareSheetOpen, sharePreviewUrl, t]);
 
-  const exportFileName = `BetonHisab_Final_Settlement_4K.png`;
+  const exportFileName = `BetonHisab_Final_Settlement_1080p.png`;
 
-  const handleDownload4k = async () => {
-    if (isExporting4k) return;
-    setIsExporting4k(true);
+  const handleDownload1080p = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
     try {
-      const blob =
-        shareCachedBlob ??
-        (await generateExportAsset())?.blob;
+      const blob = shareCachedBlob ?? (await generateExportAsset())?.blob;
       if (!blob) {
         toast.error(t('settlement.imageExportErrorToast'));
         return;
@@ -168,13 +164,13 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     } catch {
       toast.error(t('settlement.imageExportErrorToast'));
     } finally {
-      setIsExporting4k(false);
+      setIsExporting(false);
     }
   };
 
   const handleSaveFromShareSheet = async () => {
-    if (isExporting4k) return;
-    setIsExporting4k(true);
+    if (isExporting) return;
+    setIsExporting(true);
     try {
       let blob = shareCachedBlob;
       if (!blob) {
@@ -194,7 +190,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     } catch {
       toast.error(t('settlement.imageExportErrorToast'));
     } finally {
-      setIsExporting4k(false);
+      setIsExporting(false);
     }
   };
 
@@ -202,7 +198,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     ? language === 'bn'
       ? toBengaliDigits(profile.worker_id)
       : profile.worker_id
-    : t('profile.notSet');
+    : t('profile.idNotSetShort');
 
   const factoryDisplay = profile.branch ? `${companyName} · ${profile.branch}` : companyName;
 
@@ -215,28 +211,26 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
   const bloodGroupDisplay = profile.blood_group || t('profile.notSet');
   const workerNameDisplay = profile.full_name || (language === 'bn' ? 'কর্মী' : 'Worker');
+  const avatarInitial = (workerNameDisplay.trim().charAt(0) || 'W').toUpperCase();
   const joinDateDisplay = formatDateLocalized(joinDate, language);
   const exitDateDisplay = formatDateLocalized(separationDate, language);
+  const displayTenure = tenureText || (language === 'bn' ? '০ দিন' : '0 days');
 
-  const profileTiles: ProfileTileConfig[] = [
-    { key: 'name', label: t('settlement.cardName'), value: workerNameDisplay },
-    { key: 'factory', label: t('settlement.cardFactory'), value: factoryDisplay },
-    { key: 'workerId', label: t('settlement.cardWorkerId'), value: formattedWorkerId },
-    { key: 'role', label: t('settlement.cardRole'), value: designationLabel },
+  // Personal & service profile grid rendered inside the dedicated Profile Card
+  const profileDetailsGrid: StatCellConfig[] = [
     { key: 'joinDate', label: t('settlement.cardJoinDate'), value: joinDateDisplay },
     { key: 'separationDate', label: t('settlement.cardExitDate'), value: exitDateDisplay },
     { key: 'gender', label: t('settlement.cardGender'), value: genderDisplay },
     { key: 'bloodGroup', label: t('settlement.cardBloodGroup'), value: bloodGroupDisplay },
   ];
 
-  const lifetimeTiles: ProfileTileConfig[] = [
+  const lifetimeStatsCells: StatCellConfig[] = [
     {
       key: 'lifetimePresent',
       label: t('settlement.cardLifetimePresent'),
       value: t('settlement.cardDaysUnit', {
         count: formatNumberLocalized(lifetimeStats.presentDays, language),
       }),
-      accent: true,
     },
     {
       key: 'lifetimeOtHours',
@@ -244,7 +238,6 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
       value: t('settlement.cardHoursUnit', {
         count: formatNumberLocalized(lifetimeStats.totalOtHours, language, 1),
       }),
-      accent: true,
     },
     {
       key: 'lifetimeNights',
@@ -252,13 +245,12 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
       value: t('settlement.cardNightsUnit', {
         count: formatNumberLocalized(lifetimeStats.nightCount, language),
       }),
-      accent: true,
     },
     {
       key: 'lifetimeOtPay',
       label: t('settlement.cardLifetimeOtPay'),
       value: formatCurrencyBDT(lifetimeStats.totalOtAndBillPay, language, 0),
-      accent: true,
+      highlight: true,
     },
   ];
 
@@ -357,16 +349,16 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             ? t('settlement.showFieldAria', { label })
             : t('settlement.hideFieldAria', { label })
         }
-        className={`print:hidden flex h-6 w-6 -mt-0.5 -mr-1 shrink-0 items-center justify-center rounded-lg transition-colors active:scale-90 ${
+        className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors active:scale-90 ${
           isHidden
-            ? 'bg-[#FF8A24]/18 text-[#FFB36B] hover:bg-[#FF8A24]/28'
-            : 'text-white/55 hover:bg-white/12 hover:text-[#B8FF35]'
+            ? 'bg-[#FF8A24]/20 text-[#FFB36B] hover:bg-[#FF8A24]/30'
+            : 'text-white/45 hover:bg-white/10 hover:text-[#39FF14]'
         }`}
       >
         {isHidden ? (
-          <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+          <EyeOff className="w-3 h-3" aria-hidden="true" />
         ) : (
-          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+          <Eye className="w-3 h-3" aria-hidden="true" />
         )}
       </button>
     );
@@ -436,6 +428,16 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
     },
   ].filter((row) => row.visible);
 
+  const formattedNetAmount = formatCurrencyBDT(result.netSettlement, language, 0);
+  const netEligibilityMessage = !result.isValidRange
+    ? t('settlement.invalidDateRange')
+    : result.serviceBenefitEligible
+      ? t('settlement.eligibleSummary', {
+          years: formatNumberLocalized(result.statutoryCompletedYears, language),
+          days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
+        })
+      : t('settlement.under1YearNote');
+
   return (
     <>
       <motion.div
@@ -443,244 +445,322 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28 }}
-        className="relative z-10 space-y-4"
+        className="relative z-10"
       >
-        {/* Top Result Banner */}
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[#B8FF35]/35 bg-[#B8FF35]/12 px-2 py-0.5 text-[10.5px] font-extrabold text-[#B8FF35]">
-              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>{t('settlement.stepFinalBadge')}</span>
-            </span>
-            <span className="text-[11px] font-bold text-white/65 tabular-nums">
-              {result.legalSectionRef}
-            </span>
-          </div>
+        {/* Main Settlement Card Canvas */}
+        <div className="relative overflow-hidden bg-[#0B0D0E] text-white">
+          {/* Large Sweeping BetonHisab Logo Watermark (Top-Right across Middle as drawn by user) */}
+          <img
+            src={BETONHISAB_ICON_SRC}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -right-24 -top-10 h-[430px] w-[430px] sm:h-[470px] sm:w-[470px] object-contain opacity-[0.095] -rotate-12"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#39FF14]/[0.07] blur-3xl"
+          />
 
-          <div className="flex items-start justify-between gap-2 mt-2">
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
-                {t('settlement.resultHeading')}
-              </p>
-              <p
-                data-field-value="netSettlement"
-                className={`mt-1 text-3xl sm:text-4xl font-extrabold tabular-nums ${
-                  hiddenFields.netSettlement ? 'tracking-widest text-white/45' : 'text-white'
-                }`}
-              >
-                {maskCardValue(
-                  formatCurrencyBDT(result.netSettlement, language, 0),
-                  hiddenFields.netSettlement
-                )}
-              </p>
-            </div>
-            <div className="pt-0.5 shrink-0">
-              {renderEyeButton('netSettlement', t('settlement.resultHeading'))}
-            </div>
-          </div>
+          <div className="relative z-10 p-5 space-y-5">
+            {/* 1. TOP SECTION: Dedicated Worker Profile Card (Matches Profile Section DigitalIdCard Design) */}
+            <div
+              className="relative overflow-hidden rounded-2xl border border-[#B8FF35]/30 p-4 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.75)]"
+              style={{
+                background:
+                  'radial-gradient(120% 100% at 92% 6%, rgba(184, 255, 53, 0.20) 0%, rgba(117, 233, 0, 0.05) 38%, rgba(9, 13, 10, 0) 68%), linear-gradient(160deg, rgba(22, 31, 24, 0.84) 0%, rgba(9, 13, 10, 0.80) 58%, rgba(12, 18, 14, 0.84) 100%)',
+              }}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#B8FF35]/15 blur-2xl"
+              />
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-            <span className="rounded-lg border border-white/12 bg-white/8 px-2 py-0.5 text-white/90">
-              {reasonLabel}
-            </span>
-            <span className="rounded-lg border border-white/12 bg-white/8 px-2 py-0.5 text-[#B8FF35] tabular-nums">
-              {tenureText || (language === 'bn' ? '০ দিন' : '0 days')}
-            </span>
-          </div>
-
-          <p
-            className={`mt-2.5 rounded-xl border px-3 py-2 text-[11.5px] font-semibold leading-relaxed ${
-              !result.isValidRange
-                ? 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FFB4B4]'
-                : result.serviceBenefitEligible
-                  ? 'border-[#B8FF35]/40 bg-[#B8FF35]/14 text-[#D9FF8E]'
-                  : 'border-[#FF8A24]/45 bg-[#FF8A24]/16 text-[#FFD09B]'
-            }`}
-          >
-            {!result.isValidRange
-              ? t('settlement.invalidDateRange')
-              : result.serviceBenefitEligible
-                ? t('settlement.eligibleSummary', {
-                    years: formatNumberLocalized(result.statutoryCompletedYears, language),
-                    days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-                  })
-                : t('settlement.under1YearNote')}
-          </p>
-        </div>
-
-        {/* Privacy Eye Hint */}
-        <div className="print:hidden flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-white/70">
-          <Eye className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
-          <span>{t('settlement.privacyEyeHint')}</span>
-        </div>
-
-        {/* Worker & Employment Identity Section */}
-        <div className="space-y-2 border-t border-white/12 pt-3">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
-            {t('settlement.cardWorkerSection')}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {profileTiles.map(({ key, label, value }) => {
-              const isHidden = Boolean(hiddenFields[key]);
-              return (
-                <div
-                  key={key}
-                  className="rounded-2xl border border-white/10 bg-white/[0.05] px-2.5 py-2 min-w-0"
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="text-[10px] font-bold text-white/55 leading-tight truncate">
-                      {label}
-                    </span>
-                    {renderEyeButton(key, label)}
-                  </div>
-                  <p
-                    data-field-value={key}
-                    className={`mt-1 text-xs font-extrabold leading-snug tabular-nums break-words ${
-                      isHidden ? 'tracking-widest text-white/45' : 'text-white'
-                    }`}
-                  >
-                    {maskCardValue(value, isHidden)}
-                  </p>
+              {/* Profile Card Top Row: Verified RMG ID Badge + Final Result Ref */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#B8FF35]/14 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('profile.verifiedWorker')}</span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* Lifetime Career Summary Section */}
-        <div className="space-y-2 border-t border-white/12 pt-3">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#B8FF35]">
-            {t('settlement.cardLifetimeSection')}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {lifetimeTiles.map(({ key, label, value }) => {
-              const isHidden = Boolean(hiddenFields[key]);
-              return (
-                <div
-                  key={key}
-                  className="rounded-2xl border border-[#B8FF35]/20 bg-[#B8FF35]/[0.06] px-2.5 py-2 min-w-0"
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <span className="text-[10px] font-bold text-white/65 leading-tight truncate">
-                      {label}
-                    </span>
-                    {renderEyeButton(key, label)}
-                  </div>
-                  <p
-                    data-field-value={key}
-                    className={`mt-1 text-xs font-extrabold leading-snug tabular-nums ${
-                      isHidden ? 'tracking-widest text-white/45' : 'text-[#D9FF8E]'
-                    }`}
-                  >
-                    {maskCardValue(value, isHidden)}
-                  </p>
+                <span className="text-[10.5px] font-bold text-white/65 tabular-nums">
+                  {t('settlement.stepFinalBadge')}
+                </span>
+              </div>
+
+              {/* Profile Card Middle Row: Squircle Avatar + Identity */}
+              <div className="relative z-10 mt-3.5 flex items-center gap-3.5">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#B8FF35] bg-[#141A16] text-xl font-extrabold text-white shadow-inner">
+                  {profile.photo_url && !hiddenFields.name ? (
+                    <img
+                      src={profile.photo_url}
+                      alt={workerNameDisplay}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>{hiddenFields.name ? '-' : avatarInitial}</span>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* Itemized Legal Breakdown */}
-        <div className="space-y-2.5 border-t border-white/12 pt-3 text-xs sm:text-[13px] tabular-nums">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-white/75">
-              {t('settlement.lawTag')}
-            </span>
-            {renderEyeButton('breakdown', t('settlement.lawTag'))}
-          </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <h3
+                      data-field-value="name"
+                      className={`truncate text-base sm:text-lg font-extrabold leading-snug ${
+                        hiddenFields.name ? 'tracking-widest text-white/45' : 'text-white'
+                      }`}
+                    >
+                      {maskCardValue(workerNameDisplay, hiddenFields.name)}
+                    </h3>
+                    {renderEyeButton('name', t('settlement.cardName'))}
+                  </div>
 
-          {breakdownRows.map((row, idx) => (
-            <div key={idx} className="flex items-center justify-between gap-2">
-              <span
-                className={row.tone === 'danger' ? 'text-[#FFA754]' : 'text-white/75'}
-              >
-                {row.label}
-              </span>
-              <span
-                data-field-value="breakdown"
-                className={`font-extrabold shrink-0 ${
-                  hiddenFields.breakdown
-                    ? 'tracking-widest text-white/45'
-                    : row.tone === 'accent'
-                      ? 'text-[#B8FF35]'
-                      : row.tone === 'danger'
-                        ? 'text-[#FF7B7B]'
-                        : 'text-white'
-                }`}
-              >
-                {maskCardValue(row.value, hiddenFields.breakdown)}
-              </span>
-            </div>
-          ))}
-        </div>
+                  <div className="flex flex-wrap items-center gap-1 text-xs font-bold text-[#B8FF35] tabular-nums">
+                    <span
+                      data-field-value="role"
+                      className={hiddenFields.role ? 'tracking-widest text-white/45' : ''}
+                    >
+                      {maskCardValue(designationLabel, hiddenFields.role)}
+                    </span>
+                    {renderEyeButton('role', t('settlement.cardRole'))}
+                    <span className="text-white/40" aria-hidden="true">
+                      ·
+                    </span>
+                    <span
+                      data-field-value="workerId"
+                      className={hiddenFields.workerId ? 'tracking-widest text-white/45' : ''}
+                    >
+                      {maskCardValue(formattedWorkerId, hiddenFields.workerId)}
+                    </span>
+                    {renderEyeButton('workerId', t('settlement.cardWorkerId'))}
+                  </div>
 
-        {/* Bottom Binance/BingX-style Brand Promo + Real Scannable QR Code */}
-        <div className="rounded-2xl border border-[#B8FF35]/28 bg-[#070A08]/95 p-3 flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-start gap-2">
-              <BrandLogo size={28} glow className="mt-0.5" />
-              <div className="min-w-0">
-                <p className="text-xs sm:text-[13px] font-extrabold text-white leading-tight">
-                  {t('settlement.brandCardFullName')}
-                </p>
-                <p className="mt-0.5 text-[10.5px] font-bold text-[#B8FF35] leading-snug">
-                  {t('settlement.brandCardSlogan')}
-                </p>
+                  <div className="flex items-start gap-1.5 text-xs text-white/75">
+                    <span
+                      data-field-value="factory"
+                      className={`leading-snug break-words ${hiddenFields.factory ? 'tracking-widest text-white/45' : ''}`}
+                    >
+                      {maskCardValue(factoryDisplay, hiddenFields.factory)}
+                    </span>
+                    {renderEyeButton('factory', t('settlement.cardFactory'))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Profile Card Bottom Details Row (Matching DigitalIdCard Grade / Join Date Grid) */}
+              <div className="relative z-10 mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-white/12 pt-3">
+                {profileDetailsGrid.map(({ key, label, value }) => {
+                  const isHidden = Boolean(hiddenFields[key]);
+                  return (
+                    <div key={key} className="min-w-0">
+                      <div className="flex items-center gap-1">
+                        <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                          {label}
+                        </span>
+                        {renderEyeButton(key, label)}
+                      </div>
+                      <p
+                        data-field-value={key}
+                        className={`mt-0.5 truncate text-xs font-semibold tabular-nums ${
+                          isHidden ? 'tracking-widest text-white/45' : 'text-white'
+                        }`}
+                      >
+                        {maskCardValue(value, isHidden)}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-            <p className="text-[10px] text-white/75 leading-relaxed">
-              {t('settlement.brandCardDesc')}
-            </p>
+
+            {/* 2. MIDDLE SECTION: Lifetime Career Summary & Legal Breakdown */}
+            <div className="space-y-4 pt-1">
+              <div>
+                <p className="text-[11px] font-bold text-white/55 mb-2.5">
+                  {t('settlement.cardLifetimeSection')}
+                </p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {lifetimeStatsCells.map(({ key, label, value, highlight }) => {
+                    const isHidden = Boolean(hiddenFields[key]);
+                    return (
+                      <div key={key} className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <span className="truncate text-[11px] font-medium text-white/50">
+                            {label}
+                          </span>
+                          {renderEyeButton(key, label)}
+                        </div>
+                        <p
+                          data-field-value={key}
+                          className={`mt-0.5 text-sm font-extrabold leading-snug tabular-nums ${
+                            isHidden
+                              ? 'tracking-widest text-white/45'
+                              : highlight
+                                ? 'text-[#B8FF35]'
+                                : 'text-white'
+                          }`}
+                        >
+                          {maskCardValue(value, isHidden)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Clean Hairline Itemized Breakdown */}
+              <div className="border-t border-white/10 pt-3 space-y-2 text-xs tabular-nums">
+                <div className="flex items-center justify-between gap-2 pb-1">
+                  <span className="text-[11px] font-bold text-white/55">
+                    {t('settlement.lawTag')}
+                  </span>
+                  {renderEyeButton('breakdown', t('settlement.lawTag'))}
+                </div>
+
+                {breakdownRows.map((row, idx) => (
+                  <div key={idx} className="flex items-center justify-between gap-3 py-0.5">
+                    <span className={row.tone === 'danger' ? 'text-[#FFA754]' : 'text-white/70'}>
+                      {row.label}
+                    </span>
+                    <span
+                      data-field-value="breakdown"
+                      className={`font-bold shrink-0 ${
+                        hiddenFields.breakdown
+                          ? 'tracking-widest text-white/45'
+                          : row.tone === 'accent'
+                            ? 'text-[#B8FF35]'
+                            : row.tone === 'danger'
+                              ? 'text-[#FF7B7B]'
+                              : 'text-white'
+                      }`}
+                    >
+                      {maskCardValue(row.value, hiddenFields.breakdown)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. LOWER-FOCAL SECTION (Directly ABOVE BetonHisab Branding): Estimated Net Final Settlement */}
+            <div className="border-t border-white/12 pt-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-white/80">
+                    {t('settlement.resultHeading')}
+                  </span>
+                  {renderEyeButton('netSettlement', t('settlement.resultHeading'))}
+                </div>
+                <span className="text-[11px] font-semibold text-white/50 tabular-nums">
+                  {result.legalSectionRef}
+                </span>
+              </div>
+
+              <p
+                data-field-value="netSettlement"
+                className={`text-3xl sm:text-[36px] font-extrabold leading-tight tracking-tight tabular-nums ${
+                  hiddenFields.netSettlement ? 'tracking-widest text-white/45' : 'text-[#39FF14]'
+                }`}
+              >
+                {maskCardValue(formattedNetAmount, hiddenFields.netSettlement)}
+              </p>
+
+              <p className="text-xs font-semibold text-white/80 tabular-nums">
+                <span>{reasonLabel}</span>
+                <span className="mx-2 text-white/35" aria-hidden="true">
+                  |
+                </span>
+                <span className="text-[#B8FF35]">{displayTenure}</span>
+              </p>
+
+              <p
+                className={`text-[11.5px] leading-relaxed ${
+                  !result.isValidRange
+                    ? 'text-[#FF9E9E]'
+                    : result.serviceBenefitEligible
+                      ? 'text-[#B8FF35]/90'
+                      : 'text-[#FFC98B]'
+                }`}
+              >
+                {netEligibilityMessage}
+              </p>
+            </div>
           </div>
 
-          <div className="shrink-0 flex flex-col items-center gap-1">
-            <div className="rounded-xl border border-[#B8FF35]/55 bg-white p-1.5 shadow-sm">
-              <svg
-                role="img"
-                aria-label={t('settlement.qrAlt')}
-                viewBox={`-1 -1 ${qrSvg.size + 2} ${qrSvg.size + 2}`}
-                className="h-14 w-14 sm:h-16 sm:w-16 block"
-                shapeRendering="crispEdges"
-              >
-                <rect
-                  x={-1}
-                  y={-1}
-                  width={qrSvg.size + 2}
-                  height={qrSvg.size + 2}
-                  fill="#FFFFFF"
-                />
-                <path d={qrSvg.pathData} fill="#090D0A" />
-              </svg>
+          {/* 4. BOTTOM DOCK: Clean English-Only BetonHisab Branding + Concise Scannable QR Code */}
+          <div className="relative z-10 border-t border-white/10 bg-[#050706] px-5 py-4 flex items-center justify-between gap-3.5">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center gap-2">
+                <BrandLogo size={26} glow />
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-white leading-tight tracking-tight">
+                    Beton<span className="text-[#B8FF35]">Hisab</span>
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] font-bold text-[#B8FF35] leading-snug">
+                    {t('settlement.brandCardSlogan')}
+                  </p>
+                </div>
+              </div>
+              <p className="text-[10px] text-white/60 leading-relaxed">
+                {t('settlement.brandCardDesc')}
+              </p>
+              <p className="text-[10px] font-semibold text-[#B8FF35]/85 truncate">
+                {displayShareUrl}
+              </p>
             </div>
-            <span className="max-w-[78px] text-center text-[9px] font-extrabold text-[#B8FF35] leading-tight">
-              {t('settlement.qrScanPrompt')}
-            </span>
+
+            <div className="shrink-0 flex flex-col items-center gap-1">
+              <div className="rounded-xl bg-white p-1.5 shadow-sm">
+                <svg
+                  role="img"
+                  aria-label={t('settlement.qrAlt')}
+                  viewBox={`-1 -1 ${qrSvg.size + 2} ${qrSvg.size + 2}`}
+                  className="h-14 w-14 sm:h-16 sm:w-16 block"
+                  shapeRendering="crispEdges"
+                >
+                  <rect
+                    x={-1}
+                    y={-1}
+                    width={qrSvg.size + 2}
+                    height={qrSvg.size + 2}
+                    fill="#FFFFFF"
+                  />
+                  <path d={qrSvg.pathData} fill="#090D0A" />
+                </svg>
+              </div>
+              <span className="text-center text-[9.5px] font-bold text-white/70 leading-tight whitespace-nowrap">
+                {t('settlement.qrScanPrompt')}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="space-y-2 pt-1 print:hidden">
+        {/* Interactive Controls Outside the Card Frame */}
+        <div className="print:hidden border-t border-white/10 bg-[#0D120E] px-5 py-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-[11px] font-medium text-white/65">
+            <Eye className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
+            <span>{t('settlement.privacyEyeHint')}</span>
+          </div>
+
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              disabled={isExporting4k}
-              onClick={handleDownload4k}
+              disabled={isExporting}
+              onClick={handleDownload1080p}
               className="min-h-[46px] rounded-2xl liquid-neon-btn px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-70"
             >
-              {isExporting4k ? (
+              {isExporting ? (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
               ) : (
                 <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               )}
               <span>
-                {isExporting4k ? t('settlement.generating4kBtn') : t('settlement.download4kBtn')}
+                {isExporting ? t('settlement.generating4kBtn') : t('settlement.download4kBtn')}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsShareSheetOpen(true)}
-              className="min-h-[46px] rounded-2xl border border-[#B8FF35]/45 bg-[#B8FF35]/15 hover:bg-[#B8FF35]/24 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold text-[#B8FF35] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-[46px] rounded-2xl border border-[#B8FF35]/45 bg-[#B8FF35]/14 hover:bg-[#B8FF35]/24 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold text-[#B8FF35] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('settlement.shareCardBtn')}</span>
@@ -691,7 +771,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             <button
               type="button"
               onClick={() => onCopySummary(hiddenFields)}
-              className="min-h-[42px] rounded-2xl border border-white/18 bg-white/8 hover:bg-white/15 px-3 py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-[42px] rounded-2xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-3 py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('settlement.copySummaryBtn')}</span>
@@ -700,7 +780,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             <button
               type="button"
               onClick={onPrint}
-              className="min-h-[42px] rounded-2xl border border-white/18 bg-white/8 hover:bg-white/15 px-3 py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="min-h-[42px] rounded-2xl border border-white/15 bg-white/[0.06] hover:bg-white/12 px-3 py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('settlement.printBtn')}</span>
@@ -709,7 +789,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         </div>
       </motion.div>
 
-      {/* Share & Save 4K Image Bottom Sheet */}
+      {/* Share & Save 1080p Image Bottom Sheet */}
       <BottomSheet
         isOpen={isShareSheetOpen}
         onClose={() => setIsShareSheetOpen(false)}
@@ -718,7 +798,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         historyId="settlement-share-card"
       >
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[#090D0A] p-2.5 overflow-hidden">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[#0B0D0E] p-2.5 overflow-hidden">
             {isGeneratingPreview && !sharePreviewUrl ? (
               <div className="py-16 flex flex-col items-center justify-center gap-3 text-center">
                 <div className="relative flex h-14 w-14 items-center justify-center">
@@ -733,7 +813,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <img
                 src={sharePreviewUrl}
                 alt={t('settlement.shareSheetTitle')}
-                className="w-full max-h-[48vh] object-contain rounded-xl mx-auto"
+                className="w-full max-h-[52vh] object-contain rounded-xl mx-auto"
               />
             ) : null}
           </div>
@@ -741,11 +821,11 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <div className="space-y-2.5">
             <button
               type="button"
-              disabled={isExporting4k || isGeneratingPreview}
+              disabled={isExporting || isGeneratingPreview}
               onClick={handleSaveFromShareSheet}
               className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-65"
             >
-              {isExporting4k ? (
+              {isExporting ? (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
               ) : (
                 <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -793,7 +873,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         </div>
       </BottomSheet>
 
-      {/* Off-Screen UHD 4K Poster Template (1080px base @ scale 2 = 2160px UHD 4K PNG, zero eye toggles, 100% inline hex styles) */}
+      {/* Off-Screen 1080p Poster Template (1080px base @ scale 1 = 1080p crisp PNG, zero eye toggles, 100% inline styles) */}
       <div
         aria-hidden="true"
         style={{
@@ -809,378 +889,455 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           id="settlement-4k-export-sheet"
           ref={exportNodeRef}
           style={{
+            position: 'relative',
+            overflow: 'hidden',
             width: '1080px',
-            backgroundColor: '#090D0A',
+            backgroundColor: '#0B0D0E',
             backgroundImage:
-              'radial-gradient(circle at 92% 8%, rgba(184, 255, 53, 0.20) 0%, rgba(9, 13, 10, 0) 42%), radial-gradient(circle at 8% 72%, rgba(117, 233, 0, 0.14) 0%, rgba(9, 13, 10, 0) 44%), linear-gradient(160deg, #090D0A 0%, #111812 52%, #080B09 100%)',
+              'radial-gradient(circle at 92% 6%, rgba(57, 255, 20, 0.08) 0%, rgba(11, 13, 14, 0) 44%), linear-gradient(175deg, #0D100F 0%, #0B0D0E 65%, #070908 100%)',
             color: '#FFFFFF',
-            padding: '44px',
             borderRadius: '36px',
-            border: '2px solid rgba(184, 255, 53, 0.38)',
+            border: '1.5px solid rgba(255, 255, 255, 0.12)',
             fontFamily: '"Hind Siliguri", Arial, sans-serif',
             letterSpacing: '0.01em',
           }}
         >
-          {/* Poster Header */}
-          <div
+          {/* Large Sweeping BetonHisab Logo Watermark (Top-Right across Middle matching user blue curve) */}
+          <img
+            src={BETONHISAB_ICON_SRC}
+            alt=""
+            crossOrigin="anonymous"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '20px',
-              paddingBottom: '26px',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.14)',
+              position: 'absolute',
+              top: '-35px',
+              right: '-145px',
+              width: '840px',
+              height: '840px',
+              objectFit: 'contain',
+              opacity: 0.095,
+              transform: 'rotate(-14deg)',
+              pointerEvents: 'none',
+              zIndex: 0,
             }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <img
-                src={BETONHISAB_ICON_SRC}
-                alt="BetonHisab"
-                crossOrigin="anonymous"
-                style={{ width: '54px', height: '54px', objectFit: 'contain' }}
-              />
-              <div>
-                <div
-                  style={{
-                    fontSize: '26px',
-                    fontWeight: 800,
-                    color: '#FFFFFF',
-                    letterSpacing: '-0.02em',
-                    lineHeight: 1.15,
-                  }}
-                >
-                  Beton<span style={{ color: '#B8FF35' }}>Hisab</span>
-                </div>
-                <div
-                  style={{
-                    marginTop: '4px',
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    color: '#B8FF35',
-                  }}
-                >
-                  {t('settlement.lawTag')}
-                </div>
-              </div>
-            </div>
+          />
 
-            <div style={{ textAlign: 'right' }}>
+          {/* Main Content Padding Layer */}
+          <div style={{ position: 'relative', zIndex: 1, padding: '44px 48px 40px 48px' }}>
+            {/* 1. TOP SECTION: Dedicated Worker Profile Card (Matches DigitalIdCard Design) */}
+            <div
+              style={{
+                position: 'relative',
+                overflow: 'hidden',
+                borderRadius: '28px',
+                border: '1.5px solid rgba(184, 255, 53, 0.32)',
+                padding: '30px 34px',
+                backgroundColor: 'rgba(18, 26, 20, 0.80)',
+                backgroundImage:
+                  'radial-gradient(120% 100% at 92% 6%, rgba(184, 255, 53, 0.20) 0%, rgba(117, 233, 0, 0.05) 38%, rgba(9, 13, 10, 0) 68%), linear-gradient(160deg, rgba(22, 31, 24, 0.86) 0%, rgba(9, 13, 10, 0.82) 58%, rgba(12, 18, 14, 0.86) 100%)',
+              }}
+            >
+              {/* Profile Card Top Badge Row */}
               <div
-                style={{
-                  display: 'inline-block',
-                  padding: '8px 16px',
-                  borderRadius: '14px',
-                  backgroundColor: 'rgba(184, 255, 53, 0.14)',
-                  border: '1px solid rgba(184, 255, 53, 0.42)',
-                  color: '#B8FF35',
-                  fontSize: '15px',
-                  fontWeight: 800,
-                }}
-              >
-                {t('settlement.stepFinalBadge')}
-              </div>
-              <div
-                style={{
-                  marginTop: '8px',
-                  fontSize: '15px',
-                  fontWeight: 700,
-                  color: 'rgba(255, 255, 255, 0.72)',
-                }}
-              >
-                {result.legalSectionRef}
-              </div>
-            </div>
-          </div>
-
-          {/* Poster Hero Amount Banner */}
-          <div
-            style={{
-              marginTop: '28px',
-              padding: '32px',
-              borderRadius: '28px',
-              backgroundColor: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(184, 255, 53, 0.30)',
-            }}
-          >
-            <div
-              style={{
-                fontSize: '18px',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: '#B8FF35',
-              }}
-            >
-              {t('settlement.resultHeading')}
-            </div>
-
-            <div
-              style={{
-                marginTop: '12px',
-                marginBottom: '26px',
-                fontSize: '64px',
-                fontWeight: 800,
-                lineHeight: 1.38,
-                color: hiddenFields.netSettlement ? 'rgba(255, 255, 255, 0.48)' : '#FFFFFF',
-                letterSpacing: hiddenFields.netSettlement ? '0.12em' : '0px',
-              }}
-            >
-              {maskCardValue(
-                formatCurrencyBDT(result.netSettlement, language, 0),
-                hiddenFields.netSettlement
-              )}
-            </div>
-
-            <div
-              style={{
-                marginTop: '10px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '12px',
-              }}
-            >
-              <span
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  fontSize: '16px',
-                  fontWeight: 700,
-                  color: '#FFFFFF',
-                }}
-              >
-                {reasonLabel}
-              </span>
-              <span
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(184, 255, 53, 0.12)',
-                  border: '1px solid rgba(184, 255, 53, 0.34)',
-                  fontSize: '16px',
-                  fontWeight: 800,
-                  color: '#B8FF35',
-                }}
-              >
-                {tenureText || (language === 'bn' ? '০ দিন' : '0 days')}
-              </span>
-            </div>
-
-            <div
-              style={{
-                marginTop: '18px',
-                padding: '14px 18px',
-                borderRadius: '16px',
-                backgroundColor: result.serviceBenefitEligible
-                  ? 'rgba(184, 255, 53, 0.12)'
-                  : 'rgba(255, 138, 36, 0.14)',
-                border: result.serviceBenefitEligible
-                  ? '1px solid rgba(184, 255, 53, 0.36)'
-                  : '1px solid rgba(255, 138, 36, 0.42)',
-                color: result.serviceBenefitEligible ? '#D9FF8E' : '#FFD09B',
-                fontSize: '16px',
-                fontWeight: 700,
-                lineHeight: 1.5,
-              }}
-            >
-              {!result.isValidRange
-                ? t('settlement.invalidDateRange')
-                : result.serviceBenefitEligible
-                  ? t('settlement.eligibleSummary', {
-                      years: formatNumberLocalized(result.statutoryCompletedYears, language),
-                      days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-                    })
-                  : t('settlement.under1YearNote')}
-            </div>
-          </div>
-
-          {/* Poster Section: Worker & Employment Identity */}
-          <div style={{ marginTop: '28px' }}>
-            <div
-              style={{
-                fontSize: '16px',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: 'rgba(255, 255, 255, 0.78)',
-                marginBottom: '14px',
-              }}
-            >
-              {t('settlement.cardWorkerSection')}
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: '14px',
-              }}
-            >
-              {profileTiles.map(({ key, label, value }) => {
-                const isHidden = Boolean(hiddenFields[key]);
-                return (
-                  <div
-                    key={key}
-                    style={{
-                      padding: '16px 20px',
-                      borderRadius: '20px',
-                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        color: 'rgba(255, 255, 255, 0.58)',
-                      }}
-                    >
-                      {label}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: '6px',
-                        fontSize: '20px',
-                        fontWeight: 800,
-                        color: isHidden ? 'rgba(255, 255, 255, 0.45)' : '#FFFFFF',
-                        letterSpacing: isHidden ? '0.14em' : 'normal',
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      {maskCardValue(value, isHidden)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Poster Section: Lifetime Career Summary */}
-          <div style={{ marginTop: '26px' }}>
-            <div
-              style={{
-                fontSize: '16px',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: '#B8FF35',
-                marginBottom: '14px',
-              }}
-            >
-              {t('settlement.cardLifetimeSection')}
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: '14px',
-              }}
-            >
-              {lifetimeTiles.map(({ key, label, value }) => {
-                const isHidden = Boolean(hiddenFields[key]);
-                return (
-                  <div
-                    key={key}
-                    style={{
-                      padding: '16px 20px',
-                      borderRadius: '20px',
-                      backgroundColor: 'rgba(184, 255, 53, 0.07)',
-                      border: '1px solid rgba(184, 255, 53, 0.26)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        color: 'rgba(255, 255, 255, 0.68)',
-                      }}
-                    >
-                      {label}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: '6px',
-                        fontSize: '22px',
-                        fontWeight: 800,
-                        color: isHidden ? 'rgba(255, 255, 255, 0.45)' : '#D9FF8E',
-                        letterSpacing: isHidden ? '0.14em' : 'normal',
-                        lineHeight: 1.3,
-                      }}
-                    >
-                      {maskCardValue(value, isHidden)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Poster Section: Itemized Breakdown */}
-          <div
-            style={{
-              marginTop: '26px',
-              padding: '24px 26px',
-              borderRadius: '24px',
-              backgroundColor: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-            }}
-          >
-            {breakdownRows.map((row, idx) => (
-              <div
-                key={idx}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '16px',
-                  paddingTop: idx === 0 ? '0px' : '12px',
-                  paddingBottom: idx === breakdownRows.length - 1 ? '0px' : '12px',
-                  borderBottom:
-                    idx === breakdownRows.length - 1
-                      ? 'none'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
-                  fontSize: '18px',
                 }}
               >
-                <span
+                <div
                   style={{
-                    color: row.tone === 'danger' ? '#FFA754' : 'rgba(255, 255, 255, 0.80)',
-                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '4px 16px 10px 16px',
+                    borderRadius: '14px',
+                    border: '1px solid rgba(184, 255, 53, 0.38)',
+                    backgroundColor: 'rgba(184, 255, 53, 0.14)',
+                    color: '#B8FF35',
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    lineHeight: 1.15,
                   }}
                 >
-                  {row.label}
-                </span>
-                <span
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#B8FF35"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ marginTop: '3px', flexShrink: 0 }}
+                    aria-hidden="true"
+                  >
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span>{t('profile.verifiedWorker')}</span>
+                </div>
+
+                <div
                   style={{
-                    fontWeight: 800,
-                    letterSpacing: hiddenFields.breakdown ? '0.14em' : 'normal',
-                    color: hiddenFields.breakdown
-                      ? 'rgba(255, 255, 255, 0.45)'
-                      : row.tone === 'accent'
-                        ? '#B8FF35'
-                        : row.tone === 'danger'
-                          ? '#FF7B7B'
-                          : '#FFFFFF',
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: 'rgba(255, 255, 255, 0.68)',
                   }}
                 >
-                  {maskCardValue(row.value, hiddenFields.breakdown)}
-                </span>
+                  {t('settlement.stepFinalBadge')}
+                </div>
               </div>
-            ))}
+
+              {/* Profile Card Middle Identity Row */}
+              <div
+                style={{
+                  marginTop: '24px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '22px',
+                }}
+              >
+                <div
+                  style={{
+                    width: '92px',
+                    height: '92px',
+                    borderRadius: '22px',
+                    overflow: 'hidden',
+                    border: '2.5px solid #B8FF35',
+                    backgroundColor: '#141A16',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '34px',
+                    fontWeight: 800,
+                    lineHeight: 1,
+                    paddingBottom: '12px',
+                    color: '#FFFFFF',
+                    flexShrink: 0,
+                  }}
+                >
+                  {profile.photo_url && !hiddenFields.name ? (
+                    <img
+                      src={profile.photo_url}
+                      alt={workerNameDisplay}
+                      crossOrigin="anonymous"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span>{hiddenFields.name ? '-' : avatarInitial}</span>
+                  )}
+                </div>
+
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      fontSize: '33px',
+                      fontWeight: 800,
+                      lineHeight: 1.25,
+                      color: hiddenFields.name ? 'rgba(255, 255, 255, 0.45)' : '#FFFFFF',
+                      letterSpacing: hiddenFields.name ? '0.12em' : '-0.01em',
+                    }}
+                  >
+                    {maskCardValue(workerNameDisplay, hiddenFields.name)}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '20px',
+                      fontWeight: 700,
+                      color: '#B8FF35',
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: hiddenFields.role ? 'rgba(255, 255, 255, 0.45)' : '#B8FF35',
+                      }}
+                    >
+                      {maskCardValue(designationLabel, hiddenFields.role)}
+                    </span>
+                    <span style={{ margin: '0 10px', color: 'rgba(255, 255, 255, 0.40)' }}>·</span>
+                    <span
+                      style={{
+                        color: hiddenFields.workerId ? 'rgba(255, 255, 255, 0.45)' : '#B8FF35',
+                      }}
+                    >
+                      {maskCardValue(formattedWorkerId, hiddenFields.workerId)}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      fontSize: '19px',
+                      fontWeight: 500,
+                      color: hiddenFields.factory
+                        ? 'rgba(255, 255, 255, 0.45)'
+                        : 'rgba(255, 255, 255, 0.78)',
+                    }}
+                  >
+                    {maskCardValue(factoryDisplay, hiddenFields.factory)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Profile Card Bottom Metadata Row */}
+              <div
+                style={{
+                  marginTop: '24px',
+                  paddingTop: '22px',
+                  borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: '20px',
+                }}
+              >
+                {profileDetailsGrid.map(({ key, label, value }) => {
+                  const isHidden = Boolean(hiddenFields[key]);
+                  return (
+                    <div key={key}>
+                      <div
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 600,
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                          color: 'rgba(255, 255, 255, 0.56)',
+                        }}
+                      >
+                        {label}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: '6px',
+                          fontSize: '19px',
+                          fontWeight: 700,
+                          lineHeight: 1.35,
+                          color: isHidden ? 'rgba(255, 255, 255, 0.45)' : '#FFFFFF',
+                          letterSpacing: isHidden ? '0.12em' : 'normal',
+                        }}
+                      >
+                        {maskCardValue(value, isHidden)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. MIDDLE SECTION: Lifetime Career Summary */}
+            <div style={{ marginTop: '34px' }}>
+              <div
+                style={{
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  color: 'rgba(255, 255, 255, 0.62)',
+                  marginBottom: '18px',
+                }}
+              >
+                {t('settlement.cardLifetimeSection')}
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: '24px',
+                }}
+              >
+                {lifetimeStatsCells.map(({ key, label, value, highlight }) => {
+                  const isHidden = Boolean(hiddenFields[key]);
+                  return (
+                    <div key={key}>
+                      <div
+                        style={{
+                          fontSize: '15px',
+                          fontWeight: 500,
+                          color: 'rgba(255, 255, 255, 0.52)',
+                        }}
+                      >
+                        {label}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          fontSize: '25px',
+                          fontWeight: 800,
+                          lineHeight: 1.25,
+                          color: isHidden
+                            ? 'rgba(255, 255, 255, 0.45)'
+                            : highlight
+                              ? '#B8FF35'
+                              : '#FFFFFF',
+                          letterSpacing: isHidden ? '0.12em' : 'normal',
+                        }}
+                      >
+                        {maskCardValue(value, isHidden)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Clean Hairline Legal Breakdown */}
+            <div
+              style={{
+                marginTop: '30px',
+                paddingTop: '24px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.10)',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'rgba(255, 255, 255, 0.56)',
+                  marginBottom: '14px',
+                }}
+              >
+                {t('settlement.lawTag')}
+              </div>
+
+              {breakdownRows.map((row, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '20px',
+                    paddingTop: idx === 0 ? '4px' : '11px',
+                    paddingBottom: idx === breakdownRows.length - 1 ? '4px' : '11px',
+                    borderBottom:
+                      idx === breakdownRows.length - 1
+                        ? 'none'
+                        : '1px solid rgba(255, 255, 255, 0.06)',
+                    fontSize: '20px',
+                  }}
+                >
+                  <span
+                    style={{
+                      color: row.tone === 'danger' ? '#FFA754' : 'rgba(255, 255, 255, 0.74)',
+                      fontWeight: 500,
+                    }}
+                  >
+                    {row.label}
+                  </span>
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      letterSpacing: hiddenFields.breakdown ? '0.14em' : 'normal',
+                      color: hiddenFields.breakdown
+                        ? 'rgba(255, 255, 255, 0.45)'
+                        : row.tone === 'accent'
+                          ? '#B8FF35'
+                          : row.tone === 'danger'
+                            ? '#FF7B7B'
+                            : '#FFFFFF',
+                    }}
+                  >
+                    {maskCardValue(row.value, hiddenFields.breakdown)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* 3. LOWER-FOCAL SECTION (Directly ABOVE BetonHisab Branding): Estimated Net Final Settlement */}
+            <div
+              style={{
+                marginTop: '34px',
+                paddingTop: '28px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '21px',
+                    fontWeight: 700,
+                    color: 'rgba(255, 255, 255, 0.85)',
+                  }}
+                >
+                  {t('settlement.resultHeading')}
+                </div>
+                <div
+                  style={{
+                    fontSize: '15px',
+                    fontWeight: 600,
+                    color: 'rgba(255, 255, 255, 0.54)',
+                  }}
+                >
+                  {result.legalSectionRef}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: '10px',
+                  paddingBottom: '8px',
+                  fontSize: '74px',
+                  fontWeight: 800,
+                  lineHeight: 1.38,
+                  color: hiddenFields.netSettlement ? 'rgba(255, 255, 255, 0.45)' : '#39FF14',
+                  letterSpacing: hiddenFields.netSettlement ? '0.12em' : '-0.01em',
+                }}
+              >
+                {maskCardValue(formattedNetAmount, hiddenFields.netSettlement)}
+              </div>
+
+              <div
+                style={{
+                  marginTop: '22px',
+                  fontSize: '20px',
+                  fontWeight: 700,
+                  color: 'rgba(255, 255, 255, 0.88)',
+                }}
+              >
+                <span>{reasonLabel}</span>
+                <span style={{ margin: '0 14px', color: 'rgba(255, 255, 255, 0.35)' }}>|</span>
+                <span style={{ color: '#B8FF35' }}>{displayTenure}</span>
+              </div>
+
+              <div
+                style={{
+                  marginTop: '12px',
+                  fontSize: '17px',
+                  fontWeight: 600,
+                  lineHeight: 1.55,
+                  color: !result.isValidRange
+                    ? '#FF9E9E'
+                    : result.serviceBenefitEligible
+                      ? 'rgba(184, 255, 53, 0.90)'
+                      : '#FFC98B',
+                }}
+              >
+                {netEligibilityMessage}
+              </div>
+            </div>
           </div>
 
-          {/* Poster Footer: Binance/BingX Brand Promo & Scannable QR Code */}
+          {/* 4. BOTTOM DOCK: Clean English-Only BetonHisab Branding + Concise QR Code */}
           <div
             style={{
-              marginTop: '30px',
-              padding: '24px 28px',
-              borderRadius: '26px',
-              backgroundColor: '#060807',
-              border: '2px solid rgba(184, 255, 53, 0.34)',
+              position: 'relative',
+              zIndex: 1,
+              backgroundColor: '#050706',
+              borderTop: '1px solid rgba(255, 255, 255, 0.10)',
+              padding: '32px 48px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '28px',
+              gap: '32px',
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -1189,16 +1346,24 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   src={BETONHISAB_ICON_SRC}
                   alt="BetonHisab"
                   crossOrigin="anonymous"
-                  style={{ width: '58px', height: '58px', objectFit: 'contain' }}
+                  style={{ width: '54px', height: '54px', objectFit: 'contain' }}
                 />
                 <div>
-                  <div style={{ fontSize: '26px', fontWeight: 800, color: '#FFFFFF' }}>
-                    {t('settlement.brandCardFullName')}
+                  <div
+                    style={{
+                      fontSize: '30px',
+                      fontWeight: 800,
+                      color: '#FFFFFF',
+                      lineHeight: 1.15,
+                      letterSpacing: '-0.02em',
+                    }}
+                  >
+                    Beton<span style={{ color: '#B8FF35' }}>Hisab</span>
                   </div>
                   <div
                     style={{
-                      marginTop: '3px',
-                      fontSize: '17px',
+                      marginTop: '4px',
+                      fontSize: '18px',
                       fontWeight: 700,
                       color: '#B8FF35',
                     }}
@@ -1211,9 +1376,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <div
                 style={{
                   marginTop: '12px',
-                  fontSize: '16px',
-                  lineHeight: 1.55,
-                  color: 'rgba(255, 255, 255, 0.78)',
+                  fontSize: '17px',
+                  lineHeight: 1.5,
+                  color: 'rgba(255, 255, 255, 0.72)',
                 }}
               >
                 {t('settlement.brandCardDesc')}
@@ -1222,9 +1387,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <div
                 style={{
                   marginTop: '10px',
-                  fontSize: '14px',
+                  fontSize: '15px',
                   fontWeight: 700,
-                  color: '#B8FF35',
+                  color: 'rgba(184, 255, 53, 0.88)',
                   letterSpacing: '0.02em',
                 }}
               >
@@ -1238,7 +1403,6 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   padding: '12px',
                   borderRadius: '20px',
                   backgroundColor: '#FFFFFF',
-                  border: '3px solid #B8FF35',
                   display: 'inline-block',
                 }}
               >
@@ -1256,12 +1420,11 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               </div>
               <div
                 style={{
-                  marginTop: '8px',
-                  maxWidth: '172px',
-                  fontSize: '13px',
-                  fontWeight: 800,
-                  color: '#B8FF35',
-                  lineHeight: 1.35,
+                  marginTop: '10px',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: 'rgba(255, 255, 255, 0.72)',
+                  lineHeight: 1.25,
                 }}
               >
                 {t('settlement.qrScanPrompt')}
