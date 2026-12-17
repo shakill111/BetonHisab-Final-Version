@@ -1684,7 +1684,11 @@ export const FinalSettlementPage: React.FC = () => {
                 designationLabel={designationLabel}
                 joinDate={committedSnapshot.joinDate}
                 separationDate={committedSnapshot.separationDate}
-                tenureText={committedSnapshot.tenureText}
+                tenureText={formatServiceTenure(
+                  committedSnapshot.joinDate,
+                  language,
+                  committedSnapshot.separationDate
+                )}
                 reason={committedSnapshot.reason}
                 reasonLabel={t(`settlement.reasons.${committedSnapshot.reason}`)}
                 lifetimeStats={lifetimeStats}
