@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
 import { CalendarCheck, ChevronRight, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from './InfoHintButton';
@@ -25,118 +25,7 @@ import {
   getTodayYearSafe,
   resolveEffectiveLeaveRules,
 } from '../utils/leaveHolidayEngine';
-
-interface LeaveDialTheme {
-  gradFrom: string;
-  gradTo: string;
-  tipHex: string;
-  track: string;
-  barClass: string;
-  dotClass: string;
-  textClass: string;
-  accentBarClass: string;
-  glowFilter: string;
-  spotlightClass: string;
-}
-
-const LEAVE_DIAL_THEMES: Record<LeaveType, LeaveDialTheme> = {
-  casual: {
-    gradFrom: '#65A30D',
-    gradTo: '#B8FF35',
-    tipHex: '#D9FF7A',
-    track: 'rgba(184, 255, 53, 0.14)',
-    barClass: 'bg-[#B8FF35]',
-    dotClass: 'bg-[#B8FF35]',
-    textClass: 'text-[#B8FF35]',
-    accentBarClass: 'bg-gradient-to-b from-[#D9FF7A] to-[#65A30D]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(184,255,53,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(184,255,53,0.18),transparent_70%)]',
-  },
-  sick: {
-    gradFrom: '#0284C7',
-    gradTo: '#38BDF8',
-    tipHex: '#BAE6FD',
-    track: 'rgba(56, 189, 248, 0.15)',
-    barClass: 'bg-[#38BDF8]',
-    dotClass: 'bg-[#38BDF8]',
-    textClass: 'text-[#7DD3FC]',
-    accentBarClass: 'bg-gradient-to-b from-[#7DD3FC] to-[#0284C7]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(56,189,248,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(56,189,248,0.18),transparent_70%)]',
-  },
-  annual: {
-    gradFrom: '#059669',
-    gradTo: '#34D399',
-    tipHex: '#A7F3D0',
-    track: 'rgba(52, 211, 153, 0.15)',
-    barClass: 'bg-[#34D399]',
-    dotClass: 'bg-[#34D399]',
-    textClass: 'text-[#6EE7B7]',
-    accentBarClass: 'bg-gradient-to-b from-[#6EE7B7] to-[#059669]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(52,211,153,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(52,211,153,0.18),transparent_70%)]',
-  },
-  maternity: {
-    gradFrom: '#E11D48',
-    gradTo: '#FB7185',
-    tipHex: '#FECDD3',
-    track: 'rgba(251, 113, 133, 0.15)',
-    barClass: 'bg-[#FB7185]',
-    dotClass: 'bg-[#FB7185]',
-    textClass: 'text-[#FDA4AF]',
-    accentBarClass: 'bg-gradient-to-b from-[#FDA4AF] to-[#E11D48]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(251,113,133,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(251,113,133,0.18),transparent_70%)]',
-  },
-  festival_holiday: {
-    gradFrom: '#D97706',
-    gradTo: '#FBBF24',
-    tipHex: '#FDE68A',
-    track: 'rgba(251, 191, 36, 0.15)',
-    barClass: 'bg-[#FBBF24]',
-    dotClass: 'bg-[#FBBF24]',
-    textClass: 'text-[#FCD34D]',
-    accentBarClass: 'bg-gradient-to-b from-[#FDE68A] to-[#D97706]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(251,191,36,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(251,191,36,0.18),transparent_70%)]',
-  },
-  compensatory_weekly_holiday: {
-    gradFrom: '#7C3AED',
-    gradTo: '#A78BFA',
-    tipHex: '#DDD6FE',
-    track: 'rgba(167, 139, 250, 0.16)',
-    barClass: 'bg-[#A78BFA]',
-    dotClass: 'bg-[#A78BFA]',
-    textClass: 'text-[#C4B5FD]',
-    accentBarClass: 'bg-gradient-to-b from-[#DDD6FE] to-[#7C3AED]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(167,139,250,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(167,139,250,0.18),transparent_70%)]',
-  },
-  unpaid: {
-    gradFrom: '#EA580C',
-    gradTo: '#FB923C',
-    tipHex: '#FED7AA',
-    track: 'rgba(251, 146, 60, 0.15)',
-    barClass: 'bg-[#FB923C]',
-    dotClass: 'bg-[#FB923C]',
-    textClass: 'text-[#FDBA74]',
-    accentBarClass: 'bg-gradient-to-b from-[#FDBA74] to-[#EA580C]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(251,146,60,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(251,146,60,0.18),transparent_70%)]',
-  },
-  custom: {
-    gradFrom: '#0D9488',
-    gradTo: '#2DD4BF',
-    tipHex: '#99F6E4',
-    track: 'rgba(45, 212, 191, 0.15)',
-    barClass: 'bg-[#2DD4BF]',
-    dotClass: 'bg-[#2DD4BF]',
-    textClass: 'text-[#5EEAD4]',
-    accentBarClass: 'bg-gradient-to-b from-[#5EEAD4] to-[#0D9488]',
-    glowFilter: 'drop-shadow-[0_0_6px_rgba(45,212,191,0.45)]',
-    spotlightClass: 'bg-[radial-gradient(circle_at_50%_42%,rgba(45,212,191,0.18),transparent_70%)]',
-  },
-};
+import { getLeaveCategoryTheme, type LeaveCategoryTheme } from '../utils/leaveTheme';
 
 const PRIMARY_ORDER: LeaveType[] = [
   'casual',
@@ -156,6 +45,7 @@ const DIAL_RADIUS = 18.5;
 const DIAL_STROKE = 3.2;
 const ARC_START_DEG = 145;
 const ARC_SWEEP_DEG = 250;
+const MOUNT_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -174,6 +64,225 @@ function formatLeaveMetric(value: number, language: 'bn' | 'en'): string {
   const decimals = Number.isInteger(safe) ? 0 : 1;
   return formatNumberLocalized(safe, language, decimals);
 }
+
+interface DialItemData {
+  rule: LeaveCategoryRule;
+  used: number;
+  remaining: number;
+  pending: number;
+  total: number;
+  isUnpaid: boolean;
+  ratio: number;
+  theme: LeaveCategoryTheme;
+}
+
+interface AnimatedLeaveDialProps {
+  item: DialItemData;
+  index: number;
+  language: 'bn' | 'en';
+  isSelected: boolean;
+  isScrollable: boolean;
+  shortLabel: string;
+  codeLabel: string;
+  reduceMotion: boolean;
+  onSelect: () => void;
+}
+
+/**
+ * Individual 250° watch dial whose gradient arc, luminous tip dot, and centered
+ * numeric counter animate in synchronized lockstep on mount/reload.
+ */
+const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
+  item,
+  index,
+  language,
+  isSelected,
+  isScrollable,
+  shortLabel,
+  codeLabel,
+  reduceMotion,
+  onSelect,
+}) => {
+  const targetValue = item.isUnpaid ? item.used : item.remaining;
+  const targetIsInteger = Number.isInteger(targetValue);
+  const [animProgress, setAnimProgress] = useState<number>(reduceMotion ? 1 : 0);
+  const prevTargetRef = useRef<{ progress: number }>({ progress: reduceMotion ? 1 : 0 });
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setAnimProgress(1);
+      prevTargetRef.current.progress = 1;
+      return;
+    }
+
+    const from = prevTargetRef.current.progress === 1 ? 0 : prevTargetRef.current.progress;
+    const delay = 0.08 + index * 0.065;
+    const controls = animate(from, 1, {
+      duration: 0.9,
+      delay,
+      ease: MOUNT_EASE,
+      onUpdate: (latest) => {
+        setAnimProgress(latest);
+        prevTargetRef.current.progress = latest;
+      },
+    });
+
+    return () => controls.stop();
+    // Replay smoothly when the component mounts/reloads or target value changes
+  }, [index, reduceMotion, targetValue, item.ratio]);
+
+  const currentRatio = item.ratio * animProgress;
+  const rawCurrentVal = targetValue * animProgress;
+  const currentDisplayVal =
+    animProgress >= 0.999
+      ? targetValue
+      : targetIsInteger
+        ? Math.round(rawCurrentVal)
+        : Math.round(rawCurrentVal * 10) / 10;
+
+  const valueStr = formatLeaveMetric(currentDisplayVal, language);
+  const finalValueStr = formatLeaveMetric(targetValue, language);
+  const isWideNum = finalValueStr.length >= 3;
+  const gradId = `bh-dial-${item.rule.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const tipAngle = ARC_START_DEG + currentRatio * ARC_SWEEP_DEG;
+  const tipPt = polarToCartesian(DIAL_CENTER, DIAL_CENTER, DIAL_RADIUS, tipAngle);
+  const dashOffset = 100 * (1 - currentRatio);
+
+  return (
+    <motion.button
+      type="button"
+      role="tab"
+      aria-selected={isSelected}
+      aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
+      onClick={onSelect}
+      initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        duration: 0.48,
+        delay: reduceMotion ? 0 : 0.04 + index * 0.055,
+        ease: MOUNT_EASE,
+      }}
+      className={`group relative flex flex-col items-center rounded-2xl py-1 px-0.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
+        isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
+      }`}
+    >
+      {/* Soft radial spotlight behind ONLY the active dial (no hard rectangular box) */}
+      {isSelected && (
+        <motion.span
+          layoutId="leave-dial-spotlight"
+          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+          className={`pointer-events-none absolute inset-0 rounded-2xl ${item.theme.spotlightClass}`}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Open-Arc Watch Complication */}
+      <div
+        className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] transition-transform duration-200 ${
+          isSelected ? `scale-[1.06] ${item.theme.glowFilter}` : 'opacity-85 group-hover:opacity-100'
+        }`}
+      >
+        <svg
+          className="w-full h-full overflow-visible"
+          viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor={item.theme.gradFrom} />
+              <stop offset="100%" stopColor={item.theme.gradTo} />
+            </linearGradient>
+          </defs>
+
+          {/* Outer hairline segmented tick rail */}
+          <path
+            d={DIAL_ARC_PATH}
+            pathLength={100}
+            fill="none"
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth={0.9}
+            strokeDasharray="1 5"
+          />
+
+          {/* Main background track */}
+          <path
+            d={DIAL_ARC_PATH}
+            pathLength={100}
+            fill="none"
+            stroke={item.theme.track}
+            strokeWidth={DIAL_STROKE}
+            strokeLinecap="round"
+          />
+
+          {/* Synchronized animated gradient arc */}
+          <path
+            d={DIAL_ARC_PATH}
+            pathLength={100}
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth={isSelected ? DIAL_STROKE + 0.5 : DIAL_STROKE}
+            strokeLinecap="round"
+            strokeDasharray={100}
+            strokeDashoffset={dashOffset}
+          />
+
+          {/* Glowing live tip pip traveling along the arc edge */}
+          {currentRatio > 0.015 && (
+            <circle
+              cx={tipPt.x}
+              cy={tipPt.y}
+              r={isSelected ? 2.4 : 1.7}
+              fill={item.theme.tipHex}
+            />
+          )}
+        </svg>
+
+        {/* Centered primary metric ticking up in lockstep with the arc */}
+        <span
+          className={`absolute inset-0 flex items-center justify-center pb-1.5 font-black tabular-nums leading-none transition-colors ${
+            isSelected ? 'text-white' : 'text-white/90'
+          } ${isWideNum ? 'text-[10.5px] sm:text-[12px]' : 'text-[13px] sm:text-[15px]'}`}
+        >
+          {valueStr}
+        </span>
+
+        {/* Category micro-code nestled right in the open mouth of the dial */}
+        <span
+          className={`absolute bottom-[1px] sm:bottom-[2px] left-1/2 -translate-x-1/2 text-[8px] sm:text-[8.5px] font-extrabold tracking-tight leading-none whitespace-nowrap ${
+            isSelected ? item.theme.textClass : 'text-white/60 group-hover:text-white/85'
+          }`}
+        >
+          {codeLabel}
+        </span>
+
+        {/* Amber pending dot indicator */}
+        {item.pending > 0 && (
+          <span
+            className="absolute top-0 right-0 h-2 w-2 rounded-full bg-[#FCD34D] ring-2 ring-[#0C1410]"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      {/* Short label only on sm+ (keeps mobile super compact & crisp) */}
+      <span
+        className={`hidden sm:block mt-0.5 text-[10px] font-semibold leading-tight truncate max-w-full transition-colors ${
+          isSelected ? 'text-white/95' : 'text-white/55 group-hover:text-white/80'
+        }`}
+      >
+        {shortLabel}
+      </span>
+
+      {/* Active bottom hairline notch */}
+      <span
+        className={`mt-1 h-[2px] rounded-full transition-all duration-200 ${
+          isSelected ? `w-4 ${item.theme.barClass}` : 'w-0 bg-transparent'
+        }`}
+        aria-hidden="true"
+      />
+    </motion.button>
+  );
+};
 
 interface LeaveSummaryHeroCardProps {
   today: string;
@@ -209,10 +318,11 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
   onOpenDailyLog,
 }) => {
   const { t } = useTranslation();
+  const reduceMotion = Boolean(useReducedMotion());
   const currentYear = getTodayYearSafe();
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
 
-  const items = useMemo(() => {
+  const items = useMemo<DialItemData[]>(() => {
     const effectiveRules = resolveEffectiveLeaveRules({
       year: currentYear,
       policy: leavePolicy,
@@ -258,7 +368,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
           total,
           isUnpaid,
           ratio,
-          theme: LEAVE_DIAL_THEMES[rule.leave_type] ?? LEAVE_DIAL_THEMES.custom,
+          theme: getLeaveCategoryTheme(rule.leave_type),
         };
       });
   }, [
@@ -274,7 +384,6 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     today,
   ]);
 
-  // Aggregate headline total of paid remaining days (excluding maternity for a realistic annual pool when unused, or sum all paid)
   const totalPaidRemaining = useMemo(
     () =>
       items
@@ -350,34 +459,56 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         </div>
       </div>
 
-      {/* 2. Unified Proportional Leave Spectrum Ribbon */}
+      {/* 2. Unified Proportional Leave Spectrum Ribbon (Silky GPU liquid sweep + subtle specular sheen) */}
       {spectrumTotal > 0 && (
         <div
-          className="relative z-10 flex h-1.5 w-full rounded-full overflow-hidden bg-white/[0.08] gap-[2px]"
+          className="relative z-10 h-2 w-full rounded-full overflow-hidden bg-white/[0.08]"
           aria-hidden="true"
         >
-          {spectrumItems.map((seg) => {
-            const widthPct = Math.max(4, (seg.remaining / spectrumTotal) * 100);
-            const isSelected = activeItem?.rule.id === seg.rule.id;
-            return (
-              <motion.button
-                key={`seg-${seg.rule.id}`}
-                type="button"
-                tabIndex={-1}
-                onClick={() => setSelectedRuleId(seg.rule.id)}
-                className={`h-full rounded-full transition-opacity duration-200 ${seg.theme.barClass} ${
-                  isSelected ? 'opacity-100' : 'opacity-45 hover:opacity-80'
-                }`}
-                initial={false}
-                animate={{ flexGrow: widthPct }}
-                transition={{ type: 'spring', stiffness: 240, damping: 28 }}
-              />
-            );
-          })}
+          {/* Single liquid curtain reveal — zero layout jitter or double-squashing */}
+          <motion.div
+            className="flex h-full w-full gap-[2.5px]"
+            initial={
+              reduceMotion
+                ? false
+                : { clipPath: 'inset(0% 100% 0% 0% round 9999px)', opacity: 0.7 }
+            }
+            animate={{ clipPath: 'inset(0% 0% 0% 0% round 9999px)', opacity: 1 }}
+            transition={{ duration: 0.95, delay: 0.08, ease: MOUNT_EASE }}
+          >
+            {spectrumItems.map((seg) => {
+              const widthPct = Math.max(4, (seg.remaining / spectrumTotal) * 100);
+              const isSelected = activeItem?.rule.id === seg.rule.id;
+              return (
+                <button
+                  key={`seg-${seg.rule.id}`}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setSelectedRuleId(seg.rule.id)}
+                  style={{ flexGrow: widthPct, flexBasis: 0 }}
+                  className={`relative h-full rounded-full overflow-hidden transition-all duration-300 ${seg.theme.barClass} ${
+                    isSelected
+                      ? 'opacity-100 brightness-110'
+                      : 'opacity-45 hover:opacity-80'
+                  }`}
+                />
+              );
+            })}
+          </motion.div>
+
+          {/* One-time soft specular light sheen gliding smoothly across the ribbon */}
+          {!reduceMotion && (
+            <motion.span
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-20deg]"
+              initial={{ x: '-120%', opacity: 0 }}
+              animate={{ x: '420%', opacity: [0, 0.9, 0] }}
+              transition={{ duration: 0.9, delay: 0.65, ease: [0.4, 0, 0.2, 1] }}
+            />
+          )}
         </div>
       )}
 
-      {/* 3. Signature 250° Open-Arc Watch Dials (Micro-code nested in the open bottom mouth) */}
+      {/* 3. Signature 250° Open-Arc Watch Dials (Synchronized sweep + tip dot + count-up on load) */}
       <div
         className={`relative z-10 pt-0.5 ${
           isScrollable
@@ -387,147 +518,20 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         role="tablist"
         aria-label={t('dashboard.leaveOverviewTitle')}
       >
-        {items.map((item) => {
-          const isSelected = activeItem?.rule.id === item.rule.id;
-          const displayValue = item.isUnpaid ? item.used : item.remaining;
-          const valueStr = formatLeaveMetric(displayValue, language);
-          const isWideNum = valueStr.length >= 3;
-          const gradId = `bh-dial-${item.rule.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-          const tipAngle = ARC_START_DEG + item.ratio * ARC_SWEEP_DEG;
-          const tipPt = polarToCartesian(DIAL_CENTER, DIAL_CENTER, DIAL_RADIUS, tipAngle);
-          const dashOffset = 100 * (1 - item.ratio);
-
-          return (
-            <button
-              key={item.rule.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              aria-label={`${getShortLabel(item.rule)} (${getCodeLabel(item.rule)}): ${valueStr}`}
-              onClick={() => setSelectedRuleId(item.rule.id)}
-              className={`group relative flex flex-col items-center rounded-2xl py-1 px-0.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
-                isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
-              }`}
-            >
-              {/* Soft radial spotlight behind ONLY the active dial (no hard rectangular box) */}
-              {isSelected && (
-                <motion.span
-                  layoutId="leave-dial-spotlight"
-                  transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                  className={`pointer-events-none absolute inset-0 rounded-2xl ${item.theme.spotlightClass}`}
-                  aria-hidden="true"
-                />
-              )}
-
-              {/* Open-Arc Watch Complication */}
-              <div
-                className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] transition-transform duration-200 ${
-                  isSelected ? `scale-[1.06] ${item.theme.glowFilter}` : 'opacity-85 group-hover:opacity-100'
-                }`}
-              >
-                <svg
-                  className="w-full h-full overflow-visible"
-                  viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor={item.theme.gradFrom} />
-                      <stop offset="100%" stopColor={item.theme.gradTo} />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Outer hairline segmented tick rail */}
-                  <path
-                    d={DIAL_ARC_PATH}
-                    pathLength={100}
-                    fill="none"
-                    stroke="rgba(255,255,255,0.12)"
-                    strokeWidth={0.9}
-                    strokeDasharray="1 5"
-                  />
-
-                  {/* Main background track */}
-                  <path
-                    d={DIAL_ARC_PATH}
-                    pathLength={100}
-                    fill="none"
-                    stroke={item.theme.track}
-                    strokeWidth={DIAL_STROKE}
-                    strokeLinecap="round"
-                  />
-
-                  {/* Animated active gradient arc */}
-                  <motion.path
-                    d={DIAL_ARC_PATH}
-                    pathLength={100}
-                    fill="none"
-                    stroke={`url(#${gradId})`}
-                    strokeWidth={isSelected ? DIAL_STROKE + 0.5 : DIAL_STROKE}
-                    strokeLinecap="round"
-                    strokeDasharray={100}
-                    initial={false}
-                    animate={{ strokeDashoffset: dashOffset }}
-                    transition={{ type: 'spring', stiffness: 210, damping: 26 }}
-                  />
-
-                  {/* Glowing live tip pip when ratio > 0 */}
-                  {item.ratio > 0.02 && (
-                    <circle
-                      cx={tipPt.x}
-                      cy={tipPt.y}
-                      r={isSelected ? 2.4 : 1.7}
-                      fill={item.theme.tipHex}
-                    />
-                  )}
-                </svg>
-
-                {/* Centered primary metric slightly elevated inside open arc */}
-                <span
-                  className={`absolute inset-0 flex items-center justify-center pb-1.5 font-black tabular-nums leading-none transition-colors ${
-                    isSelected ? 'text-white' : 'text-white/90'
-                  } ${isWideNum ? 'text-[10.5px] sm:text-[12px]' : 'text-[13px] sm:text-[15px]'}`}
-                >
-                  {valueStr}
-                </span>
-
-                {/* Category micro-code nestled right in the open mouth of the dial */}
-                <span
-                  className={`absolute bottom-[1px] sm:bottom-[2px] left-1/2 -translate-x-1/2 text-[8px] sm:text-[8.5px] font-extrabold tracking-tight leading-none whitespace-nowrap ${
-                    isSelected ? item.theme.textClass : 'text-white/60 group-hover:text-white/85'
-                  }`}
-                >
-                  {getCodeLabel(item.rule)}
-                </span>
-
-                {/* Amber pending dot indicator */}
-                {item.pending > 0 && (
-                  <span
-                    className="absolute top-0 right-0 h-2 w-2 rounded-full bg-[#FCD34D] ring-2 ring-[#0C1410]"
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-
-              {/* Short label only on sm+ (keeps mobile super compact & crisp) */}
-              <span
-                className={`hidden sm:block mt-0.5 text-[10px] font-semibold leading-tight truncate max-w-full transition-colors ${
-                  isSelected ? 'text-white/95' : 'text-white/55 group-hover:text-white/80'
-                }`}
-              >
-                {getShortLabel(item.rule)}
-              </span>
-
-              {/* Active bottom hairline notch */}
-              <span
-                className={`mt-1 h-[2px] rounded-full transition-all duration-200 ${
-                  isSelected ? `w-4 ${item.theme.barClass}` : 'w-0 bg-transparent'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          );
-        })}
+        {items.map((item, idx) => (
+          <AnimatedLeaveDial
+            key={item.rule.id}
+            item={item}
+            index={idx}
+            language={language}
+            isSelected={activeItem?.rule.id === item.rule.id}
+            isScrollable={isScrollable}
+            shortLabel={getShortLabel(item.rule)}
+            codeLabel={getCodeLabel(item.rule)}
+            reduceMotion={reduceMotion}
+            onSelect={() => setSelectedRuleId(item.rule.id)}
+          />
+        ))}
       </div>
 
       {/* 4. Animated Spotlight Readout Strip for the Active Dial */}
@@ -536,7 +540,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
           <AnimatePresence mode="wait">
             <motion.div
               key={activeItem.rule.id}
-              initial={{ opacity: 0, y: 4 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}

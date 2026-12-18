@@ -55,6 +55,7 @@ import {
   validateHolidayEvent,
   validateLeaveApplication,
 } from '../utils/leaveHolidayEngine';
+import { getLeaveCategoryTheme } from '../utils/leaveTheme';
 
 type ActiveTab = 'leaves' | 'holidays' | 'rules';
 
@@ -892,23 +893,39 @@ export const LeavesPage: React.FC = () => {
       {/* TAB 1: LEAVES */}
       {activeTab === 'leaves' && (
         <div className="space-y-4">
-          {/* Dynamic Leave Balance Cards */}
+          {/* Dynamic Leave Balance Cards (Unified Category Colors matching Home) */}
           <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {balanceCards.map(({ rule, snapshot }, idx) => {
+            {balanceCards.map(({ rule, snapshot }) => {
               const isUnpaid = rule.leave_type === 'unpaid';
+              const theme = getLeaveCategoryTheme(rule.leave_type);
+              const used = snapshot?.used_leave ?? 0;
+              const remaining = snapshot?.remaining_balance ?? 0;
+              const encashment = snapshot?.encashment ?? 0;
+              const total = isUnpaid ? 0 : Math.max(0, remaining + used + encashment);
+              const barPct = isUnpaid
+                ? used > 0
+                  ? 100
+                  : 0
+                : total > 0
+                  ? Math.min(100, Math.max(0, Math.round((remaining / total) * 100)))
+                  : 0;
+              const shortCode = t(`dashboard.leaveCode_${rule.leave_type}`);
+
               return (
                 <div
                   key={rule.id}
-                  className={`rounded-3xl p-4 space-y-2 ${
-                    idx === 0
-                      ? 'border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/18 via-[var(--bg-surface)] to-[#75E900]/8 shadow-[var(--card-shadow)]'
-                      : 'glossy-card'
-                  }`}
+                  className={`rounded-3xl p-4 space-y-2.5 transition-all ${theme.cardClass}`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <p className="text-xs font-extrabold text-[var(--text-primary)] leading-snug">
-                      {getRuleLabel(rule)}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${theme.cardDotClass}`}
+                        aria-hidden="true"
+                      />
+                      <p className="text-xs font-extrabold text-[var(--text-primary)] leading-snug truncate">
+                        {getRuleLabel(rule)}
+                      </p>
+                    </div>
                     <InfoHintButton
                       title={`${getRuleLabel(rule)} · ${rule.legal_section}`}
                       body={
@@ -920,22 +937,39 @@ export const LeavesPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-baseline gap-1.5">
-                    <p className="text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
-                      {isUnpaid
-                        ? formatNumberLocalized(snapshot?.used_leave ?? 0, language)
-                        : formatNumberLocalized(snapshot?.remaining_balance ?? 0, language)}
-                    </p>
-                    <span className="text-[11px] font-semibold text-[var(--text-muted)]">
-                      {isUnpaid ? t('leaves.usedLabel') : t('leaves.daysRemaining')}
+                  <div className="flex items-baseline justify-between gap-1.5">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <p className={`text-2xl font-black tabular-nums leading-none ${theme.cardValueClass}`}>
+                        {isUnpaid
+                          ? formatNumberLocalized(used, language)
+                          : formatNumberLocalized(remaining, language)}
+                      </p>
+                      <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                        {isUnpaid ? t('leaves.usedLabel') : t('leaves.daysRemaining')}
+                      </span>
+                    </div>
+                    <span className={`text-[10px] font-extrabold tracking-tight shrink-0 ${theme.cardCodeClass}`}>
+                      {shortCode}
                     </span>
+                  </div>
+
+                  <div
+                    className={`h-1.5 w-full rounded-full overflow-hidden ${theme.cardBarTrackClass}`}
+                    aria-hidden="true"
+                  >
+                    <motion.div
+                      className={`h-full rounded-full ${theme.barClass}`}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${barPct}%` }}
+                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                    />
                   </div>
 
                   <div className="grid grid-cols-3 gap-1 text-[10px] font-bold text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)] tabular-nums">
                     <div>
                       <span className="block">{t('leaves.usedLabel')}</span>
                       <span className="text-[var(--text-primary)]">
-                        {formatNumberLocalized(snapshot?.used_leave ?? 0, language)}
+                        {formatNumberLocalized(used, language)}
                       </span>
                     </div>
                     <div>
@@ -1038,8 +1072,12 @@ export const LeavesPage: React.FC = () => {
                               )}
                               {t(`leaves.status_${lv.status}`)}
                             </span>
-                            <span className="text-[var(--text-primary)] font-extrabold">
-                              {getLeaveDisplayName(lv)}
+                            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-extrabold">
+                              <span
+                                className={`h-2 w-2 rounded-full shrink-0 ${getLeaveCategoryTheme(lv.leave_type).cardDotClass}`}
+                                aria-hidden="true"
+                              />
+                              <span>{getLeaveDisplayName(lv)}</span>
                             </span>
                             {portionLabel && (
                               <span className="text-[10px] font-bold text-[#0369A1] dark:text-[#7DD3FC]">
