@@ -1,20 +1,67 @@
-import type { LanguagePref } from '../types/rmg';
-import { roundCurrency } from './calculations';
+import type {
+  AttendanceRecord,
+  LanguagePref,
+  LeaveRequest,
+  OvertimeRecord,
+  PaySlip,
+  WageGrade,
+  WorkerProfile,
+} from '../types/rmg';
+import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
+  calculateGrossFromGrade,
+  calculateHourlyOtRate,
+  roundCurrency,
+} from './calculations';
 import {
   calculateServiceTenure,
+  compareIsoDates,
+  countInclusiveDays,
   formatCurrencyBDT,
   formatDateLocalized,
   formatNumberLocalized,
   formatServiceTenure,
+  getDaysInMonth,
+  isFridayIsoDate,
+  parseIsoDateParts,
   type ServiceTenure,
 } from './dateHelpers';
+import { isExtraWageHolidayDutyRecord } from './fridayDutyEngine';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
 export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
 export type GratuityPolicy = 'statutory' | 'gratuity_auto' | 'gratuity_30' | 'gratuity_45';
 export type EarnedLeaveDivisor = 18 | 14;
+export type EarnedLeaveMaxCap = 40 | 60;
+export type WorkerCategory =
+  | 'permanent_monthly'
+  | 'permanent_other'
+  | 'temporary_monthly'
+  | 'temporary_other'
+  | 'temporary';
+export type SettlementWageBase = 'basic_da' | 'gross';
+export type EarnedLeaveSourceMode = 'hybrid' | 'tenure' | 'logs';
 
-export const MAX_EARNED_LEAVE_ACCUMULATION_DAYS = 60; // BLA Sec. 117 carry-forward cap
+export function isTemporaryWorkerCategory(category: WorkerCategory): boolean {
+  return (
+    category === 'temporary' ||
+    category === 'temporary_monthly' ||
+    category === 'temporary_other'
+  );
+}
+
+export const FACTORY_EARNED_LEAVE_CAP_DAYS = 40; // BLA Sec. 117(5)(a) factory adult worker ceiling
+export const EXTENDED_EARNED_LEAVE_CAP_DAYS = 60; // BLA Sec. 117(5)(b) / commercial / refused-leave cap
+export const MAX_EARNED_LEAVE_ACCUMULATION_DAYS = EXTENDED_EARNED_LEAVE_CAP_DAYS; // backward-compatible alias
+
+export function getDefaultEarnedLeaveDivisor(): EarnedLeaveDivisor {
+  return 14; // Bangladesh Labour (Amendment) Ordinance 2025 / Act 2026 factory rule
+}
+
+export function getDefaultEarnedLeaveCap(): EarnedLeaveMaxCap {
+  return FACTORY_EARNED_LEAVE_CAP_DAYS; // Sec. 117(5)(a) factory statutory ceiling
+}
 
 export interface EarnedLeaveCalcParams {
   presentDays: number;
@@ -36,14 +83,17 @@ export interface EarnedLeaveCalcResult {
 
 /**
  * Calculates Earned (Annual) Leave days from present workdays under Bangladesh Labour Act Sec. 117:
- * - Standard / Commercial / Legacy factory rule: 1 day per 18 days worked
- * - 2026 Amended Factory rule (Act No. 43 of 2026): 1 day per 14 days worked
- * Unused leave accumulation is capped at 60 days (Sec. 117).
+ * - 2025/2026 Amended Factory rule: 1 day per 14 days worked
+ * - Pre-2026 / Commercial establishment rule: 1 day per 18 days worked
+ * - Statutory accumulation cap under Sec. 117(5): 40 days (Factory) or 60 days (Commercial / Refused Leave Sec. 117(7))
  */
 export function calculateEarnedLeaveFromAttendance(
   params: EarnedLeaveCalcParams
 ): EarnedLeaveCalcResult {
-  const safePresent = Math.max(0, Math.floor(Number.isFinite(params.presentDays) ? params.presentDays : 0));
+  const safePresent = Math.max(
+    0,
+    Math.floor(Number.isFinite(params.presentDays) ? params.presentDays : 0)
+  );
   const safeTaken = Math.max(
     0,
     Number.isFinite(params.takenAnnualLeaveDays ?? 0) ? (params.takenAnnualLeaveDays ?? 0) : 0
@@ -81,17 +131,24 @@ export interface FinalSettlementInput {
   joinDate: string;
   separationDate: string;
   basicWage: number;
+  dearnessAllowance?: number;
   grossSalary: number;
   hourlyOtRate: number;
   separationReason: SeparationReason;
+  workerCategory?: WorkerCategory;
   noticeServedOrGiven: boolean;
+  noticeServedDays?: number;
+  noticePayWageBase?: SettlementWageBase;
+  leaveEncashmentWageBase?: SettlementWageBase;
   gratuityPolicy: GratuityPolicy;
   unavailedEarnedLeaveDays: number;
   pendingWorkedDays: number;
   pendingOtHours: number;
   pendingAllowances?: number;
   festivalBonusDue?: number;
+  providentFundDue?: number;
   advanceDeduction?: number;
+  otherDeduction?: number;
 }
 
 export interface FinalSettlementResult {
@@ -99,13 +156,21 @@ export interface FinalSettlementResult {
   tenure: ServiceTenure;
   statutoryCompletedYears: number;
   roundedUpBySixMonthRule: boolean;
+  workerCategory: WorkerCategory;
   serviceBenefitEligible: boolean;
   serviceBenefitDaysPerYear: number;
   serviceBenefitAmount: number;
+  dearnessAllowance: number;
+  statutoryBasicBase: number;
+  requiredNoticeDays: number;
+  noticeServedDays: number;
+  noticeShortfallDays: number;
+  noticePayWageBase: SettlementWageBase;
   noticePayDays: number;
   noticePayAmount: number;
   resignationNoticeDeductionDays: number;
   resignationNoticeDeduction: number;
+  leaveEncashmentWageBase: SettlementWageBase;
   leaveEncashmentDays: number;
   leaveEncashmentAmount: number;
   pendingWorkedDays: number;
@@ -114,20 +179,43 @@ export interface FinalSettlementResult {
   pendingOtAmount: number;
   pendingAllowances: number;
   festivalBonusDue: number;
+  providentFundDue: number;
   advanceDeduction: number;
+  otherDeduction: number;
   totalEarnings: number;
   totalDeductions: number;
   netSettlement: number;
   paymentDeadlineWorkingDays: number;
+  wagesPaymentDeadlineWorkingDays: number;
   legalSectionRef: string;
 }
 
 const LEGAL_SECTIONS: Record<SeparationReason, string> = {
-  resignation: 'BLA (2026) Sec. 27(4), 117 & 123(2)',
-  retrenchment: 'BLA Sec. 20, 117 & 123(2)',
-  termination: 'BLA Sec. 26, 117 & 123(2)',
-  retirement: 'BLA Sec. 28, 117 & 123(2)',
+  resignation: 'BLA (2026) Sec. 27(4), 30, 117 & 123(2)',
+  retrenchment: 'BLA Sec. 20, 30, 117 & 123(2)',
+  termination: 'BLA Sec. 26, 30, 117 & 123(2)',
+  retirement: 'BLA Sec. 28, 30, 117 & 123(2)',
 };
+
+export function resolveRequiredNoticeDays(
+  reason: SeparationReason,
+  workerCategory: WorkerCategory = 'permanent_monthly'
+): number {
+  if (reason === 'retirement') return 0;
+  if (reason === 'resignation') {
+    if (workerCategory === 'temporary_other') return 14;
+    if (workerCategory === 'temporary_monthly' || workerCategory === 'temporary') return 30;
+    return 60;
+  }
+  if (reason === 'retrenchment') {
+    return isTemporaryWorkerCategory(workerCategory) ? 0 : 30;
+  }
+  // Employer termination (Sec. 26)
+  if (workerCategory === 'temporary_other') return 14;
+  if (workerCategory === 'temporary_monthly' || workerCategory === 'temporary') return 30;
+  if (workerCategory === 'permanent_other') return 60;
+  return 120;
+}
 
 /**
  * Computes separation compensation / gratuity days per completed year:
@@ -169,6 +257,12 @@ function resolveDaysPerYear(params: {
 
 export function calculateFinalSettlement(input: FinalSettlementInput): FinalSettlementResult {
   const safeBasic = Math.max(0, Number.isFinite(input.basicWage) ? input.basicWage : 0);
+  const safeDearness = Math.max(
+    0,
+    Number.isFinite(input.dearnessAllowance ?? 0) ? (input.dearnessAllowance ?? 0) : 0
+  );
+  const statutoryBasicBase = roundCurrency(safeBasic + safeDearness);
+
   const safeGross = Math.max(0, Number.isFinite(input.grossSalary) ? input.grossSalary : 0);
   const safeOtRate = Math.max(0, Number.isFinite(input.hourlyOtRate) ? input.hourlyOtRate : 0);
   const safeLeaveDays = Math.max(
@@ -177,7 +271,7 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
   );
   const safeWorkedDays = Math.max(
     0,
-    Math.min(31, Number.isFinite(input.pendingWorkedDays) ? input.pendingWorkedDays : 0)
+    Math.min(365, Number.isFinite(input.pendingWorkedDays) ? input.pendingWorkedDays : 0)
   );
   const safeOtHours = Math.max(0, Number.isFinite(input.pendingOtHours) ? input.pendingOtHours : 0);
   const safeAllowances = Math.max(
@@ -188,16 +282,32 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     0,
     Number.isFinite(input.festivalBonusDue ?? 0) ? (input.festivalBonusDue ?? 0) : 0
   );
+  const safeProvidentFund = Math.max(
+    0,
+    Number.isFinite(input.providentFundDue ?? 0) ? (input.providentFundDue ?? 0) : 0
+  );
   const safeAdvance = Math.max(
     0,
     Number.isFinite(input.advanceDeduction ?? 0) ? (input.advanceDeduction ?? 0) : 0
   );
+  const safeOtherDeduction = Math.max(
+    0,
+    Number.isFinite(input.otherDeduction ?? 0) ? (input.otherDeduction ?? 0) : 0
+  );
+
+  const workerCategory: WorkerCategory = input.workerCategory ?? 'permanent_monthly';
+  const noticePayWageBase: SettlementWageBase =
+    input.noticePayWageBase === 'gross' ? 'gross' : 'basic_da';
+  const leaveEncashmentWageBase: SettlementWageBase =
+    input.leaveEncashmentWageBase === 'basic_da' ? 'basic_da' : 'gross';
 
   const tenure = calculateServiceTenure(input.joinDate, input.separationDate);
   const isValidRange = tenure.isValid;
 
-  // Under Bangladesh Labour (Amendment) Ordinance 2025 / Act 2026, 1+ year triggers statutory exit benefit / gratuity.
-  const serviceBenefitEligible = isValidRange && tenure.years >= 1;
+  // Under Bangladesh Labour Act (including 2025/2026 Amendments), 1+ year of permanent continuous service
+  // triggers statutory exit benefit / gratuity.
+  const serviceBenefitEligible =
+    isValidRange && !isTemporaryWorkerCategory(workerCategory) && tenure.years >= 1;
 
   // Under BLA Sec. 2(65), once eligible, 6+ months in the final partial year counts as 1 full completed year.
   const roundedUpBySixMonthRule = serviceBenefitEligible && tenure.months >= 6;
@@ -213,33 +323,49 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
       })
     : 0;
 
-  const dailyBasic = safeBasic / 30;
+  const dailyBasic = statutoryBasicBase / 30;
   const dailyGross = safeGross / 30;
 
   const serviceBenefitAmount = serviceBenefitEligible
     ? roundCurrency(dailyBasic * serviceBenefitDaysPerYear * statutoryCompletedYears)
     : 0;
 
+  const requiredNoticeDays = resolveRequiredNoticeDays(input.separationReason, workerCategory);
+  const noticeServedDays = input.noticeServedOrGiven
+    ? requiredNoticeDays
+    : Math.max(
+        0,
+        Math.min(
+          requiredNoticeDays,
+          Math.round(Number.isFinite(input.noticeServedDays ?? 0) ? (input.noticeServedDays ?? 0) : 0)
+        )
+      );
+  const noticeShortfallDays = Math.max(0, requiredNoticeDays - noticeServedDays);
+
   let noticePayDays = 0;
   let noticePayAmount = 0;
-  if (isValidRange && !input.noticeServedOrGiven) {
-    if (input.separationReason === 'retrenchment') {
-      noticePayDays = 30;
-      noticePayAmount = roundCurrency(safeGross);
-    } else if (input.separationReason === 'termination') {
-      noticePayDays = 120;
-      noticePayAmount = roundCurrency(dailyGross * 120);
+  let resignationNoticeDeductionDays = 0;
+  let resignationNoticeDeduction = 0;
+
+  if (isValidRange && noticeShortfallDays > 0) {
+    if (input.separationReason === 'retrenchment' || input.separationReason === 'termination') {
+      noticePayDays = noticeShortfallDays;
+      const noticeRate = noticePayWageBase === 'gross' ? dailyGross : dailyBasic;
+      noticePayAmount =
+        noticePayDays === 30 && noticePayWageBase === 'gross'
+          ? roundCurrency(safeGross)
+          : roundCurrency(noticeRate * noticePayDays);
+    } else if (input.separationReason === 'resignation') {
+      resignationNoticeDeductionDays = noticeShortfallDays;
+      // Under BLA Sec. 27, worker notice shortfall deduction is calculated on Basic + Dearness Allowance.
+      resignationNoticeDeduction = roundCurrency(dailyBasic * resignationNoticeDeductionDays);
     }
   }
 
-  let resignationNoticeDeductionDays = 0;
-  let resignationNoticeDeduction = 0;
-  if (isValidRange && input.separationReason === 'resignation' && !input.noticeServedOrGiven) {
-    resignationNoticeDeductionDays = 60;
-    resignationNoticeDeduction = roundCurrency(dailyBasic * 60);
-  }
-
-  const leaveEncashmentAmount = roundCurrency(dailyGross * safeLeaveDays);
+  // BLA Sec. 119 mandates full-time wages (excluding OT & bonus) for Earned Leave encashment;
+  // factories paying Basic+DA only can toggle leaveEncashmentWageBase to 'basic_da'.
+  const leaveDailyRate = leaveEncashmentWageBase === 'basic_da' ? dailyBasic : dailyGross;
+  const leaveEncashmentAmount = roundCurrency(leaveDailyRate * safeLeaveDays);
   const pendingWagesAmount = roundCurrency(dailyGross * safeWorkedDays);
   const pendingOtAmount = roundCurrency(safeOtHours * safeOtRate);
 
@@ -250,10 +376,13 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
       pendingWagesAmount +
       pendingOtAmount +
       safeAllowances +
-      safeFestivalDue
+      safeFestivalDue +
+      safeProvidentFund
   );
 
-  const totalDeductions = roundCurrency(safeAdvance + resignationNoticeDeduction);
+  const totalDeductions = roundCurrency(
+    safeAdvance + safeOtherDeduction + resignationNoticeDeduction
+  );
   const netSettlement = roundCurrency(Math.max(0, totalEarnings - totalDeductions));
 
   return {
@@ -261,13 +390,21 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     tenure,
     statutoryCompletedYears,
     roundedUpBySixMonthRule,
+    workerCategory,
     serviceBenefitEligible,
     serviceBenefitDaysPerYear,
     serviceBenefitAmount,
+    dearnessAllowance: roundCurrency(safeDearness),
+    statutoryBasicBase,
+    requiredNoticeDays,
+    noticeServedDays,
+    noticeShortfallDays,
+    noticePayWageBase,
     noticePayDays,
     noticePayAmount,
     resignationNoticeDeductionDays,
     resignationNoticeDeduction,
+    leaveEncashmentWageBase,
     leaveEncashmentDays: safeLeaveDays,
     leaveEncashmentAmount,
     pendingWorkedDays: safeWorkedDays,
@@ -276,12 +413,545 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     pendingOtAmount,
     pendingAllowances: roundCurrency(safeAllowances),
     festivalBonusDue: roundCurrency(safeFestivalDue),
+    providentFundDue: roundCurrency(safeProvidentFund),
     advanceDeduction: roundCurrency(safeAdvance),
+    otherDeduction: roundCurrency(safeOtherDeduction),
     totalEarnings,
     totalDeductions,
     netSettlement,
-    paymentDeadlineWorkingDays: 30,
+    paymentDeadlineWorkingDays: 30, // BLA Sec. 30 & Sec. 123(2) final F&F settlement & exit wages ceiling
+    wagesPaymentDeadlineWorkingDays: 30, // BLA Sec. 123(2) post-termination unpaid wages ceiling (Sec. 123(1) is 7d for regular cycles)
     legalSectionRef: LEGAL_SECTIONS[input.separationReason],
+  };
+}
+
+export interface UnpaidMonthReconciliation {
+  monthYear: string;
+  spanStart: string;
+  spanEnd: string;
+  spanCalendarDays: number;
+  loggedWorkingDays: number;
+  paidApprovedLeaveDays: number;
+  paidWeeklyFridays: number;
+  absentDays: number;
+  payableDays: number;
+  otHours: number;
+  snackNightPay: number;
+  holidayDutyBonus: number;
+  attendanceBonus: number;
+  targetBonus: number;
+  festivalBonus: number;
+  advanceDeduction: number;
+  otherDeduction: number;
+  deductions: number;
+}
+
+export interface AppSettlementReconciliation {
+  isValidRange: boolean;
+  basicWage: number;
+  dearnessAllowance: number;
+  grossSalary: number;
+  hourlyOtRate: number;
+  lifetimeStats: {
+    presentDays: number;
+    totalOtHours: number;
+    nightCount: number;
+    snackCount: number;
+    totalOtAndBillPay: number;
+  };
+  earnedLeave: {
+    tenureEstimatedWorkedDays: number;
+    appLoggedWorkedDays: number;
+    hybridWorkedDays: number;
+    approvedAnnualLeaveTakenDays: number;
+    firstLoggedDate: string | null;
+  };
+  unpaid: {
+    unpaidMonths: UnpaidMonthReconciliation[];
+    unpaidMonthCount: number;
+    paidMonthsExcludedCount: number;
+    separationMonthLocked: boolean;
+    pendingWorkedDays: number;
+    pendingPaidFridaysIncluded: number;
+    pendingOtHours: number;
+    pendingAllowances: number;
+    pendingFestivalBonus: number;
+    pendingAdvanceDeduction: number;
+    pendingOtherDeduction: number;
+    pendingDeductions: number;
+    attendanceBonusIncluded: number;
+    holidayDutyBonusIncluded: number;
+  };
+}
+
+function isoMonthListBetween(startIso: string, endIso: string): string[] {
+  const start = parseIsoDateParts(startIso);
+  const end = parseIsoDateParts(endIso);
+  if (!start || !end) return [];
+  if (compareIsoDates(endIso, startIso) < 0) return [];
+
+  const result: string[] = [];
+  let y = start.year;
+  let m = start.month;
+  while (y < end.year || (y === end.year && m <= end.month)) {
+    result.push(`${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    if (result.length > 600) break;
+  }
+  return result;
+}
+
+function shiftIsoDateByDays(isoDate: string, deltaDays: number): string | null {
+  const parts = parseIsoDateParts(isoDate);
+  if (!parts) return null;
+  const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + deltaDays));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+function enumerateApprovedLeaveDatesInRange(
+  leaves: LeaveRequest[],
+  userId: string,
+  rangeStart: string,
+  rangeEnd: string,
+  filterType?: LeaveRequest['leave_type']
+): Set<string> {
+  const dates = new Set<string>();
+  for (const lv of leaves) {
+    if (lv.user_id && userId && lv.user_id !== userId) continue;
+    if (lv.status !== 'approved') continue;
+    if (filterType && lv.leave_type !== filterType) continue;
+    const count = countInclusiveDays(lv.start_date, lv.end_date);
+    if (count <= 0 || count > 366) continue;
+    const parts = parseIsoDateParts(lv.start_date);
+    if (!parts) continue;
+    for (let i = 0; i < count; i++) {
+      const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + i));
+      const iso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+        dt.getUTCDate()
+      ).padStart(2, '0')}`;
+      if (compareIsoDates(iso, rangeStart) >= 0 && compareIsoDates(iso, rangeEnd) <= 0) {
+        dates.add(iso);
+      }
+    }
+  }
+  return dates;
+}
+
+/**
+ * Reconciles ALL BetonHisab app data (profile, wage grade, attendance, Friday duties,
+ * overtime & snack/night bills, approved leaves, and locked/unlocked paySlips)
+ * strictly within [joinDate .. separationDate] for Final Settlement calculation.
+ *
+ * Key guarantees:
+ * - Excludes `is_holiday_adjustment` compensatory off-days from present day counts
+ * - Excludes already-locked (paid) `paySlips` from unpaid arrears so paid salaries are never double-counted
+ * - Supports multi-month unpaid arrears if prior months have logs without a locked PaySlip
+ * - Includes earned Weekly Paid Fridays in monthly-rated RMG pro-rata pending days when active work is logged
+ * - Computes hybrid pre-app tenure + exact app log worked days for Sec. 117 Earned Leave
+ */
+export function reconcileAppDataForSettlement(params: {
+  userId?: string;
+  joinDate: string;
+  separationDate: string;
+  profile: WorkerProfile;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  attendance: AttendanceRecord[];
+  overtime: OvertimeRecord[];
+  leaves: LeaveRequest[];
+  paySlips: PaySlip[];
+}): AppSettlementReconciliation {
+  const {
+    userId = '',
+    joinDate,
+    separationDate,
+    profile,
+    grade,
+    attendance,
+    overtime,
+    leaves,
+    paySlips,
+  } = params;
+
+  const tenure = calculateServiceTenure(joinDate, separationDate);
+  const isValidRange = tenure.isValid;
+
+  const basicWage = Math.max(0, roundCurrency(grade.basic_wage));
+  const dearnessAllowance = Math.max(0, roundCurrency(profile.dearness_allowance ?? 0));
+  const gradeGross = calculateGrossFromGrade(grade);
+  const grossSalary =
+    typeof profile.base_salary === 'number' && profile.base_salary > 0
+      ? roundCurrency(profile.base_salary)
+      : gradeGross;
+  const hourlyOtRate = calculateHourlyOtRate(basicWage, profile.custom_ot_rate, dearnessAllowance);
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' &&
+    Number.isFinite(profile.snack_bill_rate) &&
+    profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' &&
+    Number.isFinite(profile.night_bill_rate) &&
+    profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
+
+  const inRange = (isoDate: string): boolean => {
+    if (!parseIsoDateParts(isoDate)) return false;
+    if (!isValidRange) return true;
+    return compareIsoDates(isoDate, joinDate) >= 0 && compareIsoDates(isoDate, separationDate) <= 0;
+  };
+
+  const userAtt = attendance.filter((a) => (!userId || !a.user_id || a.user_id === userId) && inRange(a.date));
+  const userOt = overtime.filter((o) => (!userId || !o.user_id || o.user_id === userId) && inRange(o.date));
+  const userSlips = paySlips.filter((s) => !userId || !s.user_id || s.user_id === userId);
+
+  const attByMonth = new Map<string, AttendanceRecord[]>();
+  const attDatesByMonth = new Set<string>();
+  for (const a of userAtt) {
+    const ym = a.date.slice(0, 7);
+    const arr = attByMonth.get(ym) ?? [];
+    arr.push(a);
+    attByMonth.set(ym, arr);
+    attDatesByMonth.add(ym);
+  }
+
+  const otByMonth = new Map<string, OvertimeRecord[]>();
+  const otMonthsSet = new Set<string>();
+  for (const o of userOt) {
+    const ym = o.date.slice(0, 7);
+    const arr = otByMonth.get(ym) ?? [];
+    arr.push(o);
+    otByMonth.set(ym, arr);
+    otMonthsSet.add(ym);
+  }
+
+  const slipByMonth = new Map<string, PaySlip>();
+  const lockedMonths = new Set<string>();
+  const joinYm = joinDate.slice(0, 7);
+  const sepYm = separationDate.slice(0, 7);
+
+  for (const s of userSlips) {
+    if (isValidRange && (s.month_year < joinYm || s.month_year > sepYm)) continue;
+    slipByMonth.set(s.month_year, s);
+    if (s.locked !== false) {
+      lockedMonths.add(s.month_year);
+    }
+  }
+
+  // 1. Lifetime stats strictly inside tenure [joinDate .. separationDate]
+  const workingDateSet = new Set<string>();
+  for (const a of userAtt) {
+    if (a.status !== 'absent' && !a.is_holiday_adjustment) {
+      workingDateSet.add(a.date);
+    }
+  }
+  let extraSlipPresentDays = 0;
+  let extraSlipOtHours = 0;
+  let extraSlipOtPay = 0;
+  for (const s of slipByMonth.values()) {
+    if (!attDatesByMonth.has(s.month_year) && typeof s.present_days === 'number') {
+      extraSlipPresentDays += Math.max(0, s.present_days);
+    }
+    if (!otMonthsSet.has(s.month_year) && (s.ot_hours ?? 0) > 0) {
+      extraSlipOtHours += Math.max(0, s.ot_hours ?? 0);
+      extraSlipOtPay += Math.max(0, (s.ot_amount ?? 0) + (s.allowances ?? 0));
+    }
+  }
+
+  let otHoursTotal = 0;
+  let otCombinedPay = 0;
+  let snackCount = 0;
+  let nightCount = 0;
+  for (const o of userOt) {
+    const hrs = Math.max(0, Number(o.hours) || 0);
+    otHoursTotal += hrs;
+    const rowSnack = o.snack_bill ? snackRate : 0;
+    const rowNight = o.night_bill ? nightRate : 0;
+    const rowAllowances = rowSnack + rowNight;
+    if (o.snack_bill) snackCount += 1;
+    if (o.night_bill) nightCount += 1;
+
+    const storedAmount = Math.max(0, Number(o.calculated_amount) || 0);
+    const expectedPureOt = roundCurrency(hrs * hourlyOtRate);
+    let pureOtPay = expectedPureOt;
+
+    // Preserve historical OT calculated_amount when available; strip embedded snack/night allowances to avoid double-counting
+    if (storedAmount > 0) {
+      if (
+        rowAllowances > 0 &&
+        Math.abs(storedAmount - (expectedPureOt + rowAllowances)) < 1.5
+      ) {
+        pureOtPay = Math.max(0, roundCurrency(storedAmount - rowAllowances));
+      } else {
+        pureOtPay = storedAmount;
+      }
+    }
+
+    otCombinedPay += roundCurrency(pureOtPay + rowAllowances);
+  }
+
+  const lifetimeStats = {
+    presentDays: workingDateSet.size + extraSlipPresentDays,
+    totalOtHours: roundCurrency(otHoursTotal + extraSlipOtHours),
+    nightCount,
+    snackCount,
+    totalOtAndBillPay: roundCurrency(otCombinedPay + extraSlipOtPay),
+  };
+
+  // 2. Earned Leave Reconciliation (within tenure)
+  const tenureEstimatedWorkedDays = isValidRange
+    ? estimateWorkedDaysFromTenure(joinDate, separationDate)
+    : 0;
+  const appLoggedWorkedDays = workingDateSet.size + extraSlipPresentDays;
+
+  const annualLeaveDates = isValidRange
+    ? enumerateApprovedLeaveDatesInRange(leaves, userId, joinDate, separationDate, 'annual')
+    : new Set<string>();
+  const approvedAnnualLeaveTakenDays = annualLeaveDates.size;
+
+  const candidateFirstDates: string[] = [];
+  for (const a of userAtt) candidateFirstDates.push(a.date);
+  for (const o of userOt) candidateFirstDates.push(o.date);
+  for (const s of slipByMonth.values()) candidateFirstDates.push(`${s.month_year}-01`);
+  candidateFirstDates.sort(compareIsoDates);
+  const firstLoggedDate = candidateFirstDates[0] ?? null;
+
+  let hybridWorkedDays = tenureEstimatedWorkedDays;
+  if (isValidRange && appLoggedWorkedDays > 0 && firstLoggedDate) {
+    const firstLogMonthStart = `${firstLoggedDate.slice(0, 7)}-01`;
+    if (compareIsoDates(firstLogMonthStart, joinDate) <= 0) {
+      hybridWorkedDays = appLoggedWorkedDays;
+    } else {
+      const dayBeforeFirstMonth = shiftIsoDateByDays(firstLogMonthStart, -1);
+      const preAppEstimated =
+        dayBeforeFirstMonth && compareIsoDates(dayBeforeFirstMonth, joinDate) >= 0
+          ? estimateWorkedDaysFromTenure(joinDate, dayBeforeFirstMonth)
+          : 0;
+      hybridWorkedDays = preAppEstimated + appLoggedWorkedDays;
+    }
+  }
+
+  // 3. Reconcile unpaid months inside [joinDate .. separationDate] (skipping locked PaySlips)
+  const allApprovedLeaveDates = isValidRange
+    ? enumerateApprovedLeaveDatesInRange(leaves, userId, joinDate, separationDate)
+    : new Set<string>();
+
+  const monthsInTenure = isValidRange ? isoMonthListBetween(joinDate, separationDate) : [];
+  const unpaidMonths: UnpaidMonthReconciliation[] = [];
+  let paidMonthsExcludedCount = 0;
+  const separationMonthLocked = isValidRange ? lockedMonths.has(sepYm) : false;
+
+  for (const ym of monthsInTenure) {
+    const slip = slipByMonth.get(ym);
+    if (lockedMonths.has(ym)) {
+      paidMonthsExcludedCount += 1;
+      continue;
+    }
+
+    const mAtt = attByMonth.get(ym) ?? [];
+    const mOt = otByMonth.get(ym) ?? [];
+    const hasActivityOrUnlockedSlip =
+      mAtt.length > 0 || mOt.length > 0 || (slip && slip.locked === false);
+    if (!hasActivityOrUnlockedSlip) continue;
+
+    const [yrNum, moNum] = ym.split('-').map(Number);
+    const monthStart = `${ym}-01`;
+    const monthEnd = `${ym}-${String(getDaysInMonth(yrNum, moNum)).padStart(2, '0')}`;
+    const spanStart = compareIsoDates(joinDate, monthStart) > 0 ? joinDate : monthStart;
+    const spanEnd = compareIsoDates(separationDate, monthEnd) < 0 ? separationDate : monthEnd;
+    const isFullMonthSpan = spanStart === monthStart && spanEnd === monthEnd;
+    const spanCalendarDays = isFullMonthSpan ? 30 : Math.min(30, countInclusiveDays(spanStart, spanEnd));
+
+    const attByDate = new Map<string, AttendanceRecord>();
+    for (const a of mAtt) {
+      attByDate.set(a.date, a);
+    }
+
+    const absentDays = mAtt.filter((a) => a.status === 'absent').length;
+    const loggedWorkingDays = mAtt.filter(
+      (a) => a.status !== 'absent' && !a.is_holiday_adjustment
+    ).length;
+
+    let paidApprovedLeaveDays = 0;
+    for (const lvDate of allApprovedLeaveDates) {
+      if (
+        lvDate.startsWith(ym) &&
+        compareIsoDates(lvDate, spanStart) >= 0 &&
+        compareIsoDates(lvDate, spanEnd) <= 0 &&
+        !attByDate.has(lvDate)
+      ) {
+        paidApprovedLeaveDays += 1;
+      }
+    }
+
+    // Paid weekly Fridays inside active work span [spanStart .. spanEnd] when worker has logged activity
+    let paidWeeklyFridays = 0;
+    const totalRawDays = countInclusiveDays(spanStart, spanEnd);
+    const hasWorkDaysOrLeave = loggedWorkingDays + paidApprovedLeaveDays > 0;
+    if (hasWorkDaysOrLeave) {
+      for (let i = 0; i < totalRawDays; i++) {
+        const dIso = shiftIsoDateByDays(spanStart, i);
+        if (!dIso) continue;
+        if (!isFridayIsoDate(dIso)) continue;
+        if (attByDate.has(dIso) || allApprovedLeaveDates.has(dIso)) continue;
+        paidWeeklyFridays += 1;
+      }
+    }
+
+    let payableDays = 0;
+    if (loggedWorkingDays + paidApprovedLeaveDays > 0) {
+      const maxAllowableInSpan = Math.max(0, spanCalendarDays - absentDays);
+      payableDays = Math.min(
+        maxAllowableInSpan,
+        loggedWorkingDays + paidApprovedLeaveDays + paidWeeklyFridays
+      );
+      paidWeeklyFridays = Math.max(0, payableDays - loggedWorkingDays - paidApprovedLeaveDays);
+    } else if (slip && slip.locked === false && (slip.present_days ?? 0) > 0) {
+      payableDays = Math.min(30, Math.max(0, slip.present_days ?? 0));
+    }
+
+    // Overtime hours + snack/night bills
+    let mOtHours = 0;
+    let mSnackNightPay = 0;
+    if (mOt.length > 0) {
+      for (const o of mOt) {
+        mOtHours += Math.max(0, Number(o.hours) || 0);
+        if (o.snack_bill) mSnackNightPay += snackRate;
+        if (o.night_bill) mSnackNightPay += nightRate;
+      }
+    } else if (slip && slip.locked === false) {
+      mOtHours = Math.max(0, slip.ot_hours ?? 0);
+      mSnackNightPay = Math.max(0, slip.allowances ?? 0);
+    }
+
+    const unadjustedHolidayDays = mAtt.filter((a) => isExtraWageHolidayDutyRecord(a)).length;
+    const holidayDutyBonus = roundCurrency(((basicWage + dearnessAllowance) / 30) * unadjustedHolidayDays);
+
+    const presentForBonus =
+      mAtt.filter((a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+        .length || (slip && slip.locked === false ? (slip.present_days ?? 0) : 0);
+    const attendanceBonusCount = Math.max(presentForBonus, loggedWorkingDays);
+
+    const attendanceBonus =
+      slip && slip.locked === false && typeof slip.attendance_bonus === 'number'
+        ? Math.max(0, slip.attendance_bonus)
+        : absentDays === 0 && attendanceBonusCount >= 26
+          ? Math.max(0, profile.attendance_bonus)
+          : 0;
+
+    const targetBonus =
+      slip && slip.locked === false
+        ? Math.max(0, slip.target_bonus ?? 0)
+        : absentDays === 0 && attendanceBonusCount >= 26
+          ? Math.max(0, profile.target_bonus ?? 0)
+          : 0;
+
+    const festivalBonus =
+      slip && slip.locked === false ? Math.max(0, slip.festival_bonus ?? 0) : 0;
+
+    let advanceDeduction = 0;
+    let otherDeduction = 0;
+    if (slip && slip.locked === false) {
+      const hasSplit =
+        typeof slip.advance_deduction === 'number' || typeof slip.other_deduction === 'number';
+      if (hasSplit) {
+        advanceDeduction = Math.max(0, slip.advance_deduction ?? 0);
+        otherDeduction = Math.max(0, slip.other_deduction ?? 0);
+        const remainder = Math.max(0, (slip.deductions ?? 0) - (advanceDeduction + otherDeduction));
+        otherDeduction = roundCurrency(otherDeduction + remainder);
+      } else {
+        otherDeduction = Math.max(0, slip.deductions ?? 0);
+      }
+    }
+    const deductions = roundCurrency(advanceDeduction + otherDeduction);
+
+    unpaidMonths.push({
+      monthYear: ym,
+      spanStart,
+      spanEnd,
+      spanCalendarDays,
+      loggedWorkingDays,
+      paidApprovedLeaveDays,
+      paidWeeklyFridays,
+      absentDays,
+      payableDays: roundCurrency(payableDays),
+      otHours: roundCurrency(mOtHours),
+      snackNightPay: roundCurrency(mSnackNightPay),
+      holidayDutyBonus,
+      attendanceBonus: roundCurrency(attendanceBonus),
+      targetBonus: roundCurrency(targetBonus),
+      festivalBonus: roundCurrency(festivalBonus),
+      advanceDeduction: roundCurrency(advanceDeduction),
+      otherDeduction: roundCurrency(otherDeduction),
+      deductions,
+    });
+  }
+
+  const pendingWorkedDays = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.payableDays, 0)
+  );
+  const pendingPaidFridaysIncluded = unpaidMonths.reduce((sum, u) => sum + u.paidWeeklyFridays, 0);
+  const pendingOtHours = roundCurrency(unpaidMonths.reduce((sum, u) => sum + u.otHours, 0));
+  const attendanceBonusIncluded = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.attendanceBonus, 0)
+  );
+  const holidayDutyBonusIncluded = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.holidayDutyBonus, 0)
+  );
+  const pendingAllowances = roundCurrency(
+    unpaidMonths.reduce(
+      (sum, u) => sum + u.snackNightPay + u.holidayDutyBonus + u.attendanceBonus + u.targetBonus,
+      0
+    )
+  );
+  const pendingFestivalBonus = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.festivalBonus, 0)
+  );
+  const pendingAdvanceDeduction = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.advanceDeduction, 0)
+  );
+  const pendingOtherDeduction = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.otherDeduction, 0)
+  );
+  const pendingDeductions = roundCurrency(pendingAdvanceDeduction + pendingOtherDeduction);
+
+  return {
+    isValidRange,
+    basicWage,
+    dearnessAllowance,
+    grossSalary,
+    hourlyOtRate,
+    lifetimeStats,
+    earnedLeave: {
+      tenureEstimatedWorkedDays,
+      appLoggedWorkedDays,
+      hybridWorkedDays,
+      approvedAnnualLeaveTakenDays,
+      firstLoggedDate,
+    },
+    unpaid: {
+      unpaidMonths,
+      unpaidMonthCount: unpaidMonths.length,
+      paidMonthsExcludedCount,
+      separationMonthLocked,
+      pendingWorkedDays,
+      pendingPaidFridaysIncluded,
+      pendingOtHours,
+      pendingAllowances,
+      pendingFestivalBonus,
+      pendingAdvanceDeduction,
+      pendingOtherDeduction,
+      pendingDeductions,
+      attendanceBonusIncluded,
+      holidayDutyBonusIncluded,
+    },
   };
 }
 
@@ -372,14 +1042,28 @@ export function formatSettlementShareText(params: {
             `নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'bn', 0))}`,
           ]
         : []),
-      `অব্যবহৃত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
-      `চলতি মাসের বকেয়া মজুরি ও ওটি: ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'bn', 0))}`,
+      `অব্যবহৃত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn', 1)} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
+      `বকেয়া মজুরি (${formatNumberLocalized(result.pendingWorkedDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount, 'bn', 0))}`,
+      `বকেয়া ওভারটাইম (${formatNumberLocalized(result.pendingOtHours, 'bn', 1)} ঘণ্টা): ${maskBreak(formatCurrencyBDT(result.pendingOtAmount, 'bn', 0))}`,
+      ...(result.pendingAllowances > 0
+        ? [
+            `বকেয়া টিফিন/নাইট ও বোনাস: ${maskBreak(formatCurrencyBDT(result.pendingAllowances, 'bn', 0))}`,
+          ]
+        : []),
+      ...(result.festivalBonusDue > 0
+        ? [`বকেয়া উৎসব বোনাস: ${maskBreak(formatCurrencyBDT(result.festivalBonusDue, 'bn', 0))}`]
+        : []),
+      ...(result.providentFundDue > 0
+        ? [
+            `প্রভিডেন্ট ফান্ড (নিজ + মালিক): ${maskBreak(formatCurrencyBDT(result.providentFundDue, 'bn', 0))}`,
+          ]
+        : []),
       ...(result.totalDeductions > 0
         ? [`মোট কর্তন: ${maskBreak(`-${formatCurrencyBDT(result.totalDeductions, 'bn', 0)}`)}`]
         : []),
       `----------------------------`,
       `সর্বমোট প্রাপ্য (নিট): ${safeNet}`,
-      `আইনগত সময়সীমা: চাকরি অবসানের ৩০ কর্মদিবসের মধ্যে পরিশোধ বাধ্যতামূলক (ধারা ১২৩(২))।`,
+      `আইনগত সময়সীমা: চাকরি অবসানে বকেয়া মজুরি ও সকল চূড়ান্ত পাওনা ৩০ কর্মদিবসের মধ্যে পরিশোধ বাধ্যতামূলক (ধারা ৩০ ও ধারা ১২৩(২); নিয়মিত মাসিক মজুরি ৭ কর্মদিবস — ধারা ১২৩(১))।`,
     ];
     return lines.join('\n');
   }
@@ -412,13 +1096,27 @@ export function formatSettlementShareText(params: {
         ]
       : []),
     `Earned Leave Encashment (${result.leaveEncashmentDays} days): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0))}`,
-    `Pending Salary, OT & Allowances: ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount + result.pendingOtAmount + result.pendingAllowances + result.festivalBonusDue, 'en', 0))}`,
+    `Pending Salary (${result.pendingWorkedDays} days): ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount, 'en', 0))}`,
+    `Pending Overtime (${result.pendingOtHours} hrs): ${maskBreak(formatCurrencyBDT(result.pendingOtAmount, 'en', 0))}`,
+    ...(result.pendingAllowances > 0
+      ? [
+          `Unpaid Snack/Night & Bonus: ${maskBreak(formatCurrencyBDT(result.pendingAllowances, 'en', 0))}`,
+        ]
+      : []),
+    ...(result.festivalBonusDue > 0
+      ? [`Due Festival Bonus: ${maskBreak(formatCurrencyBDT(result.festivalBonusDue, 'en', 0))}`]
+      : []),
+    ...(result.providentFundDue > 0
+      ? [
+          `Provident Fund (Own + Employer): ${maskBreak(formatCurrencyBDT(result.providentFundDue, 'en', 0))}`,
+        ]
+      : []),
     ...(result.totalDeductions > 0
       ? [`Total Deductions: ${maskBreak(`-${formatCurrencyBDT(result.totalDeductions, 'en', 0)}`)}`]
       : []),
     `----------------------------`,
     `Net Payable Settlement: ${safeNet}`,
-    `Legal Deadline: Payable within 30 working days (Sec. 123(2)).`,
+    `Legal Deadline: All post-separation wages & final settlement dues are payable within 30 working days (Sec. 30 & Sec. 123(2); regular monthly wage cycle is 7 working days under Sec. 123(1)).`,
   ];
   return lines.join('\n');
 }

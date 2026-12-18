@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   FileCheck2,
   LogOut,
   PhoneCall,
@@ -31,19 +32,14 @@ import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
 import {
-  DEFAULT_NIGHT_BILL_BDT,
-  DEFAULT_SNACK_BILL_BDT,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
-  calculateLifetimeOtSummary,
-  calculateMonthlyPayroll,
 } from '../utils/calculations';
 import {
-  countInclusiveDays,
   formatCurrencyBDT,
+  formatMonthYearLocalized,
   formatNumberLocalized,
   formatServiceTenure,
-  getCurrentMonthYear,
   getTodayIsoDate,
   parseIsoDateParts,
   toBengaliDigits,
@@ -51,11 +47,19 @@ import {
 import {
   calculateEarnedLeaveFromAttendance,
   calculateFinalSettlement,
-  estimateWorkedDaysFromTenure,
   formatSettlementShareText,
+  getDefaultEarnedLeaveCap,
+  getDefaultEarnedLeaveDivisor,
+  isTemporaryWorkerCategory,
+  reconcileAppDataForSettlement,
+  resolveRequiredNoticeDays,
   type EarnedLeaveDivisor,
+  type EarnedLeaveMaxCap,
+  type EarnedLeaveSourceMode,
   type GratuityPolicy,
   type SeparationReason,
+  type SettlementWageBase,
+  type WorkerCategory,
 } from '../utils/finalSettlementEngine';
 import type { HiddenSettlementFields } from '../utils/settlementCardExport';
 
@@ -70,10 +74,76 @@ const REASON_OPTIONS: Array<{
 ];
 
 const POLICY_OPTIONS: GratuityPolicy[] = ['statutory', 'gratuity_auto', 'gratuity_30'];
+const WORKER_CATEGORY_OPTIONS: WorkerCategory[] = [
+  'permanent_monthly',
+  'permanent_other',
+  'temporary_monthly',
+  'temporary_other',
+];
+
+interface PersistedSettlementPrefs {
+  workerCategory?: WorkerCategory;
+  gratuityPolicy?: GratuityPolicy;
+  noticePayWageBase?: SettlementWageBase;
+  leaveEncashmentWageBase?: SettlementWageBase;
+  leaveDivisor?: EarnedLeaveDivisor;
+  leaveMaxCap?: EarnedLeaveMaxCap;
+}
+
+function getSettlementPrefsKey(userId?: string): string {
+  return `bh_settlement_prefs_v1_${userId || 'guest'}`;
+}
+
+function readSettlementPrefs(userId?: string): PersistedSettlementPrefs {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage.getItem(getSettlementPrefsKey(userId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const prefs: PersistedSettlementPrefs = {};
+    if (
+      parsed.workerCategory === 'permanent_monthly' ||
+      parsed.workerCategory === 'permanent_other' ||
+      parsed.workerCategory === 'temporary_monthly' ||
+      parsed.workerCategory === 'temporary_other'
+    ) {
+      prefs.workerCategory = parsed.workerCategory;
+    } else if (parsed.workerCategory === 'temporary') {
+      prefs.workerCategory = 'temporary_monthly';
+    }
+    if (
+      parsed.gratuityPolicy === 'statutory' ||
+      parsed.gratuityPolicy === 'gratuity_auto' ||
+      parsed.gratuityPolicy === 'gratuity_30' ||
+      parsed.gratuityPolicy === 'gratuity_45'
+    ) {
+      prefs.gratuityPolicy = parsed.gratuityPolicy;
+    }
+    if (parsed.noticePayWageBase === 'basic_da' || parsed.noticePayWageBase === 'gross') {
+      prefs.noticePayWageBase = parsed.noticePayWageBase;
+    }
+    if (
+      parsed.leaveEncashmentWageBase === 'basic_da' ||
+      parsed.leaveEncashmentWageBase === 'gross'
+    ) {
+      prefs.leaveEncashmentWageBase = parsed.leaveEncashmentWageBase;
+    }
+    if (parsed.leaveDivisor === 14 || parsed.leaveDivisor === 18) {
+      prefs.leaveDivisor = parsed.leaveDivisor;
+    }
+    if (parsed.leaveMaxCap === 40 || parsed.leaveMaxCap === 60) {
+      prefs.leaveMaxCap = parsed.leaveMaxCap;
+    }
+    return prefs;
+  } catch {
+    return {};
+  }
+}
 
 export const FinalSettlementPage: React.FC = () => {
   const { t } = useTranslation();
   const {
+    user,
     language,
     profile,
     activeGrade,
@@ -81,10 +151,10 @@ export const FinalSettlementPage: React.FC = () => {
     attendance,
     overtime,
     leaves,
+    paySlips,
   } = useApp();
 
   const today = getTodayIsoDate();
-  const currentMonth = getCurrentMonthYear();
   const defaultGross = useMemo(
     () =>
       profile.base_salary > 0
@@ -93,63 +163,32 @@ export const FinalSettlementPage: React.FC = () => {
     [activeGrade, profile.base_salary]
   );
 
-  const loggedPresentTotal = useMemo(
-    () => attendance.filter((a) => a.status !== 'absent').length,
-    [attendance]
-  );
-
-  const approvedAnnualLeaveDaysTotal = useMemo(
-    () =>
-      leaves
-        .filter((lv) => lv.leave_type === 'annual' && lv.status === 'approved')
-        .reduce((sum, lv) => sum + countInclusiveDays(lv.start_date, lv.end_date), 0),
-    [leaves]
-  );
+  const initialPrefs = useMemo(() => readSettlementPrefs(user?.id), [user?.id]);
 
   const initialJoinDate = profile.join_date || '2024-02-01';
-  const initialEstimatedWorkedDays = useMemo(
-    () => estimateWorkedDaysFromTenure(initialJoinDate, today),
-    [initialJoinDate, today]
-  );
-  const initialEarnedCalc = useMemo(
-    () =>
-      calculateEarnedLeaveFromAttendance({
-        presentDays: initialEstimatedWorkedDays,
-        takenAnnualLeaveDays: approvedAnnualLeaveDaysTotal,
-        divisor: 18,
-      }),
-    [approvedAnnualLeaveDaysTotal, initialEstimatedWorkedDays]
-  );
-
-  const currentMonthPayroll = useMemo(
-    () =>
-      calculateMonthlyPayroll({
-        monthYear: currentMonth,
-        profile,
-        grade: activeGrade,
-        attendance,
-        overtime,
-      }),
-    [activeGrade, attendance, currentMonth, overtime, profile]
-  );
-
-  const defaultHourlyOtRate = useMemo(
-    () =>
-      calculateHourlyOtRate(
-        activeGrade.basic_wage,
-        profile.custom_ot_rate,
-        profile.dearness_allowance ?? 0
-      ),
-    [activeGrade.basic_wage, profile.custom_ot_rate, profile.dearness_allowance]
-  );
-
   const [joinDate, setJoinDate] = useState<string>(initialJoinDate);
   const [separationDate, setSeparationDate] = useState<string>(today);
   const [reason, setReason] = useState<SeparationReason>('resignation');
+  const [workerCategory, setWorkerCategory] = useState<WorkerCategory>(
+    () => initialPrefs.workerCategory ?? 'permanent_monthly'
+  );
   const [noticeServedOrGiven, setNoticeServedOrGiven] = useState<boolean>(true);
-  const [gratuityPolicy, setGratuityPolicy] = useState<GratuityPolicy>('statutory');
+  const [noticeServedDaysInput, setNoticeServedDaysInput] = useState<string>('0');
+  const [noticePayWageBase, setNoticePayWageBase] = useState<SettlementWageBase>(
+    () => initialPrefs.noticePayWageBase ?? 'basic_da'
+  );
+  const [leaveEncashmentWageBase, setLeaveEncashmentWageBase] = useState<SettlementWageBase>(
+    () => initialPrefs.leaveEncashmentWageBase ?? 'gross'
+  );
+  const [gratuityPolicy, setGratuityPolicy] = useState<GratuityPolicy>(
+    () => initialPrefs.gratuityPolicy ?? 'statutory'
+  );
+  const [isReconciliationExpanded, setIsReconciliationExpanded] = useState<boolean>(false);
 
   const [basicWageInput, setBasicWageInput] = useState<string>(String(activeGrade.basic_wage));
+  const [dearnessAllowanceInput, setDearnessAllowanceInput] = useState<string>(
+    String(profile.dearness_allowance ?? 0)
+  );
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(String(defaultGross));
 
   const prefersReducedMotion = useReducedMotion();
@@ -168,11 +207,14 @@ export const FinalSettlementPage: React.FC = () => {
     separationDate: string;
     reason: SeparationReason;
     tenureText: string;
+    lifetimeStats: ReturnType<typeof reconcileAppDataForSettlement>['lifetimeStats'];
   } | null>(null);
   const calcTimersRef = useRef<number[]>([]);
 
   const hasManualDateEditRef = useRef<boolean>(false);
   const hasManualWageEditRef = useRef<boolean>(false);
+  const hasManualDuesEditRef = useRef<boolean>(false);
+  const hasManualTakenLeaveEditRef = useRef<boolean>(false);
 
   const clearCalcTimers = () => {
     calcTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -204,82 +246,186 @@ export const FinalSettlementPage: React.FC = () => {
     setActiveStep(stepNum);
   };
 
-  // Earned Leave Auto-Calculator State (18 days or 2026 amended 14 days per 1 earned leave)
-  const [leaveDivisor, setLeaveDivisor] = useState<EarnedLeaveDivisor>(18);
+  const appReconciliation = useMemo(
+    () =>
+      reconcileAppDataForSettlement({
+        userId: user?.id,
+        joinDate,
+        separationDate,
+        profile,
+        grade: activeGrade,
+        attendance,
+        overtime,
+        leaves,
+        paySlips,
+      }),
+    [
+      activeGrade,
+      attendance,
+      joinDate,
+      leaves,
+      overtime,
+      paySlips,
+      profile,
+      separationDate,
+      user?.id,
+    ]
+  );
+
+  // Earned Leave Auto-Calculator State (2026 factory default: 14 days divisor, 40 days ceiling)
+  const [leaveDivisor, setLeaveDivisor] = useState<EarnedLeaveDivisor>(
+    () => initialPrefs.leaveDivisor ?? getDefaultEarnedLeaveDivisor()
+  );
+  const [leaveMaxCap, setLeaveMaxCap] = useState<EarnedLeaveMaxCap>(
+    () => initialPrefs.leaveMaxCap ?? getDefaultEarnedLeaveCap()
+  );
+  const [leaveSourceMode, setLeaveSourceMode] = useState<EarnedLeaveSourceMode>('hybrid');
   const [autoSyncLeaveFromTenure, setAutoSyncLeaveFromTenure] = useState<boolean>(true);
   const [workedDaysForLeaveInput, setWorkedDaysForLeaveInput] = useState<string>(
-    String(initialEstimatedWorkedDays)
+    String(appReconciliation.earnedLeave.hybridWorkedDays)
   );
   const [takenAnnualLeaveInput, setTakenAnnualLeaveInput] = useState<string>(
-    String(approvedAnnualLeaveDaysTotal)
+    String(appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays)
   );
-  const [earnedLeaveDaysInput, setEarnedLeaveDaysInput] = useState<string>(
-    String(initialEarnedCalc.remainingDays)
+  const [earnedLeaveDaysInput, setEarnedLeaveDaysInput] = useState<string>(() => {
+    const initCalc = calculateEarnedLeaveFromAttendance({
+      presentDays: appReconciliation.earnedLeave.hybridWorkedDays,
+      takenAnnualLeaveDays: appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays,
+      divisor: initialPrefs.leaveDivisor ?? getDefaultEarnedLeaveDivisor(),
+      maxCapDays: initialPrefs.leaveMaxCap ?? getDefaultEarnedLeaveCap(),
+    });
+    return String(initCalc.remainingDays);
+  });
+
+  // Persist user's policy & employment category choices per account so reloads don't reset them
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      const payload: PersistedSettlementPrefs = {
+        workerCategory,
+        gratuityPolicy,
+        noticePayWageBase,
+        leaveEncashmentWageBase,
+        leaveDivisor,
+        leaveMaxCap,
+      };
+      window.localStorage.setItem(getSettlementPrefsKey(user?.id), JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota/private mode errors safely
+    }
+  }, [
+    gratuityPolicy,
+    leaveDivisor,
+    leaveEncashmentWageBase,
+    leaveMaxCap,
+    noticePayWageBase,
+    user?.id,
+    workerCategory,
+  ]);
+
+  const [pendingDaysInput, setPendingDaysInput] = useState<string>(
+    String(appReconciliation.unpaid.pendingWorkedDays)
   );
+  const [pendingOtInput, setPendingOtInput] = useState<string>(
+    String(appReconciliation.unpaid.pendingOtHours)
+  );
+  const [pendingBonusInput, setPendingBonusInput] = useState<string>(
+    String(Math.round(appReconciliation.unpaid.pendingAllowances))
+  );
+  const [festivalBonusInput, setFestivalBonusInput] = useState<string>(
+    String(Math.round(appReconciliation.unpaid.pendingFestivalBonus))
+  );
+  const [providentFundInput, setProvidentFundInput] = useState<string>('0');
+  const [advanceInput, setAdvanceInput] = useState<string>(
+    String(Math.round(appReconciliation.unpaid.pendingAdvanceDeduction))
+  );
+  const [otherDeductionInput, setOtherDeductionInput] = useState<string>(
+    String(Math.round(appReconciliation.unpaid.pendingOtherDeduction))
+  );
+
+  const getWorkedDaysForMode = (mode: EarnedLeaveSourceMode): number => {
+    if (mode === 'tenure') return appReconciliation.earnedLeave.tenureEstimatedWorkedDays;
+    if (mode === 'logs') return appReconciliation.earnedLeave.appLoggedWorkedDays;
+    return appReconciliation.earnedLeave.hybridWorkedDays;
+  };
 
   // Automatically reflect profile join_date (including async Supabase hydration or Profile page edits)
   useEffect(() => {
     if (hasManualDateEditRef.current) return;
     if (!profile.join_date || !parseIsoDateParts(profile.join_date)) return;
     setJoinDate(profile.join_date);
-    if (autoSyncLeaveFromTenure) {
-      const est = estimateWorkedDaysFromTenure(profile.join_date, separationDate);
-      const estStr = String(est);
-      setWorkedDaysForLeaveInput(estStr);
-      const calc = calculateEarnedLeaveFromAttendance({
-        presentDays: est,
-        takenAnnualLeaveDays: Math.max(0, Number(takenAnnualLeaveInput) || 0),
-        divisor: leaveDivisor,
-      });
-      setEarnedLeaveDaysInput(String(calc.remainingDays));
-    }
+  }, [profile.join_date]);
+
+  // Keep Approved Annual Leave Taken synced with app leaves until manually overridden
+  useEffect(() => {
+    if (hasManualTakenLeaveEditRef.current) return;
+    setTakenAnnualLeaveInput(String(appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays));
+  }, [appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays]);
+
+  // Keep Earned Leave days synced with chosen source mode, divisor, and cap until manually overridden
+  useEffect(() => {
+    if (!autoSyncLeaveFromTenure) return;
+    const worked =
+      leaveSourceMode === 'tenure'
+        ? appReconciliation.earnedLeave.tenureEstimatedWorkedDays
+        : leaveSourceMode === 'logs'
+          ? appReconciliation.earnedLeave.appLoggedWorkedDays
+          : appReconciliation.earnedLeave.hybridWorkedDays;
+    setWorkedDaysForLeaveInput(String(worked));
+    const calc = calculateEarnedLeaveFromAttendance({
+      presentDays: worked,
+      takenAnnualLeaveDays: Math.max(0, Number(takenAnnualLeaveInput) || 0),
+      divisor: leaveDivisor,
+      maxCapDays: leaveMaxCap,
+    });
+    setEarnedLeaveDaysInput(String(calc.remainingDays));
   }, [
+    appReconciliation.earnedLeave.appLoggedWorkedDays,
+    appReconciliation.earnedLeave.hybridWorkedDays,
+    appReconciliation.earnedLeave.tenureEstimatedWorkedDays,
     autoSyncLeaveFromTenure,
     leaveDivisor,
-    profile.join_date,
-    separationDate,
+    leaveMaxCap,
+    leaveSourceMode,
     takenAnnualLeaveInput,
   ]);
 
-  // Keep Basic & Gross synced with profile/grade updates until user edits them manually
+  // Keep Basic, Dearness Allowance & Gross synced with profile/grade updates until manually edited
   useEffect(() => {
     if (hasManualWageEditRef.current) return;
     setBasicWageInput(String(activeGrade.basic_wage));
+    setDearnessAllowanceInput(String(profile.dearness_allowance ?? 0));
     setGrossSalaryInput(String(defaultGross));
-  }, [activeGrade.basic_wage, defaultGross]);
+  }, [activeGrade.basic_wage, defaultGross, profile.dearness_allowance]);
 
-  const [pendingDaysInput, setPendingDaysInput] = useState<string>(
-    String(
-      Math.min(
-        30,
-        currentMonthPayroll.presentDays +
-          currentMonthPayroll.fridayDutyDays +
-          currentMonthPayroll.holidayDutyDays
-      )
-    )
-  );
-  const [pendingOtInput, setPendingOtInput] = useState<string>(
-    String(currentMonthPayroll.totalOtHours)
-  );
-  const [pendingBonusInput, setPendingBonusInput] = useState<string>(
-    String(
-      Math.round(
-        currentMonthPayroll.snackBillCount * (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT) +
-          currentMonthPayroll.nightBillCount * (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT)
-      )
-    )
-  );
-  const [advanceInput, setAdvanceInput] = useState<string>('0');
+  // Keep unpaid arrears synced with full-app reconciliation until user edits Step 4 dues manually
+  useEffect(() => {
+    if (hasManualDuesEditRef.current) return;
+    setPendingDaysInput(String(appReconciliation.unpaid.pendingWorkedDays));
+    setPendingOtInput(String(appReconciliation.unpaid.pendingOtHours));
+    setPendingBonusInput(String(Math.round(appReconciliation.unpaid.pendingAllowances)));
+    setFestivalBonusInput(String(Math.round(appReconciliation.unpaid.pendingFestivalBonus)));
+    setAdvanceInput(String(Math.round(appReconciliation.unpaid.pendingAdvanceDeduction)));
+    setOtherDeductionInput(String(Math.round(appReconciliation.unpaid.pendingOtherDeduction)));
+  }, [
+    appReconciliation.unpaid.pendingAdvanceDeduction,
+    appReconciliation.unpaid.pendingAllowances,
+    appReconciliation.unpaid.pendingFestivalBonus,
+    appReconciliation.unpaid.pendingOtHours,
+    appReconciliation.unpaid.pendingOtherDeduction,
+    appReconciliation.unpaid.pendingWorkedDays,
+  ]);
 
   const numericBasic = Math.max(0, Number(basicWageInput) || 0);
+  const numericDearness = Math.max(0, Number(dearnessAllowanceInput) || 0);
   const numericGross = Math.max(0, Number(grossSalaryInput) || 0);
   const effectiveOtRate = useMemo(() => {
     const custom =
       typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0
         ? profile.custom_ot_rate
         : null;
-    return calculateHourlyOtRate(numericBasic, custom, profile.dearness_allowance ?? 0);
-  }, [numericBasic, profile.custom_ot_rate, profile.dearness_allowance]);
+    return calculateHourlyOtRate(numericBasic, custom, numericDearness);
+  }, [numericBasic, numericDearness, profile.custom_ot_rate]);
 
   const earnedLeavePreview = useMemo(
     () =>
@@ -287,19 +433,22 @@ export const FinalSettlementPage: React.FC = () => {
         presentDays: Math.max(0, Number(workedDaysForLeaveInput) || 0),
         takenAnnualLeaveDays: Math.max(0, Number(takenAnnualLeaveInput) || 0),
         divisor: leaveDivisor,
+        maxCapDays: leaveMaxCap,
       }),
-    [leaveDivisor, takenAnnualLeaveInput, workedDaysForLeaveInput]
+    [leaveDivisor, leaveMaxCap, takenAnnualLeaveInput, workedDaysForLeaveInput]
   );
 
   const syncEarnedLeaveFromInputs = (
     nextWorked: string,
     nextTaken: string,
-    nextDivisor: EarnedLeaveDivisor
+    nextDivisor: EarnedLeaveDivisor,
+    nextCap: EarnedLeaveMaxCap = leaveMaxCap
   ) => {
     const calc = calculateEarnedLeaveFromAttendance({
       presentDays: Math.max(0, Number(nextWorked) || 0),
       takenAnnualLeaveDays: Math.max(0, Number(nextTaken) || 0),
       divisor: nextDivisor,
+      maxCapDays: nextCap,
     });
     setEarnedLeaveDaysInput(String(calc.remainingDays));
   };
@@ -308,40 +457,32 @@ export const FinalSettlementPage: React.FC = () => {
     hasManualDateEditRef.current = true;
     setJoinDate(nextJoinDate);
     setSeparationDate(nextSeparationDate);
-    if (autoSyncLeaveFromTenure) {
-      const est = estimateWorkedDaysFromTenure(nextJoinDate, nextSeparationDate);
-      const estStr = String(est);
-      setWorkedDaysForLeaveInput(estStr);
-      syncEarnedLeaveFromInputs(estStr, takenAnnualLeaveInput, leaveDivisor);
-    }
   };
 
-  const handleEstimateWorkedDaysFromTenure = () => {
-    const est = estimateWorkedDaysFromTenure(joinDate, separationDate);
-    const estStr = String(est);
+  const handleSelectEarnedLeaveSource = (mode: EarnedLeaveSourceMode) => {
+    const days = getWorkedDaysForMode(mode);
+    const daysStr = String(days);
+    setLeaveSourceMode(mode);
     setAutoSyncLeaveFromTenure(true);
-    setWorkedDaysForLeaveInput(estStr);
-    syncEarnedLeaveFromInputs(estStr, takenAnnualLeaveInput, leaveDivisor);
+    setWorkedDaysForLeaveInput(daysStr);
+    syncEarnedLeaveFromInputs(daysStr, takenAnnualLeaveInput, leaveDivisor, leaveMaxCap);
+    const toastKey =
+      mode === 'tenure'
+        ? 'settlement.estimatedWorkedDaysToast'
+        : mode === 'logs'
+          ? 'settlement.loggedWorkedDaysToast'
+          : 'settlement.hybridWorkedDaysToast';
     toast.success(
-      t('settlement.estimatedWorkedDaysToast', {
-        days: formatNumberLocalized(est, language),
+      t(toastKey, {
+        days: formatNumberLocalized(days, language),
       })
     );
   };
 
-  const handleFillWorkedDaysFromLogs = () => {
-    const presentStr = String(loggedPresentTotal);
-    const takenStr = String(approvedAnnualLeaveDaysTotal);
-    setAutoSyncLeaveFromTenure(false);
-    setWorkedDaysForLeaveInput(presentStr);
-    setTakenAnnualLeaveInput(takenStr);
-    syncEarnedLeaveFromInputs(presentStr, takenStr, leaveDivisor);
-    toast.success(
-      t('settlement.loggedWorkedDaysToast', {
-        days: formatNumberLocalized(loggedPresentTotal, language),
-      })
-    );
-  };
+  const requiredNoticeDays = useMemo(
+    () => resolveRequiredNoticeDays(reason, workerCategory),
+    [reason, workerCategory]
+  );
 
   const result = useMemo(
     () =>
@@ -349,31 +490,47 @@ export const FinalSettlementPage: React.FC = () => {
         joinDate,
         separationDate,
         basicWage: numericBasic,
+        dearnessAllowance: numericDearness,
         grossSalary: numericGross,
         hourlyOtRate: effectiveOtRate,
         separationReason: reason,
+        workerCategory,
         noticeServedOrGiven,
+        noticeServedDays: Math.max(0, Number(noticeServedDaysInput) || 0),
+        noticePayWageBase,
+        leaveEncashmentWageBase,
         gratuityPolicy,
         unavailedEarnedLeaveDays: Math.max(0, Number(earnedLeaveDaysInput) || 0),
         pendingWorkedDays: Math.max(0, Number(pendingDaysInput) || 0),
         pendingOtHours: Math.max(0, Number(pendingOtInput) || 0),
         pendingAllowances: Math.max(0, Number(pendingBonusInput) || 0),
+        festivalBonusDue: Math.max(0, Number(festivalBonusInput) || 0),
+        providentFundDue: Math.max(0, Number(providentFundInput) || 0),
         advanceDeduction: Math.max(0, Number(advanceInput) || 0),
+        otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
       }),
     [
       advanceInput,
       earnedLeaveDaysInput,
       effectiveOtRate,
+      festivalBonusInput,
       gratuityPolicy,
       joinDate,
+      leaveEncashmentWageBase,
+      noticePayWageBase,
+      noticeServedDaysInput,
       noticeServedOrGiven,
       numericBasic,
+      numericDearness,
       numericGross,
+      otherDeductionInput,
       pendingBonusInput,
       pendingDaysInput,
       pendingOtInput,
+      providentFundInput,
       reason,
       separationDate,
+      workerCategory,
     ]
   );
 
@@ -388,31 +545,47 @@ export const FinalSettlementPage: React.FC = () => {
         joinDate,
         separationDate,
         numericBasic,
+        numericDearness,
         numericGross,
         effectiveOtRate,
         reason,
+        workerCategory,
         noticeServedOrGiven,
+        noticeServedDaysInput,
+        noticePayWageBase,
+        leaveEncashmentWageBase,
         gratuityPolicy,
         earnedLeaveDaysInput,
         pendingDaysInput,
         pendingOtInput,
         pendingBonusInput,
+        festivalBonusInput,
+        providentFundInput,
         advanceInput,
+        otherDeductionInput,
       ]),
     [
       advanceInput,
       earnedLeaveDaysInput,
       effectiveOtRate,
+      festivalBonusInput,
       gratuityPolicy,
       joinDate,
+      leaveEncashmentWageBase,
+      noticePayWageBase,
+      noticeServedDaysInput,
       noticeServedOrGiven,
       numericBasic,
+      numericDearness,
       numericGross,
+      otherDeductionInput,
       pendingBonusInput,
       pendingDaysInput,
       pendingOtInput,
+      providentFundInput,
       reason,
       separationDate,
+      workerCategory,
     ]
   );
 
@@ -445,6 +618,7 @@ export const FinalSettlementPage: React.FC = () => {
       separationDate,
       reason,
       tenureText,
+      lifetimeStats,
     };
 
     const durationMs = prefersReducedMotion ? 600 : 6000;
@@ -481,27 +655,7 @@ export const FinalSettlementPage: React.FC = () => {
     [language, profile.designation, profile.grade_id]
   );
 
-  const lifetimeOtSummary = useMemo(
-    () =>
-      calculateLifetimeOtSummary({
-        overtime,
-        hourlyOtRate: defaultHourlyOtRate,
-        snackRate: profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
-        nightRate: profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
-      }),
-    [defaultHourlyOtRate, overtime, profile.night_bill_rate, profile.snack_bill_rate]
-  );
-
-  const lifetimeStats = useMemo(
-    () => ({
-      presentDays: loggedPresentTotal,
-      totalOtHours: lifetimeOtSummary.totalHours,
-      nightCount: lifetimeOtSummary.nightCount,
-      snackCount: lifetimeOtSummary.snackCount,
-      totalOtAndBillPay: lifetimeOtSummary.totalCombinedPay,
-    }),
-    [lifetimeOtSummary, loggedPresentTotal]
-  );
+  const lifetimeStats = appReconciliation.lifetimeStats;
 
   const handleResetWageFromProfile = () => {
     setSyncSpinCount((prev) => prev + 1);
@@ -516,33 +670,31 @@ export const FinalSettlementPage: React.FC = () => {
 
     hasManualDateEditRef.current = false;
     hasManualWageEditRef.current = false;
+    hasManualTakenLeaveEditRef.current = false;
     const nextJoin = profile.join_date || '2024-02-01';
     setJoinDate(nextJoin);
     setBasicWageInput(String(activeGrade.basic_wage));
+    setDearnessAllowanceInput(String(profile.dearness_allowance ?? 0));
     setGrossSalaryInput(String(defaultGross));
+    setLeaveSourceMode('hybrid');
     setAutoSyncLeaveFromTenure(true);
-    const estDays = estimateWorkedDaysFromTenure(nextJoin, separationDate);
-    const estStr = String(estDays);
-    setWorkedDaysForLeaveInput(estStr);
-    syncEarnedLeaveFromInputs(estStr, takenAnnualLeaveInput, leaveDivisor);
     toast.success(t('settlement.resetToast'));
   };
 
-  const handleFillFromCurrentMonth = () => {
-    const worked = Math.min(
-      30,
-      currentMonthPayroll.presentDays +
-        currentMonthPayroll.fridayDutyDays +
-        currentMonthPayroll.holidayDutyDays
+  const handleFillFromUnpaidReconciliation = () => {
+    hasManualDuesEditRef.current = false;
+    setPendingDaysInput(String(appReconciliation.unpaid.pendingWorkedDays));
+    setPendingOtInput(String(appReconciliation.unpaid.pendingOtHours));
+    setPendingBonusInput(String(Math.round(appReconciliation.unpaid.pendingAllowances)));
+    setFestivalBonusInput(String(Math.round(appReconciliation.unpaid.pendingFestivalBonus)));
+    setAdvanceInput(String(Math.round(appReconciliation.unpaid.pendingAdvanceDeduction)));
+    setOtherDeductionInput(String(Math.round(appReconciliation.unpaid.pendingOtherDeduction)));
+    toast.success(
+      t('settlement.filledFromUnpaidToast', {
+        months: formatNumberLocalized(appReconciliation.unpaid.unpaidMonthCount, language),
+        days: formatNumberLocalized(appReconciliation.unpaid.pendingWorkedDays, language),
+      })
     );
-    const allowances = Math.round(
-      currentMonthPayroll.snackBillCount * (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT) +
-        currentMonthPayroll.nightBillCount * (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT)
-    );
-    setPendingDaysInput(String(worked));
-    setPendingOtInput(String(currentMonthPayroll.totalOtHours));
-    setPendingBonusInput(String(allowances));
-    toast.success(t('settlement.filledFromMonthToast'));
   };
 
   const handleCopySummary = async (hiddenFields: HiddenSettlementFields = {}) => {
@@ -567,7 +719,7 @@ export const FinalSettlementPage: React.FC = () => {
       result: activeSnap?.result ?? result,
       language,
       hiddenFields,
-      lifetimeStats,
+      lifetimeStats: activeSnap?.lifetimeStats ?? lifetimeStats,
     });
 
     try {
@@ -598,7 +750,14 @@ export const FinalSettlementPage: React.FC = () => {
     }
   };
 
-  const showNoticeToggle = reason !== 'retirement';
+  const showNoticeToggle = reason !== 'retirement' && requiredNoticeDays > 0;
+  const noticeServedNum = Math.max(
+    0,
+    Math.min(requiredNoticeDays, Math.round(Number(noticeServedDaysInput) || 0))
+  );
+  const noticeShortfallNum = noticeServedOrGiven
+    ? 0
+    : Math.max(0, requiredNoticeDays - noticeServedNum);
 
   return (
     <div className="space-y-4 pb-6">
@@ -878,7 +1037,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(2);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -967,13 +1126,59 @@ export const FinalSettlementPage: React.FC = () => {
               })}
             </div>
 
+            {/* Worker Category Selector (BLA Sec. 4, 20, 26, 27) */}
+            <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--text-primary)]">
+                  {t('settlement.workerCategoryLabel')}
+                </span>
+                <InfoHintButton
+                  title={t('settlement.workerCategoryInfoTitle')}
+                  body={t('settlement.workerCategoryInfoBody')}
+                  ariaLabel={t('settlement.workerCategoryInfoTitle')}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {WORKER_CATEGORY_OPTIONS.map((cat) => {
+                  const selected = workerCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setWorkerCategory(cat)}
+                      aria-pressed={selected}
+                      className={`min-h-[46px] rounded-xl border px-2.5 py-2 text-left transition-all active:scale-95 ${
+                        selected
+                          ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <span className="block text-[11px] font-extrabold leading-tight">
+                        {t(`settlement.workerCategories.${cat}`)}
+                      </span>
+                      <span className="block mt-0.5 text-[10px] font-semibold opacity-75 leading-tight">
+                        {t(`settlement.workerCategoryHints.${cat}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {isTemporaryWorkerCategory(workerCategory) && result.tenure.years >= 1 && (
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
+                  {t('settlement.temporaryServiceNote')}
+                </p>
+              )}
+            </div>
+
             {showNoticeToggle && (
-              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-extrabold text-[var(--text-primary)]">
-                        {t(`settlement.noticeQuestion.${reason}`)}
+                        {t(`settlement.noticeQuestion.${reason}`, {
+                          days: formatNumberLocalized(requiredNoticeDays, language),
+                        })}
                       </p>
                       <InfoHintButton
                         title={t('settlement.noticeInfoTitle')}
@@ -982,7 +1187,9 @@ export const FinalSettlementPage: React.FC = () => {
                       />
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                      {t(`settlement.noticeHint.${reason}`)}
+                      {t(`settlement.noticeHint.${reason}`, {
+                        days: formatNumberLocalized(requiredNoticeDays, language),
+                      })}
                     </p>
                   </div>
                 </div>
@@ -1011,6 +1218,36 @@ export const FinalSettlementPage: React.FC = () => {
                     {t('settlement.noticeNo')}
                   </button>
                 </div>
+
+                {!noticeServedOrGiven && (
+                  <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+                    <div>
+                      <label
+                        htmlFor="settlement-notice-served-days"
+                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                      >
+                        {t('settlement.noticeServedDaysLabel', {
+                          max: formatNumberLocalized(requiredNoticeDays, language),
+                        })}
+                      </label>
+                      <input
+                        id="settlement-notice-served-days"
+                        type="number"
+                        min="0"
+                        max={requiredNoticeDays}
+                        value={noticeServedDaysInput}
+                        onChange={(e) => setNoticeServedDaysInput(e.target.value)}
+                        className="app-input font-extrabold tabular-nums"
+                      />
+                    </div>
+                    <p className="text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug pb-2 tabular-nums">
+                      {t('settlement.noticeShortfallPreview', {
+                        shortfall: formatNumberLocalized(noticeShortfallNum, language),
+                        required: formatNumberLocalized(requiredNoticeDays, language),
+                      })}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
             <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
@@ -1028,7 +1265,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(3);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1119,6 +1356,38 @@ export const FinalSettlementPage: React.FC = () => {
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-dearness"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.dearnessAllowanceLabel')}
+                </label>
+                <input
+                  id="settlement-dearness"
+                  type="number"
+                  min="0"
+                  value={dearnessAllowanceInput}
+                  onChange={(e) => {
+                    hasManualWageEditRef.current = true;
+                    setDearnessAllowanceInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="rounded-xl glossy-subcard px-3 py-2 flex flex-col justify-center">
+                <span className="text-[10.5px] font-bold text-[var(--text-muted)] leading-tight">
+                  {t('settlement.statutoryWageSummaryLabel')}
+                </span>
+                <span className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrencyBDT(numericBasic + numericDearness, language, 0)} · OT{' '}
+                  <span className="text-accent-neon">
+                    {formatCurrencyBDT(effectiveOtRate, language, 2)}/h
+                  </span>
+                </span>
+              </div>
             </div>
 
             <div>
@@ -1162,6 +1431,70 @@ export const FinalSettlementPage: React.FC = () => {
                 })}
               </div>
             </div>
+
+            {/* Legal vs Factory Policy Wage Base Options (BLA Sec. 2(45), 20, 26, 119) */}
+            <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[11.5px] font-extrabold text-[var(--text-primary)]">
+                    {t('settlement.leaveWageBaseLabel')}
+                  </span>
+                  <span className="text-[10px] font-bold text-accent-neon">
+                    {t('settlement.sec119Tag')}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['gross', 'basic_da'] as SettlementWageBase[]).map((base) => {
+                    const active = leaveEncashmentWageBase === base;
+                    return (
+                      <button
+                        key={base}
+                        type="button"
+                        onClick={() => setLeaveEncashmentWageBase(base)}
+                        aria-pressed={active}
+                        className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
+                          active
+                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {t(`settlement.leaveWageBases.${base}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {(reason === 'retrenchment' || reason === 'termination') && (
+                <div className="pt-2.5 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-[11.5px] font-extrabold text-[var(--text-primary)]">
+                      {t('settlement.noticeWageBaseLabel')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['basic_da', 'gross'] as SettlementWageBase[]).map((base) => {
+                      const active = noticePayWageBase === base;
+                      return (
+                        <button
+                          key={base}
+                          type="button"
+                          onClick={() => setNoticePayWageBase(base)}
+                          aria-pressed={active}
+                          className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
+                            active
+                              ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {t(`settlement.noticeWageBases.${base}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
               <div className="min-w-0">
                 <p className="text-[10.5px] font-bold text-[var(--text-muted)] truncate">
@@ -1177,7 +1510,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(4);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:border-[#B8FF35]/55 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1226,7 +1559,7 @@ export const FinalSettlementPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={handleFillFromCurrentMonth}
+                  onClick={handleFillFromUnpaidReconciliation}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1236,62 +1569,223 @@ export const FinalSettlementPage: React.FC = () => {
               <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
                 {t('settlement.steps.4.desc')}
               </p>
+
+              {/* App Data & PaySlip Reconciliation Status Strip */}
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] leading-relaxed space-y-1.5">
+                {appReconciliation.unpaid.unpaidMonthCount > 0 ? (
+                  <>
+                    <p className="font-semibold text-[var(--text-secondary)] tabular-nums">
+                      {t('settlement.reconciliationSummary', {
+                        months: formatNumberLocalized(
+                          appReconciliation.unpaid.unpaidMonthCount,
+                          language
+                        ),
+                        days: formatNumberLocalized(
+                          appReconciliation.unpaid.pendingWorkedDays,
+                          language
+                        ),
+                        fridays: formatNumberLocalized(
+                          appReconciliation.unpaid.pendingPaidFridaysIncluded,
+                          language
+                        ),
+                        ot: formatNumberLocalized(
+                          appReconciliation.unpaid.pendingOtHours,
+                          language,
+                          1
+                        ),
+                        paid: formatNumberLocalized(
+                          appReconciliation.unpaid.paidMonthsExcludedCount,
+                          language
+                        ),
+                      })}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsReconciliationExpanded((prev) => !prev)}
+                      aria-expanded={isReconciliationExpanded}
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold text-accent-neon hover:underline"
+                    >
+                      <span>
+                        {isReconciliationExpanded
+                          ? t('settlement.hideMonthlyBreakdownBtn')
+                          : t('settlement.showMonthlyBreakdownBtn')}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform ${
+                          isReconciliationExpanded ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isReconciliationExpanded && (
+                      <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-1.5 tabular-nums">
+                        {appReconciliation.unpaid.unpaidMonths.map((u) => {
+                          const extras = Math.round(
+                            u.snackNightPay +
+                              u.holidayDutyBonus +
+                              u.attendanceBonus +
+                              u.targetBonus
+                          );
+                          return (
+                            <div
+                              key={u.monthYear}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] px-2.5 py-1.5 text-[10.5px]"
+                            >
+                              <span className="font-extrabold text-[var(--text-primary)]">
+                                {formatMonthYearLocalized(u.monthYear, language)}
+                              </span>
+                              <span className="font-semibold text-[var(--text-secondary)]">
+                                {formatNumberLocalized(u.payableDays, language)}{' '}
+                                {language === 'bn' ? 'দিন' : 'd'} ·{' '}
+                                {formatNumberLocalized(u.otHours, language, 1)}{' '}
+                                {language === 'bn' ? 'ঘণ্টা ওটি' : 'h OT'}
+                                {extras > 0
+                                  ? ` · +${formatCurrencyBDT(extras, language, 0)}`
+                                  : ''}
+                                {u.festivalBonus > 0
+                                  ? ` · +${formatCurrencyBDT(u.festivalBonus, language, 0)} ${
+                                      language === 'bn' ? 'উৎসব' : 'Eid'
+                                    }`
+                                  : ''}
+                                {u.deductions > 0
+                                  ? ` · -${formatCurrencyBDT(u.deductions, language, 0)}`
+                                  : ''}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="font-semibold text-[var(--text-muted)] tabular-nums">
+                    {t('settlement.reconciliationEmptyNote', {
+                      paid: formatNumberLocalized(
+                        appReconciliation.unpaid.paidMonthsExcludedCount,
+                        language
+                      ),
+                    })}
+                  </p>
+                )}
+
+                {appReconciliation.unpaid.separationMonthLocked && (
+                  <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+                    {t('settlement.separationMonthPaidNote')}
+                  </p>
+                )}
+              </div>
             </div>
 
-            {/* Auto Earned Leave Sub-Calculator (1 day per 18 or 14 worked days) */}
+            {/* Auto Earned Leave Sub-Calculator (14-day / 18-day rule & 40d/60d cap) */}
             <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                  <p className="text-xs font-extrabold text-[var(--text-primary)]">
-                    {t('settlement.earnedLeaveAutoTitle')}
-                  </p>
-                </div>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
+                <p className="text-xs font-extrabold text-[var(--text-primary)]">
+                  {t('settlement.earnedLeaveAutoTitle')}
+                </p>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleEstimateWorkedDaysFromTenure}
-                    className="min-h-[30px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
-                  >
-                    {t('settlement.estimateByTenureBtn')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFillWorkedDaysFromLogs}
-                    className="min-h-[30px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-bold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
-                  >
-                    {t('settlement.useLoggedAttendanceBtn')}
-                  </button>
+              {/* Worked Days Source (3-column segmented control) */}
+              <div className="space-y-1.5">
+                <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
+                  {t('settlement.leaveSourceLabel')}
+                </span>
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                  {(
+                    [
+                      ['hybrid', 'settlement.hybridWorkedBtn'],
+                      ['tenure', 'settlement.estimateByTenureBtn'],
+                      ['logs', 'settlement.useLoggedAttendanceBtn'],
+                    ] as const
+                  ).map(([mode, labelKey]) => {
+                    const isActiveSource = autoSyncLeaveFromTenure && leaveSourceMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => handleSelectEarnedLeaveSource(mode)}
+                        aria-pressed={isActiveSource}
+                        className={`min-h-[38px] rounded-lg px-2 py-1.5 text-[11px] font-extrabold leading-tight text-center flex items-center justify-center transition-all active:scale-95 ${
+                          isActiveSource
+                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-xs'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {t(labelKey)}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                {([18, 14] as EarnedLeaveDivisor[]).map((div) => {
-                  const selected = leaveDivisor === div;
-                  return (
-                    <button
-                      key={div}
-                      type="button"
-                      onClick={() => {
-                        setLeaveDivisor(div);
-                        syncEarnedLeaveFromInputs(
-                          workedDaysForLeaveInput,
-                          takenAnnualLeaveInput,
-                          div
-                        );
-                      }}
-                      aria-pressed={selected}
-                      className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
-                        selected
-                          ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {t(`settlement.leaveDivisor.${div}`)}
-                    </button>
-                  );
-                })}
+              {/* Accrual Rate (14 vs 18 days) */}
+              <div className="space-y-1.5">
+                <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
+                  {t('settlement.leaveDivisorLabel')}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([14, 18] as EarnedLeaveDivisor[]).map((div) => {
+                    const selected = leaveDivisor === div;
+                    return (
+                      <button
+                        key={div}
+                        type="button"
+                        onClick={() => {
+                          setLeaveDivisor(div);
+                          syncEarnedLeaveFromInputs(
+                            workedDaysForLeaveInput,
+                            takenAnnualLeaveInput,
+                            div,
+                            leaveMaxCap
+                          );
+                        }}
+                        aria-pressed={selected}
+                        className={`min-h-[46px] h-full flex items-center justify-center rounded-xl border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
+                          selected
+                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {t(`settlement.leaveDivisor.${div}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Max Carry-Forward Limit (40 vs 60 days) */}
+              <div className="space-y-1.5">
+                <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
+                  {t('settlement.leaveCapLabel')}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([40, 60] as EarnedLeaveMaxCap[]).map((cap) => {
+                    const selected = leaveMaxCap === cap;
+                    return (
+                      <button
+                        key={cap}
+                        type="button"
+                        onClick={() => {
+                          setLeaveMaxCap(cap);
+                          syncEarnedLeaveFromInputs(
+                            workedDaysForLeaveInput,
+                            takenAnnualLeaveInput,
+                            leaveDivisor,
+                            cap
+                          );
+                        }}
+                        aria-pressed={selected}
+                        className={`min-h-[46px] h-full flex items-center justify-center rounded-xl border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
+                          selected
+                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {t(`settlement.leaveCap.${cap}`)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -1311,7 +1805,7 @@ export const FinalSettlementPage: React.FC = () => {
                       const val = e.target.value;
                       setAutoSyncLeaveFromTenure(false);
                       setWorkedDaysForLeaveInput(val);
-                      syncEarnedLeaveFromInputs(val, takenAnnualLeaveInput, leaveDivisor);
+                      syncEarnedLeaveFromInputs(val, takenAnnualLeaveInput, leaveDivisor, leaveMaxCap);
                     }}
                     className="app-input font-extrabold tabular-nums"
                   />
@@ -1331,8 +1825,14 @@ export const FinalSettlementPage: React.FC = () => {
                     value={takenAnnualLeaveInput}
                     onChange={(e) => {
                       const val = e.target.value;
+                      hasManualTakenLeaveEditRef.current = true;
                       setTakenAnnualLeaveInput(val);
-                      syncEarnedLeaveFromInputs(workedDaysForLeaveInput, val, leaveDivisor);
+                      syncEarnedLeaveFromInputs(
+                        workedDaysForLeaveInput,
+                        val,
+                        leaveDivisor,
+                        leaveMaxCap
+                      );
                     }}
                     className="app-input font-extrabold tabular-nums"
                   />
@@ -1348,9 +1848,25 @@ export const FinalSettlementPage: React.FC = () => {
                   remaining: formatNumberLocalized(earnedLeavePreview.remainingDays, language, 1),
                 })}
                 {earnedLeavePreview.cappedAtLimit
-                  ? ` · ${t('settlement.earnedLeaveCapNote')}`
+                  ? ` · ${t('settlement.earnedLeaveCapNote', {
+                      cap: formatNumberLocalized(earnedLeavePreview.maxCapDays, language),
+                    })}`
                   : ''}
               </p>
+
+              {result.isValidRange && result.tenure.years < 1 && (
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
+                  {t('settlement.earnedLeaveUnder1YearNote')}
+                </p>
+              )}
+
+              {(Number(earnedLeaveDaysInput) || 0) > leaveMaxCap && (
+                <p className="text-[11px] font-semibold text-[var(--text-secondary)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
+                  {t('settlement.earnedLeaveRefusedOverrideNote', {
+                    cap: formatNumberLocalized(leaveMaxCap, language),
+                  })}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -1387,9 +1903,13 @@ export const FinalSettlementPage: React.FC = () => {
                   id="settlement-pending-days"
                   type="number"
                   min="0"
-                  max="31"
+                  max="365"
+                  step="0.5"
                   value={pendingDaysInput}
-                  onChange={(e) => setPendingDaysInput(e.target.value)}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setPendingDaysInput(e.target.value);
+                  }}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
@@ -1400,7 +1920,7 @@ export const FinalSettlementPage: React.FC = () => {
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.pendingOtLabel', {
-                    rate: formatCurrencyBDT(effectiveOtRate || defaultHourlyOtRate, language, 2),
+                    rate: formatCurrencyBDT(effectiveOtRate, language, 2),
                   })}
                 </label>
                 <input
@@ -1409,7 +1929,10 @@ export const FinalSettlementPage: React.FC = () => {
                   min="0"
                   step="0.5"
                   value={pendingOtInput}
-                  onChange={(e) => setPendingOtInput(e.target.value)}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setPendingOtInput(e.target.value);
+                  }}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
@@ -1426,27 +1949,93 @@ export const FinalSettlementPage: React.FC = () => {
                   type="number"
                   min="0"
                   value={pendingBonusInput}
-                  onChange={(e) => setPendingBonusInput(e.target.value)}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setPendingBonusInput(e.target.value);
+                  }}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="settlement-advance"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-              >
-                {t('settlement.advanceDeductionLabel')}
-              </label>
-              <input
-                id="settlement-advance"
-                type="number"
-                min="0"
-                value={advanceInput}
-                onChange={(e) => setAdvanceInput(e.target.value)}
-                className="app-input font-extrabold tabular-nums"
-              />
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-festival-bonus"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.festivalBonusLabel')}
+                </label>
+                <input
+                  id="settlement-festival-bonus"
+                  type="number"
+                  min="0"
+                  value={festivalBonusInput}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setFestivalBonusInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-provident-fund"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.providentFundLabel')}
+                </label>
+                <input
+                  id="settlement-provident-fund"
+                  type="number"
+                  min="0"
+                  value={providentFundInput}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setProvidentFundInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-advance"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.advanceDeductionLabel')}
+                </label>
+                <input
+                  id="settlement-advance"
+                  type="number"
+                  min="0"
+                  value={advanceInput}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setAdvanceInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-other-deduction"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.otherDeductionLabel')}
+                </label>
+                <input
+                  id="settlement-other-deduction"
+                  type="number"
+                  min="0"
+                  value={otherDeductionInput}
+                  onChange={(e) => {
+                    hasManualDuesEditRef.current = true;
+                    setOtherDeductionInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
             </div>
             <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 print:hidden">
               <div className="min-w-0">
@@ -1691,7 +2280,7 @@ export const FinalSettlementPage: React.FC = () => {
                 )}
                 reason={committedSnapshot.reason}
                 reasonLabel={t(`settlement.reasons.${committedSnapshot.reason}`)}
-                lifetimeStats={lifetimeStats}
+                lifetimeStats={committedSnapshot.lifetimeStats}
                 language={language}
                 onCopySummary={(hidden) => handleCopySummary(hidden)}
                 onPrint={() => window.print()}

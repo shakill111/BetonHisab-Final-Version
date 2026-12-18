@@ -32,6 +32,7 @@ import {
 } from '../utils/dateHelpers';
 import {
   formatSettlementShareText,
+  isTemporaryWorkerCategory,
   type FinalSettlementResult,
   type SeparationReason,
 } from '../utils/finalSettlementEngine';
@@ -581,6 +582,22 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         visible: result.pendingAllowances > 0,
       },
       {
+        label: t('settlement.festivalBonusLine'),
+        value: formatCurrencyBDT(result.festivalBonusDue, language, 0),
+        iconId: 'award' as const,
+        accentHex: '#B8FF35',
+        valueHex: '#B8FF35',
+        visible: result.festivalBonusDue > 0,
+      },
+      {
+        label: t('settlement.providentFundLine'),
+        value: formatCurrencyBDT(result.providentFundDue, language, 0),
+        iconId: 'wallet' as const,
+        accentHex: '#6EE7B7',
+        valueHex: '#6EE7B7',
+        visible: result.providentFundDue > 0,
+      },
+      {
         label: t('settlement.noticeDeductionLine', {
           days: formatNumberLocalized(result.resignationNoticeDeductionDays, language),
         }),
@@ -600,18 +617,29 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         danger: true,
         visible: result.advanceDeduction > 0,
       },
+      {
+        label: t('settlement.otherDeductionLine'),
+        value: `-${formatCurrencyBDT(result.otherDeduction, language, 0)}`,
+        iconId: 'danger' as const,
+        accentHex: '#FF4545',
+        valueHex: '#FF6B6B',
+        danger: true,
+        visible: result.otherDeduction > 0,
+      },
     ] as BreakdownRowConfig[]
   ).filter((row) => row.visible);
 
   const formattedNetAmount = formatCurrencyBDT(result.netSettlement, language, 0);
   const netEligibilityMessage = !result.isValidRange
     ? t('settlement.invalidDateRange')
-    : result.serviceBenefitEligible
-      ? t('settlement.eligibleSummary', {
-          years: formatNumberLocalized(result.statutoryCompletedYears, language),
-          days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-        })
-      : t('settlement.under1YearNote');
+    : isTemporaryWorkerCategory(result.workerCategory)
+      ? t('settlement.temporaryWorkerNote')
+      : result.serviceBenefitEligible
+        ? t('settlement.eligibleSummary', {
+            years: formatNumberLocalized(result.statutoryCompletedYears, language),
+            days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
+          })
+        : t('settlement.under1YearNote');
 
   return (
     <>

@@ -375,8 +375,16 @@ export function calculateMonthlyPayroll(params: {
   // Daily deduction for unapproved absence is basic_wage / 30 (per Bangladesh Labour Act wage rules)
   const absenceDeduction = roundCurrency((grade.basic_wage / 30) * absentDays);
 
-  // Legacy unadjusted holiday/Friday duty adds 1 day of basic wage per duty day (on top of monthly gross)
-  const holidayDutyBonus = roundCurrency((grade.basic_wage / 30) * unadjustedHolidayDutyDays);
+  // Legacy unadjusted holiday/Friday duty adds 1 day of statutory wage (Basic + DA) per duty day (on top of monthly gross)
+  const safeDearnessForHoliday =
+    typeof profile.dearness_allowance === 'number' &&
+    Number.isFinite(profile.dearness_allowance) &&
+    profile.dearness_allowance > 0
+      ? profile.dearness_allowance
+      : 0;
+  const holidayDutyBonus = roundCurrency(
+    ((grade.basic_wage + safeDearnessForHoliday) / 30) * unadjustedHolidayDutyDays
+  );
 
   const grossBaseSalary = calculateGrossFromGrade(grade);
   const nonBasicAllowances = roundCurrency(grade.house_rent + grade.medical + grade.conveyance + grade.food);
