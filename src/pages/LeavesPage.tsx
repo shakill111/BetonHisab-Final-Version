@@ -123,6 +123,46 @@ function getStatusPillClass(status: LeaveStatus): string {
   }
 }
 
+function getStatusFilterButtonClass(
+  status: 'all' | LeaveStatus,
+  isActive: boolean
+): string {
+  switch (status) {
+    case 'all':
+      return isActive
+        ? 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-sm'
+        : 'border-[#090D0A]/25 bg-[#090D0A]/6 text-[#090D0A] hover:bg-[#090D0A]/12 dark:border-[#B8FF35]/35 dark:bg-[#B8FF35]/10 dark:text-[#D5FF80] dark:hover:bg-[#B8FF35]/18';
+    case 'draft':
+      return isActive
+        ? 'border-[#475569] bg-[#475569] text-white dark:border-[#94A3B8] dark:bg-[#64748B] dark:text-white shadow-sm'
+        : 'border-[#64748B]/35 bg-[#64748B]/10 text-[#334155] hover:bg-[#64748B]/18 dark:border-[#94A3B8]/35 dark:bg-[#64748B]/16 dark:text-[#CBD5E1] dark:hover:bg-[#64748B]/26';
+    case 'pending':
+      return isActive
+        ? 'border-[#EA580C] bg-[#F97316] text-white shadow-sm'
+        : 'border-[#F97316]/45 bg-[#F97316]/12 text-[#C2410C] hover:bg-[#F97316]/20 dark:border-[#FB923C]/45 dark:bg-[#FB923C]/14 dark:text-[#FDBA74] dark:hover:bg-[#FB923C]/22';
+    case 'approved':
+      return isActive
+        ? 'border-[#059669] bg-[#10B981] text-white shadow-sm'
+        : 'border-[#10B981]/45 bg-[#10B981]/12 text-[#047857] hover:bg-[#10B981]/20 dark:border-[#34D399]/45 dark:bg-[#34D399]/14 dark:text-[#6EE7B7] dark:hover:bg-[#34D399]/22';
+    case 'taken':
+      return isActive
+        ? 'border-[#0D9488] bg-[#14B8A6] text-white shadow-sm'
+        : 'border-[#14B8A6]/45 bg-[#14B8A6]/12 text-[#0F766E] hover:bg-[#14B8A6]/20 dark:border-[#2DD4BF]/45 dark:bg-[#2DD4BF]/14 dark:text-[#5EEAD4] dark:hover:bg-[#2DD4BF]/22';
+    case 'partially_taken':
+      return isActive
+        ? 'border-[#0284C7] bg-[#0EA5E9] text-white shadow-sm'
+        : 'border-[#0EA5E9]/45 bg-[#0EA5E9]/12 text-[#0369A1] hover:bg-[#0EA5E9]/20 dark:border-[#38BDF8]/45 dark:bg-[#38BDF8]/14 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8]/22';
+    case 'rejected':
+      return isActive
+        ? 'border-[#DC2626] bg-[#EF4444] text-white shadow-sm'
+        : 'border-[#EF4444]/45 bg-[#EF4444]/12 text-[#B91C1C] hover:bg-[#EF4444]/20 dark:border-[#F87171]/45 dark:bg-[#F87171]/14 dark:text-[#FCA5A5] dark:hover:bg-[#F87171]/22';
+    case 'cancelled':
+      return isActive
+        ? 'border-[#7C3AED] bg-[#8B5CF6] text-white shadow-sm'
+        : 'border-[#8B5CF6]/45 bg-[#8B5CF6]/12 text-[#6D28D9] hover:bg-[#8B5CF6]/20 dark:border-[#A78BFA]/45 dark:bg-[#A78BFA]/14 dark:text-[#C4B5FD] dark:hover:bg-[#A78BFA]/22';
+  }
+}
+
 export const LeavesPage: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -1020,12 +1060,12 @@ export const LeavesPage: React.FC = () => {
                   <button
                     key={st}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setStatusFilter(st)}
-                    className={`min-h-[32px] rounded-xl border px-2.5 text-[11px] font-extrabold transition-all ${
+                    className={`min-h-[32px] rounded-xl border px-2.5 text-[11px] font-extrabold transition-all active:scale-95 ${getStatusFilterButtonClass(
+                      st,
                       isActive
-                        ? 'liquid-neon-btn'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
-                    }`}
+                    )}`}
                   >
                     {st === 'all' ? t('leaves.filterAll') : t(`leaves.status_${st}`)}
                   </button>
@@ -1360,9 +1400,9 @@ export const LeavesPage: React.FC = () => {
               {t('leaves.policySettingsTitle')}
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.establishmentType')}
                 </label>
                 <select
@@ -1373,7 +1413,7 @@ export const LeavesPage: React.FC = () => {
                     setPolicyDivisor(String(getDefaultAccrualDivisorForEstablishment(est)));
                     setPolicyCap(String(getDefaultEarnedLeaveCapForEstablishment(est)));
                   }}
-                  className="app-input"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm"
                 >
                   {ESTABLISHMENT_TYPES.map((est) => (
                     <option key={est} value={est}>
@@ -1382,14 +1422,14 @@ export const LeavesPage: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.weeklyOffDay')}
                 </label>
                 <select
                   value={policyWeeklyOff}
                   onChange={(e) => setPolicyWeeklyOff(Number(e.target.value))}
-                  className="app-input"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm"
                 >
                   {[0, 1, 2, 3, 4, 5, 6].map((d) => (
                     <option key={d} value={d}>
@@ -1398,8 +1438,8 @@ export const LeavesPage: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.elDivisorLabel')}
                 </label>
                 <input
@@ -1408,11 +1448,11 @@ export const LeavesPage: React.FC = () => {
                   max={60}
                   value={policyDivisor}
                   onChange={(e) => setPolicyDivisor(e.target.value)}
-                  className="app-input tabular-nums"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.elCapLabel')}
                 </label>
                 <input
@@ -1421,11 +1461,11 @@ export const LeavesPage: React.FC = () => {
                   max={366}
                   value={policyCap}
                   onChange={(e) => setPolicyCap(e.target.value)}
-                  className="app-input tabular-nums"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.maternityDaysLabel')}
                 </label>
                 <input
@@ -1434,11 +1474,11 @@ export const LeavesPage: React.FC = () => {
                   max={366}
                   value={policyMaternityDays}
                   onChange={(e) => setPolicyMaternityDays(e.target.value)}
-                  className="app-input tabular-nums"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              <div className="min-w-0 flex flex-col justify-end">
+                <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.festivalDaysLabel')}
                 </label>
                 <input
@@ -1447,7 +1487,7 @@ export const LeavesPage: React.FC = () => {
                   max={60}
                   value={policyFestivalDays}
                   onChange={(e) => setPolicyFestivalDays(e.target.value)}
-                  className="app-input tabular-nums"
+                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
                 />
               </div>
             </div>
