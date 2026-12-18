@@ -296,7 +296,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         onClick={handleToggle}
         className={`app-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           open
-            ? 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] ring-3 ring-[#B8FF35]/20'
+            ? 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]'
             : ''
         } ${className}`}
       >
@@ -354,7 +354,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 {searchable && (
                   <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
                     {isCustomMode && onAddCustom ? (
-                      <div className="flex items-center gap-1.5 rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] p-1 pl-3 ring-3 ring-[#B8FF35]/18">
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] p-1 pl-3">
                         <input
                           ref={customInputRef}
                           type="text"
@@ -394,7 +394,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35] focus-within:ring-3 focus-within:ring-[#B8FF35]/20">
+                      <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35]">
                         <Search
                           className="w-3.5 h-3.5 text-accent-neon shrink-0 pointer-events-none"
                           aria-hidden="true"

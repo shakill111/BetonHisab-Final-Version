@@ -3,10 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   Calculator,
+  Check,
   CheckCircle2,
   ChevronRight,
   Clock,
   Coffee,
+  Flame,
+  Gift,
   Moon,
   Scale,
   Sparkles,
@@ -36,6 +39,7 @@ import {
 import {
   formatCurrencyBDT,
   formatNumberLocalized,
+  formatShiftTimeLabel,
   getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
@@ -53,9 +57,30 @@ export const CalculatorPage: React.FC = () => {
     upsertAttendanceAndOt,
   } = useApp();
 
-  const snackRate = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
-  const nightRate = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
-  const dearnessAllowance = profile.dearness_allowance ?? 0;
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' &&
+    Number.isFinite(profile.snack_bill_rate) &&
+    profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' &&
+    Number.isFinite(profile.night_bill_rate) &&
+    profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
+  const dearnessAllowance =
+    typeof profile.dearness_allowance === 'number' &&
+    Number.isFinite(profile.dearness_allowance) &&
+    profile.dearness_allowance > 0
+      ? profile.dearness_allowance
+      : 0;
+  const profileFestivalBonus =
+    typeof profile.festival_bonus === 'number' &&
+    Number.isFinite(profile.festival_bonus) &&
+    profile.festival_bonus > 0
+      ? profile.festival_bonus
+      : 0;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const modeParam = searchParams.get('mode');
@@ -111,6 +136,7 @@ export const CalculatorPage: React.FC = () => {
   const [snackCountInput, setSnackCountInput] = useState<string>('10');
   const [nightCountInput, setNightCountInput] = useState<string>('0');
   const [extraBonusInput, setExtraBonusInput] = useState<string>(String(profile.target_bonus ?? 0));
+  const [includeFestivalBonus, setIncludeFestivalBonus] = useState<boolean>(false);
   const [advanceInput, setAdvanceInput] = useState<string>('0');
 
   const selectedGrade = useMemo(
@@ -175,22 +201,28 @@ export const CalculatorPage: React.FC = () => {
     });
     const holidayShare =
       dutyType === 'friday_duty' || dutyType === 'holiday_duty'
-        ? roundCurrency(numericBasicWage / 30)
+        ? roundCurrency((numericBasicWage + dearnessAllowance) / 30)
         : 0;
     const totalExtra = roundCurrency(otCalc.total + holidayShare);
+    const shiftEndTimeLabel = formatShiftTimeLabel(17 * 60 + hrs * 60, language);
     return {
       hours: hrs,
       otPay: otCalc.otPay,
       allowancePay: otCalc.allowancePay,
       holidayShare,
       totalExtra,
+      shiftEndTimeLabel,
+      isAutoSnack: hrs >= 3 && dailySnackBill,
+      isAutoNight: hrs >= 7 && dailyNightBill,
     };
   }, [
     dailyNightBill,
     dailyOtHours,
     dailySnackBill,
+    dearnessAllowance,
     dutyType,
     effectiveHourlyOtRate,
+    language,
     nightRate,
     numericBasicWage,
     snackRate,
@@ -204,11 +236,12 @@ export const CalculatorPage: React.FC = () => {
     const snackCount = Math.max(0, Math.round(Number(snackCountInput) || 0));
     const nightCount = Math.max(0, Math.round(Number(nightCountInput) || 0));
     const extraBonus = Math.max(0, Number(extraBonusInput) || 0);
+    const festivalBonus = includeFestivalBonus ? profileFestivalBonus : 0;
     const advanceDeduction = Math.max(0, Number(advanceInput) || 0);
 
     const otPay = roundCurrency(totalOtHours * effectiveHourlyOtRate);
     const snackNightPay = roundCurrency(snackCount * snackRate + nightCount * nightRate);
-    const holidayDutyPay = roundCurrency((numericBasicWage / 30) * fridayDays);
+    const holidayDutyPay = roundCurrency(((numericBasicWage + dearnessAllowance) / 30) * fridayDays);
     const totalAllowances = roundCurrency(snackNightPay + holidayDutyPay);
 
     const attendanceBonus =
@@ -223,7 +256,8 @@ export const CalculatorPage: React.FC = () => {
           otPay +
           totalAllowances +
           attendanceBonus +
-          extraBonus -
+          extraBonus +
+          festivalBonus -
           totalDeductions
       )
     );
@@ -232,24 +266,30 @@ export const CalculatorPage: React.FC = () => {
       presentDays,
       absentDays,
       otPay,
+      snackNightPay,
+      holidayDutyPay,
       totalAllowances,
       attendanceBonus,
       extraBonus,
+      festivalBonus,
       totalDeductions,
       netSalary,
     };
   }, [
     absentDaysInput,
     advanceInput,
+    dearnessAllowance,
     effectiveHourlyOtRate,
     extraBonusInput,
     fridayDaysInput,
+    includeFestivalBonus,
     monthlyOtInput,
     nightCountInput,
     nightRate,
     numericBasicWage,
     numericGrossSalary,
     profile.attendance_bonus,
+    profileFestivalBonus,
     snackCountInput,
     snackRate,
     workDaysInput,
@@ -263,9 +303,12 @@ export const CalculatorPage: React.FC = () => {
         status: dutyType,
         note: '',
         isHolidayAdjustment: false,
+        dutyType: dutyType === 'holiday_duty' ? 'holiday_duty' : 'normal',
         otHours: dailySummary.hours,
         snackBill: dailySnackBill,
         nightBill: dailyNightBill,
+        overtimeDutyType: dailySummary.hours > 0 ? 'regular_ot' : undefined,
+        overtimeEntryMethod: dailySummary.hours > 0 ? 'hours' : undefined,
       });
       toast.success(t('calculator.savedTodayToast'));
     } finally {
@@ -436,7 +479,15 @@ export const CalculatorPage: React.FC = () => {
                 <input
                   type="checkbox"
                   checked={useCustomOtRate}
-                  onChange={(e) => setUseCustomOtRate(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    if (checked) {
+                      setCustomOtInput(
+                        String(calculateHourlyOtRate(numericBasicWage, null, dearnessAllowance))
+                      );
+                    }
+                    setUseCustomOtRate(checked);
+                  }}
                   className="h-4 w-4 accent-[#75E900] rounded"
                 />
                 <span>{t('calculator.customRateToggle')}</span>
@@ -467,7 +518,7 @@ export const CalculatorPage: React.FC = () => {
 
           {mode === 'daily' ? (
             <div className="space-y-4">
-              {/* Duty Type Selector */}
+              {/* Duty Type Selector — Category-distinct BetonHisab design tokens */}
               <div>
                 <span className="block text-xs font-bold text-[var(--text-secondary)] mb-2">
                   {t('calculator.dutyTypeLabel')}
@@ -475,15 +526,26 @@ export const CalculatorPage: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                   {(['present', 'friday_duty', 'holiday_duty'] as const).map((dt) => {
                     const selected = dutyType === dt;
+                    const activeClass =
+                      dt === 'friday_duty'
+                        ? 'liquid-orange-btn'
+                        : dt === 'holiday_duty'
+                          ? 'bg-gradient-to-b from-[#7DD3FC] via-[#38BDF8] to-[#0284C7] text-[#04141D] border-white/40 shadow-[0_8px_20px_-6px_rgba(14,165,233,0.48),inset_0_1.5px_0_rgba(255,255,255,0.55)]'
+                          : 'liquid-neon-btn';
+                    const idleClass =
+                      dt === 'friday_duty'
+                        ? 'border-[#FF8A24]/30 bg-[#FF8A24]/8 text-[#B45309] dark:text-[#FFA754] hover:border-[#FF8A24]/60'
+                        : dt === 'holiday_duty'
+                          ? 'border-[#0EA5E9]/30 bg-[#0EA5E9]/8 text-[#0369A1] dark:text-[#38BDF8] hover:border-[#38BDF8]/60'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50';
                     return (
                       <button
                         key={dt}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => setDutyType(dt)}
-                        className={`min-h-[44px] rounded-2xl border px-2.5 py-2 text-xs sm:text-[13px] font-extrabold transition-all active:scale-95 ${
-                          selected
-                            ? 'liquid-neon-btn'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
+                        className={`min-h-[44px] rounded-2xl border px-2 py-2 text-xs sm:text-[13px] font-extrabold leading-tight transition-all active:scale-95 ${
+                          selected ? activeClass : idleClass
                         }`}
                       >
                         {t(`attendance.${dt}`)}
@@ -493,7 +555,7 @@ export const CalculatorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* OT Hours Quick Chips + Input */}
+              {/* OT Hours Quick Chips + Input (matches DailyLogBottomSheet 5+ Flame ramp) */}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <label
@@ -502,26 +564,47 @@ export const CalculatorPage: React.FC = () => {
                   >
                     {t('calculator.otHoursLabel')}
                   </label>
-                  <span className="text-xs font-extrabold text-accent-neon tabular-nums">
-                    {formatNumberLocalized(dailySummary.hours, language, 1)} {t('attendance.hoursSuffix')}
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-extrabold tabular-nums ${
+                      dailySummary.hours >= 5
+                        ? 'text-[#C85A00] dark:text-[#FF9E44]'
+                        : 'text-accent-neon'
+                    }`}
+                  >
+                    {dailySummary.hours >= 5 && (
+                      <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {formatNumberLocalized(dailySummary.hours, language, 1)}{' '}
+                      {t('attendance.hoursSuffix')}
+                    </span>
                   </span>
                 </div>
 
                 <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5 mb-2.5">
                   {QUICK_OT_HOURS.map((hr) => {
                     const isActive = Math.abs(dailySummary.hours - hr) < 0.01;
+                    const isHighOt = hr >= 5;
                     return (
                       <button
                         key={hr}
                         type="button"
+                        aria-pressed={isActive}
                         onClick={() => handleDailyHoursChange(String(hr))}
-                        className={`min-h-[40px] rounded-xl border text-xs sm:text-[13px] font-extrabold tabular-nums transition-all active:scale-95 ${
+                        className={`min-h-[40px] rounded-xl border text-xs sm:text-[13px] font-extrabold tabular-nums transition-all active:scale-95 inline-flex items-center justify-center gap-0.5 ${
                           isActive
-                            ? 'liquid-neon-btn'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
+                            ? isHighOt
+                              ? 'border-[#FF6A1A] bg-gradient-to-b from-[#FF9F38] via-[#FF7A1C] to-[#FF4D1A] text-white shadow-[0_6px_18px_rgba(255,106,26,0.38)]'
+                              : 'liquid-neon-btn'
+                            : isHighOt
+                              ? 'border-[#FF8A24]/40 bg-[#FF8A24]/10 text-[#C85A00] dark:text-[#FF9E44] hover:border-[#FF8A24]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        {language === 'bn' ? toBengaliDigits(hr) : hr}
+                        {isHighOt && (
+                          <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{language === 'bn' ? toBengaliDigits(hr) : hr}</span>
                       </button>
                     );
                   })}
@@ -537,54 +620,112 @@ export const CalculatorPage: React.FC = () => {
                   onChange={(e) => handleDailyHoursChange(e.target.value)}
                   className="app-input font-extrabold tabular-nums"
                 />
+
+                {/* Duty window readout synced with Daily Log */}
+                <div className="mt-2 rounded-xl border border-[#75E900]/30 dark:border-[#B8FF35]/25 bg-[#75E900]/8 dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                  <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {t('dailyLog.shiftScheduleLine', { endTime: dailySummary.shiftEndTimeLabel })}
+                  </span>
+                </div>
               </div>
 
-              {/* Snack & Night Bill Toggles */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* Snack & Night Bill Toggles — Always side-by-side on the same row with distinct category colors */}
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  aria-pressed={dailySnackBill}
                   onClick={() => setDailySnackBill((v) => !v)}
-                  className={`min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                  className={`min-h-[58px] rounded-2xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
                     dailySnackBill
-                      ? 'border-[#75E900] bg-[#B8FF35]/20 dark:border-[#75E900]/60 dark:bg-[#B8FF35]/14 text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
+                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/32 via-[#B8FF35]/14 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] text-[var(--text-primary)] shadow-[0_8px_20px_-8px_rgba(117,233,0,0.42)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/45'
                   }`}
                 >
-                  <span className="flex items-center gap-2 text-xs sm:text-[13px] font-extrabold">
-                    <Coffee className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                    <span>
-                      {t('dailyLog.snacksLabel', { amount: formatCurrencyBDT(snackRate, language) })}
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`h-8 w-8 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                        dailySnackBill
+                          ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/40 shadow-xs'
+                          : 'bg-[#090D0A]/8 dark:bg-[#B8FF35]/10 text-[#52C400] dark:text-[#B8FF35] border-[#75E900]/20'
+                      }`}
+                    >
+                      <Coffee className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1 min-w-0">
+                        <span className="text-[11.5px] sm:text-xs font-extrabold truncate text-[var(--text-primary)]">
+                          {t('calculator.snackShortLabel')}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-bold text-accent-neon tabular-nums">
+                        <span>{formatCurrencyBDT(snackRate, language)}</span>
+                        {dailySummary.isAutoSnack && (
+                          <span className="px-1 py-[1px] rounded bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9px] font-extrabold leading-none uppercase">
+                            {t('dailyLog.autoBadge')}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </span>
-                  <CheckCircle2
-                    className={`w-4 h-4 shrink-0 ${
-                      dailySnackBill ? 'text-accent-neon' : 'opacity-30'
+                  <span
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      dailySnackBill
+                        ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]'
+                        : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
-                  />
+                  >
+                    {dailySnackBill && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                 </button>
 
                 <button
                   type="button"
+                  aria-pressed={dailyNightBill}
                   onClick={() => setDailyNightBill((v) => !v)}
-                  className={`min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                  className={`min-h-[58px] rounded-2xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
                     dailyNightBill
-                      ? 'border-[#FF8A24]/60 bg-[#FF8A24]/14 text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
+                      ? 'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/28 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] text-[var(--text-primary)] shadow-[0_8px_20px_-8px_rgba(255,138,36,0.42)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
                   }`}
                 >
-                  <span className="flex items-center gap-2 text-xs sm:text-[13px] font-extrabold">
-                    <Moon className="w-4 h-4 text-[#C85A00] dark:text-[#FF8A24] shrink-0" aria-hidden="true" />
-                    <span>
-                      {t('dailyLog.nightLabel', { amount: formatCurrencyBDT(nightRate, language) })}
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`h-8 w-8 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                        dailyNightBill
+                          ? 'bg-gradient-to-br from-[#FFA754] to-[#FF7A14] text-[#090D0A] border-white/40 shadow-[0_4px_12px_-4px_rgba(255,138,36,0.5)]'
+                          : 'bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/25'
+                      }`}
+                    >
+                      <Moon className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1 min-w-0">
+                        <span className="text-[11.5px] sm:text-xs font-extrabold truncate text-[var(--text-primary)]">
+                          {t('calculator.nightShortLabel')}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-bold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
+                        <span>{formatCurrencyBDT(nightRate, language)}</span>
+                        {dailySummary.isAutoNight && (
+                          <span className="px-1 py-[1px] rounded bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[9px] font-extrabold leading-none uppercase">
+                            {t('dailyLog.autoBadge')}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </span>
-                  <CheckCircle2
-                    className={`w-4 h-4 shrink-0 ${
-                      dailyNightBill ? 'text-[#C85A00] dark:text-[#FF8A24]' : 'opacity-30'
+                  <span
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      dailyNightBill
+                        ? 'bg-[#FF8A24] text-[#090D0A] shadow-[0_2px_8px_rgba(255,138,36,0.45)]'
+                        : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
-                  />
+                  >
+                    {dailyNightBill && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
                 </button>
               </div>
             </div>
@@ -749,6 +890,45 @@ export const CalculatorPage: React.FC = () => {
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>
+
+              {profileFestivalBonus > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={includeFestivalBonus}
+                  onClick={() => setIncludeFestivalBonus((prev) => !prev)}
+                  className={`col-span-2 min-h-[44px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold transition-all active:scale-[0.99] ${
+                    includeFestivalBonus
+                      ? 'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/24 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Gift
+                      className={`w-4 h-4 shrink-0 ${
+                        includeFestivalBonus
+                          ? 'text-[#C85A00] dark:text-[#FFA754]'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate tabular-nums">
+                      {t('calculator.includeFestivalBonusToggle', {
+                        amount: formatCurrencyBDT(profileFestivalBonus, language, 0),
+                      })}
+                    </span>
+                  </span>
+                  <span
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      includeFestivalBonus
+                        ? 'bg-[#FF8A24] text-[#090D0A]'
+                        : 'border border-[var(--border-strong)] bg-transparent'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {includeFestivalBonus && <Check className="w-3 h-3 stroke-[3]" />}
+                  </span>
+                </button>
+              )}
             </div>
           )}
         </section>
@@ -833,11 +1013,19 @@ export const CalculatorPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('calculator.monthlyAllowances')}</span>
+                  <span className="text-white/75">{t('calculator.monthlySnackNightLine')}</span>
                   <span className="font-bold text-white">
-                    {formatCurrencyBDT(monthlySummary.totalAllowances, language, 0)}
+                    {formatCurrencyBDT(monthlySummary.snackNightPay, language, 0)}
                   </span>
                 </div>
+                {monthlySummary.holidayDutyPay > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">{t('salary.holidayDutyPay')}</span>
+                    <span className="font-bold text-[#38BDF8]">
+                      {formatCurrencyBDT(monthlySummary.holidayDutyPay, language, 0)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-white/75">{t('calculator.monthlyAttendanceBonus')}</span>
                   <span className="font-bold text-[#B8FF35]">
@@ -849,6 +1037,14 @@ export const CalculatorPage: React.FC = () => {
                     <span className="text-white/75">{t('calculator.extraBonusLabel')}</span>
                     <span className="font-bold text-[#FFA754]">
                       {formatCurrencyBDT(monthlySummary.extraBonus, language)}
+                    </span>
+                  </div>
+                )}
+                {monthlySummary.festivalBonus > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">{t('salary.festivalBonus')}</span>
+                    <span className="font-bold text-[#FFA754]">
+                      {formatCurrencyBDT(monthlySummary.festivalBonus, language)}
                     </span>
                   </div>
                 )}

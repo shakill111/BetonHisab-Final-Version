@@ -249,12 +249,10 @@
   .app-input:focus {
     border-color: #75E900;
     background-color: var(--bg-surface);
-    box-shadow: 0 0 0 3px rgba(184, 255, 53, 0.24);
   }
 
   .dark .app-input:focus {
     border-color: #B8FF35;
-    box-shadow: 0 0 0 3px rgba(184, 255, 53, 0.18);
   }
 }
 
