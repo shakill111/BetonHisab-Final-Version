@@ -7,12 +7,25 @@ import {
   subscribeFloatingOverlayClose,
 } from '../utils/floatingOverlayBus';
 
+export interface ModernSelectOptionAccent {
+  chipText: string;
+  chipClass: string;
+  selectedRowClass: string;
+  idleRowClass: string;
+  badgeClass: string;
+  checkClass: string;
+  triggerClass: string;
+  openTriggerClass: string;
+  textClass: string;
+}
+
 export interface ModernSelectOption {
   value: string;
   label: string;
   subtitle?: string;
   hint?: string;
   badge?: string;
+  accent?: ModernSelectOptionAccent;
 }
 
 interface ModernSelectProps {
@@ -101,6 +114,11 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     );
   }, [options, trimmedQuery]);
 
+  const hasAccents = useMemo(
+    () => options.some((opt) => Boolean(opt.accent)),
+    [options]
+  );
+
   const measurePosition = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return;
@@ -111,10 +129,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
     const gap = 6;
     const spaceBelow = viewportH - box.bottom - margin;
     const spaceAbove = box.top - margin;
-    const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
+    const openUpward = spaceBelow < (hasAccents ? 310 : 240) && spaceAbove > spaceBelow;
     const availableSpace = openUpward ? spaceAbove : spaceBelow;
-    const maxHeight = Math.max(150, Math.min(280, availableSpace - gap - (searchable ? 58 : 0)));
-    const width = Math.min(Math.max(box.width, 280), viewportW - margin * 2);
+    const maxHeight = Math.max(
+      150,
+      Math.min(hasAccents ? 380 : 280, availableSpace - gap - (searchable ? 58 : 0))
+    );
+    const width = Math.min(Math.max(box.width, hasAccents ? 356 : 280), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
     const top = Math.round(openUpward ? box.top - gap : box.bottom + gap);
     const roundedLeft = Math.round(left);
@@ -140,7 +161,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         openUpward,
       };
     });
-  }, [searchable]);
+  }, [searchable, hasAccents]);
 
   useEffect(() => {
     return subscribeFloatingOverlayClose(floatingId, () => {
@@ -295,22 +316,40 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         aria-label={ariaLabel}
         onClick={handleToggle}
         className={`app-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          open
-            ? 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]'
-            : ''
+          selectedOption?.accent
+            ? open
+              ? selectedOption.accent.openTriggerClass
+              : selectedOption.accent.triggerClass
+            : open
+              ? 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]'
+              : ''
         } ${className}`}
       >
-        <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">
-          {displayLabel ? (
-            displayLabel
-          ) : (
-            <span className="text-[var(--text-muted)] font-normal">{placeholder}</span>
+        <span className="min-w-0 flex-1 flex items-center gap-2">
+          {selectedOption?.accent && (
+            <span
+              className={`h-6 min-w-[26px] px-1.5 rounded-lg inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${selectedOption.accent.chipClass}`}
+              aria-hidden="true"
+            >
+              {selectedOption.accent.chipText}
+            </span>
           )}
+          <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">
+            {displayLabel ? (
+              displayLabel
+            ) : (
+              <span className="text-[var(--text-muted)] font-normal">{placeholder}</span>
+            )}
+          </span>
         </span>
         <span className="flex items-center gap-1.5 shrink-0">
           {showSelectedCheck && Boolean(value) && (
             <span
-              className="flex h-4 w-4 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]"
+              className={`flex h-4 w-4 items-center justify-center rounded-full ${
+                selectedOption?.accent
+                  ? selectedOption.accent.checkClass
+                  : 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
+              }`}
               aria-hidden="true"
             >
               <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -453,6 +492,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                   ) : (
                     filteredOptions.map((opt) => {
                       const isSelected = opt.value === value;
+                      const accent = opt.accent;
                       return (
                         <button
                           key={opt.value}
@@ -460,17 +500,41 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelect(opt.value)}
-                          className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors ${
-                            isSelected
-                              ? 'bg-[#75E900]/16 dark:bg-[#B8FF35]/16 border border-[#75E900]/45 dark:border-[#B8FF35]/40 text-[var(--text-primary)]'
-                              : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
+                          className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-all ${
+                            accent
+                              ? isSelected
+                                ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
+                                : `border ${accent.idleRowClass} text-[var(--text-primary)]`
+                              : isSelected
+                                ? 'bg-[#75E900]/16 dark:bg-[#B8FF35]/16 border border-[#75E900]/45 dark:border-[#B8FF35]/40 text-[var(--text-primary)]'
+                                : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
                           }`}
                         >
+                          {accent && (
+                            <span
+                              className={`h-7 min-w-[30px] px-1.5 rounded-lg inline-flex items-center justify-center text-[11px] font-black tracking-tight shrink-0 tabular-nums ${accent.chipClass}`}
+                              aria-hidden="true"
+                            >
+                              {accent.chipText}
+                            </span>
+                          )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-[13px] font-bold leading-snug">{opt.label}</span>
+                              <span
+                                className={`text-[13px] font-bold leading-snug ${
+                                  accent && isSelected ? accent.textClass : ''
+                                }`}
+                              >
+                                {opt.label}
+                              </span>
                               {opt.badge && (
-                                <span className="rounded-md bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-extrabold text-[#B8FF35] shrink-0 tabular-nums">
+                                <span
+                                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 tabular-nums ${
+                                    accent
+                                      ? accent.badgeClass
+                                      : 'bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'
+                                  }`}
+                                >
                                   {opt.badge}
                                 </span>
                               )}
@@ -484,10 +548,14 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
 
                           {isSelected && (
                             <span
-                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]"
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                                accent
+                                  ? accent.checkClass
+                                  : 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
+                              }`}
                               aria-hidden="true"
                             >
-                              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                              <Check className="h-3.5 w-3.5 stroke-[2.75]" />
                             </span>
                           )}
                         </button>

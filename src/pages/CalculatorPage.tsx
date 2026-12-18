@@ -43,6 +43,7 @@ import {
   getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
+import { getWageGradeRankTheme } from '../utils/wageGradeRank';
 
 type CalcMode = 'daily' | 'monthly';
 
@@ -162,6 +163,7 @@ export const CalculatorPage: React.FC = () => {
           ? t('profile.customTag')
           : formatCurrencyBDT(calculateGrossFromGrade(g), language),
         hint: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
+        accent: getWageGradeRankTheme(g.id, language),
       })),
     [language, scheduleGrades, t]
   );

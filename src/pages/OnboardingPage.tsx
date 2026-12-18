@@ -32,6 +32,7 @@ import {
   formatDateLocalized,
   getTodayIsoDate,
 } from '../utils/dateHelpers';
+import { getWageGradeRankTheme } from '../utils/wageGradeRank';
 
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
@@ -175,6 +176,7 @@ export const OnboardingPage: React.FC = () => {
         label: extractCustomGradeName(cid),
         badge: t('profile.customTag'),
         subtitle: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(built.basic_wage, language)}`,
+        accent: getWageGradeRankTheme(cid, language),
       };
     });
     const presetOpts: ModernSelectOption[] = scheduleGrades.map((g) => ({
@@ -182,6 +184,7 @@ export const OnboardingPage: React.FC = () => {
       label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
       hint: `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
       badge: formatCurrencyBDT(calculateGrossFromGrade(g), language),
+      accent: getWageGradeRankTheme(g.id, language),
     }));
     return [...customOpts, ...presetOpts];
   }, [baseSalary, customAddedGrades, language, scheduleGrades, selectedGradeId, t]);

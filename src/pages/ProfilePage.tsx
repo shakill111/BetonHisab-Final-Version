@@ -71,6 +71,7 @@ import {
   getPasswordMatchState,
   isValidEmailAddress,
 } from '../utils/passwordStrength';
+import { getWageGradeRankTheme } from '../utils/wageGradeRank';
 
 
 
@@ -231,6 +232,10 @@ export const ProfilePage: React.FC = () => {
     language === 'bn' && activeGrade.grade_name_bn
       ? activeGrade.grade_name_bn
       : activeGrade.grade_name;
+  const activeGradeRank = useMemo(
+    () => getWageGradeRankTheme(activeGrade.id, language),
+    [activeGrade.id, language]
+  );
 
   const designationDisplay = useMemo(
     () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
@@ -732,12 +737,15 @@ export const ProfilePage: React.FC = () => {
         label: extractCustomGradeName(cid),
         badge: t('profile.customTag'),
         subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(built.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase, language)}`,
+        accent: getWageGradeRankTheme(cid, language),
       };
     });
     const presetOpts: ModernSelectOption[] = formGrades.map((g) => ({
       value: g.id,
       label: language === 'bn' && g.grade_name_bn ? g.grade_name_bn : g.grade_name,
-      subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(g.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(calculateGrossFromGrade(g), language)}`,
+      badge: formatCurrencyBDT(calculateGrossFromGrade(g), language),
+      subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(g.basic_wage, language)}`,
+      accent: getWageGradeRankTheme(g.id, language),
     }));
     return [...customOpts, ...presetOpts];
   }, [baseSalary, customAddedGrades, formGrades, gradeId, language, profile.base_salary, t]);
@@ -1085,8 +1093,18 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.grade')}</dt>
-                <dd className="text-right font-bold text-[var(--text-primary)]">{gradeName}</dd>
+                <dt className="text-xs font-bold text-[var(--text-muted)] shrink-0">{t('profile.grade')}</dt>
+                <dd className="flex items-center justify-end gap-2 min-w-0 text-right">
+                  <span
+                    className={`h-6 min-w-[26px] px-1.5 rounded-lg inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${activeGradeRank.chipClass}`}
+                    aria-hidden="true"
+                  >
+                    {activeGradeRank.chipText}
+                  </span>
+                  <span className={`font-extrabold truncate ${activeGradeRank.textClass}`}>
+                    {gradeName}
+                  </span>
+                </dd>
               </div>
 
               <div className="flex items-center justify-between gap-4 py-2.5">
@@ -1664,7 +1682,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           {/* Separate Wage Grade & Designation with Auto-Sync + (i) Info Buttons */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <div className="flex items-center gap-1.5 mb-1">
                 <label
