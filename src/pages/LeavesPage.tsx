@@ -19,6 +19,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
 import { InfoHintButton } from '../components/InfoHintButton';
+import { ModernSelect } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
 import type {
   EstablishmentType,
@@ -38,6 +39,7 @@ import {
   formatDateLocalized,
   formatNumberLocalized,
   getTodayIsoDate,
+  toBengaliDigits,
 } from '../utils/dateHelpers';
 import { buildAlternativeHolidayLinks } from '../utils/fridayDutyEngine';
 import {
@@ -127,39 +129,26 @@ function getStatusFilterButtonClass(
   status: 'all' | LeaveStatus,
   isActive: boolean
 ): string {
+  if (!isActive) {
+    return 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]';
+  }
   switch (status) {
     case 'all':
-      return isActive
-        ? 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-sm'
-        : 'border-[#090D0A]/25 bg-[#090D0A]/6 text-[#090D0A] hover:bg-[#090D0A]/12 dark:border-[#B8FF35]/35 dark:bg-[#B8FF35]/10 dark:text-[#D5FF80] dark:hover:bg-[#B8FF35]/18';
+      return 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-sm';
     case 'draft':
-      return isActive
-        ? 'border-[#475569] bg-[#475569] text-white dark:border-[#94A3B8] dark:bg-[#64748B] dark:text-white shadow-sm'
-        : 'border-[#64748B]/35 bg-[#64748B]/10 text-[#334155] hover:bg-[#64748B]/18 dark:border-[#94A3B8]/35 dark:bg-[#64748B]/16 dark:text-[#CBD5E1] dark:hover:bg-[#64748B]/26';
+      return 'border-[#475569] bg-[#475569] text-white dark:border-[#94A3B8] dark:bg-[#64748B] dark:text-white shadow-sm';
     case 'pending':
-      return isActive
-        ? 'border-[#EA580C] bg-[#F97316] text-white shadow-sm'
-        : 'border-[#F97316]/45 bg-[#F97316]/12 text-[#C2410C] hover:bg-[#F97316]/20 dark:border-[#FB923C]/45 dark:bg-[#FB923C]/14 dark:text-[#FDBA74] dark:hover:bg-[#FB923C]/22';
+      return 'border-[#EA580C] bg-[#F97316] text-white shadow-sm';
     case 'approved':
-      return isActive
-        ? 'border-[#059669] bg-[#10B981] text-white shadow-sm'
-        : 'border-[#10B981]/45 bg-[#10B981]/12 text-[#047857] hover:bg-[#10B981]/20 dark:border-[#34D399]/45 dark:bg-[#34D399]/14 dark:text-[#6EE7B7] dark:hover:bg-[#34D399]/22';
+      return 'border-[#059669] bg-[#10B981] text-white shadow-sm';
     case 'taken':
-      return isActive
-        ? 'border-[#0D9488] bg-[#14B8A6] text-white shadow-sm'
-        : 'border-[#14B8A6]/45 bg-[#14B8A6]/12 text-[#0F766E] hover:bg-[#14B8A6]/20 dark:border-[#2DD4BF]/45 dark:bg-[#2DD4BF]/14 dark:text-[#5EEAD4] dark:hover:bg-[#2DD4BF]/22';
+      return 'border-[#0D9488] bg-[#14B8A6] text-white shadow-sm';
     case 'partially_taken':
-      return isActive
-        ? 'border-[#0284C7] bg-[#0EA5E9] text-white shadow-sm'
-        : 'border-[#0EA5E9]/45 bg-[#0EA5E9]/12 text-[#0369A1] hover:bg-[#0EA5E9]/20 dark:border-[#38BDF8]/45 dark:bg-[#38BDF8]/14 dark:text-[#7DD3FC] dark:hover:bg-[#38BDF8]/22';
+      return 'border-[#0284C7] bg-[#0EA5E9] text-white shadow-sm';
     case 'rejected':
-      return isActive
-        ? 'border-[#DC2626] bg-[#EF4444] text-white shadow-sm'
-        : 'border-[#EF4444]/45 bg-[#EF4444]/12 text-[#B91C1C] hover:bg-[#EF4444]/20 dark:border-[#F87171]/45 dark:bg-[#F87171]/14 dark:text-[#FCA5A5] dark:hover:bg-[#F87171]/22';
+      return 'border-[#DC2626] bg-[#EF4444] text-white shadow-sm';
     case 'cancelled':
-      return isActive
-        ? 'border-[#7C3AED] bg-[#8B5CF6] text-white shadow-sm'
-        : 'border-[#8B5CF6]/45 bg-[#8B5CF6]/12 text-[#6D28D9] hover:bg-[#8B5CF6]/20 dark:border-[#A78BFA]/45 dark:bg-[#A78BFA]/14 dark:text-[#C4B5FD] dark:hover:bg-[#A78BFA]/22';
+      return 'border-[#7C3AED] bg-[#8B5CF6] text-white shadow-sm';
   }
 }
 
@@ -850,18 +839,17 @@ export const LeavesPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <select
-            aria-label={t('leaves.selectYear')}
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm font-extrabold text-[var(--text-primary)] tabular-nums"
-          >
-            {yearOptions.map((yr) => (
-              <option key={yr} value={yr}>
-                {formatNumberLocalized(yr, language)}
-              </option>
-            ))}
-          </select>
+          <ModernSelect
+            ariaLabel={t('leaves.selectYear')}
+            value={String(selectedYear)}
+            onChange={(val) => setSelectedYear(Number(val))}
+            options={yearOptions.map((yr) => ({
+              value: String(yr),
+              label: language === 'bn' ? toBengaliDigits(String(yr)) : String(yr),
+            }))}
+            menuMinWidth={112}
+            className="min-w-[100px] min-h-[44px] rounded-2xl text-sm font-extrabold tabular-nums"
+          />
 
           {activeTab === 'leaves' && (
             <button
@@ -1045,7 +1033,7 @@ export const LeavesPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                  {t('leaves.recordsTitle')} ({formatNumberLocalized(selectedYear, language)})
+                  {t('leaves.recordsTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
                 </h2>
                 <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
                   {t('leaves.statusTrackerHint')}
@@ -1223,7 +1211,7 @@ export const LeavesPage: React.FC = () => {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
-                  {t('leaves.holidaysTitle')} ({formatNumberLocalized(selectedYear, language)})
+                  {t('leaves.holidaysTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
                 </h2>
                 <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
                   {t('leaves.holidaysSubtitle')}
@@ -1405,38 +1393,38 @@ export const LeavesPage: React.FC = () => {
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.establishmentType')}
                 </label>
-                <select
+                <ModernSelect
+                  ariaLabel={t('leaves.establishmentType')}
                   value={policyEst}
-                  onChange={(e) => {
-                    const est = e.target.value as EstablishmentType;
+                  onChange={(val) => {
+                    const est = val as EstablishmentType;
                     setPolicyEst(est);
                     setPolicyDivisor(String(getDefaultAccrualDivisorForEstablishment(est)));
                     setPolicyCap(String(getDefaultEarnedLeaveCapForEstablishment(est)));
                   }}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm"
-                >
-                  {ESTABLISHMENT_TYPES.map((est) => (
-                    <option key={est} value={est}>
-                      {t(`leaves.est_${est}`)}
-                    </option>
-                  ))}
-                </select>
+                  options={ESTABLISHMENT_TYPES.map((est) => ({
+                    value: est,
+                    label: t(`leaves.est_${est}`),
+                  }))}
+                  menuMinWidth={220}
+                  className="w-full min-w-0 text-xs sm:text-sm"
+                />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.weeklyOffDay')}
                 </label>
-                <select
-                  value={policyWeeklyOff}
-                  onChange={(e) => setPolicyWeeklyOff(Number(e.target.value))}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm"
-                >
-                  {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                    <option key={d} value={d}>
-                      {weekdayName(d)}
-                    </option>
-                  ))}
-                </select>
+                <ModernSelect
+                  ariaLabel={t('leaves.weeklyOffDay')}
+                  value={String(policyWeeklyOff)}
+                  onChange={(val) => setPolicyWeeklyOff(Number(val))}
+                  options={[0, 1, 2, 3, 4, 5, 6].map((d) => ({
+                    value: String(d),
+                    label: weekdayName(d),
+                  }))}
+                  menuMinWidth={168}
+                  className="w-full min-w-0 text-xs sm:text-sm"
+                />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
@@ -1527,7 +1515,7 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-3xl glossy-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
-                {t('leaves.ledgerTitle')} ({formatNumberLocalized(selectedYear, language)})
+                {t('leaves.ledgerTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
               </h2>
               <button
                 type="button"
@@ -1737,36 +1725,39 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.dayPortionLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.dayPortionLabel')}
                 value={singleDaySelected ? dayPortion : 'full_day'}
                 disabled={!singleDaySelected}
-                onChange={(e) => setDayPortion(e.target.value as LeaveDayPortion)}
-                className="app-input"
-              >
-                <option value="full_day">{t('leaves.portion_full_day')}</option>
-                <option value="first_half">{t('leaves.portion_first_half')}</option>
-                <option value="second_half">{t('leaves.portion_second_half')}</option>
-              </select>
+                onChange={(val) => setDayPortion(val as LeaveDayPortion)}
+                options={[
+                  { value: 'full_day', label: t('leaves.portion_full_day') },
+                  { value: 'first_half', label: t('leaves.portion_first_half') },
+                  { value: 'second_half', label: t('leaves.portion_second_half') },
+                ]}
+                menuMinWidth={180}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.statusLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.statusLabel')}
                 value={leaveStatus}
-                onChange={(e) => setLeaveStatus(e.target.value as LeaveStatus)}
-                className="app-input"
-              >
-                {ALL_LEAVE_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {t(`leaves.status_${st}`)}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setLeaveStatus(val as LeaveStatus)}
+                options={ALL_LEAVE_STATUSES.map((st) => ({
+                  value: st,
+                  label: t(`leaves.status_${st}`),
+                }))}
+                menuMinWidth={180}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
           </div>
 
@@ -1853,21 +1844,21 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums dark:[color-scheme:dark]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayTypeLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.holidayTypeLabel')}
                 value={holidayType}
-                onChange={(e) => setHolidayType(e.target.value as HolidayEventType)}
-                className="app-input"
-              >
-                {HOLIDAY_EVENT_TYPES.map((ht) => (
-                  <option key={ht} value={ht}>
-                    {t(`leaves.holidayType.${ht}`)}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setHolidayType(val as HolidayEventType)}
+                options={HOLIDAY_EVENT_TYPES.map((ht) => ({
+                  value: ht,
+                  label: t(`leaves.holidayType.${ht}`),
+                }))}
+                menuMinWidth={220}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
           </div>
 
@@ -1925,20 +1916,23 @@ export const LeavesPage: React.FC = () => {
                 className="app-input"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                 {t('leaves.statusLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.statusLabel')}
                 value={holidayStatus}
-                onChange={(e) => setHolidayStatus(e.target.value as HolidayEventStatus)}
-                className="app-input"
-              >
-                <option value="active">{t('leaves.holidayStatus_active')}</option>
-                <option value="scheduled">{t('leaves.holidayStatus_scheduled')}</option>
-                <option value="taken">{t('leaves.holidayStatus_taken')}</option>
-                <option value="cancelled">{t('leaves.holidayStatus_cancelled')}</option>
-              </select>
+                onChange={(val) => setHolidayStatus(val as HolidayEventStatus)}
+                options={[
+                  { value: 'active', label: t('leaves.holidayStatus_active') },
+                  { value: 'scheduled', label: t('leaves.holidayStatus_scheduled') },
+                  { value: 'taken', label: t('leaves.holidayStatus_taken') },
+                  { value: 'cancelled', label: t('leaves.holidayStatus_cancelled') },
+                ]}
+                menuMinWidth={170}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
           </div>
 
@@ -1990,14 +1984,14 @@ export const LeavesPage: React.FC = () => {
       >
         <form onSubmit={handleAddAdjustment} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                 {t('leaves.categoryLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.categoryLabel')}
                 value={adjLeaveType === 'custom' && adjCustomCatId ? `custom:${adjCustomCatId}` : adjLeaveType}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onChange={(val) => {
                   if (val.startsWith('custom:')) {
                     setAdjLeaveType('custom');
                     setAdjCustomCatId(val.slice(7));
@@ -2006,30 +2000,29 @@ export const LeavesPage: React.FC = () => {
                     setAdjCustomCatId(null);
                   }
                 }}
-                className="app-input"
-              >
-                {effectiveRules.map((r) => (
-                  <option key={r.id} value={r.leave_type === 'custom' ? `custom:${r.id}` : r.leave_type}>
-                    {getRuleLabel(r)}
-                  </option>
-                ))}
-              </select>
+                options={effectiveRules.map((r) => ({
+                  value: r.leave_type === 'custom' ? `custom:${r.id}` : r.leave_type,
+                  label: getRuleLabel(r),
+                }))}
+                menuMinWidth={210}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                 {t('leaves.adjustmentTypeLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.adjustmentTypeLabel')}
                 value={adjType}
-                onChange={(e) => setAdjType(e.target.value as LeaveBalanceAdjustmentType)}
-                className="app-input"
-              >
-                {ADJUSTMENT_TYPES.map((at) => (
-                  <option key={at} value={at}>
-                    {t(`leaves.adjType_${at}`)}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setAdjType(val as LeaveBalanceAdjustmentType)}
+                options={ADJUSTMENT_TYPES.map((at) => ({
+                  value: at,
+                  label: t(`leaves.adjType_${at}`),
+                }))}
+                menuMinWidth={210}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
           </div>
 
@@ -2122,21 +2115,21 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
                 {t('leaves.accrualMethodLabel')}
               </label>
-              <select
+              <ModernSelect
+                ariaLabel={t('leaves.accrualMethodLabel')}
                 value={ruleAccrualMethod}
-                onChange={(e) => setRuleAccrualMethod(e.target.value as LeaveAccrualMethod)}
-                className="app-input"
-              >
-                {ACCRUAL_METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {t(`leaves.accrual_${m}`)}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setRuleAccrualMethod(val as LeaveAccrualMethod)}
+                options={ACCRUAL_METHODS.map((m) => ({
+                  value: m,
+                  label: t(`leaves.accrual_${m}`),
+                }))}
+                menuMinWidth={210}
+                className="w-full min-w-0 text-xs sm:text-sm"
+              />
             </div>
             <div>
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">

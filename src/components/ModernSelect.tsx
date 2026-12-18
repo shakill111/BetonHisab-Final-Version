@@ -45,6 +45,7 @@ interface ModernSelectProps {
   customAddLabel?: string;
   customAddInputPlaceholder?: string;
   customAddConfirmLabel?: string;
+  menuMinWidth?: number;
 }
 
 interface DropdownRect {
@@ -72,6 +73,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   customAddLabel = 'Add Custom',
   customAddInputPlaceholder = 'Type custom name...',
   customAddConfirmLabel = 'Add',
+  menuMinWidth,
 }) => {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -135,7 +137,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
       150,
       Math.min(hasAccents ? 380 : 280, availableSpace - gap - (searchable ? 58 : 0))
     );
-    const width = Math.min(Math.max(box.width, hasAccents ? 356 : 280), viewportW - margin * 2);
+    const minMenuWidth = menuMinWidth ?? (hasAccents ? 356 : 280);
+    const width = Math.min(Math.max(box.width, minMenuWidth), viewportW - margin * 2);
     const left = Math.max(margin, Math.min(box.left, viewportW - width - margin));
     const top = Math.round(openUpward ? box.top - gap : box.bottom + gap);
     const roundedLeft = Math.round(left);
@@ -161,7 +164,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         openUpward,
       };
     });
-  }, [searchable, hasAccents]);
+  }, [searchable, hasAccents, menuMinWidth]);
 
   useEffect(() => {
     return subscribeFloatingOverlayClose(floatingId, () => {

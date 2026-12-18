@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { ModernSelect } from './ModernSelect';
 import type { LanguagePref } from '../types/rmg';
 import {
   clampIsoDate,
@@ -111,6 +112,21 @@ export const SmartDateInput: React.FC<SmartDateInputProps> = ({
   const monthAria = language === 'bn' ? `${ariaLabel ? `${ariaLabel} - ` : ''}মাস` : `${ariaLabel ? `${ariaLabel} - ` : ''}Month`;
   const yearAria = language === 'bn' ? `${ariaLabel ? `${ariaLabel} - ` : ''}বছর` : `${ariaLabel ? `${ariaLabel} - ` : ''}Year`;
 
+  const daySelectOptions = useMemo(
+    () => dayOptions.map((d) => ({ value: String(d), label: formatNum(d, 2) })),
+    [dayOptions, language]
+  );
+
+  const monthSelectOptions = useMemo(
+    () => monthOptions.map((m) => ({ value: String(m), label: getMonthLabelLocalized(m, language) })),
+    [monthOptions, language]
+  );
+
+  const yearSelectOptions = useMemo(
+    () => yearOptions.map((y) => ({ value: String(y), label: formatNum(y) })),
+    [yearOptions, language]
+  );
+
   return (
     <div
       data-date-value={resolvedIso}
@@ -118,47 +134,35 @@ export const SmartDateInput: React.FC<SmartDateInputProps> = ({
       aria-label={ariaLabel}
       className={`grid grid-cols-[minmax(0,0.82fr)_minmax(0,1.34fr)_minmax(0,1.02fr)] gap-1.5 ${className}`}
     >
-      <select
+      <ModernSelect
         id={id}
-        value={parts.day}
-        aria-label={dayAria}
-        onChange={(e) => emitDate(parts.year, parts.month, Number(e.target.value))}
-        className="app-input !px-2 sm:!px-2.5 text-[13px] font-bold tabular-nums cursor-pointer dark:[color-scheme:dark]"
-      >
-        {dayOptions.map((d) => (
-          <option key={d} value={d}>
-            {formatNum(d, 2)}
-          </option>
-        ))}
-      </select>
+        value={String(parts.day)}
+        ariaLabel={dayAria}
+        onChange={(val) => emitDate(parts.year, parts.month, Number(val))}
+        options={daySelectOptions}
+        menuMinWidth={92}
+        className="!px-2 sm:!px-2.5 text-[13px] font-bold tabular-nums"
+      />
 
-      <select
+      <ModernSelect
         id={`${id}-month`}
-        value={parts.month}
-        aria-label={monthAria}
-        onChange={(e) => emitDate(parts.year, Number(e.target.value), parts.day)}
-        className="app-input !px-2 sm:!px-2.5 text-[13px] font-bold cursor-pointer dark:[color-scheme:dark]"
-      >
-        {monthOptions.map((m) => (
-          <option key={m} value={m}>
-            {getMonthLabelLocalized(m, language)}
-          </option>
-        ))}
-      </select>
+        value={String(parts.month)}
+        ariaLabel={monthAria}
+        onChange={(val) => emitDate(parts.year, Number(val), parts.day)}
+        options={monthSelectOptions}
+        menuMinWidth={136}
+        className="!px-2 sm:!px-2.5 text-[13px] font-bold"
+      />
 
-      <select
+      <ModernSelect
         id={`${id}-year`}
-        value={parts.year}
-        aria-label={yearAria}
-        onChange={(e) => emitDate(Number(e.target.value), parts.month, parts.day)}
-        className="app-input !px-2 sm:!px-2.5 text-[13px] font-bold tabular-nums cursor-pointer dark:[color-scheme:dark]"
-      >
-        {yearOptions.map((y) => (
-          <option key={y} value={y}>
-            {formatNum(y)}
-          </option>
-        ))}
-      </select>
+        value={String(parts.year)}
+        ariaLabel={yearAria}
+        onChange={(val) => emitDate(Number(val), parts.month, parts.day)}
+        options={yearSelectOptions}
+        menuMinWidth={108}
+        className="!px-2 sm:!px-2.5 text-[13px] font-bold tabular-nums"
+      />
     </div>
   );
 };
