@@ -1,9 +1,21 @@
-import type { AttendanceRecord, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
+import type {
+  AttendanceRecord,
+  HolidayEvent,
+  LeaveRequest,
+  OvertimeRecord,
+  WageGrade,
+  WorkerProfile,
+} from '../types/rmg';
 import {
   isExtraWageHolidayDutyRecord,
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
 } from './fridayDutyEngine';
+import {
+  ACTIVE_LEAVE_STATUSES,
+  countFestivalHolidayDutiesInMonth,
+  expandLeaveDates,
+} from './leaveHolidayEngine';
 
 export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (Bangladesh Labour Act Sec. 108 & Labour Rules 2015 Rule 102)
 export const DEFAULT_SNACK_BILL_BDT = 40;
@@ -277,6 +289,10 @@ export interface MonthlyPayrollSummary {
   targetBonus: number;
   festivalBonus: number;
   absenceDeduction: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  unpaidLeaveDeduction: number;
+  festivalHolidayDutyDays: number;
   netSalary: number;
 }
 
@@ -287,8 +303,20 @@ export function calculateMonthlyPayroll(params: {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   includeFestivalBonus?: boolean;
+  leaves?: LeaveRequest[];
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
 }): MonthlyPayrollSummary {
-  const { monthYear, profile, grade, attendance, overtime, includeFestivalBonus = false } = params;
+  const {
+    monthYear,
+    profile,
+    grade,
+    attendance,
+    overtime,
+    includeFestivalBonus = false,
+    leaves = [],
+    holidayEvents = [],
+  } = params;
 
   const monthAttendance = attendance.filter((a) => a.date.startsWith(monthYear));
   const monthOvertime = overtime.filter((o) => o.date.startsWith(monthYear));
@@ -375,6 +403,37 @@ export function calculateMonthlyPayroll(params: {
   // Daily deduction for unapproved absence is basic_wage / 30 (per Bangladesh Labour Act wage rules)
   const absenceDeduction = roundCurrency((grade.basic_wage / 30) * absentDays);
 
+  // Leave reconciliation (optional, zero impact when `leaves` is empty/omitted)
+  // Unpaid Leave (LWP) is deducted ONCE at basic_wage / 30 and excludes dates already marked `absent`.
+  const absentDateSet = new Set(
+    monthAttendance.filter((a) => a.status === 'absent').map((a) => a.date)
+  );
+  let paidLeaveDays = 0;
+  let unpaidLeaveDays = 0;
+  for (const lv of leaves) {
+    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
+    const dates = expandLeaveDates(lv);
+    const isHalfDay =
+      dates.length === 1 && (lv.day_portion === 'first_half' || lv.day_portion === 'second_half');
+    const weight = isHalfDay ? 0.5 : 1;
+    for (const d of dates) {
+      if (!d.startsWith(monthYear)) continue;
+      if (lv.leave_type === 'unpaid') {
+        if (!absentDateSet.has(d)) unpaidLeaveDays += weight;
+      } else {
+        paidLeaveDays += weight;
+      }
+    }
+  }
+  paidLeaveDays = roundCurrency(paidLeaveDays);
+  unpaidLeaveDays = roundCurrency(unpaidLeaveDays);
+  const unpaidLeaveDeduction = roundCurrency((grade.basic_wage / 30) * unpaidLeaveDays);
+  const festivalHolidayDutyDays = countFestivalHolidayDutiesInMonth(
+    monthAttendance,
+    holidayEvents,
+    monthYear
+  );
+
   // Legacy unadjusted holiday/Friday duty adds 1 day of statutory wage (Basic + DA) per duty day (on top of monthly gross)
   const safeDearnessForHoliday =
     typeof profile.dearness_allowance === 'number' &&
@@ -401,7 +460,8 @@ export function calculateMonthlyPayroll(params: {
         attendanceBonusEarned +
         targetBonus +
         festivalBonus -
-        absenceDeduction
+        absenceDeduction -
+        unpaidLeaveDeduction
     )
   );
 
@@ -434,6 +494,10 @@ export function calculateMonthlyPayroll(params: {
     targetBonus,
     festivalBonus,
     absenceDeduction,
+    paidLeaveDays,
+    unpaidLeaveDays,
+    unpaidLeaveDeduction,
+    festivalHolidayDutyDays,
     netSalary,
   };
 }

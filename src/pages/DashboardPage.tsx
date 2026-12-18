@@ -13,7 +13,6 @@ import {
   Moon,
   Plus,
   Scale,
-  Sparkles,
   Timer,
   UserCheck,
   Wallet,
@@ -25,6 +24,7 @@ import { DailyLogBottomSheet } from '../components/DailyLogBottomSheet';
 import { DemoAccountBanner } from '../components/DemoAccountBanner';
 import { HolidayAdjustmentsModal } from '../components/HolidayAdjustmentsModal';
 import { InfoHintButton } from '../components/InfoHintButton';
+import { LeaveSummaryHeroCard } from '../components/LeaveSummaryHeroCard';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { NotificationsSheet } from '../components/NotificationsSheet';
 import { SkeletonLoader } from '../components/SkeletonLoader';
@@ -42,7 +42,6 @@ import {
   formatNumberLocalized,
   getCurrentMonthYear,
   getRelativeDayLabel,
-  getTimeOfDayGreetingKey,
   getTodayIsoDate,
 } from '../utils/dateHelpers';
 import {
@@ -68,9 +67,13 @@ export const DashboardPage: React.FC = () => {
     language,
     profile,
     activeGrade,
-    companies,
     attendance,
     overtime,
+    leaves,
+    holidayEvents,
+    leaveRules,
+    leaveAdjustments,
+    leavePolicy,
     unreadCount,
     holidayCompensationTarget,
     completedHolidayAdjustments,
@@ -94,14 +97,6 @@ export const DashboardPage: React.FC = () => {
     setDailyLogOpen(true);
   };
 
-  const factoryName = useMemo(() => {
-    return (
-      companies.find((c) => c.id === profile.company_id)?.name ??
-      profile.custom_company_name ??
-      ''
-    );
-  }, [companies, profile.company_id, profile.custom_company_name]);
-
   const payroll = useMemo(() => {
     return calculateMonthlyPayroll({
       monthYear: currentMonth,
@@ -109,8 +104,11 @@ export const DashboardPage: React.FC = () => {
       grade: activeGrade,
       attendance,
       overtime,
+      leaves,
+      holidayEvents,
+      weeklyOffDay: leavePolicy.weekly_off_day,
     });
-  }, [currentMonth, profile, activeGrade, attendance, overtime]);
+  }, [currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day]);
 
   const presentDays = useMemo(() => {
     return calculatePresentDaysForMonth(attendance, currentMonth);
@@ -139,7 +137,6 @@ export const DashboardPage: React.FC = () => {
     });
   }, [nightRate, overtime, payroll.hourlyOtRate, snackRate]);
 
-  const greetingKey = getTimeOfDayGreetingKey();
   const firstName = useMemo(() => {
     const raw = (profile.full_name || '').trim();
     if (!raw) return language === 'bn' ? 'শ্রমিক' : 'Worker';
@@ -149,11 +146,6 @@ export const DashboardPage: React.FC = () => {
   }, [language, profile.full_name]);
 
   const avatarInitial = firstName.charAt(0).toUpperCase();
-
-  const gradeTitle =
-    language === 'bn' && activeGrade.grade_name_bn
-      ? activeGrade.grade_name_bn
-      : activeGrade.grade_name;
 
   // Merge attendance & overtime logs, sort newest-first, keep last 3 entries
   const recentLogs = useMemo<RecentFeedItem[]>(() => {
@@ -295,82 +287,23 @@ export const DashboardPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Hero Card with Today's Date, Greeting, Today Status Pill & Payday Countdown */}
-      <section className="rounded-3xl glossy-hero text-white p-5 space-y-3.5">
-        <div className="relative z-10 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[#B8FF35] flex items-center gap-1.5 tabular-nums">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{formatDateLocalized(today, language)}</span>
-            </p>
-            <h2 className="mt-1.5 text-lg sm:text-xl font-extrabold tracking-tight text-white">
-              {t(`dashboard.good_${greetingKey}`)}
-            </h2>
-            <p className="mt-1 text-xs font-medium text-white/75 truncate">
-              {factoryName} · {gradeTitle}
-            </p>
-          </div>
-
-          <Link
-            to="/payslip"
-            className="min-h-[42px] px-3.5 rounded-2xl border border-[#B8FF35]/40 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 text-[13px] sm:text-sm font-extrabold text-[#B8FF35] inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-all"
-          >
-            <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="whitespace-nowrap">{t('nav.payslip')}</span>
-          </Link>
-        </div>
-
-        <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/12">
-          <button
-            type="button"
-            onClick={() => openDailyLog({ date: today, step: 1 })}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-all active:scale-95 ${
-              todayAttendance?.status === 'absent'
-                ? 'border-[#FF4545]/55 bg-[#FF4545]/20 text-[#FF8A8A]'
-                : todayAttendance || todayOvertime
-                  ? 'border-[#B8FF35]/45 bg-[#B8FF35]/16 text-[#B8FF35]'
-                  : 'border-white/20 bg-white/10 text-white/90 hover:border-[#B8FF35]/50'
-            }`}
-          >
-            <CalendarCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              {todayAttendance?.status === 'absent'
-                ? t('dashboard.todayAbsentBadge')
-                : todayAttendance || todayOvertime
-                  ? `${t('dashboard.todayLoggedSummary', {
-                      status: isGeneralDutyRecord(todayAttendance)
-                        ? t('fridayDuty.generalDutyShort')
-                        : todayAttendance
-                          ? t(`attendance.${todayAttendance.status}`)
-                          : t('fridayDuty.overtimeDutyShort'),
-                    })}${
-                      todayOvertime && todayOvertime.hours > 0
-                        ? ` · +${formatNumberLocalized(todayOvertime.hours, language, 1)} ${t(
-                            'attendance.hoursSuffix'
-                          )}`
-                        : ''
-                    }`
-                  : `${t('dashboard.todayStatus')}: ${t('dashboard.notLoggedYet')}`}
-            </span>
-          </button>
-
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF8A24]/40 bg-[#FF8A24]/16 px-2.5 py-1.5 text-xs font-extrabold text-[#FFA754] tabular-nums">
-            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              {paydayInfo.isWindow
-                ? t('dashboard.paydayToday')
-                : t('dashboard.paydayCountdown', {
-                    days: formatNumberLocalized(paydayInfo.daysLeft, language),
-                  })}
-            </span>
-            <InfoHintButton
-              title={t('dashboard.paydayInfoTitle')}
-              body={t('dashboard.paydayInfoBody')}
-              ariaLabel={t('dashboard.paydayInfoTitle')}
-            />
-          </div>
-        </div>
-      </section>
+      {/* Hero Card: 7-Category Color-Coded Leave Indicators, Today Status & Payday Countdown */}
+      <LeaveSummaryHeroCard
+        today={today}
+        language={language}
+        profile={profile}
+        attendance={attendance}
+        overtime={overtime}
+        leaves={leaves}
+        holidayEvents={holidayEvents}
+        leaveRules={leaveRules}
+        leaveAdjustments={leaveAdjustments}
+        leavePolicy={leavePolicy}
+        todayAttendance={todayAttendance}
+        todayOvertime={todayOvertime}
+        paydayInfo={paydayInfo}
+        onOpenDailyLog={() => openDailyLog({ date: today, step: 1 })}
+      />
 
       {isDemoAccount && <DemoAccountBanner variant="card" />}
 

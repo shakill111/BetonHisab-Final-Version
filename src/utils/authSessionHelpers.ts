@@ -13,7 +13,11 @@ import type {
   Company,
   Gender,
   Helpline,
+  HolidayEvent,
   LanguagePref,
+  LeaveBalanceAdjustment,
+  LeaveCategoryRule,
+  LeavePolicySettings,
   LeaveRequest,
   NotificationPreferences,
   OvertimeRecord,
@@ -23,6 +27,7 @@ import type {
   WorkerProfile,
 } from '../types/rmg';
 import { getCurrentMonthYear, getTodayIsoDate } from './dateHelpers';
+import { createDefaultLeavePolicySettings } from './leaveHolidayEngine';
 import type { ReminderTracker } from './notificationEngine';
 import { createBlankProfile, isUuid } from './profileHydrationHelpers';
 
@@ -46,6 +51,10 @@ export interface PersistedAppState {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
+  holidayEvents: HolidayEvent[];
+  leaveRules: LeaveCategoryRule[];
+  leaveAdjustments: LeaveBalanceAdjustment[];
+  leavePolicy: LeavePolicySettings;
   paySlips: PaySlip[];
   companies: Company[];
   grades: WageGrade[];
@@ -133,6 +142,10 @@ export function createDefaultPersistedState(): PersistedAppState {
     attendance: [],
     overtime: [],
     leaves: [],
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    leavePolicy: createDefaultLeavePolicySettings(),
     paySlips: [],
     companies: INITIAL_COMPANIES,
     grades: RMG_2026_GRADES,
@@ -163,6 +176,10 @@ export function buildCleanSignedOutState(prev: PersistedAppState): PersistedAppS
     attendance: [],
     overtime: [],
     leaves: [],
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    leavePolicy: createDefaultLeavePolicySettings(),
     paySlips: [],
     companies: INITIAL_COMPANIES,
     grades: RMG_2026_GRADES,
@@ -204,6 +221,10 @@ export function buildDemoSessionState(
     attendance: seed.attendance,
     overtime: seed.overtime,
     leaves: seed.leaves,
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    leavePolicy: createDefaultLeavePolicySettings(),
     paySlips: seed.paySlips,
     companies: INITIAL_COMPANIES,
     grades: RMG_2026_GRADES,

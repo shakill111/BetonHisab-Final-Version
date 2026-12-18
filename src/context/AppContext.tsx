@@ -21,7 +21,12 @@ import type {
   Company,
   Gender,
   Helpline,
+  HolidayEvent,
   LanguagePref,
+  LeaveBalanceAdjustment,
+  LeaveCategoryRule,
+  LeaveDayPortion,
+  LeavePolicySettings,
   LeaveRequest,
   LeaveStatus,
   LeaveType,
@@ -37,6 +42,12 @@ import type {
   WorkerProfile,
 } from '../types/rmg';
 import { resolveAlternativeHolidayStatus } from '../utils/fridayDutyEngine';
+import {
+  applyLeaveStatusTransition,
+  createDefaultLeavePolicySettings,
+  getLeaveRecordDayCount,
+  getLeaveRecordYear,
+} from '../utils/leaveHolidayEngine';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -211,6 +222,13 @@ function loadInitialState(): PersistedState {
       reminderTracker: parsed.reminderTracker
         ? { ...defaultState.reminderTracker, ...parsed.reminderTracker }
         : defaultState.reminderTracker,
+      leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
+      holidayEvents: Array.isArray(parsed.holidayEvents) ? parsed.holidayEvents : [],
+      leaveRules: Array.isArray(parsed.leaveRules) ? parsed.leaveRules : [],
+      leaveAdjustments: Array.isArray(parsed.leaveAdjustments) ? parsed.leaveAdjustments : [],
+      leavePolicy: parsed.leavePolicy
+        ? { ...createDefaultLeavePolicySettings(), ...parsed.leavePolicy }
+        : createDefaultLeavePolicySettings(),
       holidayCompensationTarget:
         typeof parsed.holidayCompensationTarget === 'number' &&
         Number.isFinite(parsed.holidayCompensationTarget)
@@ -250,6 +268,10 @@ interface AppContextValue {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
+  holidayEvents: HolidayEvent[];
+  leaveRules: LeaveCategoryRule[];
+  leaveAdjustments: LeaveBalanceAdjustment[];
+  leavePolicy: LeavePolicySettings;
   paySlips: PaySlip[];
   notificationPrefs: NotificationPreferences;
   holidayCompensationTarget: number;
@@ -337,9 +359,40 @@ interface AppContextValue {
     startDate: string;
     endDate: string;
     reason: string;
-  }) => Promise<void>;
-  cancelLeaveRequest: (leaveId: string) => Promise<void>;
-  updateLeaveStatus: (leaveId: string, status: LeaveStatus) => Promise<void>;
+    status?: LeaveStatus;
+    dayPortion?: LeaveDayPortion;
+    customCategoryId?: string | null;
+    supportingDocRef?: string;
+    leaveYear?: number;
+  }) => Promise<LeaveRequest>;
+  updateLeaveRecord: (
+    leaveId: string,
+    patch: {
+      leaveType?: LeaveType;
+      startDate?: string;
+      endDate?: string;
+      reason?: string;
+      status?: LeaveStatus;
+      dayPortion?: LeaveDayPortion;
+      customCategoryId?: string | null;
+      supportingDocRef?: string;
+      note?: string;
+    }
+  ) => Promise<void>;
+  cancelLeaveRequest: (leaveId: string, reason?: string) => Promise<void>;
+  deleteLeaveRecord: (leaveId: string) => Promise<void>;
+  updateLeaveStatus: (leaveId: string, status: LeaveStatus, note?: string) => Promise<void>;
+  upsertHolidayEvent: (
+    event: Omit<HolidayEvent, 'id' | 'user_id'> & { id?: string }
+  ) => Promise<HolidayEvent>;
+  deleteHolidayEvent: (eventId: string) => Promise<void>;
+  saveLeaveRule: (rule: LeaveCategoryRule) => Promise<LeaveCategoryRule>;
+  deleteLeaveRule: (ruleId: string) => Promise<void>;
+  addLeaveAdjustment: (
+    adjustment: Omit<LeaveBalanceAdjustment, 'id' | 'user_id'>
+  ) => Promise<LeaveBalanceAdjustment>;
+  deleteLeaveAdjustment: (adjustmentId: string) => Promise<void>;
+  updateLeavePolicy: (patch: Partial<LeavePolicySettings>) => Promise<void>;
   savePaySlip: (slip: Omit<PaySlip, 'id' | 'user_id'>) => Promise<void>;
 }
 
@@ -444,6 +497,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           { data: slipData },
           { data: notifData },
           { data: prefRow },
+          holidayRes,
+          rulesRes,
+          adjustmentsRes,
+          policyRes,
         ] = await Promise.all([
           sb.from('ads').select('*').eq('is_active', true),
           sb.from('attendance').select('*').eq('user_id', uid),
@@ -456,6 +513,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .order('created_at', { ascending: false })
             .limit(40),
           sb.from('worker_preferences').select('*').eq('user_id', uid).maybeSingle(),
+          sb.from('holiday_events').select('*').eq('user_id', uid).order('date', { ascending: true }),
+          sb.from('leave_category_rules').select('*').eq('user_id', uid),
+          sb.from('leave_balance_adjustments').select('*').eq('user_id', uid).order('effective_date', { ascending: false }),
+          sb.from('leave_policy_settings').select('*').eq('user_id', uid).maybeSingle(),
         ]);
 
         if (!active) return;
@@ -580,6 +641,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : isSameUser
                 ? prev.leaves
                 : [],
+            holidayEvents:
+              !holidayRes.error && Array.isArray(holidayRes.data)
+                ? (holidayRes.data as HolidayEvent[])
+                : isSameUser
+                  ? prev.holidayEvents
+                  : [],
+            leaveRules:
+              !rulesRes.error && Array.isArray(rulesRes.data)
+                ? (rulesRes.data as LeaveCategoryRule[])
+                : isSameUser
+                  ? prev.leaveRules
+                  : [],
+            leaveAdjustments:
+              !adjustmentsRes.error && Array.isArray(adjustmentsRes.data)
+                ? (adjustmentsRes.data as LeaveBalanceAdjustment[])
+                : isSameUser
+                  ? prev.leaveAdjustments
+                  : [],
+            leavePolicy:
+              !policyRes.error && policyRes.data
+                ? { ...createDefaultLeavePolicySettings(), ...(policyRes.data as Partial<LeavePolicySettings>) }
+                : isSameUser
+                  ? prev.leavePolicy
+                  : createDefaultLeavePolicySettings(),
             paySlips: Array.isArray(slipData)
               ? (slipData as PaySlip[])
               : isSameUser
@@ -2129,29 +2214,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const submitLeaveRequest = useCallback(
-    async (params: { leaveType: LeaveType; startDate: string; endDate: string; reason: string }) => {
-      const userId = state.user?.id ?? state.profile.id;
-      let resolvedId = `lv-${Date.now()}`;
+    async (params: {
+      leaveType: LeaveType;
+      startDate: string;
+      endDate: string;
+      reason: string;
+      status?: LeaveStatus;
+      dayPortion?: LeaveDayPortion;
+      customCategoryId?: string | null;
+      supportingDocRef?: string;
+      leaveYear?: number;
+    }): Promise<LeaveRequest> => {
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const nowIso = new Date().toISOString();
+      const targetStatus: LeaveStatus = params.status ?? 'pending';
+      const dayPortion: LeaveDayPortion = params.dayPortion ?? 'full_day';
+      const totalDays = getLeaveRecordDayCount({
+        start_date: params.startDate,
+        end_date: params.endDate,
+        day_portion: dayPortion,
+      });
+      const leaveYear = params.leaveYear ?? getLeaveRecordYear({ start_date: params.startDate });
+      const cleanReason = params.reason.trim();
+      const cleanDocRef = params.supportingDocRef?.trim() ?? '';
+      const initialHistory = [{ status: targetStatus, changed_at: nowIso }];
+      let resolvedId = `lv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          const { data } = await supabase
-            .from('leaves')
-            .insert({
-              user_id: userId,
-              leave_type: params.leaveType,
-              start_date: params.startDate,
-              end_date: params.endDate,
-              status: 'pending',
-              reason: params.reason.trim(),
-            })
-            .select('id')
-            .single();
-          if (data && typeof data.id === 'string') {
-            resolvedId = data.id;
-          }
-        } catch {
-          notifyNetworkFailure();
+        const payload = {
+          user_id: userId,
+          leave_type: params.leaveType,
+          start_date: params.startDate,
+          end_date: params.endDate,
+          status: targetStatus,
+          reason: cleanReason,
+          leave_year: leaveYear,
+          day_portion: dayPortion,
+          total_days: totalDays,
+          custom_category_id: params.customCategoryId ?? null,
+          supporting_doc_ref: cleanDocRef,
+          status_history: initialHistory,
+        };
+        const { data, error } = await supabase
+          .from('leaves')
+          .insert(payload)
+          .select('id')
+          .single();
+
+        if (error) {
+          throw new Error(error.message || 'Failed to save leave record');
+        }
+        if (data && typeof data.id === 'string') {
+          resolvedId = data.id;
         }
       }
 
@@ -2161,54 +2275,384 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         leave_type: params.leaveType,
         start_date: params.startDate,
         end_date: params.endDate,
-        status: 'pending',
-        reason: params.reason.trim(),
+        status: targetStatus,
+        reason: cleanReason,
+        leave_year: leaveYear,
+        day_portion: dayPortion,
+        total_days: totalDays,
+        custom_category_id: params.customCategoryId ?? null,
+        supporting_doc_ref: cleanDocRef,
+        status_history: initialHistory,
+        created_at: nowIso,
+        updated_at: nowIso,
       };
       setState((prev) => ({
         ...prev,
         leaves: [newLeave, ...prev.leaves],
       }));
+      return newLeave;
     },
-    [notifyNetworkFailure, state.profile.id, state.user?.id]
+    []
   );
 
-  const cancelLeaveRequest = useCallback(async (leaveId: string) => {
+  const updateLeaveRecord = useCallback(
+    async (
+      leaveId: string,
+      patch: {
+        leaveType?: LeaveType;
+        startDate?: string;
+        endDate?: string;
+        reason?: string;
+        status?: LeaveStatus;
+        dayPortion?: LeaveDayPortion;
+        customCategoryId?: string | null;
+        supportingDocRef?: string;
+        note?: string;
+      }
+    ): Promise<void> => {
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const existing = stateRef.current.leaves.find((l) => l.id === leaveId);
+      if (!existing) throw new Error('Leave record not found');
+
+      const nowIso = new Date().toISOString();
+      const nextStart = patch.startDate ?? existing.start_date;
+      const nextEnd = patch.endDate ?? existing.end_date;
+      const nextPortion = patch.dayPortion ?? existing.day_portion ?? 'full_day';
+      const nextTotalDays = getLeaveRecordDayCount({
+        start_date: nextStart,
+        end_date: nextEnd,
+        day_portion: nextPortion,
+      });
+      const nextLeaveYear = getLeaveRecordYear({ start_date: nextStart });
+      const baseNext: LeaveRequest = {
+        ...existing,
+        leave_type: patch.leaveType ?? existing.leave_type,
+        start_date: nextStart,
+        end_date: nextEnd,
+        reason: patch.reason !== undefined ? patch.reason.trim() : existing.reason,
+        day_portion: nextPortion,
+        total_days: nextTotalDays,
+        leave_year: nextLeaveYear,
+        custom_category_id:
+          patch.customCategoryId !== undefined ? patch.customCategoryId : existing.custom_category_id ?? null,
+        supporting_doc_ref:
+          patch.supportingDocRef !== undefined
+            ? patch.supportingDocRef.trim()
+            : existing.supporting_doc_ref ?? '',
+        updated_at: nowIso,
+      };
+      const updated =
+        patch.status && patch.status !== existing.status
+          ? applyLeaveStatusTransition({
+              record: baseNext,
+              nextStatus: patch.status,
+              note: patch.note,
+              nowIso,
+            })
+          : baseNext;
+
+      if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
+        const dbPatch = {
+          leave_type: updated.leave_type,
+          start_date: updated.start_date,
+          end_date: updated.end_date,
+          status: updated.status,
+          reason: updated.reason,
+          leave_year: updated.leave_year,
+          day_portion: updated.day_portion,
+          total_days: updated.total_days,
+          custom_category_id: updated.custom_category_id ?? null,
+          supporting_doc_ref: updated.supporting_doc_ref ?? '',
+          status_history: updated.status_history ?? [],
+          cancelled_at: updated.cancelled_at ?? null,
+          cancelled_reason: updated.cancelled_reason ?? '',
+        };
+        let query = supabase.from('leaves').update(dbPatch).eq('id', leaveId);
+        if (isUuid(userId)) query = query.eq('user_id', userId);
+        const { error } = await query;
+        if (error) {
+          throw new Error(error.message || 'Failed to update leave record');
+        }
+      }
+
+      setState((prev) => ({
+        ...prev,
+        leaves: prev.leaves.map((l) => (l.id === leaveId ? updated : l)),
+      }));
+    },
+    []
+  );
+
+  // Soft cancellation preserves audit history and restores leave balance automatically
+  const cancelLeaveRequest = useCallback(async (leaveId: string, reason?: string): Promise<void> => {
+    await updateLeaveRecord(leaveId, {
+      status: 'cancelled',
+      note: reason?.trim() || 'Cancelled by worker',
+    });
+  }, [updateLeaveRecord]);
+
+  // Explicit permanent hard delete
+  const deleteLeaveRecord = useCallback(async (leaveId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
     if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
-      try {
-        let query = supabase.from('leaves').delete().eq('id', leaveId);
-        if (isUuid(userId)) {
-          query = query.eq('user_id', userId);
-        }
-        await query;
-      } catch {
-        notifyNetworkFailure();
+      let query = supabase.from('leaves').delete().eq('id', leaveId);
+      if (isUuid(userId)) {
+        query = query.eq('user_id', userId);
+      }
+      const { error } = await query;
+      if (error) {
+        throw new Error(error.message || 'Failed to delete leave record');
       }
     }
     setState((prev) => ({
       ...prev,
       leaves: prev.leaves.filter((l) => l.id !== leaveId),
     }));
-  }, [notifyNetworkFailure]);
+  }, []);
 
-  const updateLeaveStatus = useCallback(async (leaveId: string, status: LeaveStatus) => {
-    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
-    if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
-      try {
-        let query = supabase.from('leaves').update({ status }).eq('id', leaveId);
-        if (isUuid(userId)) {
-          query = query.eq('user_id', userId);
+  const updateLeaveStatus = useCallback(
+    async (leaveId: string, status: LeaveStatus, note?: string): Promise<void> => {
+      await updateLeaveRecord(leaveId, { status, note });
+    },
+    [updateLeaveRecord]
+  );
+
+  const upsertHolidayEvent = useCallback(
+    async (event: Omit<HolidayEvent, 'id' | 'user_id'> & { id?: string }): Promise<HolidayEvent> => {
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const nowIso = new Date().toISOString();
+      const isEditing = Boolean(event.id);
+      let resolvedId = event.id ?? `hol-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      const rowPayload = {
+        user_id: userId,
+        date: event.date,
+        name_en: event.name_en.trim(),
+        name_bn: event.name_bn.trim(),
+        event_type: event.event_type,
+        is_paid: event.is_paid,
+        source_ref: event.source_ref?.trim() ?? '',
+        effective_year: event.effective_year,
+        note: event.note?.trim() ?? '',
+        linked_duty_date: event.linked_duty_date || null,
+        status: event.status,
+      };
+
+      if (isSupabaseConfigured && supabase && isUuid(userId)) {
+        if (isEditing && isUuid(resolvedId)) {
+          const { error } = await supabase
+            .from('holiday_events')
+            .update(rowPayload)
+            .eq('id', resolvedId)
+            .eq('user_id', userId);
+          if (error) throw new Error(error.message || 'Failed to update holiday event');
+        } else {
+          const { data, error } = await supabase
+            .from('holiday_events')
+            .insert(rowPayload)
+            .select('id')
+            .single();
+          if (error) throw new Error(error.message || 'Failed to create holiday event');
+          if (data && typeof data.id === 'string') resolvedId = data.id;
         }
-        await query;
-      } catch {
-        notifyNetworkFailure();
       }
+
+      const saved: HolidayEvent = {
+        ...rowPayload,
+        id: resolvedId,
+        updated_at: nowIso,
+        created_at: event.created_at ?? nowIso,
+      };
+
+      setState((prev) => {
+        const exists = prev.holidayEvents.some((h) => h.id === saved.id);
+        const nextList = exists
+          ? prev.holidayEvents.map((h) => (h.id === saved.id ? saved : h))
+          : [...prev.holidayEvents, saved];
+        return {
+          ...prev,
+          holidayEvents: nextList.sort((a, b) => a.date.localeCompare(b.date)),
+        };
+      });
+      return saved;
+    },
+    []
+  );
+
+  const deleteHolidayEvent = useCallback(async (eventId: string): Promise<void> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    if (isSupabaseConfigured && supabase && isUuid(eventId)) {
+      let query = supabase.from('holiday_events').delete().eq('id', eventId);
+      if (isUuid(userId)) query = query.eq('user_id', userId);
+      const { error } = await query;
+      if (error) throw new Error(error.message || 'Failed to delete holiday event');
     }
     setState((prev) => ({
       ...prev,
-      leaves: prev.leaves.map((l) => (l.id === leaveId ? { ...l, status } : l)),
+      holidayEvents: prev.holidayEvents.filter((h) => h.id !== eventId),
     }));
-  }, [notifyNetworkFailure]);
+  }, []);
+
+  const saveLeaveRule = useCallback(async (rule: LeaveCategoryRule): Promise<LeaveCategoryRule> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const nowIso = new Date().toISOString();
+    const saved: LeaveCategoryRule = {
+      ...rule,
+      user_id: userId,
+      updated_at: nowIso,
+    };
+
+    if (isSupabaseConfigured && supabase && isUuid(userId)) {
+      const { error } = await supabase.from('leave_category_rules').upsert(
+        {
+          id: saved.id,
+          user_id: userId,
+          leave_type: saved.leave_type,
+          label_en: saved.label_en,
+          label_bn: saved.label_bn,
+          source_type: saved.source_type,
+          is_paid: saved.is_paid,
+          annual_entitlement: saved.annual_entitlement,
+          accrual_method: saved.accrual_method,
+          accrual_rate: saved.accrual_rate,
+          min_service_months: saved.min_service_months,
+          carry_forward_allowed: saved.carry_forward_allowed,
+          max_accumulation: saved.max_accumulation,
+          encashment_eligible: saved.encashment_eligible,
+          requires_medical_doc: saved.requires_medical_doc,
+          partial_day_allowed: saved.partial_day_allowed,
+          effective_from: saved.effective_from,
+          effective_to: saved.effective_to ?? null,
+          is_active: saved.is_active,
+          establishment_types: saved.establishment_types,
+          legal_source: saved.legal_source,
+          legal_section: saved.legal_section,
+          verification_status: saved.verification_status,
+          verification_note_en: saved.verification_note_en,
+          verification_note_bn: saved.verification_note_bn,
+        },
+        { onConflict: 'user_id,id' }
+      );
+      if (error) throw new Error(error.message || 'Failed to save leave rule');
+    }
+
+    setState((prev) => {
+      const exists = prev.leaveRules.some((r) => r.id === saved.id);
+      return {
+        ...prev,
+        leaveRules: exists
+          ? prev.leaveRules.map((r) => (r.id === saved.id ? saved : r))
+          : [...prev.leaveRules, saved],
+      };
+    });
+    return saved;
+  }, []);
+
+  const deleteLeaveRule = useCallback(async (ruleId: string): Promise<void> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    if (isSupabaseConfigured && supabase && isUuid(userId)) {
+      const { error } = await supabase
+        .from('leave_category_rules')
+        .delete()
+        .eq('id', ruleId)
+        .eq('user_id', userId);
+      if (error) throw new Error(error.message || 'Failed to delete leave rule');
+    }
+    setState((prev) => ({
+      ...prev,
+      leaveRules: prev.leaveRules.filter((r) => r.id !== ruleId),
+    }));
+  }, []);
+
+  const addLeaveAdjustment = useCallback(
+    async (
+      adjustment: Omit<LeaveBalanceAdjustment, 'id' | 'user_id'>
+    ): Promise<LeaveBalanceAdjustment> => {
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const nowIso = new Date().toISOString();
+      let resolvedId = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      const payload = {
+        user_id: userId,
+        leave_type: adjustment.leave_type,
+        custom_category_id: adjustment.custom_category_id ?? null,
+        leave_year: adjustment.leave_year,
+        adjustment_type: adjustment.adjustment_type,
+        days: adjustment.days,
+        reason: adjustment.reason.trim(),
+        effective_date: adjustment.effective_date,
+      };
+
+      if (isSupabaseConfigured && supabase && isUuid(userId)) {
+        const { data, error } = await supabase
+          .from('leave_balance_adjustments')
+          .insert(payload)
+          .select('id')
+          .single();
+        if (error) throw new Error(error.message || 'Failed to save leave balance adjustment');
+        if (data && typeof data.id === 'string') resolvedId = data.id;
+      }
+
+      const saved: LeaveBalanceAdjustment = {
+        ...payload,
+        id: resolvedId,
+        created_at: nowIso,
+      };
+      setState((prev) => ({
+        ...prev,
+        leaveAdjustments: [saved, ...prev.leaveAdjustments],
+      }));
+      return saved;
+    },
+    []
+  );
+
+  const deleteLeaveAdjustment = useCallback(async (adjustmentId: string): Promise<void> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    if (isSupabaseConfigured && supabase && isUuid(adjustmentId)) {
+      let query = supabase.from('leave_balance_adjustments').delete().eq('id', adjustmentId);
+      if (isUuid(userId)) query = query.eq('user_id', userId);
+      const { error } = await query;
+      if (error) throw new Error(error.message || 'Failed to delete leave balance adjustment');
+    }
+    setState((prev) => ({
+      ...prev,
+      leaveAdjustments: prev.leaveAdjustments.filter((a) => a.id !== adjustmentId),
+    }));
+  }, []);
+
+  const updateLeavePolicy = useCallback(async (patch: Partial<LeavePolicySettings>): Promise<void> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const nowIso = new Date().toISOString();
+    const nextPolicy: LeavePolicySettings = {
+      ...stateRef.current.leavePolicy,
+      ...patch,
+      updated_at: nowIso,
+    };
+
+    if (isSupabaseConfigured && supabase && isUuid(userId)) {
+      const { error } = await supabase.from('leave_policy_settings').upsert(
+        {
+          user_id: userId,
+          establishment_type: nextPolicy.establishment_type,
+          weekly_off_day: nextPolicy.weekly_off_day,
+          earned_leave_divisor: nextPolicy.earned_leave_divisor,
+          earned_leave_max_cap: nextPolicy.earned_leave_max_cap,
+          maternity_entitlement_days: nextPolicy.maternity_entitlement_days,
+          festival_holiday_entitlement_days: nextPolicy.festival_holiday_entitlement_days,
+          reserve_pending_balance: nextPolicy.reserve_pending_balance,
+          allow_intentional_overlap: nextPolicy.allow_intentional_overlap,
+        },
+        { onConflict: 'user_id' }
+      );
+      if (error) throw new Error(error.message || 'Failed to save leave policy settings');
+    }
+
+    setState((prev) => ({
+      ...prev,
+      leavePolicy: nextPolicy,
+    }));
+  }, []);
 
   const savePaySlip = useCallback(
     async (slip: Omit<PaySlip, 'id' | 'user_id'>) => {
@@ -2506,6 +2950,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       attendance: state.attendance,
       overtime: state.overtime,
       leaves: state.leaves,
+      holidayEvents: state.holidayEvents,
+      leaveRules: state.leaveRules,
+      leaveAdjustments: state.leaveAdjustments,
+      leavePolicy: state.leavePolicy,
       paySlips: state.paySlips,
       notificationPrefs: state.notificationPrefs,
       holidayCompensationTarget: state.holidayCompensationTarget,
@@ -2535,14 +2983,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dismissNotification,
       requestPushPermission,
       submitLeaveRequest,
+      updateLeaveRecord,
       cancelLeaveRequest,
+      deleteLeaveRecord,
       updateLeaveStatus,
+      upsertHolidayEvent,
+      deleteHolidayEvent,
+      saveLeaveRule,
+      deleteLeaveRule,
+      addLeaveAdjustment,
+      deleteLeaveAdjustment,
+      updateLeavePolicy,
       savePaySlip,
     }),
     [
       activeGrade,
       addCompanyBranch,
       addCustomCompany,
+      addLeaveAdjustment,
       authLoading,
       cancelLeaveRequest,
       changeEmail,
@@ -2550,6 +3008,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       completedHolidayAdjustments,
       completeOnboarding,
       deleteDayLog,
+      deleteHolidayEvent,
+      deleteLeaveAdjustment,
+      deleteLeaveRecord,
+      deleteLeaveRule,
       dismissNotification,
       hasAccountPassword,
       language,
@@ -2559,6 +3021,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       requestPasswordReset,
       requestPushPermission,
       resolvedGrades,
+      saveLeaveRule,
       savePaySlip,
       setHolidayCompensationTarget,
       setLanguage,
@@ -2573,6 +3036,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.hasCompletedProfile,
       state.helplines,
       state.holidayCompensationTarget,
+      state.holidayEvents,
+      state.leaveAdjustments,
+      state.leavePolicy,
+      state.leaveRules,
       state.leaves,
       state.notificationPrefs,
       state.notifications,
@@ -2582,9 +3049,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.user,
       submitLeaveRequest,
       unreadCount,
+      updateLeavePolicy,
+      updateLeaveRecord,
       updateLeaveStatus,
       updateProfile,
       upsertAttendanceAndOt,
+      upsertHolidayEvent,
       upsertOvertimeOnly,
     ]
   );

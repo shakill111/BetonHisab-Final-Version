@@ -1,6 +1,8 @@
 import type {
   AttendanceRecord,
+  HolidayEvent,
   LanguagePref,
+  LeaveRequest,
   OvertimeRecord,
   PaySlip,
   WageGrade,
@@ -91,6 +93,8 @@ export interface BuildYearlyReportParams {
   grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
+  leaves?: LeaveRequest[];
+  holidayEvents?: HolidayEvent[];
   paySlips: PaySlip[];
   language: LanguagePref;
   labels?: {
@@ -112,6 +116,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     grade,
     attendance,
     overtime,
+    leaves = [],
+    holidayEvents = [],
     paySlips,
     language,
     labels = {
@@ -194,6 +200,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         grade,
         attendance,
         overtime,
+        leaves,
+        holidayEvents,
         manualTargetBonus: profile.target_bonus ?? 0,
       });
       const bonuses = round2(calc.attendanceBonus + calc.targetBonus + calc.festivalBonus);

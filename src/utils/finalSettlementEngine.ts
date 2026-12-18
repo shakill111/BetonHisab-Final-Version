@@ -1,5 +1,6 @@
 import type {
   AttendanceRecord,
+  HolidayEvent,
   LanguagePref,
   LeaveRequest,
   OvertimeRecord,
@@ -23,11 +24,15 @@ import {
   formatNumberLocalized,
   formatServiceTenure,
   getDaysInMonth,
-  isFridayIsoDate,
   parseIsoDateParts,
   type ServiceTenure,
 } from './dateHelpers';
-import { isExtraWageHolidayDutyRecord } from './fridayDutyEngine';
+import { isExtraWageHolidayDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
+import {
+  ACTIVE_LEAVE_STATUSES,
+  DEFAULT_WEEKLY_OFF_DAY,
+  isConfiguredWeeklyOffDate,
+} from './leaveHolidayEngine';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
 export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
@@ -514,45 +519,51 @@ function shiftIsoDateByDays(isoDate: string, deltaDays: number): string | null {
   ).padStart(2, '0')}`;
 }
 
-function enumerateApprovedLeaveDatesInRange(
+function enumerateActiveLeaveWeightsInRange(
   leaves: LeaveRequest[],
   userId: string,
   rangeStart: string,
   rangeEnd: string,
-  filterType?: LeaveRequest['leave_type']
-): Set<string> {
-  const dates = new Set<string>();
+  options?: { filterType?: LeaveRequest['leave_type']; excludeUnpaid?: boolean }
+): Map<string, number> {
+  const weights = new Map<string, number>();
   for (const lv of leaves) {
     if (lv.user_id && userId && lv.user_id !== userId) continue;
-    if (lv.status !== 'approved') continue;
-    if (filterType && lv.leave_type !== filterType) continue;
+    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
+    if (options?.filterType && lv.leave_type !== options.filterType) continue;
+    if (options?.excludeUnpaid && lv.leave_type === 'unpaid') continue;
     const count = countInclusiveDays(lv.start_date, lv.end_date);
     if (count <= 0 || count > 366) continue;
     const parts = parseIsoDateParts(lv.start_date);
     if (!parts) continue;
+    const isHalfDay =
+      count === 1 && (lv.day_portion === 'first_half' || lv.day_portion === 'second_half');
+    const weight = isHalfDay ? 0.5 : 1;
     for (let i = 0; i < count; i++) {
       const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + i));
       const iso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
         dt.getUTCDate()
       ).padStart(2, '0')}`;
       if (compareIsoDates(iso, rangeStart) >= 0 && compareIsoDates(iso, rangeEnd) <= 0) {
-        dates.add(iso);
+        const prev = weights.get(iso) ?? 0;
+        weights.set(iso, Math.min(1, roundCurrency(prev + weight)));
       }
     }
   }
-  return dates;
+  return weights;
 }
 
 /**
  * Reconciles ALL BetonHisab app data (profile, wage grade, attendance, Friday duties,
- * overtime & snack/night bills, approved leaves, and locked/unlocked paySlips)
+ * overtime & snack/night bills, approved/taken leaves, holiday events, and locked/unlocked paySlips)
  * strictly within [joinDate .. separationDate] for Final Settlement calculation.
  *
  * Key guarantees:
- * - Excludes `is_holiday_adjustment` compensatory off-days from present day counts
+ * - Excludes `is_holiday_adjustment` compensatory off-days and OT-only duties from present day counts
+ * - Excludes unpaid leaves (LWP) from paid leave days in unpaid-month reconciliation
  * - Excludes already-locked (paid) `paySlips` from unpaid arrears so paid salaries are never double-counted
  * - Supports multi-month unpaid arrears if prior months have logs without a locked PaySlip
- * - Includes earned Weekly Paid Fridays in monthly-rated RMG pro-rata pending days when active work is logged
+ * - Includes earned Weekly Paid Off-days (configurable, default Friday) when active work is logged
  * - Computes hybrid pre-app tenure + exact app log worked days for Sec. 117 Earned Leave
  */
 export function reconcileAppDataForSettlement(params: {
@@ -565,6 +576,8 @@ export function reconcileAppDataForSettlement(params: {
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
   paySlips: PaySlip[];
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
 }): AppSettlementReconciliation {
   const {
     userId = '',
@@ -576,6 +589,7 @@ export function reconcileAppDataForSettlement(params: {
     overtime,
     leaves,
     paySlips,
+    weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
   } = params;
 
   const tenure = calculateServiceTenure(joinDate, separationDate);
@@ -646,9 +660,17 @@ export function reconcileAppDataForSettlement(params: {
   }
 
   // 1. Lifetime stats strictly inside tenure [joinDate .. separationDate]
+  const otByDateAll = new Map<string, OvertimeRecord>();
+  for (const o of userOt) {
+    if (o.date) otByDateAll.set(o.date, o);
+  }
   const workingDateSet = new Set<string>();
   for (const a of userAtt) {
-    if (a.status !== 'absent' && !a.is_holiday_adjustment) {
+    if (
+      a.status !== 'absent' &&
+      !a.is_holiday_adjustment &&
+      !isOvertimeOnlyDutyRecord(otByDateAll.get(a.date), a)
+    ) {
       workingDateSet.add(a.date);
     }
   }
@@ -711,10 +733,14 @@ export function reconcileAppDataForSettlement(params: {
     : 0;
   const appLoggedWorkedDays = workingDateSet.size + extraSlipPresentDays;
 
-  const annualLeaveDates = isValidRange
-    ? enumerateApprovedLeaveDatesInRange(leaves, userId, joinDate, separationDate, 'annual')
-    : new Set<string>();
-  const approvedAnnualLeaveTakenDays = annualLeaveDates.size;
+  const annualLeaveWeights = isValidRange
+    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate, {
+        filterType: 'annual',
+      })
+    : new Map<string, number>();
+  let approvedAnnualLeaveTakenDays = 0;
+  for (const w of annualLeaveWeights.values()) approvedAnnualLeaveTakenDays += w;
+  approvedAnnualLeaveTakenDays = roundCurrency(approvedAnnualLeaveTakenDays);
 
   const candidateFirstDates: string[] = [];
   for (const a of userAtt) candidateFirstDates.push(a.date);
@@ -739,9 +765,15 @@ export function reconcileAppDataForSettlement(params: {
   }
 
   // 3. Reconcile unpaid months inside [joinDate .. separationDate] (skipping locked PaySlips)
-  const allApprovedLeaveDates = isValidRange
-    ? enumerateApprovedLeaveDatesInRange(leaves, userId, joinDate, separationDate)
-    : new Set<string>();
+  // Exclude Unpaid Leave (LWP) from paidApprovedLeaveDays!
+  const paidActiveLeaveWeights = isValidRange
+    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate, {
+        excludeUnpaid: true,
+      })
+    : new Map<string, number>();
+  const allActiveLeaveWeights = isValidRange
+    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate)
+    : new Map<string, number>();
 
   const monthsInTenure = isValidRange ? isoMonthListBetween(joinDate, separationDate) : [];
   const unpaidMonths: UnpaidMonthReconciliation[] = [];
@@ -780,18 +812,19 @@ export function reconcileAppDataForSettlement(params: {
     ).length;
 
     let paidApprovedLeaveDays = 0;
-    for (const lvDate of allApprovedLeaveDates) {
+    for (const [lvDate, weight] of paidActiveLeaveWeights.entries()) {
       if (
         lvDate.startsWith(ym) &&
         compareIsoDates(lvDate, spanStart) >= 0 &&
         compareIsoDates(lvDate, spanEnd) <= 0 &&
         !attByDate.has(lvDate)
       ) {
-        paidApprovedLeaveDays += 1;
+        paidApprovedLeaveDays += weight;
       }
     }
+    paidApprovedLeaveDays = roundCurrency(paidApprovedLeaveDays);
 
-    // Paid weekly Fridays inside active work span [spanStart .. spanEnd] when worker has logged activity
+    // Paid weekly off-days (default Friday) inside active work span [spanStart .. spanEnd]
     let paidWeeklyFridays = 0;
     const totalRawDays = countInclusiveDays(spanStart, spanEnd);
     const hasWorkDaysOrLeave = loggedWorkingDays + paidApprovedLeaveDays > 0;
@@ -799,8 +832,8 @@ export function reconcileAppDataForSettlement(params: {
       for (let i = 0; i < totalRawDays; i++) {
         const dIso = shiftIsoDateByDays(spanStart, i);
         if (!dIso) continue;
-        if (!isFridayIsoDate(dIso)) continue;
-        if (attByDate.has(dIso) || allApprovedLeaveDates.has(dIso)) continue;
+        if (!isConfiguredWeeklyOffDate(dIso, weeklyOffDay)) continue;
+        if (attByDate.has(dIso) || allActiveLeaveWeights.has(dIso)) continue;
         paidWeeklyFridays += 1;
       }
     }
@@ -808,11 +841,12 @@ export function reconcileAppDataForSettlement(params: {
     let payableDays = 0;
     if (loggedWorkingDays + paidApprovedLeaveDays > 0) {
       const maxAllowableInSpan = Math.max(0, spanCalendarDays - absentDays);
-      payableDays = Math.min(
-        maxAllowableInSpan,
-        loggedWorkingDays + paidApprovedLeaveDays + paidWeeklyFridays
+      payableDays = roundCurrency(
+        Math.min(maxAllowableInSpan, loggedWorkingDays + paidApprovedLeaveDays + paidWeeklyFridays)
       );
-      paidWeeklyFridays = Math.max(0, payableDays - loggedWorkingDays - paidApprovedLeaveDays);
+      paidWeeklyFridays = roundCurrency(
+        Math.max(0, payableDays - loggedWorkingDays - paidApprovedLeaveDays)
+      );
     } else if (slip && slip.locked === false && (slip.present_days ?? 0) > 0) {
       payableDays = Math.min(30, Math.max(0, slip.present_days ?? 0));
     }

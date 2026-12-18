@@ -237,6 +237,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     profile,
     attendance,
     overtime,
+    leavePolicy,
     upsertAttendanceAndOt,
     upsertOvertimeOnly,
     deleteDayLog,
@@ -285,12 +286,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     (nextDate: string, modeStep: 1 | 2, wantInitialOt?: boolean) => {
       const existingAtt = attendance.find((a) => a.date === nextDate);
       const existingOt = overtime.find((o) => o.date === nextDate);
-      const weeklyOff = isWeeklyOffDate(nextDate);
+      const weeklyOff = isWeeklyOffDate(nextDate, leavePolicy.weekly_off_day);
       const shouldExpandFriday = resolveInitialFridayMenuExpanded({
         isoDate: nextDate,
         entrySource,
         existingAttendance: existingAtt ?? null,
         existingOvertime: existingOt ?? null,
+        weeklyOffWeekday: leavePolicy.weekly_off_day,
       });
 
       setFridayMenuExpanded(shouldExpandFriday);
@@ -465,7 +467,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  const isWeeklyOff = useMemo(() => isWeeklyOffDate(date), [date]);
+  const isWeeklyOff = useMemo(
+    () => isWeeklyOffDate(date, leavePolicy.weekly_off_day),
+    [date, leavePolicy.weekly_off_day]
+  );
   const existingAttForDate = useMemo(
     () => attendance.find((a) => a.date === date) ?? null,
     [attendance, date]

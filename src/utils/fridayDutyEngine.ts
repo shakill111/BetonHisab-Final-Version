@@ -68,10 +68,17 @@ export function isValidIsoDateString(value: string | null | undefined): value is
 }
 
 /**
- * Checks whether a date is a factory weekly off (Friday in Bangladesh RMG).
+ * Checks whether a date is a factory weekly off (Friday by default in Bangladesh RMG).
  */
-export function isWeeklyOffDate(isoDate: string): boolean {
-  return isFridayIsoDate(isoDate);
+export function isWeeklyOffDate(isoDate: string, weeklyOffWeekday: number = 5): boolean {
+  if (weeklyOffWeekday === 5) return isFridayIsoDate(isoDate);
+  const parts = parseIsoDateParts(isoDate);
+  if (!parts) return false;
+  const safeDay =
+    Number.isInteger(weeklyOffWeekday) && weeklyOffWeekday >= 0 && weeklyOffWeekday <= 6
+      ? weeklyOffWeekday
+      : 5;
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() === safeDay;
 }
 
 /**
@@ -83,8 +90,9 @@ export function resolveInitialFridayMenuExpanded(params: {
   entrySource?: 'calendar' | 'daily_log';
   existingAttendance?: AttendanceRecord | null;
   existingOvertime?: OvertimeRecord | null;
+  weeklyOffWeekday?: number;
 }): boolean {
-  if (!isWeeklyOffDate(params.isoDate)) return false;
+  if (!isWeeklyOffDate(params.isoDate, params.weeklyOffWeekday ?? 5)) return false;
   if (params.entrySource === 'calendar') return true;
   if (isGeneralDutyRecord(params.existingAttendance)) return true;
   if (isOvertimeOnlyDutyRecord(params.existingOvertime, params.existingAttendance)) return true;
@@ -386,12 +394,21 @@ export function checkOvertimeDutyConflict(params: {
 }
 
 /**
- * Computes approved leave dates within a specific YYYY-MM month for calendar display/neutral separation.
+ * Computes active (approved/taken/partially_taken) leave dates within a specific YYYY-MM month
+ * for calendar display/neutral separation. Excludes draft, pending, rejected, and cancelled.
  */
-export function buildApprovedLeaveDateSet(leaves: LeaveRequest[], monthYear?: string): Set<string> {
+export function buildApprovedLeaveDateSet(
+  leaves: LeaveRequest[],
+  monthYear?: string,
+  options?: { paidOnly?: boolean; unpaidOnly?: boolean }
+): Set<string> {
   const result = new Set<string>();
   for (const lv of leaves) {
-    if (lv.status !== 'approved') continue;
+    if (lv.status !== 'approved' && lv.status !== 'taken' && lv.status !== 'partially_taken') {
+      continue;
+    }
+    if (options?.paidOnly && lv.leave_type === 'unpaid') continue;
+    if (options?.unpaidOnly && lv.leave_type !== 'unpaid') continue;
     const count = countInclusiveDays(lv.start_date, lv.end_date);
     if (count <= 0 || count > 366) continue;
     const startParts = parseIsoDateParts(lv.start_date);

@@ -60,6 +60,12 @@ import {
   resolveCalendarHorizontalSwipe,
   shouldAutoLockTick,
 } from '../utils/historyLockHelpers';
+import {
+  classifyCalendarDay,
+  getHolidayEventsByDateMap,
+  getLeavesByDateMap,
+  type CalendarDayClassification,
+} from '../utils/leaveHolidayEngine';
 
 function shiftMonth(monthYear: string, delta: number): string {
   const [y, m] = monthYear.split('-').map(Number);
@@ -113,7 +119,17 @@ const HoldProgressRing: React.FC<{ progress: number; size?: number; className?: 
 
 export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
-  const { authLoading, language, profile, activeGrade, attendance, overtime, leaves } = useApp();
+  const {
+    authLoading,
+    language,
+    profile,
+    activeGrade,
+    attendance,
+    overtime,
+    leaves,
+    holidayEvents,
+    leavePolicy,
+  } = useApp();
 
   const today = getTodayIsoDate();
   const initialMonth = getCurrentMonthYear();
@@ -178,8 +194,11 @@ export const HistoryPage: React.FC = () => {
       grade: activeGrade,
       attendance,
       overtime,
+      leaves,
+      holidayEvents,
+      weeklyOffDay: leavePolicy.weekly_off_day,
     });
-  }, [activeGrade, attendance, monthYear, overtime, profile]);
+  }, [activeGrade, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile]);
 
   const leadingEmptyCells = useMemo(() => {
     if (!days.length) return 0;
@@ -213,6 +232,16 @@ export const HistoryPage: React.FC = () => {
     [leaves]
   );
 
+  const holidayEventsByDate = useMemo(
+    () => getHolidayEventsByDateMap(holidayEvents),
+    [holidayEvents]
+  );
+
+  const leavesByDate = useMemo(
+    () => getLeavesByDateMap(leaves, { includePending: false }),
+    [leaves]
+  );
+
   const inspectedSummary = useMemo(() => {
     if (!inspectedDate) return null;
     const att = attendance.find((a) => a.date === inspectedDate);
@@ -228,7 +257,18 @@ export const HistoryPage: React.FC = () => {
     });
     const linkedHoliday = altHolidayLinks.byWorkDate.get(inspectedDate) ?? null;
     const linkedWork = altHolidayLinks.byHolidayDate.get(inspectedDate) ?? null;
+    const dayLeaves = leavesByDate.get(inspectedDate) ?? [];
+    const dayHolidays = holidayEventsByDate.get(inspectedDate) ?? [];
     const isApprovedLeave = approvedLeaveDates.has(inspectedDate);
+    const classification: CalendarDayClassification = classifyCalendarDay({
+      isoDate: inspectedDate,
+      att,
+      ot,
+      hasLinkedAltHoliday: Boolean(linkedWork),
+      leavesForDate: dayLeaves,
+      holidayEventsForDate: dayHolidays,
+      weeklyOffDay: leavePolicy.weekly_off_day,
+    });
     return {
       date: inspectedDate,
       att,
@@ -236,9 +276,22 @@ export const HistoryPage: React.FC = () => {
       breakdown,
       linkedHoliday,
       linkedWork,
+      dayLeaves,
+      dayHolidays,
       isApprovedLeave,
+      classification,
     };
-  }, [activeGrade, altHolidayLinks, approvedLeaveDates, attendance, inspectedDate, overtime]);
+  }, [
+    activeGrade,
+    altHolidayLinks,
+    approvedLeaveDates,
+    attendance,
+    holidayEventsByDate,
+    inspectedDate,
+    leavePolicy.weekly_off_day,
+    leavesByDate,
+    overtime,
+  ]);
 
   const cancelHold = useCallback(() => {
     if (holdArmTimerRef.current !== null) {
@@ -1113,8 +1166,19 @@ export const HistoryPage: React.FC = () => {
             const isGeneralDuty = isGeneralDutyRecord(att);
             const isOtOnly = isOvertimeOnlyDutyRecord(ot, att);
             const linkedAltHoliday = altHolidayLinks.byHolidayDate.get(isoDate);
+            const dayLeaves = leavesByDate.get(isoDate) ?? [];
+            const dayHolidays = holidayEventsByDate.get(isoDate) ?? [];
             const isApprovedLeave = approvedLeaveDates.has(isoDate);
-            const isWeeklyOff = isWeeklyOffDate(isoDate);
+            const isWeeklyOff = isWeeklyOffDate(isoDate, leavePolicy.weekly_off_day);
+            const dayClass = classifyCalendarDay({
+              isoDate,
+              att,
+              ot,
+              hasLinkedAltHoliday: Boolean(linkedAltHoliday),
+              leavesForDate: dayLeaves,
+              holidayEventsForDate: dayHolidays,
+              weeklyOffDay: leavePolicy.weekly_off_day,
+            });
             const isToday = isoDate === today;
             const isPastDate = isPreviousHistoryDate(isoDate, today);
             const isLockedDay = !canInteractWithHistoryDate({
@@ -1144,39 +1208,62 @@ export const HistoryPage: React.FC = () => {
                   ? 'ot-fire-5 border-[1.5px] ring-1 ring-[#38BDF8]/70'
                   : 'ot-fire-5 border-[1.5px]';
               otSubClass = 'text-[#FFF8DC] font-black';
-            } else if (isGeneralDuty) {
+            } else if (dayClass === 'general_duty') {
               cellStyle =
                 'bg-gradient-to-br from-[#7DD3FC] via-[#38BDF8] to-[#0284C7] border-[#0EA5E9]/70 text-[#04141D] shadow-[0_6px_14px_rgba(14,165,233,0.3)]';
               otSubClass = 'text-[#04141D]/90';
-            } else if (isOtOnly) {
+            } else if (dayClass === 'overtime_only_duty') {
               cellStyle =
                 'border-[1.5px] border-dashed border-[#FF8A24] bg-[#FF8A24]/18 dark:bg-[#FF8A24]/22 text-[#9A3412] dark:text-[#FDBA74] shadow-[0_4px_12px_rgba(255,138,36,0.2)]';
               otSubClass = 'text-[#C2410C] dark:text-[#FDBA74] font-extrabold';
-            } else if (att?.status === 'present') {
+            } else if (dayClass === 'present') {
               cellStyle =
                 'bg-gradient-to-br from-[#CCFF66] via-[#B8FF35] to-[#75E900] border-[#75E900]/50 text-[#090D0A] shadow-[0_6px_14px_rgba(117,233,0,0.3)]';
               otSubClass = 'text-[#090D0A]/85';
-            } else if (att?.status === 'absent') {
+            } else if (dayClass === 'absent') {
               cellStyle =
                 'bg-gradient-to-br from-[#FF6060] to-[#FF4545] border-[#FF4545]/50 text-white shadow-[0_6px_14px_rgba(255,69,69,0.28)]';
               otSubClass = 'text-white/95';
-            } else if (att?.status === 'friday_duty') {
+            } else if (dayClass === 'friday_duty_legacy') {
               cellStyle =
                 'bg-gradient-to-br from-[#FFA754] to-[#FF8A24] border-[#FF8A24]/50 text-[#090D0A] shadow-[0_6px_14px_rgba(255,138,36,0.28)]';
               otSubClass = 'text-[#090D0A]/85';
-            } else if (att?.status === 'holiday_duty') {
+            } else if (dayClass === 'holiday_duty_legacy' || dayClass === 'government_holiday') {
               cellStyle =
                 'bg-[#090D0A] dark:bg-[#222B24] border-[#B8FF35]/45 text-[#B8FF35] shadow-[0_6px_14px_rgba(0,0,0,0.28)]';
               otSubClass = 'text-white/85';
-            } else if (linkedAltHoliday) {
+            } else if (dayClass === 'festival_holiday') {
+              cellStyle =
+                'border-[#D97706]/70 bg-[#D97706]/18 text-[#92400E] dark:text-[#FCD34D]';
+              otSubClass = 'text-[#B45309] dark:text-[#FCD34D]';
+            } else if (dayClass === 'factory_declared_holiday') {
+              cellStyle =
+                'border-[#4F46E5]/65 bg-[#4F46E5]/16 text-[#3730A3] dark:text-[#A5B4FC]';
+              otSubClass = 'text-[#4338CA] dark:text-[#A5B4FC]';
+            } else if (dayClass === 'compensatory_weekly_holiday') {
+              cellStyle =
+                'border-[1.5px] border-dashed border-[#0891B2] bg-[#0891B2]/16 text-[#155E75] dark:text-[#67E8F9]';
+              otSubClass = 'text-[#0E7490] dark:text-[#67E8F9]';
+            } else if (dayClass === 'alternative_holiday' || linkedAltHoliday) {
               cellStyle =
                 'border-[1.5px] border-dashed border-[#A855F7] bg-[#A855F7]/14 dark:bg-[#A855F7]/20 text-[#6B21A8] dark:text-[#E9D5FF]';
               otSubClass = 'text-[#7E22CE] dark:text-[#D8B4FE]';
-            } else if (isApprovedLeave) {
+            } else if (dayClass === 'unpaid_leave') {
+              cellStyle =
+                'border-[#E11D48]/60 bg-[#E11D48]/14 text-[#9F1239] dark:text-[#FDA4AF]';
+              otSubClass = 'text-[#BE123C] dark:text-[#FDA4AF]';
+            } else if (
+              dayClass === 'casual_leave' ||
+              dayClass === 'sick_leave' ||
+              dayClass === 'earned_leave' ||
+              dayClass === 'maternity_leave' ||
+              dayClass === 'custom_leave' ||
+              isApprovedLeave
+            ) {
               cellStyle =
                 'border-[#14B8A6]/65 bg-[#14B8A6]/14 text-[#0F766E] dark:text-[#5EEAD4]';
               otSubClass = 'text-[#0F766E] dark:text-[#5EEAD4]';
-            } else if (isWeeklyOff) {
+            } else if (dayClass === 'weekly_off' || isWeeklyOff) {
               cellStyle =
                 'bg-[var(--bg-surface-2)]/65 border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[#38BDF8]/60';
               otSubClass = 'text-[var(--text-muted)]';
@@ -1318,6 +1405,39 @@ export const HistoryPage: React.FC = () => {
                         ? 'ছুটি'
                         : 'OFF'}
                   </span>
+                ) : !att && (
+                  dayClass === 'government_holiday' ||
+                  dayClass === 'festival_holiday' ||
+                  dayClass === 'factory_declared_holiday' ||
+                  dayClass === 'compensatory_weekly_holiday' ||
+                  dayClass === 'casual_leave' ||
+                  dayClass === 'sick_leave' ||
+                  dayClass === 'earned_leave' ||
+                  dayClass === 'maternity_leave' ||
+                  dayClass === 'unpaid_leave' ||
+                  dayClass === 'custom_leave'
+                ) ? (
+                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase leading-none opacity-90">
+                    {dayClass === 'government_holiday'
+                      ? 'GH'
+                      : dayClass === 'festival_holiday'
+                        ? 'FH'
+                        : dayClass === 'factory_declared_holiday'
+                          ? 'FAC'
+                          : dayClass === 'compensatory_weekly_holiday'
+                            ? 'CWH'
+                            : dayClass === 'casual_leave'
+                              ? 'CL'
+                              : dayClass === 'sick_leave'
+                                ? 'SL'
+                                : dayClass === 'earned_leave'
+                                  ? 'EL'
+                                  : dayClass === 'maternity_leave'
+                                    ? 'ML'
+                                    : dayClass === 'unpaid_leave'
+                                      ? 'LWP'
+                                      : 'LV'}
+                  </span>
                 ) : null}
 
                 {isHoldingCell && (
@@ -1373,6 +1493,22 @@ export const HistoryPage: React.FC = () => {
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-sm border border-[#14B8A6] bg-[#14B8A6]/25" aria-hidden="true" />
             <span>{t('fridayDuty.legendLeave')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-[#D97706] bg-[#D97706]/25" aria-hidden="true" />
+            <span>{t('leaves.legendFestivalHoliday')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-[#4F46E5] bg-[#4F46E5]/25" aria-hidden="true" />
+            <span>{t('leaves.legendFactoryHoliday')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#0891B2] bg-[#0891B2]/25" aria-hidden="true" />
+            <span>{t('leaves.legendCompWeeklyHoliday')}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-sm border border-[#E11D48] bg-[#E11D48]/25" aria-hidden="true" />
+            <span>{t('leaves.legendUnpaidLeave')}</span>
           </span>
         </div>
           </section>
@@ -1853,16 +1989,61 @@ export const HistoryPage: React.FC = () => {
               </div>
             )}
 
-            {inspectedSummary.isApprovedLeave && (
-              <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 text-xs font-bold text-[#0F766E] dark:text-[#5EEAD4]">
-                {t('fridayDuty.approvedLeaveTitle')}
+            {inspectedSummary.dayHolidays.length > 0 && (
+              <div className="space-y-1.5">
+                {inspectedSummary.dayHolidays.map((h) => (
+                  <div
+                    key={h.id}
+                    className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-4 py-2.5 space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-[var(--text-primary)]">
+                        {language === 'bn' ? h.name_bn || h.name_en : h.name_en || h.name_bn}
+                      </span>
+                      <span className="text-[10px] font-bold text-[#B45309] dark:text-[#FCD34D]">
+                        {t(`leaves.holidayType.${h.event_type}`)}
+                      </span>
+                    </div>
+                    {h.event_type === 'compensatory_weekly_holiday' && h.linked_duty_date && (
+                      <p className="text-[11px] font-semibold text-[#0E7490] dark:text-[#67E8F9]">
+                        {t('leaves.cwhLinkedFromDate', {
+                          date: formatDateLocalized(h.linked_duty_date, language),
+                        })}
+                      </p>
+                    )}
+                    {h.note && <p className="text-[11px] text-[var(--text-secondary)]">{h.note}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(inspectedSummary.isApprovedLeave || inspectedSummary.dayLeaves.length > 0) && (
+              <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 space-y-1 text-xs text-[#0F766E] dark:text-[#5EEAD4]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold">{t('fridayDuty.approvedLeaveTitle')}</span>
+                  <Link
+                    to="/leaves"
+                    className="text-[11px] font-extrabold underline hover:opacity-80"
+                  >
+                    {t('leaves.openLeaveManager')}
+                  </Link>
+                </div>
+                {inspectedSummary.dayLeaves.map((lv) => (
+                  <p key={lv.id} className="text-[11px] font-semibold">
+                    {t(`leaves.${lv.leave_type}`)} · {t(`leaves.status_${lv.status}`)}
+                    {lv.day_portion && lv.day_portion !== 'full_day'
+                      ? ` · ${t(`leaves.portion_${lv.day_portion}`)}`
+                      : ''}
+                    {lv.reason ? ` — ${lv.reason}` : ''}
+                  </p>
+                ))}
               </div>
             )}
 
             {!inspectedSummary.att && !inspectedSummary.ot ? (
-              !inspectedSummary.linkedWork && (
+              !inspectedSummary.linkedWork && inspectedSummary.dayHolidays.length === 0 && (
                 <p className="text-sm text-[var(--text-muted)]">
-                  {isWeeklyOffDate(inspectedSummary.date)
+                  {isWeeklyOffDate(inspectedSummary.date, leavePolicy.weekly_off_day)
                     ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
                     : t('history.noLogForDay')}
                 </p>

@@ -29,6 +29,8 @@ export const SalaryPage: React.FC = () => {
     companies,
     attendance,
     overtime,
+    leaves,
+    holidayEvents,
     paySlips,
     savePaySlip,
   } = useApp();
@@ -217,6 +219,8 @@ export const SalaryPage: React.FC = () => {
       grade: activeGrade,
       attendance,
       overtime,
+      leaves,
+      holidayEvents,
       manualTargetBonus: Math.max(0, Number(targetBonusInput) || 0),
       advanceDeduction: Math.max(0, Number(advanceInput) || 0),
       otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),

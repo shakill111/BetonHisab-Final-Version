@@ -1,5 +1,7 @@
 import type {
   AttendanceRecord,
+  HolidayEvent,
+  LeaveRequest,
   OvertimeRecord,
   PaySlip,
   WageGrade,
@@ -13,12 +15,19 @@ import {
   roundCurrency,
 } from './calculations';
 import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
+import {
+  ACTIVE_LEAVE_STATUSES,
+  countFestivalHolidayDutiesInMonth,
+  expandLeaveDates,
+} from './leaveHolidayEngine';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
   grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
+  leaves?: LeaveRequest[];
+  holidayEvents?: HolidayEvent[];
   manualTargetBonus?: number;
   advanceDeduction?: number;
   otherDeduction?: number;
@@ -51,6 +60,10 @@ export interface CalculatedMonthSalary {
   festivalBonus: number;
   advanceDeduction: number;
   otherDeduction: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  unpaidLeaveDeduction: number;
+  festivalHolidayDutyDays: number;
   deductions: number;
   grossEarnings: number;
   netPay: number;
@@ -74,6 +87,8 @@ export function calculateMonthSalary(
     grade,
     attendance,
     overtime,
+    leaves = [],
+    holidayEvents = [],
     manualTargetBonus = 0,
     advanceDeduction = 0,
     otherDeduction = 0,
@@ -183,9 +198,39 @@ export function calculateMonthSalary(
     ? Math.max(0, roundCurrency(Number(profile.festival_bonus) || 0))
     : 0;
 
+  const absentDateSet = new Set(
+    monthAttendance.filter((a) => a.status === 'absent').map((a) => a.date)
+  );
+  let paidLeaveDays = 0;
+  let unpaidLeaveDays = 0;
+  for (const lv of leaves) {
+    if (lv.user_id && userId && lv.user_id !== userId) continue;
+    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
+    const dates = expandLeaveDates(lv);
+    const isHalfDay =
+      dates.length === 1 && (lv.day_portion === 'first_half' || lv.day_portion === 'second_half');
+    const weight = isHalfDay ? 0.5 : 1;
+    for (const d of dates) {
+      if (!d.startsWith(monthYear)) continue;
+      if (lv.leave_type === 'unpaid') {
+        if (!absentDateSet.has(d)) unpaidLeaveDays += weight;
+      } else {
+        paidLeaveDays += weight;
+      }
+    }
+  }
+  paidLeaveDays = roundCurrency(paidLeaveDays);
+  unpaidLeaveDays = roundCurrency(unpaidLeaveDays);
+  const unpaidLeaveDeduction = roundCurrency((basicWage / 30) * unpaidLeaveDays);
+  const festivalHolidayDutyDays = countFestivalHolidayDutiesInMonth(
+    monthAttendance,
+    holidayEvents,
+    monthYear
+  );
+
   const cleanAdvance = Math.max(0, roundCurrency(Number(advanceDeduction) || 0));
   const cleanOther = Math.max(0, roundCurrency(Number(otherDeduction) || 0));
-  const deductions = roundCurrency(cleanAdvance + cleanOther);
+  const deductions = roundCurrency(cleanAdvance + cleanOther + unpaidLeaveDeduction);
 
   const grossEarnings = roundCurrency(
     baseSalary + otAmount + allowances + attendanceBonus + targetBonus + festivalBonus
@@ -218,6 +263,10 @@ export function calculateMonthSalary(
     festivalBonus,
     advanceDeduction: cleanAdvance,
     otherDeduction: cleanOther,
+    paidLeaveDays,
+    unpaidLeaveDays,
+    unpaidLeaveDeduction,
+    festivalHolidayDutyDays,
     deductions,
     grossEarnings,
     netPay,

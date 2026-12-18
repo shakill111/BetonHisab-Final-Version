@@ -173,6 +173,8 @@ export const ReportsPage: React.FC = () => {
     companies,
     attendance,
     overtime,
+    leaves,
+    holidayEvents,
     paySlips,
   } = useApp();
 
@@ -200,6 +202,8 @@ export const ReportsPage: React.FC = () => {
         grade: activeGrade,
         attendance,
         overtime,
+        leaves,
+        holidayEvents,
         paySlips,
         language,
         labels: {
@@ -208,7 +212,7 @@ export const ReportsPage: React.FC = () => {
           bonuses: t('reports.bonusesSlice'),
         },
       }),
-    [activeGrade, activeUserId, attendance, language, overtime, paySlips, profile, selectedYear, t]
+    [activeGrade, activeUserId, attendance, holidayEvents, language, leaves, overtime, paySlips, profile, selectedYear, t]
   );
 
   const pieSlices = useMemo(
