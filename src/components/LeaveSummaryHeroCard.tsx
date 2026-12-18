@@ -116,10 +116,9 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
     }
 
     const from = prevTargetRef.current.progress === 1 ? 0 : prevTargetRef.current.progress;
-    const delay = 0.08 + index * 0.065;
     const controls = animate(from, 1, {
       duration: 0.9,
-      delay,
+      delay: 0.06,
       ease: MOUNT_EASE,
       onUpdate: (latest) => {
         setAnimProgress(latest);
@@ -129,7 +128,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
     return () => controls.stop();
     // Replay smoothly when the component mounts/reloads or target value changes
-  }, [index, reduceMotion, targetValue, item.ratio]);
+  }, [reduceMotion, targetValue, item.ratio]);
 
   const currentRatio = item.ratio * animProgress;
   const rawCurrentVal = targetValue * animProgress;
@@ -149,19 +148,12 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
   const dashOffset = 100 * (1 - currentRatio);
 
   return (
-    <motion.button
+    <button
       type="button"
       role="tab"
       aria-selected={isSelected}
       aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
       onClick={onSelect}
-      initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{
-        duration: 0.48,
-        delay: reduceMotion ? 0 : 0.04 + index * 0.055,
-        ease: MOUNT_EASE,
-      }}
       className={`group relative flex flex-col items-center rounded-2xl py-1 px-0.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
         isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
       }`}
@@ -280,7 +272,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
         }`}
         aria-hidden="true"
       />
-    </motion.button>
+    </button>
   );
 };
 
