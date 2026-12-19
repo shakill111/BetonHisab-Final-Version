@@ -470,7 +470,10 @@ export function calculatePresentDaysForMonth(
   const monthMap = deduplicateAttendanceByDate(scoped.filter((a) => a.date.startsWith(monthYear)));
   let count = 0;
   for (const a of monthMap.values()) {
-    if (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty') {
+    if (
+      !a.is_holiday_adjustment &&
+      (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+    ) {
       count += 1;
     }
   }

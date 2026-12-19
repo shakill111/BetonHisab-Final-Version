@@ -14,10 +14,10 @@ import {
   DEFAULT_SNACK_BILL_BDT,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
-  calculateHourlyOtRate,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
   matchesScopedUser,
+  resolveEffectiveHourlyOtRate,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
 } from './salaryCore';
@@ -67,11 +67,177 @@ export const EXTENDED_EARNED_LEAVE_CAP_DAYS = 60; // BLA Sec. 117(5)(b) / commer
 export const MAX_EARNED_LEAVE_ACCUMULATION_DAYS = EXTENDED_EARNED_LEAVE_CAP_DAYS; // backward-compatible alias
 
 export function getDefaultEarnedLeaveDivisor(): EarnedLeaveDivisor {
-  return 14; // Bangladesh Labour (Amendment) Ordinance 2025 / Act 2026 factory rule
+  return 18; // BLA Sec. 117(1)(a) adult factory baseline (Sec. 117(2)(a) 1:14 applies to adolescents)
 }
 
 export function getDefaultEarnedLeaveCap(): EarnedLeaveMaxCap {
-  return FACTORY_EARNED_LEAVE_CAP_DAYS; // Sec. 117(5)(a) factory statutory ceiling
+  return FACTORY_EARNED_LEAVE_CAP_DAYS; // Sec. 117(5)(a) factory adult statutory ceiling
+}
+
+export const SETTLEMENT_PREFS_VERSION = 2;
+export type SettlementPrefSource = 'default' | 'explicit' | 'legacy_unconfirmed';
+
+export interface PersistedSettlementPrefs {
+  prefsVersion?: number;
+  workerCategory?: WorkerCategory;
+  gratuityPolicy?: GratuityPolicy;
+  noticePayWageBase?: SettlementWageBase;
+  leaveEncashmentWageBase?: SettlementWageBase;
+  leaveDivisor?: EarnedLeaveDivisor;
+  leaveDivisorSource?: SettlementPrefSource;
+  leaveMaxCap?: EarnedLeaveMaxCap;
+  leaveMaxCapSource?: SettlementPrefSource;
+}
+
+export interface ResolvedSettlementPrefsState {
+  prefs: PersistedSettlementPrefs;
+  leaveDivisor: EarnedLeaveDivisor;
+  leaveDivisorSource: SettlementPrefSource;
+  leaveMaxCap: EarnedLeaveMaxCap;
+  leaveMaxCapSource: SettlementPrefSource;
+  needsLegacyDivisorConfirmation: boolean;
+  needsLegacyCapConfirmation: boolean;
+}
+
+function normalizeValidDivisor(value: unknown): EarnedLeaveDivisor | null {
+  return value === 14 || value === 18 ? value : null;
+}
+
+function normalizeValidCap(value: unknown): EarnedLeaveMaxCap | null {
+  return value === 40 || value === 60 ? value : null;
+}
+
+/**
+ * Resolves persisted Final Settlement preferences with non-destructive v1 -> v2 provenance handling.
+ * - Never deletes or overwrites legacy v1 values silently.
+ * - Treats legacy v1 `leaveDivisor` without `prefsVersion: 2` as `legacy_unconfirmed`.
+ * - Flags `needsLegacyDivisorConfirmation` when a legacy v1 value is 14 (ambiguous auto-saved old default vs explicit).
+ * - Flags `needsLegacyCapConfirmation` when a legacy v1 cap differs from the current Leave Policy cap.
+ */
+export function resolveSettlementPrefs(params: {
+  rawPrefs: Record<string, unknown> | null | undefined;
+  policyDivisor?: number | null;
+  policyMaxCap?: number | null;
+}): ResolvedSettlementPrefsState {
+  const defaultDivisor: EarnedLeaveDivisor =
+    params.policyDivisor === 14 || params.policyDivisor === 18
+      ? params.policyDivisor
+      : getDefaultEarnedLeaveDivisor();
+  const defaultCap: EarnedLeaveMaxCap =
+    params.policyMaxCap === 40 || params.policyMaxCap === 60
+      ? params.policyMaxCap
+      : getDefaultEarnedLeaveCap();
+
+  const parsed = params.rawPrefs ?? {};
+  const prefs: PersistedSettlementPrefs = {};
+  const isV2 = parsed.prefsVersion === SETTLEMENT_PREFS_VERSION;
+  if (isV2) {
+    prefs.prefsVersion = SETTLEMENT_PREFS_VERSION;
+  }
+
+  if (
+    parsed.workerCategory === 'permanent_monthly' ||
+    parsed.workerCategory === 'permanent_other' ||
+    parsed.workerCategory === 'temporary_monthly' ||
+    parsed.workerCategory === 'temporary_other'
+  ) {
+    prefs.workerCategory = parsed.workerCategory;
+  } else if (parsed.workerCategory === 'temporary') {
+    prefs.workerCategory = 'temporary_monthly';
+  }
+  if (
+    parsed.gratuityPolicy === 'statutory' ||
+    parsed.gratuityPolicy === 'gratuity_auto' ||
+    parsed.gratuityPolicy === 'gratuity_30' ||
+    parsed.gratuityPolicy === 'gratuity_45'
+  ) {
+    prefs.gratuityPolicy = parsed.gratuityPolicy;
+  }
+  if (parsed.noticePayWageBase === 'basic_da' || parsed.noticePayWageBase === 'gross') {
+    prefs.noticePayWageBase = parsed.noticePayWageBase;
+  }
+  if (
+    parsed.leaveEncashmentWageBase === 'basic_da' ||
+    parsed.leaveEncashmentWageBase === 'gross'
+  ) {
+    prefs.leaveEncashmentWageBase = parsed.leaveEncashmentWageBase;
+  }
+
+  const parsedDiv = normalizeValidDivisor(parsed.leaveDivisor);
+  const parsedDivSrc =
+    parsed.leaveDivisorSource === 'default' ||
+    parsed.leaveDivisorSource === 'explicit' ||
+    parsed.leaveDivisorSource === 'legacy_unconfirmed'
+      ? parsed.leaveDivisorSource
+      : null;
+
+  let leaveDivisor: EarnedLeaveDivisor = defaultDivisor;
+  let leaveDivisorSource: SettlementPrefSource = 'default';
+
+  if (parsedDiv !== null) {
+    if (isV2 && parsedDivSrc === 'explicit') {
+      leaveDivisor = parsedDiv;
+      leaveDivisorSource = 'explicit';
+      prefs.leaveDivisor = parsedDiv;
+      prefs.leaveDivisorSource = 'explicit';
+    } else if (isV2 && parsedDivSrc === 'legacy_unconfirmed') {
+      leaveDivisor = parsedDiv;
+      leaveDivisorSource = 'legacy_unconfirmed';
+      prefs.leaveDivisor = parsedDiv;
+      prefs.leaveDivisorSource = 'legacy_unconfirmed';
+    } else if (!isV2) {
+      // Legacy v1 value lacks provenance: preserve it without assuming explicit intent
+      leaveDivisor = parsedDiv;
+      leaveDivisorSource = 'legacy_unconfirmed';
+      prefs.leaveDivisor = parsedDiv;
+      prefs.leaveDivisorSource = 'legacy_unconfirmed';
+    }
+  }
+
+  const parsedCap = normalizeValidCap(parsed.leaveMaxCap);
+  const parsedCapSrc =
+    parsed.leaveMaxCapSource === 'default' ||
+    parsed.leaveMaxCapSource === 'explicit' ||
+    parsed.leaveMaxCapSource === 'legacy_unconfirmed'
+      ? parsed.leaveMaxCapSource
+      : null;
+
+  let leaveMaxCap: EarnedLeaveMaxCap = defaultCap;
+  let leaveMaxCapSource: SettlementPrefSource = 'default';
+
+  if (parsedCap !== null) {
+    if (isV2 && parsedCapSrc === 'explicit') {
+      leaveMaxCap = parsedCap;
+      leaveMaxCapSource = 'explicit';
+      prefs.leaveMaxCap = parsedCap;
+      prefs.leaveMaxCapSource = 'explicit';
+    } else if (isV2 && parsedCapSrc === 'legacy_unconfirmed') {
+      leaveMaxCap = parsedCap;
+      leaveMaxCapSource = 'legacy_unconfirmed';
+      prefs.leaveMaxCap = parsedCap;
+      prefs.leaveMaxCapSource = 'legacy_unconfirmed';
+    } else if (!isV2) {
+      leaveMaxCap = parsedCap;
+      leaveMaxCapSource = 'legacy_unconfirmed';
+      prefs.leaveMaxCap = parsedCap;
+      prefs.leaveMaxCapSource = 'legacy_unconfirmed';
+    }
+  }
+
+  const needsLegacyDivisorConfirmation =
+    leaveDivisorSource === 'legacy_unconfirmed' && leaveDivisor === 14;
+  const needsLegacyCapConfirmation =
+    leaveMaxCapSource === 'legacy_unconfirmed' && leaveMaxCap !== defaultCap;
+
+  return {
+    prefs,
+    leaveDivisor,
+    leaveDivisorSource,
+    leaveMaxCap,
+    leaveMaxCapSource,
+    needsLegacyDivisorConfirmation,
+    needsLegacyCapConfirmation,
+  };
 }
 
 export interface EarnedLeaveCalcParams {
@@ -608,13 +774,12 @@ export function reconcileAppDataForSettlement(params: {
     typeof profile.base_salary === 'number' && profile.base_salary > 0
       ? roundCurrency(profile.base_salary)
       : gradeGross;
-  const hourlyOtRate = grade.is_contractual_unverified
-    ? typeof profile.custom_ot_rate === 'number' &&
-      Number.isFinite(profile.custom_ot_rate) &&
-      profile.custom_ot_rate > 0
-      ? roundCurrency(profile.custom_ot_rate)
-      : 0
-    : calculateHourlyOtRate(basicWage, profile.custom_ot_rate, dearnessAllowance);
+  const hourlyOtRate = resolveEffectiveHourlyOtRate({
+    basicWage,
+    customOtRate: profile.custom_ot_rate,
+    dearnessAllowance,
+    isContractualUnverified: grade.is_contractual_unverified,
+  });
   const snackRate =
     typeof profile.snack_bill_rate === 'number' &&
     Number.isFinite(profile.snack_bill_rate) &&
@@ -847,14 +1012,21 @@ export function reconcileAppDataForSettlement(params: {
       payableDays = Math.min(30, Math.max(0, slip.present_days ?? 0));
     }
 
-    // Overtime hours + snack/night bills
+    // Overtime hours + snack/night bills (aligned with shared OT breakdown)
     let mOtHours = 0;
     let mSnackNightPay = 0;
     if (mOt.length > 0) {
       for (const o of mOt) {
-        mOtHours += Math.max(0, Number(o.hours) || 0);
-        if (o.snack_bill) mSnackNightPay += snackRate;
-        if (o.night_bill) mSnackNightPay += nightRate;
+        const resolved = resolveOvertimeEntryBreakdown({
+          entry: o,
+          hourlyOtRate,
+          snackRate,
+          nightRate,
+          mode: 'auto',
+          hasGrade: true,
+        });
+        mOtHours += resolved.hours;
+        mSnackNightPay += resolved.allowancePay;
       }
     } else if (slip && slip.locked === false) {
       mOtHours = Math.max(0, slip.ot_hours ?? 0);
@@ -869,8 +1041,11 @@ export function reconcileAppDataForSettlement(params: {
     );
 
     const presentForBonus =
-      uniqueMAtt.filter((a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
-        .length || (slip && slip.locked === false ? (slip.present_days ?? 0) : 0);
+      uniqueMAtt.filter(
+        (a) =>
+          !a.is_holiday_adjustment &&
+          (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+      ).length || (slip && slip.locked === false ? (slip.present_days ?? 0) : 0);
     const attendanceBonusCount = Math.max(presentForBonus, loggedWorkingDays);
 
     const attendanceBonus =

@@ -4,6 +4,7 @@ import {
   type DailyEarningBreakdown,
 } from './calculations';
 import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
+import { deduplicateAttendanceByDate, deduplicateOvertimeByDate } from './salaryCore';
 
 export interface UnifiedDayLog {
   date: string;
@@ -29,15 +30,8 @@ export function buildMonthlyGroupedHistory(params: {
 }): MonthLogGroup[] {
   const { attendance, overtime, grade } = params;
 
-  const attMap = new Map<string, AttendanceRecord>();
-  for (const a of attendance) {
-    if (a.date) attMap.set(a.date, a);
-  }
-
-  const otMap = new Map<string, OvertimeRecord>();
-  for (const o of overtime) {
-    if (o.date) otMap.set(o.date, o);
-  }
+  const attMap = deduplicateAttendanceByDate(attendance);
+  const otMap = deduplicateOvertimeByDate(overtime);
 
   const allDates = Array.from(new Set([...attMap.keys(), ...otMap.keys()])).sort((a, b) =>
     b.localeCompare(a)
@@ -74,10 +68,11 @@ export function buildMonthlyGroupedHistory(params: {
     }
 
     group.logs.push({ date, att, ot, breakdown });
-    group.totalOtHours = Number((group.totalOtHours + (ot?.hours ?? 0)).toFixed(1));
+    group.totalOtHours = Number((group.totalOtHours + (ot?.hours ?? 0)).toFixed(2));
     group.totalEarned = Number((group.totalEarned + breakdown.total).toFixed(2));
     if (
       att &&
+      !att.is_holiday_adjustment &&
       (att.status === 'present' ||
         att.status === 'friday_duty' ||
         att.status === 'holiday_duty')

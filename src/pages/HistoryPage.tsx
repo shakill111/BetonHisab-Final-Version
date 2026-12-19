@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   CalendarCheck,
   CalendarDays,
@@ -50,7 +51,11 @@ import {
   isWeeklyOffDate,
 } from '../utils/fridayDutyEngine';
 import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
-import { scopeRecordsByOwner } from '../utils/salaryCore';
+import {
+  deduplicateAttendanceByDate,
+  deduplicateOvertimeByDate,
+  scopeRecordsByOwner,
+} from '../utils/salaryCore';
 import {
   AUTO_RELOCK_SECONDS,
   HOLD_TO_UNLOCK_MS,
@@ -272,10 +277,20 @@ export const HistoryPage: React.FC = () => {
     [scopedLeaves]
   );
 
+  const deduplicatedAttendanceByDate = useMemo(
+    () => deduplicateAttendanceByDate(scopedAttendance),
+    [scopedAttendance]
+  );
+
+  const deduplicatedOvertimeByDate = useMemo(
+    () => deduplicateOvertimeByDate(scopedOvertime),
+    [scopedOvertime]
+  );
+
   const inspectedSummary = useMemo(() => {
     if (!inspectedDate) return null;
-    const att = scopedAttendance.find((a) => a.date === inspectedDate);
-    const ot = scopedOvertime.find((o) => o.date === inspectedDate);
+    const att = deduplicatedAttendanceByDate.get(inspectedDate);
+    const ot = deduplicatedOvertimeByDate.get(inspectedDate);
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
       dutyType: att?.duty_type,
@@ -315,12 +330,12 @@ export const HistoryPage: React.FC = () => {
     activeGrade,
     altHolidayLinks,
     approvedLeaveDates,
-    attendance,
+    deduplicatedAttendanceByDate,
+    deduplicatedOvertimeByDate,
     holidayEventsByDate,
     inspectedDate,
     leavePolicy.weekly_off_day,
     leavesByDate,
-    overtime,
   ]);
 
   const cancelHold = useCallback(() => {
@@ -1109,7 +1124,11 @@ export const HistoryPage: React.FC = () => {
           <div>
             <p className="text-xs font-bold text-[var(--text-muted)]">{t('history.monthOtHours')}</p>
             <p className="text-lg font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums">
-              {formatNumberLocalized(payroll.totalOtHours, language, 1)}{' '}
+              {formatNumberLocalized(
+                payroll.totalOtHours,
+                language,
+                Number.isInteger(payroll.totalOtHours * 10) ? 1 : 2
+              )}{' '}
               <span className="text-[11px] font-medium text-[var(--text-muted)]">
                 {t('attendance.hoursSuffix')}
               </span>
@@ -1647,7 +1666,11 @@ export const HistoryPage: React.FC = () => {
                             <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
                           )}
                           <span>
-                            {formatNumberLocalized(group.totalOtHours, language, 1)}{' '}
+                            {formatNumberLocalized(
+                              group.totalOtHours,
+                              language,
+                              Number.isInteger(group.totalOtHours * 10) ? 1 : 2
+                            )}{' '}
                             {t('attendance.hoursSuffix')} {t('dashboard.otShort')}
                           </span>
                         </span>
@@ -1837,7 +1860,11 @@ export const HistoryPage: React.FC = () => {
                                         )}
                                         <span>
                                           {t('history.otBadge', {
-                                            hours: formatNumberLocalized(item.ot.hours, language, 1),
+                                            hours: formatNumberLocalized(
+                                              item.ot.hours,
+                                              language,
+                                              Number.isInteger(item.ot.hours * 10) ? 1 : 2
+                                            ),
                                           })}
                                         </span>
                                       </span>
@@ -2103,7 +2130,11 @@ export const HistoryPage: React.FC = () => {
                     <span className="inline-flex items-center gap-1 font-bold text-accent-neon tabular-nums">
                       <Clock className="w-4 h-4" aria-hidden="true" />
                       {t('history.otBadge', {
-                        hours: formatNumberLocalized(inspectedSummary.ot.hours, language, 1),
+                        hours: formatNumberLocalized(
+                          inspectedSummary.ot.hours,
+                          language,
+                          Number.isInteger(inspectedSummary.ot.hours * 10) ? 1 : 2
+                        ),
                       })}
                     </span>
                   )}
@@ -2158,7 +2189,11 @@ export const HistoryPage: React.FC = () => {
                             start: startDisplay,
                             end: endDisplay,
                             break: formatNumberLocalized(breakMins, language),
-                            ot: formatNumberLocalized(inspectedSummary.ot.hours, language, 1),
+                            ot: formatNumberLocalized(
+                              inspectedSummary.ot.hours,
+                              language,
+                              Number.isInteger(inspectedSummary.ot.hours * 10) ? 1 : 2
+                            ),
                           })}
                         </p>
                       );
@@ -2183,7 +2218,11 @@ export const HistoryPage: React.FC = () => {
                         <p className="font-semibold text-[var(--text-secondary)]">
                           {t('fridayDuty.generalOtRangeSummary', {
                             net: formatNumberLocalized(netHours, language, 1),
-                            ot: formatNumberLocalized(inspectedSummary.ot.hours, language, 1),
+                            ot: formatNumberLocalized(
+                              inspectedSummary.ot.hours,
+                              language,
+                              Number.isInteger(inspectedSummary.ot.hours * 10) ? 1 : 2
+                            ),
                           })}
                         </p>
                       </div>
@@ -2206,6 +2245,31 @@ export const HistoryPage: React.FC = () => {
                     )}
                   </div>
                 )}
+
+                {inspectedSummary.att &&
+                  !inspectedSummary.att.is_holiday_adjustment &&
+                  (inspectedSummary.att.status === 'holiday_duty' ||
+                    inspectedSummary.dayHolidays.some(
+                      (h) => h.status !== 'cancelled' && h.event_type === 'festival_holiday'
+                    )) && (
+                    <div
+                      role="note"
+                      className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                    >
+                      <AlertTriangle
+                        className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-[var(--text-primary)]">
+                          {t('festivalDuty.unverifiedPayoutTitle')}
+                        </p>
+                        <p className="text-[var(--text-secondary)] mt-0.5">
+                          {t('festivalDuty.unverifiedPayoutNotice')}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
                 {inspectedSummary.att?.note &&
                   inspectedSummary.att.note.trim() !==

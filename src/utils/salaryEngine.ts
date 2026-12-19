@@ -387,14 +387,18 @@ export function calculateMonthSalary(
   const nightAllowance = roundCurrency(nightBillCount * nightRate);
   const snackAndNightAllowances = roundCurrency(snackAllowance + nightAllowance);
 
-  const generalDutyDays = uniqueAttendance.filter((a) => isGeneralDutyRecord(a)).length;
+  const generalDutyDays = uniqueAttendance.filter(
+    (a) => !a.is_holiday_adjustment && isGeneralDutyRecord(a)
+  ).length;
   const normalPresentDays = uniqueAttendance.filter(
-    (a) => a.status === 'present' && !isGeneralDutyRecord(a)
+    (a) => !a.is_holiday_adjustment && a.status === 'present' && !isGeneralDutyRecord(a)
   ).length;
   const fridayDutyDays = uniqueAttendance.filter(
-    (a) => a.status === 'friday_duty' && !isGeneralDutyRecord(a)
+    (a) => !a.is_holiday_adjustment && a.status === 'friday_duty' && !isGeneralDutyRecord(a)
   ).length;
-  const holidayDutyDays = uniqueAttendance.filter((a) => a.status === 'holiday_duty').length;
+  const holidayDutyDays = uniqueAttendance.filter(
+    (a) => !a.is_holiday_adjustment && a.status === 'holiday_duty'
+  ).length;
   const presentDays = normalPresentDays + generalDutyDays + fridayDutyDays + holidayDutyDays;
   const absentDays = uniqueAttendance.filter((a) => a.status === 'absent').length;
 

@@ -598,6 +598,8 @@
     "elAccrued": "Gross Accrued",
     "elRemainingCap": "Remaining / Cap",
     "elTenurePending": "Requires 12 months continuous service before statutory Earned Leave accrues.",
+    "elJoinDateMissing": "Joining date is missing or invalid — statutory Earned Leave service eligibility cannot be verified.",
+    "ambiguousOffDayWarning": "{{count}} plain Present log(s) fall on a weekly off or non-working holiday without a duty type or alternative holiday link. Existing counts are unchanged until you review them.",
     "policySettingsTitle": "Policy & Weekly Off Settings",
     "establishmentType": "Establishment Type",
     "weeklyOffDay": "Weekly Off Weekday",
@@ -1149,18 +1151,29 @@
     "estimatedWorkedDaysToast": "Estimated {{days}} worked days from your service tenure.",
     "loggedWorkedDaysToast": "Loaded {{days}} worked days from your tenure attendance & payslip logs.",
     "leaveDivisor": {
-      "14": "2026 Factory: 1 per 14 days",
-      "18": "Standard / Pre-2026: 1 per 18"
+      "14": "Adolescent Sec. 117(2)(a) / Policy: 1 per 14d",
+      "18": "Adult Factory Sec. 117(1)(a): 1 per 18d"
     },
     "leaveCap": {
-      "40": "Factory Statutory Cap: 40d",
-      "60": "Commercial / Refused Cap: 60d"
+      "40": "Factory / Transport Cap: 40d",
+      "60": "Shop / Comm. / Tea / Refused: 60d"
     },
+    "legacyDivisorConfirmTitle": "Review saved Earned Leave rate (1:14)",
+    "legacyDivisorConfirmDesc": "Your device had 1:14 saved from an earlier app version. Under BLA Sec. 117(1)(a), the adult factory statutory rate is 1:18 (1:14 applies to adolescent workers under Sec. 117(2)(a) or custom company policy). Choose which rate to keep.",
+    "legacyDivisorSwitch18Btn": "Switch to Adult 1:18 (Default)",
+    "legacyDivisorKeep14Btn": "Keep 1:14 (My Policy)",
+    "legacyCapConfirmTitle": "Review saved Earned Leave cap",
+    "legacyCapConfirmDesc": "Your device has a saved cap of {{savedCap}} days, while your current Leave Policy cap is {{policyCap}} days. Choose which cap to use.",
+    "legacyCapSwitchBtn": "Switch to Policy Cap ({{policyCap}}d)",
+    "legacyCapKeepBtn": "Keep Saved Cap ({{savedCap}}d)",
     "totalWorkedDaysLabel": "Total Worked Days",
     "takenEarnedLeaveLabel": "Earned Leave Taken (Days)",
     "earnedLeaveBreakdownNote": "{{worked}} worked days ÷ {{divisor}} = {{earned}} earned − {{taken}} taken = {{remaining}} days remaining.",
     "earnedLeaveCapNote": "Capped at {{cap}}-day legal limit",
-    "earnedLeaveUnder1YearNote": "Note (Sec. 117(1)): Statutory Earned Leave normally vests after 1 full year of continuous service. Set to 0 below if your factory does not encash pro-rata leave under 1 year.",
+    "missingJoinDateNotice": "Add a valid joining date in Profile (or Step 1) to verify statutory Earned Leave eligibility. Auto-suggested Earned Leave is kept at 0 until verified.",
+    "earnedLeaveUnder1YearNote": "Note (Sec. 117(1)): Statutory Earned Leave requires 1 full year of continuous service. Auto-suggested statutory Earned Leave is set to 0 below.",
+    "voluntaryUnder1YearToggle": "Record voluntary company/contractual leave benefit (not statutory Earned Leave)",
+    "voluntaryUnder1YearBadge": "Voluntary Policy",
     "earnedLeaveRefusedOverrideNote": "If leave was formally refused by the employer, Sec. 117(7) allows encashment above the {{cap}}-day limit (up to 120 days manual input).",
     "earnedLeaveDaysLabel": "Unused Earned Leave (Days)",
     "pendingDaysLabel": "Unpaid Payable Days (Arrears)",
@@ -1172,7 +1185,7 @@
     "otherDeductionLabel": "Other Deductions (৳)",
     "resultHeading": "Estimated Net Final Settlement",
     "eligibleSummary": "Counted {{years}} years at {{days}} days' (Basic + DA) per year for your service benefit / gratuity.",
-    "under1YearNote": "Under 1 year of continuous service does not trigger severance pay — you are still entitled to earned leave encashment and unpaid wages/OT.",
+    "under1YearNote": "Under 1 year of continuous service does not trigger severance pay or statutory Earned Leave — unpaid wages/OT remain payable, and any pro-rata leave applies only if granted by company policy.",
     "serviceBenefitLine": "Service Benefit / Gratuity ({{years}} yrs × {{days}}d)",
     "noticePayLine": "Notice Pay ({{days}} days)",
     "leaveEncashmentLine": "Earned Leave Encashment ({{days}}d)",
@@ -1344,5 +1357,9 @@
     "weeklyOffUnloggedTitle": "Weekly Off (Friday)",
     "generalDutyCountTag": "General Duty: {{count}}d",
     "fridayOtCountTag": "Friday OT: {{hours}}h ({{count}}d)"
+  },
+  "festivalDuty": {
+    "unverifiedPayoutTitle": "Festival Holiday Compensation (Sec. 118(3)) — Informational",
+    "unverifiedPayoutNotice": "Under BLA Sec. 118(3), work on a festival holiday triggers 1 substitute holiday plus 2 days of compensatory wages. Because the exact wage base and substitute timing depend on rules/policy verification, no automatic extra payout (৳0) is added to your salary."
   }
 }

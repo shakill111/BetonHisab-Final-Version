@@ -318,7 +318,11 @@ export function getDefaultAccrualDivisorForEstablishment(
 export function getDefaultEarnedLeaveCapForEstablishment(
   establishmentType: EstablishmentType
 ): number {
-  return establishmentType === 'commercial_industrial' || establishmentType === 'shop' ? 60 : 40;
+  return establishmentType === 'commercial_industrial' ||
+    establishmentType === 'shop' ||
+    establishmentType === 'tea_plantation'
+    ? 60
+    : 40;
 }
 
 export function getWeeklyHolidayEntitlementDays(establishmentType: EstablishmentType): number {
@@ -601,8 +605,58 @@ export function countEligibleWorkedDaysForEarnedLeave(params: {
   return eligibleDates.size;
 }
 
+/**
+ * Non-destructive diagnostic helper that identifies plain `status: 'present'` attendance rows
+ * falling on a configured weekly-off day or non-working holiday event without an explicit
+ * `duty_type` or `alternative_holiday_date`. Does NOT alter eligibility counts or mutate records.
+ */
+export function findAmbiguousOffDayAttendanceDates(params: {
+  attendance: AttendanceRecord[];
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
+}): string[] {
+  const {
+    attendance,
+    holidayEvents = [],
+    weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
+  } = params;
+
+  const nonWorkingHolidayDates = new Set<string>();
+  for (const h of holidayEvents) {
+    if (h.status === 'cancelled') continue;
+    if (
+      h.event_type === 'government_holiday' ||
+      h.event_type === 'factory_declared_holiday' ||
+      h.event_type === 'festival_holiday' ||
+      h.event_type === 'weekly_off_override' ||
+      h.event_type === 'compensatory_weekly_holiday' ||
+      h.event_type === 'alternative_holiday'
+    ) {
+      nonWorkingHolidayDates.add(h.date);
+    }
+  }
+
+  const ambiguous = new Set<string>();
+  for (const att of attendance) {
+    if (!isValidIsoDateString(att.date)) continue;
+    if (att.status !== 'present') continue;
+    if (att.is_holiday_adjustment) continue;
+    if (isGeneralDutyRecord(att)) continue;
+    if (att.duty_type) continue;
+    if (att.alternative_holiday_date) continue;
+    if (isConfiguredWeeklyOffDate(att.date, weeklyOffDay) || nonWorkingHolidayDates.has(att.date)) {
+      ambiguous.add(att.date);
+    }
+  }
+
+  return Array.from(ambiguous).sort(compareIsoDates);
+}
+
+export type ServiceEligibilityStatus = 'eligible' | 'under_tenure' | 'unverified_join_date';
+
 export interface AuthoritativeEarnedLeaveResult {
   eligibleServiceCompleted: boolean;
+  serviceEligibilityStatus: ServiceEligibilityStatus;
   serviceMonths: number;
   eligibleWorkedDays: number;
   divisor: number;
@@ -644,13 +698,23 @@ export function calculateAuthoritativeEarnedLeave(params: {
   const safeCap = Math.max(1, Number.isFinite(params.maxAccumulationCap) ? params.maxAccumulationCap : 40);
   const minServiceMonths = Math.max(0, params.minServiceMonths ?? 12);
 
-  let serviceMonths = minServiceMonths;
-  if (params.joinDate && isValidIsoDateString(params.joinDate) && isValidIsoDateString(params.asOfDate)) {
+  let serviceMonths = 0;
+  let serviceEligibilityStatus: ServiceEligibilityStatus = 'unverified_join_date';
+
+  if (
+    params.joinDate &&
+    isValidIsoDateString(params.joinDate) &&
+    isValidIsoDateString(params.asOfDate)
+  ) {
     const tenure = calculateServiceTenure(params.joinDate, params.asOfDate);
-    serviceMonths = tenure.isValid ? tenure.years * 12 + tenure.months : 0;
+    if (tenure.isValid) {
+      serviceMonths = tenure.years * 12 + tenure.months;
+      serviceEligibilityStatus = serviceMonths >= minServiceMonths ? 'eligible' : 'under_tenure';
+    }
   }
 
-  const eligibleServiceCompleted = serviceMonths >= minServiceMonths;
+  const eligibleServiceCompleted =
+    minServiceMonths === 0 ? true : serviceEligibilityStatus === 'eligible';
   const grossAccruedDays = eligibleServiceCompleted ? Math.floor(safeWorked / safeDivisor) : 0;
 
   const openingBalance = Number(params.openingBalance ?? 0) || 0;
@@ -677,6 +741,7 @@ export function calculateAuthoritativeEarnedLeave(params: {
 
   return {
     eligibleServiceCompleted,
+    serviceEligibilityStatus,
     serviceMonths,
     eligibleWorkedDays: safeWorked,
     divisor: safeDivisor,

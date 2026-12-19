@@ -32,7 +32,6 @@ import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   calculateDailyOtAmount,
-  calculateHourlyOtRate,
   calculateOtFromEndTime,
   getSmartAllowancesForOt,
 } from '../utils/calculations';
@@ -57,7 +56,7 @@ import {
   resolveInitialFridayMenuExpanded,
   validateGeneralDutyInput,
 } from '../utils/fridayDutyEngine';
-import { scopeRecordsByOwner } from '../utils/salaryCore';
+import { resolveEffectiveHourlyOtRate, scopeRecordsByOwner } from '../utils/salaryCore';
 
 interface DailyLogBottomSheetProps {
   isOpen: boolean;
@@ -550,33 +549,28 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       validateGeneralDutyInput({
         workDate: date,
         alternativeHolidayDate: altHolidayDate,
-        attendance,
-        overtime,
+        attendance: scopedAttendance,
+        overtime: scopedOvertime,
       }),
-    [altHolidayDate, attendance, date, overtime]
+    [altHolidayDate, date, scopedAttendance, scopedOvertime]
   );
 
   const overtimeDutyConflict = useMemo(
     () =>
       checkOvertimeDutyConflict({
         workDate: date,
-        attendance,
-        overtime,
+        attendance: scopedAttendance,
+        overtime: scopedOvertime,
       }),
-    [attendance, date, overtime]
+    [date, scopedAttendance, scopedOvertime]
   );
 
-  const hourlyRate = activeGrade.is_contractual_unverified
-    ? typeof profile.custom_ot_rate === 'number' &&
-      Number.isFinite(profile.custom_ot_rate) &&
-      profile.custom_ot_rate > 0
-      ? Math.round(profile.custom_ot_rate * 100) / 100
-      : 0
-    : calculateHourlyOtRate(
-        activeGrade.basic_wage,
-        profile.custom_ot_rate,
-        profile.dearness_allowance ?? 0
-      );
+  const hourlyRate = resolveEffectiveHourlyOtRate({
+    basicWage: activeGrade.basic_wage,
+    customOtRate: profile.custom_ot_rate,
+    dearnessAllowance: profile.dearness_allowance ?? 0,
+    isContractualUnverified: activeGrade.is_contractual_unverified,
+  });
   const snackAmount = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
   const nightAmount = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
 
@@ -1204,6 +1198,26 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 />
                               )}
                             </button>
+
+                            {isSelected && choice.id === 'govt_holiday' && (
+                              <div
+                                role="note"
+                                className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3.5 py-2.5 flex items-start gap-2.5"
+                              >
+                                <AlertTriangle
+                                  className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                                  aria-hidden="true"
+                                />
+                                <div className="min-w-0 text-[11px] leading-relaxed">
+                                  <p className="font-extrabold text-[var(--text-primary)]">
+                                    {t('festivalDuty.unverifiedPayoutTitle')}
+                                  </p>
+                                  <p className="text-[var(--text-secondary)] mt-0.5">
+                                    {t('festivalDuty.unverifiedPayoutNotice')}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
 
                             {/* Always show Friday / Weekly Off Duty right below Present */}
                             {!showFridayClassificationMenu && choice.id === 'present' && (

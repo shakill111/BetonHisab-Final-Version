@@ -324,7 +324,8 @@ test('4: Quarantined foreign records never enter active salary, payslip, yearly 
     leaves: owned.leaves,
     holidayEvents: owned.holidayEvents,
   });
-  assert.equal(salary.presentDays, 2);
+  // ownAtt is normal present; missingOwnerAtt (recovered for user-a) has is_holiday_adjustment: true (excluded from presentDays in Phase 4.1)
+  assert.equal(salary.presentDays, 1);
   assert.equal(salary.otHours, 2);
 
   const slips = buildPaySlipMonthSummaries({
@@ -549,12 +550,16 @@ test('12: Helpers fail closed on missing/empty/null/whitespace/invalid userId an
     { ...ownAtt, id: 'a1', user_id: 'user-a', is_holiday_adjustment: true },
     { ...foreignAtt, id: 'a2', user_id: 'user-b', is_holiday_adjustment: true },
   ];
+  const normalPresentRecords: AttendanceRecord[] = [
+    { ...ownAtt, id: 'p1', user_id: 'user-a', is_holiday_adjustment: false },
+    { ...foreignAtt, id: 'p2', user_id: 'user-b', is_holiday_adjustment: false },
+  ];
 
   const badIds: unknown[] = [undefined, null, '', '   ', 'null', 'undefined'];
   for (const badId of badIds) {
     assert.deepEqual(scopeRecordsByOwner(attRecords, badId), []);
     assert.equal(calculateLifetimeOtHours(otRecords, badId as string | undefined), 0);
-    assert.equal(calculatePresentDaysForMonth(attRecords, '2026-12', badId as string | undefined), 0);
+    assert.equal(calculatePresentDaysForMonth(normalPresentRecords, '2026-12', badId as string | undefined), 0);
     assert.equal(countCompletedHolidayAdjustments(attRecords, '2026-12', badId as string | undefined), 0);
     assert.equal(
       calculateLifetimeOtSummary({
@@ -568,7 +573,8 @@ test('12: Helpers fail closed on missing/empty/null/whitespace/invalid userId an
 
   // Explicit isolated test opt-in works ONLY when userId is undefined
   assert.equal(calculateLifetimeOtHours(otRecords, undefined, { allowUnscoped: true }), 8);
-  assert.equal(calculatePresentDaysForMonth(attRecords, '2026-12', undefined, { allowUnscoped: true }), 2);
+  assert.equal(calculatePresentDaysForMonth(normalPresentRecords, '2026-12', undefined, { allowUnscoped: true }), 2);
+  assert.equal(calculatePresentDaysForMonth(attRecords, '2026-12', undefined, { allowUnscoped: true }), 0);
   assert.equal(countCompletedHolidayAdjustments(attRecords, '2026-12', undefined, { allowUnscoped: true }), 2);
   assert.equal(
     calculateLifetimeOtSummary({
@@ -581,7 +587,8 @@ test('12: Helpers fail closed on missing/empty/null/whitespace/invalid userId an
 
   // Explicit owner scoping excludes foreign records strictly
   assert.equal(calculateLifetimeOtHours(otRecords, 'user-a'), 3);
-  assert.equal(calculatePresentDaysForMonth(attRecords, '2026-12', 'user-a'), 1);
+  assert.equal(calculatePresentDaysForMonth(normalPresentRecords, '2026-12', 'user-a'), 1);
+  assert.equal(calculatePresentDaysForMonth(attRecords, '2026-12', 'user-a'), 0);
   assert.equal(countCompletedHolidayAdjustments(attRecords, '2026-12', 'user-a'), 1);
 
   // System preset rules remain visible while foreign custom rules are strictly excluded

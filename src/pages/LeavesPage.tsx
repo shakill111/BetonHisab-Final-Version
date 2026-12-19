@@ -47,6 +47,7 @@ import {
   computeAllLeaveBalances,
   countEligibleWorkedDaysForEarnedLeave,
   evaluateMaternityEligibility,
+  findAmbiguousOffDayAttendanceDates,
   getDefaultAccrualDivisorForEstablishment,
   getDefaultEarnedLeaveCapForEstablishment,
   getHolidayEventTypeBadgeColor,
@@ -345,6 +346,16 @@ export const LeavesPage: React.FC = () => {
         weeklyOffDay: leavePolicy.weekly_off_day,
       }),
     [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
+  );
+
+  const ambiguousOffDayDates = useMemo(
+    () =>
+      findAmbiguousOffDayAttendanceDates({
+        attendance: scopedAttendance,
+        holidayEvents: scopedHolidayEvents,
+        weeklyOffDay: leavePolicy.weekly_off_day,
+      }),
+    [scopedAttendance, scopedHolidayEvents, leavePolicy.weekly_off_day]
   );
 
   const annualRule = useMemo(
@@ -1406,7 +1417,25 @@ export const LeavesPage: React.FC = () => {
             {!authoritativeEl.eligibleServiceCompleted && (
               <p className="text-xs font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {t('leaves.elTenurePending')}
+                {authoritativeEl.serviceEligibilityStatus === 'unverified_join_date'
+                  ? t('leaves.elJoinDateMissing')
+                  : t('leaves.elTenurePending')}
+              </p>
+            )}
+            {ambiguousOffDayDates.length > 0 && (
+              <p
+                role="note"
+                className="text-xs font-semibold text-[var(--text-secondary)] flex items-start gap-1.5"
+              >
+                <AlertTriangle
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[#C85A00] dark:text-[#FCD34D]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {t('leaves.ambiguousOffDayWarning', {
+                    count: formatNumberLocalized(ambiguousOffDayDates.length, language),
+                  })}
+                </span>
               </p>
             )}
           </section>
