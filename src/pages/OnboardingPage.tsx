@@ -21,6 +21,7 @@ import {
   createCustomGradeId,
   extractCustomGradeName,
   getDefaultDesignationIdForGrade,
+  getDesignationsForCategory,
   getGradesForSchedule,
   isCustomGradeId,
   resolveDesignationLabel,
@@ -247,13 +248,15 @@ export const OnboardingPage: React.FC = () => {
       label,
       badge: t('profile.customTag'),
     }));
-    const presetOpts: ModernSelectOption[] = RMG_DESIGNATIONS.map((d) => ({
-      value: d.id,
-      label: language === 'bn' ? d.label_bn : d.label_en,
-      hint: language === 'bn' ? d.category_bn : d.category_en,
-    }));
+    const presetOpts: ModernSelectOption[] = getDesignationsForCategory(employmentCategory).map(
+      (d) => ({
+        value: d.id,
+        label: language === 'bn' ? d.label_bn : d.label_en,
+        hint: language === 'bn' ? d.category_bn : d.category_en,
+      })
+    );
     return [...customOpts, ...presetOpts];
-  }, [customAddedDesignations, designationChoice, language, t]);
+  }, [customAddedDesignations, designationChoice, employmentCategory, language, t]);
 
   const bloodGroupOptions = useMemo<ModernSelectOption[]>(
     () => [
@@ -284,6 +287,19 @@ export const OnboardingPage: React.FC = () => {
     }
   };
 
+  const handleEmploymentCategoryChange = (val: string) => {
+    const nextCat = normalizeEmploymentCategory(val);
+    setEmploymentCategory(nextCat);
+    // Preserve custom job titles and NEVER erase user-entered compensation (baseSalary, otRate, attendanceBonus).
+    const matchedPreset = RMG_DESIGNATIONS.find((d) => d.id === designationChoice);
+    if (matchedPreset && (matchedPreset.employment_category ?? 'worker') !== nextCat) {
+      const catPresets = getDesignationsForCategory(nextCat);
+      if (catPresets[0]) {
+        setDesignationChoice(catPresets[0].id);
+      }
+    }
+  };
+
   const handleGradeChange = (nextGradeId: string) => {
     setSelectedGradeId(nextGradeId);
     if (!isCustomGradeId(nextGradeId)) {
@@ -294,8 +310,10 @@ export const OnboardingPage: React.FC = () => {
           setOtRate(String(calculateHourlyOtRate(chosen.basic_wage)));
         }
       }
-      // Smart auto-sync: update Role/Designation to match newly selected grade while staying independently editable
-      setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+      // Only auto-sync worker designation defaults when category is 'worker'
+      if (employmentCategory === 'worker') {
+        setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+      }
     }
   };
 
@@ -775,7 +793,7 @@ export const OnboardingPage: React.FC = () => {
                   <ModernSelect
                     id="ob-employment-category"
                     value={employmentCategory}
-                    onChange={(val) => setEmploymentCategory(normalizeEmploymentCategory(val))}
+                    onChange={handleEmploymentCategoryChange}
                     options={employmentCategoryOptions}
                     ariaLabel={language === 'bn' ? 'চাকরির ধরন' : 'Employment Category'}
                   />

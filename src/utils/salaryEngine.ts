@@ -200,6 +200,8 @@ export function calculateMonthSalary(
       profile.base_salary > 0;
     if (scheduleRes.effectiveScheduleId && (wageScheduleId !== undefined || hasPositiveBaseSalary)) {
       resolvedScheduleId = scheduleRes.effectiveScheduleId;
+    } else if (!scheduleRes.effectiveScheduleId) {
+      resolvedScheduleId = undefined;
     }
   }
 

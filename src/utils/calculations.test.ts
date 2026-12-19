@@ -247,6 +247,7 @@ test('Friday Duty calculates (Basic/30) + OT and Holiday Adjustment counts accur
 });
 
 import {
+  RMG_2026_DRAFT_GAZETTE_GRADES,
   RMG_2026_GRADES,
   getDefaultDesignationIdForGrade,
   getGradesForSchedule,
@@ -257,11 +258,15 @@ import { calculateMonthSalary } from './salaryEngine';
 test('2026 RMG Wage Schedule covers Grades 1–4 with ৳17,000 entry floor and Rule 102 OT rate', () => {
   const grades2026 = getGradesForSchedule('rmg-2026');
   assert.equal(grades2026.length, 4);
-  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[0]), 21500);
-  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[1]), 20000);
+  assert.deepEqual(grades2026, RMG_2026_DRAFT_GAZETTE_GRADES);
+  assert.equal(calculateGrossFromGrade(grades2026[0]), 21500);
+  assert.equal(calculateGrossFromGrade(grades2026[1]), 20000);
+  assert.equal(calculateGrossFromGrade(grades2026[2]), 19202);
+  assert.equal(calculateGrossFromGrade(grades2026[3]), 17000);
+  assert.equal(grades2026[0].basic_wage, 12180);
+  assert.equal(grades2026[3].basic_wage, 9180);
+  // Legacy RMG_2026_GRADES export preserved for backward compatibility
   assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[2]), 19200);
-  assert.equal(calculateGrossFromGrade(RMG_2026_GRADES[3]), 17000);
-  assert.equal(RMG_2026_GRADES[3].basic_wage, 9180);
   assert.equal(calculateHourlyOtRate(9180), 88.27);
   // Sec. 108 / Rule 102: Basic + Dearness Allowance
   assert.equal(calculateHourlyOtRate(9180, null, 1000), 97.88);

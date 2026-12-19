@@ -308,45 +308,48 @@ export const RMG_2026_DRAFT_GAZETTE_GRADES: WageGrade[] = [
   },
 ];
 
-// Legally Effective 2023 Bangladesh RMG Minimum Wage Gazette (Effective Dec 1, 2023; published Dec 20, 2023)
+// Legally Effective 2023 Bangladesh RMG Minimum Wage Gazette (Schedule "Ka")
+// Notification No. 40.00.0000.016.32.021.13.30, dated Dec 18, 2023; published Dec 20, 2023 (pp. 28201–28205).
+// Effective from Dec 1, 2023. Visually verified page-by-page against the official PDF.
+// Note: Default OT rates computed via BLA 2006 Sec. 108 / Labour Rules 2015 Rule 102: round((basic / 208) * 2, 2).
 export const OFFICIAL_2023_GRADES: WageGrade[] = [
   {
     id: 'grade-1',
-    grade_name: 'Grade 1 — Senior Master / Quality Inspector',
-    grade_name_bn: 'গ্রেড ১ — সিনিয়র মাস্টার / কোয়ালিটি ইন্সপেক্টর',
-    basic_wage: 8200,
-    house_rent: 4100,
+    grade_name: 'Grade 1 — Senior Operator / Senior Cutter / Senior QC',
+    grade_name_bn: 'গ্রেড ১ — সিনিয়র অপারেটর / সিনিয়র কাটার / সিনিয়র কোয়ালিটি ইন্সপেক্টর',
+    basic_wage: 8390,
+    house_rent: 4195,
     medical: 750,
     conveyance: 450,
     food: 1250,
-    default_ot_rate: 78.85,
+    default_ot_rate: 80.67,
   },
   {
     id: 'grade-2',
-    grade_name: 'Grade 2 — Senior Sewing / Knitting Operator',
-    grade_name_bn: 'গ্রেড ২ — সিনিয়র সুইং / নিটিং অপারেটর',
-    basic_wage: 7750,
-    house_rent: 3875,
+    grade_name: 'Grade 2 — Operator / Cutterman / Quality Inspector',
+    grade_name_bn: 'গ্রেড ২ — অপারেটর / কাটারম্যান / কোয়ালিটি ইন্সপেক্টর',
+    basic_wage: 7882,
+    house_rent: 3941,
     medical: 750,
     conveyance: 450,
     food: 1250,
-    default_ot_rate: 74.52,
+    default_ot_rate: 75.79,
   },
   {
     id: 'grade-3',
-    grade_name: 'Grade 3 — Junior Operator / Ironman',
-    grade_name_bn: 'গ্রেড ৩ — জুনিয়র অপারেটর / আয়রনম্যান',
-    basic_wage: 7250,
-    house_rent: 3625,
+    grade_name: 'Grade 3 — Junior Operator / Junior Cutterman / Junior QC',
+    grade_name_bn: 'গ্রেড ৩ — জুনিয়র অপারেটর / জুনিয়র কাটারম্যান / জুনিয়র কোয়ালিটি ইন্সপেক্টর',
+    basic_wage: 7400,
+    house_rent: 3700,
     medical: 750,
     conveyance: 450,
     food: 1250,
-    default_ot_rate: 69.71,
+    default_ot_rate: 71.15,
   },
   {
     id: 'grade-4',
-    grade_name: 'Grade 4 — General Helper (2023 Minimum Wage)',
-    grade_name_bn: 'গ্রেড ৪ — সাধারণ হেল্পার (২০২৩ ন্যূনতম মজুরি)',
+    grade_name: 'Grade 4 — General Helper / Assistant Operator (2023 Minimum Floor)',
+    grade_name_bn: 'গ্রেড ৪ — সহকারী অপারেটর / সাধারণ হেল্পার (২০২৩ ন্যূনতম মজুরি)',
     basic_wage: 6700,
     house_rent: 3350,
     medical: 750,
@@ -370,7 +373,7 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
     source_bn:
       'শ্রম ও কর্মসংস্থান মন্ত্রণালয় / নিম্নতম মজুরি বোর্ড — খসড়া গেজেট প্রজ্ঞাপন নং ৪০.০৪.০০০০.০০০.০০২.৩৬.০০০৮.২৬.২৪৩',
     source_reference: 'Notification No. 40.04.0000.000.002.36.0008.26.243 (pp. 27825–27839)',
-    source_url: 'https://www.dpp.gov.bd/',
+    source_url: 'https://www.dpp.gov.bd/upload_file/gazettes/63671_91349.pdf',
     published_date: '2026-12-12',
     effective_from: null,
     effective_to: null,
@@ -385,12 +388,13 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
       transport_draft_bdt: 730,
       food_draft_bdt: 1500,
       min_adjustment_increase_bdt: 2000,
+      grade4_transport_print_check_pending: 1,
     },
     verification_status: 'draft',
     verification_note_en:
-      'DRAFT RECOMMENDATION ONLY — NOT YET ENACTED as a final SRO as of Dec 19, 2026. Published Dec 12, 2026 with a 14-day objection window. Draft gazette allowance line items are Medical ৳1,000, Transport ৳730, Food ৳1,500 (Grades 1–4 gross: ৳21,500 / ৳20,000 / ৳19,202 / ৳17,000; Apprentice: ৳13,505). Legacy preset rows remain in this app for backward compatibility; ordinary statutory calculations default to the legally effective 2023 Gazette until a final 2026 notification is published.',
+      'DRAFT RECOMMENDATION ONLY — NOT YET ENACTED as a final SRO as of Dec 19, 2026. Published Dec 12, 2026 with a 14-day objection window. Selecting rmg-2026 now returns RMG_2026_DRAFT_GAZETTE_GRADES (Medical ৳1,000, Transport ৳730, Food ৳1,500; Grades 1–4 gross: ৳21,500 / ৳20,000 / ৳19,202 / ৳17,000; Apprentice: ৳13,505). Source caveat: direct download of 63671_91349.pdf returned HTTP 404 from this environment, so visual check of Grade 4 Transport (reported as ৳730 by New Age BD where 9180+4590+1000+730+1500=17,000, vs possible printed ৳700 discrepancy) remains pending direct PDF inspection.',
     verification_note_bn:
-      'শুধুমাত্র খসড়া সুপারিশ — ১৯ ডিসেম্বর ২০২৬ পর্যন্ত চূড়ান্ত এসআরও গেজেট হিসেবে কার্যকর হয়নি। ১২ ডিসেম্বর ২০২৬ তারিখে ১৪ দিনের আপত্তি/মতামত সময়সীমাসহ প্রকাশিত। খসড়া গেজেটে ভাতা: চিকিৎসা ৳১,০০০, যাতায়াত ৳৭৩০, খাদ্য ৳১,৫০০ (গ্রেড ১–৪ মোট: ৳২১,৫০০ / ৳২০,০০০ / ৳১৯,২০২ / ৳১৭,০০০; শিক্ষানবিশ: ৳১৩,৫০৫)। চূড়ান্ত প্রজ্ঞাপন না হওয়া পর্যন্ত সাধারণ আইনি হিসাব ২০২৩ সালের কার্যকর গেজেট অনুযায়ী চলবে।',
+      'শুধুমাত্র খসড়া সুপারিশ — ১৯ ডিসেম্বর ২০২৬ পর্যন্ত চূড়ান্ত এসআরও গেজেট হিসেবে কার্যকর হয়নি। ১২ ডিসেম্বর ২০২৬ তারিখে ১৪ দিনের আপত্তি সময়সীমাসহ প্রকাশিত। rmg-2026 নির্বাচন করলে এখন RMG_2026_DRAFT_GAZETTE_GRADES ব্যবহৃত হয় (চিকিৎসা ৳১,০০০, যাতায়াত ৳৭৩০, খাদ্য ৳১,৫০০; গ্রেড ১–৪ মোট: ৳২১,৫০০ / ৳২০,০০০ / ৳১৯,২০২ / ৳১৭,০০০; শিক্ষানবিশ: ৳১৩,৫০৫)। দ্রষ্টব্য: 63671_91349.pdf লিঙ্কটি HTTP 404 দেওয়ায় গ্রেড-৪ যাতায়াত ভাতা (৳৭৩০ বনাম মুদ্রিত ৳৭০০) সরাসরি পিডিএফ দেখে পুনঃযাচাই বাকি।',
     revision_history_en: [
       'Dec 20, 2023: Ministry Gazette fixed legally effective RMG minimum wage (৳12,500 floor, effective Dec 1, 2023).',
       'Dec 12, 2026: Draft Recommendation Notification No. 40.04.0000.000.002.36.0008.26.243 published (৳17,000 proposed floor; 14-day objection window; NOT yet final).',
@@ -409,11 +413,13 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
     label_en: '2023 RMG Gazette (৳12,500 Floor · Active)',
     label_bn: '২০২৩ গেজেট (সর্বনিম্ন ৳১২,৫০০ · কার্যকর)',
     source_en:
-      'Ministry of Labour & Employment Extraordinary Gazette (Notification dated Dec 18, 2023; published Dec 20, 2023)',
+      'Ministry of Labour & Employment Extraordinary Gazette (Notification No. 40.00.0000.016.32.021.13.30, dated Dec 18, 2023; published Dec 20, 2023)',
     source_bn:
-      'শ্রম ও কর্মসংস্থান মন্ত্রণালয় অতিরিক্ত গেজেট (প্রজ্ঞাপন তারিখ ১৮ ডিসেম্বর ২০২৩; প্রকাশিত ২০ ডিসেম্বর ২০২৩)',
-    source_reference: 'Bangladesh Gazette Extraordinary, Dec 20, 2023 (Schedule "Ka", BLA Sec. 139–140)',
-    source_url: 'https://www.dpp.gov.bd/',
+      'শ্রম ও কর্মসংস্থান মন্ত্রণালয় অতিরিক্ত গেজেট (প্রজ্ঞাপন নং ৪০.০০.০০০০.০১৬.৩২.০২১.১৩.৩০, তারিখ ১৮ ডিসেম্বর ২০২৩; প্রকাশিত ২০ ডিসেম্বর ২০২৩)',
+    source_reference:
+      'Bangladesh Gazette Extraordinary, Dec 20, 2023, pp. 28201–28211 (Schedule "Ka" & "Kha", BLA Sec. 139–140)',
+    source_url:
+      'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-mwb/2024/12/7297f00cd0374c5aab060a1cd3c72b70.pdf',
     published_date: '2023-12-20',
     effective_from: '2023-12-01',
     effective_to: null,
@@ -422,21 +428,25 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
     legal_status: 'verified_gazetted',
     is_legally_effective: true,
     annual_increment_percent: 5,
+    apprentice_gross_bdt: 9875,
     other_statutory_components: {
       medical_bdt: 750,
       transport_bdt: 450,
       food_bdt: 1250,
+      apprentice_basic_bdt: 4950,
+      apprentice_house_rent_bdt: 2475,
+      apprentice_months: 3,
     },
     verification_status: 'verified_gazetted',
     verification_note_en:
-      'Legally effective Bangladesh RMG minimum wage schedule as of Dec 19, 2026 (Schedule "Ka" workers; Grade 4 floor ৳12,500 = Basic ৳6,700 + 50% House Rent ৳3,350 + Medical ৳750 + Transport ৳450 + Food ৳1,250; 5% annual basic increment). Note: Grades 1–3 preset values in-app await direct line-by-line DPP PDF reconciliation (secondary extracts cite Grade 1 ৳15,035 / Basic ৳8,390 and Grade 2 ৳14,273 / Basic ৳7,882).',
+      'Legally effective Bangladesh RMG minimum wage schedule as of Dec 19, 2026 (visually verified against official Dec 20, 2023 Gazette PDF, pp. 28201–28211). Schedule "Ka" Workers: Grade 1 ৳15,035 (Basic ৳8,390), Grade 2 ৳14,273 (Basic ৳7,882), Grade 3 ৳13,550 (Basic ৳7,400), Grade 4 ৳12,500 (Basic ৳6,700); Apprentice ৳9,875 (3 months, extendable by 3 months); 5% annual compound increment on basic (Clause 14).',
     verification_note_bn:
-      '১৯ ডিসেম্বর ২০২৬ পর্যন্ত বাংলাদেশে আইনত কার্যকর গার্মেন্টস ন্যূনতম মজুরি কাঠামো (তফসিল-ক শ্রমিক; গ্রেড-৪ সর্বনিম্ন ৳১২,৫০০ = মূল ৳৬,৭০০ + ৫০% বাড়ি ভাড়া ৳৩,৩৫০ + চিকিৎসা ৳৭৫০ + যাতায়াত ৳৪৫০ + খাদ্য ৳১,২৫০; বার্ষিক ৫% ইনক্রিমেন্ট)। নোট: গ্রেড ১–৩ এর মানগুলো মূল ডিপিপি পিডিএফ থেকে লাইন-বাই-লাইন পুনঃযাচাই বাকি (দ্বিতীয়ক সূত্রে গ্রেড ১ ৳১৫,০৩৫ ও গ্রেড ২ ৳১৪,২৭৩ উল্লেখ আছে)।',
+      '১৯ ডিসেম্বর ২০২৬ পর্যন্ত বাংলাদেশে আইনত কার্যকর গার্মেন্টস ন্যূনতম মজুরি কাঠামো (২০ ডিসেম্বর ২০২৩ মূল সরকারি গেজেট পিডিএফ পৃষ্ঠা ২৮২০১–২৮২১১ থেকে সরাসরি যাচাইকৃত)। তফসিল-ক (শ্রমিক): গ্রেড-১ ৳১৫,০৩৫ (মূল ৳৮,৩৯০), গ্রেড-২ ৳১৪,২৭৩ (মূল ৳৭,৮৮২), গ্রেড-৩ ৳১৩,৫৫০ (মূল ৳৭,৪০০), গ্রেড-৪ ৳১২,৫০০ (মূল ৳৬,৭০০); শিক্ষানবিশ ৳৯,৮৭৫ (৩ মাস, অতিরিক্ত ৩ মাস বর্ধিতযোগ্য); ধারা ১৪ অনুযায়ী বার্ষিক ৫% চক্রবৃদ্ধি ইনক্রিমেন্ট।',
     revision_history_en: [
-      'Dec 20, 2023: Official Extraordinary Gazette published (effective Dec 1, 2023) establishing ৳12,500 entry floor and 5% annual basic increment.',
+      'Dec 20, 2023: Official Extraordinary Gazette published (Notification No. 40.00.0000.016.32.021.13.30, effective Dec 1, 2023) establishing ৳12,500 worker floor, Schedule "Kha" employee grades 1–4, and 5% annual basic increment.',
     ],
     revision_history_bn: [
-      '২০ ডিসেম্বর ২০২৩: সরকারি অতিরিক্ত গেজেট প্রকাশ (কার্যকর ১ ডিসেম্বর ২০২৩) — সর্বনিম্ন ৳১২,৫০০ ও বার্ষিক ৫% ইনক্রিমেন্ট নির্ধারণ।',
+      '২০ ডিসেম্বর ২০২৩: সরকারি অতিরিক্ত গেজেট প্রকাশ (নং ৪০.০০.০০০০.০১৬.৩২.০২১.১৩.৩০, কার্যকর ১ ডিসেম্বর ২০২৩) — শ্রমিক সর্বনিম্ন ৳১২,৫০০, কর্মচারী তফসিল-খ গ্রেড ১–৪ ও বার্ষিক ৫% ইনক্রিমেন্ট নির্ধারণ।',
     ],
   },
 };
@@ -462,28 +472,34 @@ export interface VersionedWageScheduleRecord {
   notes_bn: string;
 }
 
-// Reference metadata for 2023 Schedule "Kha" (তফসিল-খ — employees/staff/clerical/supervisory).
-// Middle grades are intentionally NOT fabricated here pending direct DPP PDF extraction.
+// Visually verified 2023 Schedule "Kha" (তফসিল-খ — employees/staff/clerical/support).
+// Source: Official Bangladesh Gazette Extraordinary, Dec 20, 2023, pp. 28206–28208.
+// Printed grade labels verified directly from PDF images: Grade 1, Grade 2, Grade 3, Grade 4.
+// Probation (p. 28208): 6 months, Gross ৳9,950 = Basic ৳5,000 + House Rent ৳2,500 + Med ৳750 + Conv ৳450 + Food ৳1,250.
+// Annual increment (Clause 14, p. 28210): 5% compound on basic explicitly applies to BOTH workers and employees.
+// Manager, HR Officer, Supervisor, Accounts Officer are NOT listed in Schedule "Kha" and use user-entered contract pay.
 export const STAFF_2023_SCHEDULE_METADATA: VersionedWageScheduleRecord = {
   id: 'rmg-2023-staff',
   industry_type: 'factory',
   employment_category: 'employee',
   year: 2023,
-  version: '2023-final-kha-partial',
+  version: '2023-final-kha-1',
   published_date: '2023-12-20',
   effective_from: '2023-12-01',
   effective_to: null,
   proposed_effective_date: null,
   legal_status: 'verified_gazetted',
-  source_document: 'Bangladesh Gazette Extraordinary, Dec 20, 2023 (Schedule "Kha" — Staff/Employees)',
-  source_url: 'https://www.dpp.gov.bd/',
+  source_document:
+    'Bangladesh Gazette Extraordinary, Dec 20, 2023, pp. 28206–28208 (Schedule "Kha" — Employees/Staff; No. 40.00.0000.016.32.021.13.30)',
+  source_url:
+    'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-mwb/2024/12/7297f00cd0374c5aab060a1cd3c72b70.pdf',
   annual_increment_percent: 5,
   apprentice_gross_bdt: 9950,
   grades: [
     {
       id: 'staff-grade-1',
-      grade_name: 'Staff Grade 1 (Schedule "Kha" Reference)',
-      grade_name_bn: 'স্টাফ গ্রেড ১ (তফসিল-খ রেফারেন্স)',
+      grade_name: 'Employee Grade 1 — Store Keeper / Upper Division Assistant / Sr. Fireman',
+      grade_name_bn: 'কর্মচারী গ্রেড-১ — স্টোর কিপার / উচ্চমান সহকারী / সিনিয়র ফায়ারম্যান',
       basic_wage: 10900,
       house_rent: 5450,
       medical: 750,
@@ -491,11 +507,69 @@ export const STAFF_2023_SCHEDULE_METADATA: VersionedWageScheduleRecord = {
       food: 1250,
       default_ot_rate: 104.81,
     },
+    {
+      id: 'staff-grade-2',
+      grade_name: 'Employee Grade 2 — Accounts Assistant / Store Assistant / Cashier / Computer Operator',
+      grade_name_bn: 'কর্মচারী গ্রেড-২ — হিসাব সহকারী / স্টোর সহকারী / ক্যাশিয়ার / কম্পিউটার অপারেটর',
+      basic_wage: 9000,
+      house_rent: 4500,
+      medical: 750,
+      conveyance: 450,
+      food: 1250,
+      default_ot_rate: 86.54,
+    },
+    {
+      id: 'staff-grade-3',
+      grade_name: 'Employee Grade 3 — Clerk / Office Assistant / Time Keeper / Security Guard / Driver (Light)',
+      grade_name_bn: 'কর্মচারী গ্রেড-৩ — ক্লার্ক / অফিস সহকারী / টাইম কিপার / সিকিউরিটি গার্ড / ড্রাইভার',
+      basic_wage: 8500,
+      house_rent: 4250,
+      medical: 750,
+      conveyance: 450,
+      food: 1250,
+      default_ot_rate: 81.73,
+    },
+    {
+      id: 'staff-grade-4',
+      grade_name: 'Employee Grade 4 — Peon / Cook / Darwan / Sweeper / Jr. Security Guard / Asst. Operator',
+      grade_name_bn: 'কর্মচারী গ্রেড-৪ — পিয়ন / কুক / দারোয়ান / সুইপার / জুনিয়র সিকিউরিটি গার্ড',
+      basic_wage: 6900,
+      house_rent: 3450,
+      medical: 750,
+      conveyance: 450,
+      food: 1250,
+      default_ot_rate: 66.35,
+    },
   ],
   notes_en:
-    'Separate Schedule "Kha" covers non-production staff/employees/clerks (6-month probation consolidated ৳9,950). Other staff grades vary by factory and are NOT fabricated; employees should enter their own contract salary.',
+    'Visually verified from official Dec 20, 2023 Gazette PDF (pp. 28206–28208). Covers Schedule "Kha" non-production employees/staff Grades 1–4. 6-month probation: Gross ৳9,950 (Basic ৳5,000 + HR ৳2,500 + Med ৳750 + Conv ৳450 + Food ৳1,250). Clause 14 explicitly grants 5% annual compound basic increment to both workers and employees. Roles such as Manager, HR Officer, Supervisor, and Accounts Officer are NOT listed in Schedule "Kha" and use user-entered contract compensation.',
   notes_bn:
-    'তফসিল-খ উৎপাদন-বহির্ভূত স্টাফ/কর্মচারী/ক্লার্কদের জন্য প্রযোজ্য (৬ মাসের শিক্ষানবিশ বেতন ৳৯,৯৫০)। অন্যান্য স্টাফ গ্রেড যাচাইকৃত পূর্ণাঙ্গ পিডিএফ না থাকায় এখানে বানিয়ে লেখা হয়নি—ব্যবহারকারী নিজেই চুক্তির বেতন বসাতে পারবেন।',
+    '২০ ডিসেম্বর ২০২৩ মূল সরকারি গেজেট পিডিএফ (পৃষ্ঠা ২৮২০৬–২৮২০৮) থেকে সরাসরি যাচাইকৃত। তফসিল-খ (কর্মচারী) গ্রেড ১–৪: শিক্ষানবিশকাল ৬ মাস, সর্বসাকুল্যে ৳৯,৯৫০ (মূল ৳৫,০০০ + বাড়ি ভাড়া ৳২,৫০০ + চিকিৎসা ৳৭৫০ + যাতায়াত ৳৪৫০ + খাদ্য ৳১,২৫০)। ধারা ১৪ অনুযায়ী শ্রমিক ও কর্মচারী উভয়ের ক্ষেত্রে বার্ষিক ৫% চক্রবৃদ্ধি ইনক্রিমেন্ট প্রযোজ্য। ম্যানেজার, HR অফিসার, সুপারভাইজার, অ্যাকাউন্টস অফিসার এই তফসিলে অন্তর্ভুক্ত নয়—এগুলো চুক্তিভিত্তিক বেতন হিসেবে ব্যবহৃত হবে।',
+};
+
+// Separate draft employee schedule slot for Dec 12, 2026 Draft Gazette (Notification No. 40.04.0000.000.002.36.0008.26.243).
+// Direct download of https://www.dpp.gov.bd/upload_file/gazettes/63671_91349.pdf returned HTTP 404 in this environment.
+// Grades and employee apprentice figures are intentionally left empty / unverified rather than fabricated or copied from workers.
+export const STAFF_2026_DRAFT_SCHEDULE_METADATA: VersionedWageScheduleRecord = {
+  id: 'rmg-2026-staff',
+  industry_type: 'factory',
+  employment_category: 'employee',
+  year: 2026,
+  version: '2026-draft-kha-unverified',
+  published_date: '2026-12-12',
+  effective_from: null,
+  effective_to: null,
+  proposed_effective_date: '2026-12-01',
+  legal_status: 'unverified',
+  source_document:
+    'Draft Gazette Notification No. 40.04.0000.000.002.36.0008.26.243 (Dec 12, 2026) — Schedule "Kha" pending direct PDF verification',
+  source_url: 'https://www.dpp.gov.bd/upload_file/gazettes/63671_91349.pdf',
+  annual_increment_percent: 5,
+  grades: [],
+  notes_en:
+    'UNVERIFIED / PENDING PDF INSPECTION: Official draft PDF (63671_91349.pdf) returned HTTP 404 during Phase 3.1 verification. Employee Schedule "Kha" grades and employee apprentice figures are NOT fabricated and do NOT reuse the worker apprentice figure (৳13,505). Employees should rely on the verified 2023 Schedule "Kha" or user-entered contract compensation.',
+  notes_bn:
+    'অযাচাইকৃত / মূল পিডিএফ পর্যালোচনা বাকি: ৬৩৬৭১_৯১৩৪৯.pdf লিঙ্কটি HTTP 404 দেওয়ায় ২০২৬ খসড়া তফসিল-খ (কর্মচারী) এর গ্রেড ও শিক্ষানবিশ কর্মচারীর মজুরি এখানে বানিয়ে লেখা হয়নি এবং শ্রমিকের শিক্ষানবিশ হার (৳১৩,৫০৫) পুনঃব্যবহার করা হয়নি। যাচাইকৃত ২০২৩ তফসিল-খ বা ব্যক্তিগত চুক্তির বেতন ব্যবহার করুন।',
 };
 
 export const WAGE_SCHEDULE_REGISTRY: VersionedWageScheduleRecord[] = [
@@ -512,8 +586,9 @@ export const WAGE_SCHEDULE_REGISTRY: VersionedWageScheduleRecord[] = [
     proposed_effective_date: null,
     legal_status: 'verified_gazetted',
     source_document: WAGE_SCHEDULES_METADATA['rmg-2023'].source_reference ?? '',
-    source_url: 'https://www.dpp.gov.bd/',
+    source_url: WAGE_SCHEDULES_METADATA['rmg-2023'].source_url ?? '',
     annual_increment_percent: 5,
+    apprentice_gross_bdt: 9875,
     grades: OFFICIAL_2023_GRADES,
     notes_en: WAGE_SCHEDULES_METADATA['rmg-2023'].verification_note_en,
     notes_bn: WAGE_SCHEDULES_METADATA['rmg-2023'].verification_note_bn,
@@ -531,7 +606,7 @@ export const WAGE_SCHEDULE_REGISTRY: VersionedWageScheduleRecord[] = [
     proposed_effective_date: '2026-12-01',
     legal_status: 'draft',
     source_document: WAGE_SCHEDULES_METADATA['rmg-2026'].source_reference ?? '',
-    source_url: 'https://www.dpp.gov.bd/',
+    source_url: WAGE_SCHEDULES_METADATA['rmg-2026'].source_url ?? '',
     annual_increment_percent: 5,
     apprentice_gross_bdt: 13505,
     grades: RMG_2026_DRAFT_GAZETTE_GRADES,
@@ -539,6 +614,7 @@ export const WAGE_SCHEDULE_REGISTRY: VersionedWageScheduleRecord[] = [
     notes_bn: WAGE_SCHEDULES_METADATA['rmg-2026'].verification_note_bn,
   },
   STAFF_2023_SCHEDULE_METADATA,
+  STAFF_2026_DRAFT_SCHEDULE_METADATA,
 ];
 
 export const CUSTOM_GRADE_PREFIX = 'custom:';
@@ -589,14 +665,31 @@ export function buildCustomWageGrade(
   };
 }
 
-export function getGradesForSchedule(scheduleId?: WageScheduleId): WageGrade[] {
-  return scheduleId === 'rmg-2023' ? OFFICIAL_2023_GRADES : RMG_2026_GRADES;
+/**
+ * Returns authoritative worker Schedule "Ka" grades for the requested schedule ID.
+ * - 'rmg-2026' returns RMG_2026_DRAFT_GAZETTE_GRADES (Dec 12, 2026 draft notification).
+ * - 'rmg-2023', omitted, or any invalid schedule ID safely defaults to OFFICIAL_2023_GRADES
+ *   (the legally effective Dec 20, 2023 Gazette).
+ * Legacy RMG_2026_GRADES remains exported for backward compatibility only.
+ */
+export function getGradesForSchedule(scheduleId?: WageScheduleId | string): WageGrade[] {
+  return scheduleId === 'rmg-2026' ? RMG_2026_DRAFT_GAZETTE_GRADES : OFFICIAL_2023_GRADES;
+}
+
+/**
+ * Returns separate employee/staff Schedule "Kha" grades when verified.
+ * Never mixes Schedule "Ka" worker grades with Schedule "Kha" employee grades.
+ */
+export function getEmployeeGradesForSchedule(scheduleId?: WageScheduleId | string): WageGrade[] {
+  return scheduleId === 'rmg-2026'
+    ? STAFF_2026_DRAFT_SCHEDULE_METADATA.grades
+    : STAFF_2023_SCHEDULE_METADATA.grades;
 }
 
 export function resolveGradeFromSchedule(
   gradeId: string | null | undefined,
   baseSalary: number,
-  scheduleId?: WageScheduleId,
+  scheduleId?: WageScheduleId | string,
   customOtRate?: number | null
 ): WageGrade {
   const scheduleGrades = getGradesForSchedule(scheduleId);
@@ -606,7 +699,7 @@ export function resolveGradeFromSchedule(
   return (
     scheduleGrades.find((g) => g.id === gradeId) ??
     scheduleGrades[scheduleGrades.length - 1] ??
-    RMG_2026_GRADES[3]
+    OFFICIAL_2023_GRADES[3]
   );
 }
 

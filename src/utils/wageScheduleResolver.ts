@@ -132,13 +132,30 @@ export function resolveScheduleForCalculation(params: {
       const matched = registry.find((r) => r.scheduleId === normalized && r.employment_category === 'worker') ?? null;
       if (matched) {
         const effectiveNow = isScheduleLegallyEffective(matched, periodDate);
-        if (!effectiveNow) {
-          warnings.push('draft_wage_schedule_selected');
+        if (effectiveNow) {
+          return {
+            schedule: matched,
+            effectiveScheduleId: normalized,
+            isLegallyEffective: true,
+            warnings,
+          };
         }
+        if (matched.legal_status === 'draft' || matched.legal_status === 'proposed') {
+          warnings.push('draft_wage_schedule_selected');
+          return {
+            schedule: matched,
+            effectiveScheduleId: normalized,
+            isLegallyEffective: false,
+            warnings,
+          };
+        }
+        // Historical period before a verified_gazetted schedule took effect (or after expiry):
+        // do NOT silently apply the schedule as legally effective.
+        warnings.push('historical_schedule_missing');
         return {
-          schedule: matched,
-          effectiveScheduleId: normalized,
-          isLegallyEffective: effectiveNow,
+          schedule: null,
+          effectiveScheduleId: null,
+          isLegallyEffective: false,
           warnings,
         };
       }

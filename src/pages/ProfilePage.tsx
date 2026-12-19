@@ -44,6 +44,7 @@ import {
   createCustomGradeId,
   extractCustomGradeName,
   getDefaultDesignationIdForGrade,
+  getDesignationsForCategory,
   getGradesForSchedule,
   isCustomGradeId,
   resolveDesignationLabel,
@@ -330,6 +331,19 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const handleEmploymentCategoryChange = (val: string) => {
+    const nextCat = normalizeEmploymentCategory(val);
+    setEmploymentCategory(nextCat);
+    // Preserve custom job titles and NEVER erase user-entered compensation (baseSalary, customOtRate, bonuses).
+    const matchedPreset = RMG_DESIGNATIONS.find((d) => d.id === designationChoice);
+    if (matchedPreset && (matchedPreset.employment_category ?? 'worker') !== nextCat) {
+      const catPresets = getDesignationsForCategory(nextCat);
+      if (catPresets[0]) {
+        setDesignationChoice(catPresets[0].id);
+      }
+    }
+  };
+
   const handleEditGradeChange = (nextGradeId: string) => {
     setGradeId(nextGradeId);
     if (!isCustomGradeId(nextGradeId)) {
@@ -337,8 +351,10 @@ export const ProfilePage: React.FC = () => {
       if (chosen) {
         setBaseSalary(String(calculateGrossFromGrade(chosen)));
       }
-      // Auto-select matching default Designation when Grade changes (user can freely override anytime)
-      setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+      // Only auto-sync worker designation defaults when category is 'worker'
+      if (employmentCategory === 'worker') {
+        setDesignationChoice(getDefaultDesignationIdForGrade(nextGradeId));
+      }
     }
   };
 
@@ -814,13 +830,15 @@ export const ProfilePage: React.FC = () => {
       label,
       badge: t('profile.customTag'),
     }));
-    const presetOpts: ModernSelectOption[] = RMG_DESIGNATIONS.map((d) => ({
-      value: d.id,
-      label: language === 'bn' ? d.label_bn : d.label_en,
-      subtitle: language === 'bn' ? d.category_bn : d.category_en,
-    }));
+    const presetOpts: ModernSelectOption[] = getDesignationsForCategory(employmentCategory).map(
+      (d) => ({
+        value: d.id,
+        label: language === 'bn' ? d.label_bn : d.label_en,
+        subtitle: language === 'bn' ? d.category_bn : d.category_en,
+      })
+    );
     return [...customOpts, ...presetOpts];
-  }, [customAddedDesignations, designationChoice, language, t]);
+  }, [customAddedDesignations, designationChoice, employmentCategory, language, t]);
 
   const bloodGroupOptions = useMemo<ModernSelectOption[]>(
     () => [
@@ -1770,7 +1788,7 @@ export const ProfilePage: React.FC = () => {
             <ModernSelect
               id="edit-employment-category"
               value={employmentCategory}
-              onChange={(val) => setEmploymentCategory(normalizeEmploymentCategory(val))}
+              onChange={handleEmploymentCategoryChange}
               options={employmentCategoryOptions}
               ariaLabel={language === 'bn' ? 'চাকরির ধরন' : 'Employment Category'}
               showSelectedCheck

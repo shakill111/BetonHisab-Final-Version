@@ -20,11 +20,15 @@ test('filterLaborLaws filters matching English and Bengali topics cleanly', () =
   assert.equal(none.length, 0);
 });
 
-test('2023 RMG Wage Board covers Grades 1 to 7 with exact 50% house rent and gross totals', () => {
-  assert.equal(WAGE_BOARD_2023_GRADES.length, 7);
+test('2023 RMG Wage Board covers Official Gazette Grades 1 to 4 with exact 50% house rent and gross totals', () => {
+  assert.equal(WAGE_BOARD_2023_GRADES.length, 4);
   assert.equal(WAGE_BOARD_2023_GRADES[0].gradeNumber, 1);
-  assert.equal(WAGE_BOARD_2023_GRADES[6].gradeNumber, 7);
-  assert.equal(WAGE_BOARD_2023_GRADES[6].totalGross, 12500);
+  assert.equal(WAGE_BOARD_2023_GRADES[0].totalGross, 15035);
+  assert.equal(WAGE_BOARD_2023_GRADES[1].totalGross, 14273);
+  assert.equal(WAGE_BOARD_2023_GRADES[2].basic, 7400);
+  assert.equal(WAGE_BOARD_2023_GRADES[2].totalGross, 13550);
+  assert.equal(WAGE_BOARD_2023_GRADES[3].gradeNumber, 4);
+  assert.equal(WAGE_BOARD_2023_GRADES[3].totalGross, 12500);
 
   for (const row of WAGE_BOARD_2023_GRADES) {
     assert.equal(computeWageRowTotal(row), row.totalGross);
