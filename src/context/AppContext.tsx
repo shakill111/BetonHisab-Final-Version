@@ -2513,8 +2513,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const completedHolidayAdjustments = useMemo(
-    () => countCompletedHolidayAdjustments(state.attendance),
-    [state.attendance]
+    () =>
+      countCompletedHolidayAdjustments(
+        state.attendance,
+        undefined,
+        state.user?.id ?? state.profile.id
+      ),
+    [state.attendance, state.profile.id, state.user?.id]
   );
 
   const setHolidayCompensationTarget = useCallback(

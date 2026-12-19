@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
+  AlertTriangle,
   Calculator,
   Check,
   CheckCircle2,
@@ -25,7 +26,7 @@ import {
   getGradesForSchedule,
   isCustomGradeId,
 } from '../data/rmgReference';
-import type { AttendanceRecord, AttendanceStatus, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
+import type { AttendanceStatus } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -37,11 +38,15 @@ import {
   roundCurrency,
 } from '../utils/calculations';
 import { calculateHolidayDutyBonus } from '../utils/salaryCore';
-import { calculateMonthSalary } from '../utils/salaryEngine';
+import {
+  validateAndBuildMonthlyPreview,
+  type MonthlyPreviewValidationError,
+} from '../utils/calculatorPreview';
 import {
   formatCurrencyBDT,
   formatNumberLocalized,
   formatShiftTimeLabel,
+  getCurrentMonthYear,
   getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
@@ -232,126 +237,30 @@ export const CalculatorPage: React.FC = () => {
     snackRate,
   ]);
 
-  const monthlySummary = useMemo(() => {
-    const presentDays = Math.max(0, Math.min(31, Math.round(Number(workDaysInput) || 0)));
-    const absentDays = Math.max(0, Math.min(31, Math.round(Number(absentDaysInput) || 0)));
-    const fridayDays = Math.max(0, Math.min(10, Math.round(Number(fridayDaysInput) || 0)));
-    const totalOtHours = Math.max(0, Number(monthlyOtInput) || 0);
-    const snackCount = Math.max(0, Math.round(Number(snackCountInput) || 0));
-    const nightCount = Math.max(0, Math.round(Number(nightCountInput) || 0));
-    const extraBonus = Math.max(0, Number(extraBonusInput) || 0);
-    const advanceDeduction = Math.max(0, Number(advanceInput) || 0);
+  const previewMonthYear = useMemo(() => getCurrentMonthYear(), []);
 
-    // Delegate 100% of monthly payroll math to the single authoritative calculateMonthSalary engine.
-    // Encode calculator inputs as synthetic preview records inside a single 31-day preview month (2026-01).
-    const previewYear = 2026;
-    const previewMonth = 1;
-    const previewUserId = 'calc-preview';
-    const previewGrade: WageGrade = {
-      ...selectedGrade,
-      basic_wage: numericBasicWage,
-    };
-    const previewProfile: WorkerProfile = {
-      ...profile,
-      id: previewUserId,
-      base_salary: numericGrossSalary,
-      dearness_allowance: dearnessAllowance,
-      custom_ot_rate: useCustomOtRate ? effectiveHourlyOtRate : null,
-      snack_bill_rate: snackRate,
-      night_bill_rate: nightRate,
-      attendance_bonus: Math.max(0, Number(profile.attendance_bonus) || 0),
-      target_bonus: extraBonus,
-      festival_bonus: profileFestivalBonus,
-    };
-
-    const previewAttendance: AttendanceRecord[] = [];
-    let dayCursor = 1;
-    const makePreviewIso = (n: number) => `2026-01-${String(n).padStart(2, '0')}`;
-    const regularCount = Math.max(0, presentDays - fridayDays);
-    for (let i = 0; i < regularCount && dayCursor <= 31; i += 1, dayCursor += 1) {
-      previewAttendance.push({
-        id: `p-att-${dayCursor}`,
-        user_id: previewUserId,
-        date: makePreviewIso(dayCursor),
-        status: 'present',
-        note: '',
-        is_holiday_adjustment: false,
-      });
-    }
-    for (let i = 0; i < fridayDays; i += 1) {
-      const dateStr = dayCursor <= 31 ? makePreviewIso(dayCursor) : `2026-01-9${i}`;
-      dayCursor += 1;
-      previewAttendance.push({
-        id: `p-fri-${i}`,
-        user_id: previewUserId,
-        date: dateStr,
-        status: 'friday_duty',
-        note: '',
-        is_holiday_adjustment: false,
-      });
-    }
-    for (let i = 0; i < absentDays; i += 1) {
-      const dateStr = dayCursor <= 31 ? makePreviewIso(dayCursor) : `2026-01-8${i}`;
-      dayCursor += 1;
-      previewAttendance.push({
-        id: `p-abs-${i}`,
-        user_id: previewUserId,
-        date: dateStr,
-        status: 'absent',
-        note: '',
-        is_holiday_adjustment: false,
-      });
-    }
-
-    // Split total OT hours into chunks <= 16h/day and attach exact snack/night counts without exceeding clamp
-    const previewOvertime: OvertimeRecord[] = [];
-    let remainingOt = totalOtHours;
-    let remainingSnack = snackCount;
-    let remainingNight = nightCount;
-    const otSlots = Math.max(Math.ceil(remainingOt / 16), remainingSnack, remainingNight);
-    for (let i = 0; i < otSlots; i += 1) {
-      const chunkHrs = Math.min(16, Math.max(0, remainingOt));
-      remainingOt = roundCurrency(remainingOt - chunkHrs);
-      const hasSnack = remainingSnack > 0;
-      const hasNight = remainingNight > 0;
-      if (hasSnack) remainingSnack -= 1;
-      if (hasNight) remainingNight -= 1;
-      previewOvertime.push({
-        id: `p-ot-${i}`,
-        user_id: previewUserId,
-        date: `2026-01-ot-${String(i + 1).padStart(3, '0')}`,
-        hours: chunkHrs,
-        snack_bill: hasSnack,
-        night_bill: hasNight,
-        calculated_amount: 0,
-      });
-    }
-
-    const calc = calculateMonthSalary(previewUserId, previewMonth, previewYear, {
-      profile: previewProfile,
-      grade: previewGrade,
-      attendance: previewAttendance,
-      overtime: previewOvertime,
-      manualTargetBonus: extraBonus,
-      advanceDeduction,
-      otherDeduction: 0,
+  const monthlyPreview = useMemo(() => {
+    return validateAndBuildMonthlyPreview({
+      previewMonthYear,
+      presentDaysInput: workDaysInput,
+      absentDaysInput: absentDaysInput,
+      fridayDaysInput: fridayDaysInput,
+      monthlyOtInput: monthlyOtInput,
+      snackCountInput: snackCountInput,
+      nightCountInput: nightCountInput,
+      extraBonusInput: extraBonusInput,
+      advanceInput: advanceInput,
       includeFestivalBonus,
-      otCalculationMode: 'live',
+      profile,
+      grade: selectedGrade,
+      basicWage: numericBasicWage,
+      grossSalary: numericGrossSalary,
+      dearnessAllowance,
+      customOtRate: useCustomOtRate ? effectiveHourlyOtRate : null,
+      snackRate,
+      nightRate,
+      festivalBonus: profileFestivalBonus,
     });
-
-    return {
-      presentDays: calc.presentDays,
-      absentDays: calc.absentDays,
-      otPay: calc.otAmount,
-      snackNightPay: calc.snackAndNightAllowances,
-      holidayDutyPay: calc.holidayDutyBonus,
-      totalAllowances: calc.allowances,
-      attendanceBonus: calc.attendanceBonus,
-      extraBonus: calc.targetBonus,
-      festivalBonus: calc.festivalBonus,
-      totalDeductions: calc.deductions,
-      netSalary: calc.netPay,
-    };
   }, [
     absentDaysInput,
     advanceInput,
@@ -365,6 +274,7 @@ export const CalculatorPage: React.FC = () => {
     nightRate,
     numericBasicWage,
     numericGrossSalary,
+    previewMonthYear,
     profile,
     profileFestivalBonus,
     selectedGrade,
@@ -373,6 +283,34 @@ export const CalculatorPage: React.FC = () => {
     useCustomOtRate,
     workDaysInput,
   ]);
+
+  const monthlyValidationMessages = useMemo(() => {
+    const daysText = formatNumberLocalized(monthlyPreview.calendarDaysInMonth, language);
+    const maxOtText = formatNumberLocalized(monthlyPreview.calendarDaysInMonth * 16, language);
+    const mapError = (code: MonthlyPreviewValidationError): string => {
+      switch (code) {
+        case 'invalid_month':
+          return t('calculator.validation.invalidMonth');
+        case 'invalid_number':
+          return t('calculator.validation.invalidNumber');
+        case 'negative_value':
+          return t('calculator.validation.negativeValue');
+        case 'non_integer_days':
+          return t('calculator.validation.nonIntegerDays');
+        case 'friday_exceeds_present':
+          return t('calculator.validation.fridayExceedsPresent');
+        case 'days_exceed_calendar_month':
+          return t('calculator.validation.daysExceedMonth', { days: daysText });
+        case 'snack_exceeds_month_days':
+          return t('calculator.validation.snackExceedsMonth', { days: daysText });
+        case 'night_exceeds_month_days':
+          return t('calculator.validation.nightExceedsMonth', { days: daysText });
+        case 'ot_exceeds_month_capacity':
+          return t('calculator.validation.otExceedsCapacity', { maxOt: maxOtText });
+      }
+    };
+    return monthlyPreview.errors.map(mapError);
+  }, [language, monthlyPreview.calendarDaysInMonth, monthlyPreview.errors, t]);
 
   const handleSaveToday = async () => {
     setSavingToday(true);
@@ -1008,6 +946,22 @@ export const CalculatorPage: React.FC = () => {
                   </span>
                 </button>
               )}
+
+              {!monthlyPreview.valid && monthlyValidationMessages.length > 0 && (
+                <div
+                  role="alert"
+                  className="col-span-2 rounded-2xl border border-[#FF5C5C]/45 bg-[#FF5C5C]/12 px-3.5 py-2.5 text-xs text-[#C62828] dark:text-[#FF8F8F] flex items-start gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    {monthlyValidationMessages.map((msg, idx) => (
+                      <p key={idx} className="font-bold leading-snug">
+                        {msg}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1067,75 +1021,88 @@ export const CalculatorPage: React.FC = () => {
                 <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
                   {t('calculator.monthlyResultTitle')}
                 </p>
-                <p className="mt-1.5 text-3xl font-extrabold text-white tabular-nums">
-                  {formatCurrencyBDT(monthlySummary.netSalary, language, 0)}
-                </p>
-                <p className="mt-1 text-[11px] font-medium text-white/75 leading-relaxed">
-                  {t('salary.attendanceBonusRule', {
-                    present: formatNumberLocalized(monthlySummary.presentDays, language),
-                    absent: formatNumberLocalized(monthlySummary.absentDays, language),
-                  })}
-                </p>
+                {monthlyPreview.valid && monthlyPreview.summary ? (
+                  <>
+                    <p className="mt-1.5 text-3xl font-extrabold text-white tabular-nums">
+                      {formatCurrencyBDT(monthlyPreview.summary.netSalary, language, 0)}
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-white/75 leading-relaxed">
+                      {t('salary.attendanceBonusRule', {
+                        present: formatNumberLocalized(monthlyPreview.summary.presentDays, language),
+                        absent: formatNumberLocalized(monthlyPreview.summary.absentDays, language),
+                      })}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-1.5 text-3xl font-extrabold text-white/60 tabular-nums">—</p>
+                    <p className="mt-1 text-[11px] font-semibold text-[#FF9B9B] leading-relaxed">
+                      {monthlyValidationMessages[0] ?? t('calculator.validation.invalidNumber')}
+                    </p>
+                  </>
+                )}
               </div>
 
-              <div className="relative z-10 space-y-2 border-t border-white/15 pt-3 text-xs sm:text-[13px] tabular-nums">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('calculator.monthlyGrossBase')}</span>
-                  <span className="font-bold text-white">
-                    {formatCurrencyBDT(numericGrossSalary, language)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('calculator.monthlyOtPay')}</span>
-                  <span className="font-extrabold text-[#B8FF35]">
-                    {formatCurrencyBDT(monthlySummary.otPay, language, 0)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('calculator.monthlySnackNightLine')}</span>
-                  <span className="font-bold text-white">
-                    {formatCurrencyBDT(monthlySummary.snackNightPay, language, 0)}
-                  </span>
-                </div>
-                {monthlySummary.holidayDutyPay > 0 && (
+              {monthlyPreview.valid && monthlyPreview.summary && (
+                <div className="relative z-10 space-y-2 border-t border-white/15 pt-3 text-xs sm:text-[13px] tabular-nums">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">{t('salary.holidayDutyPay')}</span>
-                    <span className="font-bold text-[#38BDF8]">
-                      {formatCurrencyBDT(monthlySummary.holidayDutyPay, language, 0)}
+                    <span className="text-white/75">{t('calculator.monthlyGrossBase')}</span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyBDT(numericGrossSalary, language)}
                     </span>
                   </div>
-                )}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-white/75">{t('calculator.monthlyAttendanceBonus')}</span>
-                  <span className="font-bold text-[#B8FF35]">
-                    {formatCurrencyBDT(monthlySummary.attendanceBonus, language)}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">{t('calculator.monthlyOtPay')}</span>
+                    <span className="font-extrabold text-[#B8FF35]">
+                      {formatCurrencyBDT(monthlyPreview.summary.otPay, language, 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">{t('calculator.monthlySnackNightLine')}</span>
+                    <span className="font-bold text-white">
+                      {formatCurrencyBDT(monthlyPreview.summary.snackNightPay, language, 0)}
+                    </span>
+                  </div>
+                  {monthlyPreview.summary.holidayDutyPay > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('salary.holidayDutyPay')}</span>
+                      <span className="font-bold text-[#38BDF8]">
+                        {formatCurrencyBDT(monthlyPreview.summary.holidayDutyPay, language, 0)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-white/75">{t('calculator.monthlyAttendanceBonus')}</span>
+                    <span className="font-bold text-[#B8FF35]">
+                      {formatCurrencyBDT(monthlyPreview.summary.attendanceBonus, language)}
+                    </span>
+                  </div>
+                  {monthlyPreview.summary.extraBonus > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('calculator.extraBonusLabel')}</span>
+                      <span className="font-bold text-[#FFA754]">
+                        {formatCurrencyBDT(monthlyPreview.summary.extraBonus, language)}
+                      </span>
+                    </div>
+                  )}
+                  {monthlyPreview.summary.festivalBonus > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('salary.festivalBonus')}</span>
+                      <span className="font-bold text-[#FFA754]">
+                        {formatCurrencyBDT(monthlyPreview.summary.festivalBonus, language)}
+                      </span>
+                    </div>
+                  )}
+                  {monthlyPreview.summary.totalDeductions > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-white/75">{t('calculator.monthlyDeductions')}</span>
+                      <span className="font-extrabold text-[#FF7B7B]">
+                        -{formatCurrencyBDT(monthlyPreview.summary.totalDeductions, language, 0)}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                {monthlySummary.extraBonus > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">{t('calculator.extraBonusLabel')}</span>
-                    <span className="font-bold text-[#FFA754]">
-                      {formatCurrencyBDT(monthlySummary.extraBonus, language)}
-                    </span>
-                  </div>
-                )}
-                {monthlySummary.festivalBonus > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">{t('salary.festivalBonus')}</span>
-                    <span className="font-bold text-[#FFA754]">
-                      {formatCurrencyBDT(monthlySummary.festivalBonus, language)}
-                    </span>
-                  </div>
-                )}
-                {monthlySummary.totalDeductions > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-white/75">{t('calculator.monthlyDeductions')}</span>
-                    <span className="font-extrabold text-[#FF7B7B]">
-                      -{formatCurrencyBDT(monthlySummary.totalDeductions, language, 0)}
-                    </span>
-                  </div>
-                )}
-              </div>
+              )}
 
               <Link
                 to="/payslip"

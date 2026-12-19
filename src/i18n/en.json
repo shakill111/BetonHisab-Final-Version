@@ -932,7 +932,18 @@
     "basicInfoTitle": "Why Basic Wage Matters Most",
     "basicInfoBody": "Basic Wage (~54% of Gross) is different from Total Gross Salary. By law, your OT rate ((Basic ÷ 208) × 2), Friday pay (Basic ÷ 30), Absence deduction, and Eid bonus are all calculated strictly on Basic Wage.",
     "fridayInfoTitle": "Friday & Holiday Duty Pay",
-    "fridayInfoBody": "Working a scheduled Friday or Government Holiday without taking a compensatory off-day adds (Basic ÷ 30) per duty day on top of your monthly wage (or 2× substitute wages + 1 off-day for festival holidays under Sec. 118)."
+    "fridayInfoBody": "Working a scheduled Friday or Government Holiday without taking a compensatory off-day adds (Basic ÷ 30) per duty day on top of your monthly wage (or 2× substitute wages + 1 off-day for festival holidays under Sec. 118).",
+    "validation": {
+      "invalidMonth": "Selected preview month is invalid.",
+      "invalidNumber": "Please enter valid numeric values only.",
+      "negativeValue": "Values cannot be negative.",
+      "nonIntegerDays": "Day and bill counts must be whole numbers.",
+      "fridayExceedsPresent": "Friday / holiday duty days cannot exceed total present work days.",
+      "daysExceedMonth": "Present + absent days cannot exceed {{days}} calendar days in this month.",
+      "snackExceedsMonth": "Snack bill count cannot exceed {{days}} days in this month.",
+      "nightExceedsMonth": "Night bill count cannot exceed {{days}} days in this month.",
+      "otExceedsCapacity": "Total monthly OT hours cannot exceed {{maxOt}} hours (16h/day max)."
+    }
   },
   "reports": {
     "title": "Financial Reports",

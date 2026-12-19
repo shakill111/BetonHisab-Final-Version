@@ -133,11 +133,12 @@ export const DashboardPage: React.FC = () => {
   const lifetimeOtSummary = useMemo(() => {
     return calculateLifetimeOtSummary({
       overtime,
+      userId: activeUserId,
       hourlyOtRate: payroll.hourlyOtRate,
       snackRate,
       nightRate,
     });
-  }, [nightRate, overtime, payroll.hourlyOtRate, snackRate]);
+  }, [activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate]);
 
   const firstName = useMemo(() => {
     const raw = (profile.full_name || '').trim();

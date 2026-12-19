@@ -154,6 +154,8 @@ export interface AttendanceRecord {
   alternative_holiday_date?: string | null;
   holiday_reason?: string;
   alternative_holiday_status?: AlternativeHolidayStatus | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface OvertimeRecord {
@@ -169,6 +171,8 @@ export interface OvertimeRecord {
   overtime_start_time?: string | null;
   overtime_end_time?: string | null;
   overtime_break_duration?: number; // minutes
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface LeaveStatusHistoryEntry {

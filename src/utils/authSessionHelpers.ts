@@ -32,6 +32,7 @@ import { getCurrentMonthYear, getTodayIsoDate } from './dateHelpers';
 import { createDefaultLeavePolicySettings } from './leaveHolidayEngine';
 import type { ReminderTracker } from './notificationEngine';
 import { createBlankProfile, isUuid, normalizeGender } from './profileHydrationHelpers';
+import { resolveLegacyRecordsOwnership } from './salaryCore';
 
 export const DEMO_WORKER_ID = 'worker-local-01';
 export const DEMO_WORKER_EMAIL = 'rahima.worker@betonhisab.bd';
@@ -87,6 +88,7 @@ export interface LegacyMigrationResult {
   migratedAccounts: LocalRegisteredAccount[];
   migratedUserCache: { userId: string; state: PersistedAppState } | null;
   strippedPasswordCount: number;
+  quarantinedRecordCount: number;
   nonSensitiveLanguage: LanguagePref | null;
 }
 
@@ -124,6 +126,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     migratedAccounts: [],
     migratedUserCache: null,
     strippedPasswordCount: 0,
+    quarantinedRecordCount: 0,
     nonSensitiveLanguage: null,
   };
   if (!raw || typeof raw !== 'object') return empty;
@@ -170,6 +173,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
       migratedAccounts,
       migratedUserCache: null,
       strippedPasswordCount,
+      quarantinedRecordCount: 0,
       nonSensitiveLanguage,
     };
   }
@@ -203,16 +207,45 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     language_pref: nonSensitiveLanguage ?? 'bn',
   };
 
+  // Safely bind missing-user_id legacy rows to the verified legacy owner;
+  // never reassign or delete foreign-owned records (quarantine instead).
+  const attRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.attendance) ? (parsed.attendance as AttendanceRecord[]) : [],
+    userId
+  );
+  const otRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.overtime) ? (parsed.overtime as OvertimeRecord[]) : [],
+    userId
+  );
+  const leaveRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.leaves) ? (parsed.leaves as LeaveRequest[]) : [],
+    userId
+  );
+  const holidayRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.holidayEvents) ? (parsed.holidayEvents as HolidayEvent[]) : [],
+    userId
+  );
+  const slipRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.paySlips) ? (parsed.paySlips as PaySlip[]) : [],
+    userId
+  );
+  const quarantinedRecordCount =
+    attRes.quarantined.length +
+    otRes.quarantined.length +
+    leaveRes.quarantined.length +
+    holidayRes.quarantined.length +
+    slipRes.quarantined.length;
+
   const migratedState: PersistedAppState = {
     ...defaultState,
     user: sanitizedUser,
     hasCompletedProfile: Boolean(parsed.hasCompletedProfile),
     registeredAccounts: migratedAccounts,
     profile: hydratedProfile,
-    attendance: Array.isArray(parsed.attendance) ? (parsed.attendance as AttendanceRecord[]) : [],
-    overtime: Array.isArray(parsed.overtime) ? (parsed.overtime as OvertimeRecord[]) : [],
-    leaves: Array.isArray(parsed.leaves) ? (parsed.leaves as LeaveRequest[]) : [],
-    holidayEvents: Array.isArray(parsed.holidayEvents) ? (parsed.holidayEvents as HolidayEvent[]) : [],
+    attendance: attRes.owned,
+    overtime: otRes.owned,
+    leaves: leaveRes.owned,
+    holidayEvents: holidayRes.owned,
     leaveRules: Array.isArray(parsed.leaveRules) ? (parsed.leaveRules as LeaveCategoryRule[]) : [],
     leaveAdjustments: Array.isArray(parsed.leaveAdjustments)
       ? (parsed.leaveAdjustments as LeaveBalanceAdjustment[])
@@ -221,7 +254,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
       parsed.leavePolicy && typeof parsed.leavePolicy === 'object'
         ? { ...createDefaultLeavePolicySettings(), ...(parsed.leavePolicy as Partial<LeavePolicySettings>) }
         : createDefaultLeavePolicySettings(),
-    paySlips: Array.isArray(parsed.paySlips) ? (parsed.paySlips as PaySlip[]) : [],
+    paySlips: slipRes.owned,
     companies: Array.isArray(parsed.companies) && parsed.companies.length > 0
       ? (parsed.companies as Company[])
       : defaultState.companies,
@@ -267,6 +300,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     migratedAccounts,
     migratedUserCache: { userId, state: migratedState },
     strippedPasswordCount,
+    quarantinedRecordCount,
     nonSensitiveLanguage,
   };
 }

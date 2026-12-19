@@ -173,36 +173,150 @@ export function calculateHolidayDutyBonus(
 }
 
 /**
- * Safely filters a record to match `userId` while allowing un-scoped legacy rows (`!rowUserId`).
- * If `userId` is empty/undefined, includes all rows supplied by caller.
+ * Normalizes a user ID for strict ownership checks.
+ * Rejects missing, null, undefined, non-string, empty, whitespace-only, and sentinel literals.
  */
-export function matchesScopedUser(
-  rowUserId: string | null | undefined,
-  targetUserId: string | null | undefined
-): boolean {
-  if (!targetUserId) return true;
-  if (!rowUserId) return true;
-  return rowUserId === targetUserId;
+export function normalizeOwnerId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'null' || lower === 'undefined') return null;
+  return trimmed;
 }
 
 /**
- * Deduplicates attendance records by ISO date (`YYYY-MM-DD`), keeping the last entry for a date.
+ * STRICT ownership validation for authenticated-user calculation paths.
+ * Returns true ONLY when BOTH `rowUserId` and `targetUserId` are valid non-empty IDs
+ * and match identically. Never accepts missing, null, undefined, empty, or foreign IDs.
+ */
+export function matchesScopedUser(
+  rowUserId: unknown,
+  targetUserId: unknown
+): boolean {
+  const owner = normalizeOwnerId(rowUserId);
+  const target = normalizeOwnerId(targetUserId);
+  if (!owner || !target) return false;
+  return owner === target;
+}
+
+/**
+ * Safely resolves ownership for legacy single-owner records during verified migration/hydration.
+ * - Rows with valid `user_id === ownerUserId` remain in `owned`.
+ * - Rows with missing/null/empty `user_id` are bound to `ownerUserId` ONLY when caller has
+ *   already verified the source storage belongs to `ownerUserId`.
+ * - Rows with a DIFFERENT valid `user_id` are NEVER reassigned or deleted; they are placed
+ *   in `quarantined` to prevent cross-user leakage.
+ */
+export function resolveLegacyRecordsOwnership<T extends { user_id?: unknown }>(
+  records: T[],
+  ownerUserId: string
+): { owned: T[]; quarantined: T[] } {
+  const verifiedOwner = normalizeOwnerId(ownerUserId);
+  if (!verifiedOwner) {
+    return { owned: [], quarantined: [...records] };
+  }
+  const owned: T[] = [];
+  const quarantined: T[] = [];
+  for (const row of records) {
+    const rowOwner = normalizeOwnerId(row?.user_id);
+    if (rowOwner === verifiedOwner) {
+      owned.push({ ...row, user_id: verifiedOwner });
+    } else if (!rowOwner) {
+      owned.push({ ...row, user_id: verifiedOwner });
+    } else {
+      quarantined.push(row);
+    }
+  }
+  return { owned, quarantined };
+}
+
+function parseComparableTimestamp(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function stableSerializeRecord(record: unknown): string {
+  if (!record || typeof record !== 'object') return String(record);
+  const obj = record as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  const ordered: Record<string, unknown> = {};
+  for (const k of keys) {
+    ordered[k] = obj[k];
+  }
+  return JSON.stringify(ordered);
+}
+
+/**
+ * Deterministic, array-order-independent authoritative record selector for duplicate dates.
+ * Precedence:
+ * 1. Latest valid `updated_at` timestamp (if present).
+ * 2. Latest valid `created_at` timestamp (if present).
+ * 3. Deterministic canonical fallback (lexicographically larger non-empty `id`, then
+ *    sorted-key serialized content) — NEVER assumes array order equals latest update
+ *    and NEVER invents timestamps.
+ *
+ * Limitation: Current Postgres `attendance` and `overtime` schemas define `UNIQUE(user_id, date)`
+ * and `created_at` (no `updated_at` column). When neither timestamp is present on duplicate
+ * in-memory/legacy entries, tie-breaking is purely deterministic and order-independent.
+ */
+export function selectAuthoritativeRecord<
+  T extends { id?: string; created_at?: string; updated_at?: string },
+>(candidateA: T, candidateB: T): T {
+  const updA = parseComparableTimestamp(candidateA.updated_at);
+  const updB = parseComparableTimestamp(candidateB.updated_at);
+  if (updA !== null || updB !== null) {
+    if (updA === null) return candidateB;
+    if (updB === null) return candidateA;
+    if (updA !== updB) return updA > updB ? candidateA : candidateB;
+  }
+
+  const crA = parseComparableTimestamp(candidateA.created_at);
+  const crB = parseComparableTimestamp(candidateB.created_at);
+  if (crA !== null || crB !== null) {
+    if (crA === null) return candidateB;
+    if (crB === null) return candidateA;
+    if (crA !== crB) return crA > crB ? candidateA : candidateB;
+  }
+
+  const idA = typeof candidateA.id === 'string' ? candidateA.id.trim() : '';
+  const idB = typeof candidateB.id === 'string' ? candidateB.id.trim() : '';
+  if (idA !== idB) {
+    return idA > idB ? candidateA : candidateB;
+  }
+
+  const serA = stableSerializeRecord(candidateA);
+  const serB = stableSerializeRecord(candidateB);
+  return serA >= serB ? candidateA : candidateB;
+}
+
+/**
+ * Deduplicates attendance records by ISO date (`YYYY-MM-DD`) deterministically,
+ * independent of input array ordering.
  */
 export function deduplicateAttendanceByDate(records: AttendanceRecord[]): Map<string, AttendanceRecord> {
   const map = new Map<string, AttendanceRecord>();
   for (const row of records) {
-    if (row.date) map.set(row.date, row);
+    if (!row.date) continue;
+    const existing = map.get(row.date);
+    map.set(row.date, existing ? selectAuthoritativeRecord(existing, row) : row);
   }
   return map;
 }
 
 /**
- * Deduplicates overtime records by ISO date (`YYYY-MM-DD`), keeping the last entry for a date.
+ * Deduplicates overtime records by ISO date (`YYYY-MM-DD`) deterministically,
+ * independent of input array ordering.
  */
 export function deduplicateOvertimeByDate(records: OvertimeRecord[]): Map<string, OvertimeRecord> {
   const map = new Map<string, OvertimeRecord>();
   for (const row of records) {
-    if (row.date) map.set(row.date, row);
+    if (!row.date) continue;
+    const existing = map.get(row.date);
+    map.set(row.date, existing ? selectAuthoritativeRecord(existing, row) : row);
   }
   return map;
 }

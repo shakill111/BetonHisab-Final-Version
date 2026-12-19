@@ -16,6 +16,8 @@ import {
   calculateHolidayDutyBonus,
   calculateHourlyOtRate,
   deduplicateAttendanceByDate,
+  deduplicateOvertimeByDate,
+  matchesScopedUser,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
 } from './salaryCore';
@@ -532,7 +534,7 @@ function enumerateActiveLeaveWeightsInRange(
 ): Map<string, number> {
   const weights = new Map<string, number>();
   for (const lv of leaves) {
-    if (lv.user_id && userId && lv.user_id !== userId) continue;
+    if (!matchesScopedUser(lv.user_id, userId)) continue;
     if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
     if (options?.filterType && lv.leave_type !== options.filterType) continue;
     if (options?.excludeUnpaid && lv.leave_type === 'unpaid') continue;
@@ -626,9 +628,12 @@ export function reconcileAppDataForSettlement(params: {
     return compareIsoDates(isoDate, joinDate) >= 0 && compareIsoDates(isoDate, separationDate) <= 0;
   };
 
-  const userAtt = attendance.filter((a) => (!userId || !a.user_id || a.user_id === userId) && inRange(a.date));
-  const userOt = overtime.filter((o) => (!userId || !o.user_id || o.user_id === userId) && inRange(o.date));
-  const userSlips = paySlips.filter((s) => !userId || !s.user_id || s.user_id === userId);
+  const scopedUserId = userId || profile.id || '';
+  const userAtt = attendance.filter((a) => matchesScopedUser(a.user_id, scopedUserId) && inRange(a.date));
+  const userOtRaw = overtime.filter((o) => matchesScopedUser(o.user_id, scopedUserId) && inRange(o.date));
+  const otByDateAll = deduplicateOvertimeByDate(userOtRaw);
+  const userOt = Array.from(otByDateAll.values());
+  const userSlips = paySlips.filter((s) => matchesScopedUser(s.user_id, scopedUserId));
 
   const attByMonth = new Map<string, AttendanceRecord[]>();
   const attDatesByMonth = new Set<string>();
@@ -664,10 +669,6 @@ export function reconcileAppDataForSettlement(params: {
   }
 
   // 1. Lifetime stats strictly inside tenure [joinDate .. separationDate]
-  const otByDateAll = new Map<string, OvertimeRecord>();
-  for (const o of userOt) {
-    if (o.date) otByDateAll.set(o.date, o);
-  }
   const workingDateSet = new Set<string>();
   for (const a of userAtt) {
     if (
@@ -725,7 +726,7 @@ export function reconcileAppDataForSettlement(params: {
   const appLoggedWorkedDays = workingDateSet.size + extraSlipPresentDays;
 
   const annualLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate, {
+    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate, {
         filterType: 'annual',
       })
     : new Map<string, number>();
@@ -758,12 +759,12 @@ export function reconcileAppDataForSettlement(params: {
   // 3. Reconcile unpaid months inside [joinDate .. separationDate] (skipping locked PaySlips)
   // Exclude Unpaid Leave (LWP) from paidApprovedLeaveDays!
   const paidActiveLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate, {
+    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate, {
         excludeUnpaid: true,
       })
     : new Map<string, number>();
   const allActiveLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, userId, joinDate, separationDate)
+    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate)
     : new Map<string, number>();
 
   const monthsInTenure = isValidRange ? isoMonthListBetween(joinDate, separationDate) : [];

@@ -38,7 +38,8 @@ export type PayrollValidationWarning =
   | 'missing_grade_estimated_basic'
   | 'negative_input_clamped'
   | 'duplicate_attendance_dates_deduplicated'
-  | 'duplicate_overtime_dates_deduplicated';
+  | 'duplicate_overtime_dates_deduplicated'
+  | 'unowned_records_excluded';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -233,12 +234,17 @@ export function calculateMonthSalary(
       ? profile.night_bill_rate
       : DEFAULT_NIGHT_BILL_BDT;
 
-  const rawMonthAttendance = attendance.filter(
-    (a) => matchesScopedUser(a.user_id, userId) && a.date.startsWith(monthYear)
-  );
-  const rawMonthOvertime = overtime.filter(
-    (o) => matchesScopedUser(o.user_id, userId) && o.date.startsWith(monthYear)
-  );
+  const monthAttendanceAll = attendance.filter((a) => a.date.startsWith(monthYear));
+  const monthOvertimeAll = overtime.filter((o) => o.date.startsWith(monthYear));
+  const rawMonthAttendance = monthAttendanceAll.filter((a) => matchesScopedUser(a.user_id, userId));
+  const rawMonthOvertime = monthOvertimeAll.filter((o) => matchesScopedUser(o.user_id, userId));
+
+  if (
+    rawMonthAttendance.length < monthAttendanceAll.length ||
+    rawMonthOvertime.length < monthOvertimeAll.length
+  ) {
+    warnings.push('unowned_records_excluded');
+  }
 
   // Deduplicate by ISO date so duplicate DB rows never inflate days or double-pay OT
   const attByDate = deduplicateAttendanceByDate(rawMonthAttendance);
@@ -346,9 +352,10 @@ export function calculateMonthSalary(
 
   const absenceDeduction = calculateAbsenceDeduction(basicWage, absentDays);
   const unpaidLeaveDeduction = calculateAbsenceDeduction(basicWage, unpaidLeaveDays);
+  const scopedHolidayEvents = holidayEvents.filter((h) => matchesScopedUser(h.user_id, userId));
   const festivalHolidayDutyDays = countFestivalHolidayDutiesInMonth(
     uniqueAttendance,
-    holidayEvents,
+    scopedHolidayEvents,
     monthYear
   );
 
