@@ -577,7 +577,7 @@ export function reconcileAppDataForSettlement(params: {
   joinDate: string;
   separationDate: string;
   profile: WorkerProfile;
-  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'is_contractual_unverified'>;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
@@ -608,7 +608,13 @@ export function reconcileAppDataForSettlement(params: {
     typeof profile.base_salary === 'number' && profile.base_salary > 0
       ? roundCurrency(profile.base_salary)
       : gradeGross;
-  const hourlyOtRate = calculateHourlyOtRate(basicWage, profile.custom_ot_rate, dearnessAllowance);
+  const hourlyOtRate = grade.is_contractual_unverified
+    ? typeof profile.custom_ot_rate === 'number' &&
+      Number.isFinite(profile.custom_ot_rate) &&
+      profile.custom_ot_rate > 0
+      ? roundCurrency(profile.custom_ot_rate)
+      : 0
+    : calculateHourlyOtRate(basicWage, profile.custom_ot_rate, dearnessAllowance);
   const snackRate =
     typeof profile.snack_bill_rate === 'number' &&
     Number.isFinite(profile.snack_bill_rate) &&

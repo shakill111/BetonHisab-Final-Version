@@ -173,7 +173,9 @@ export const CalculatorPage: React.FC = () => {
   const [customOtInput, setCustomOtInput] = useState<string>(
     profile.custom_ot_rate != null
       ? String(profile.custom_ot_rate)
-      : String(calculateHourlyOtRate(activeGrade.basic_wage, null, dearnessAllowance))
+      : activeGrade.is_contractual_unverified
+        ? ''
+        : String(calculateHourlyOtRate(activeGrade.basic_wage, null, dearnessAllowance))
   );
 
   // Daily mode state
@@ -203,7 +205,9 @@ export const CalculatorPage: React.FC = () => {
     setBasicWageInput(String(selectedGrade.basic_wage));
     if (!useCustomOtRate) {
       setCustomOtInput(
-        String(calculateHourlyOtRate(selectedGrade.basic_wage, null, dearnessAllowance))
+        selectedGrade.is_contractual_unverified
+          ? ''
+          : String(calculateHourlyOtRate(selectedGrade.basic_wage, null, dearnessAllowance))
       );
     }
   }, [dearnessAllowance, selectedGrade, useCustomOtRate]);
@@ -234,8 +238,11 @@ export const CalculatorPage: React.FC = () => {
 
   const effectiveHourlyOtRate = useMemo(() => {
     const customVal = useCustomOtRate ? Math.max(0, Number(customOtInput) || 0) : null;
+    if (selectedGrade.is_contractual_unverified) {
+      return customVal != null && customVal > 0 ? roundCurrency(customVal) : 0;
+    }
     return calculateHourlyOtRate(numericBasicWage, customVal, dearnessAllowance);
-  }, [customOtInput, dearnessAllowance, numericBasicWage, useCustomOtRate]);
+  }, [customOtInput, dearnessAllowance, numericBasicWage, selectedGrade.is_contractual_unverified, useCustomOtRate]);
 
   const handleDailyHoursChange = (nextHoursStr: string) => {
     setDailyOtHours(nextHoursStr);
@@ -570,7 +577,9 @@ export const CalculatorPage: React.FC = () => {
                     const checked = e.target.checked;
                     if (checked) {
                       setCustomOtInput(
-                        String(calculateHourlyOtRate(numericBasicWage, null, dearnessAllowance))
+                        selectedGrade.is_contractual_unverified
+                          ? ''
+                          : String(calculateHourlyOtRate(numericBasicWage, null, dearnessAllowance))
                       );
                     }
                     setUseCustomOtRate(checked);

@@ -283,7 +283,7 @@ export const ProfilePage: React.FC = () => {
     profile.contract_basic_wage > 0;
   const profileContractBasicMissing = profileGradeIsUnverifiedContract && !profileHasContractBasic;
   const profileOtNeedsContractInfo =
-    profileContractBasicMissing &&
+    profileGradeIsUnverifiedContract &&
     !(typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0);
 
   const gradeName = profileGradeIsUnverifiedContract
@@ -312,12 +312,23 @@ export const ProfilePage: React.FC = () => {
 
   const effectiveOtRate = useMemo(
     () =>
-      calculateHourlyOtRate(
-        activeGrade.basic_wage,
-        profile.custom_ot_rate,
-        profile.dearness_allowance ?? 0
-      ),
-    [activeGrade.basic_wage, profile.custom_ot_rate, profile.dearness_allowance]
+      profileGradeIsUnverifiedContract
+        ? typeof profile.custom_ot_rate === 'number' &&
+          Number.isFinite(profile.custom_ot_rate) &&
+          profile.custom_ot_rate > 0
+          ? Math.round(profile.custom_ot_rate * 100) / 100
+          : 0
+        : calculateHourlyOtRate(
+            activeGrade.basic_wage,
+            profile.custom_ot_rate,
+            profile.dearness_allowance ?? 0
+          ),
+    [
+      activeGrade.basic_wage,
+      profile.custom_ot_rate,
+      profile.dearness_allowance,
+      profileGradeIsUnverifiedContract,
+    ]
   );
 
   const openPersonalEditSheet = () => {
@@ -1415,11 +1426,18 @@ export const ProfilePage: React.FC = () => {
               </div>
             </dl>
 
-            {profileContractBasicMissing && (
-              <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
-                  {t('profile.missingContractDetailsBanner')}
-                </p>
+            {(profileContractBasicMissing || profileOtNeedsContractInfo) && (
+              <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 space-y-1">
+                {profileContractBasicMissing && (
+                  <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
+                    {t('profile.missingContractDetailsBanner')}
+                  </p>
+                )}
+                {profileOtNeedsContractInfo && (
+                  <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
+                    {t('onboarding.otRequiresContractInfoNotice')}
+                  </p>
+                )}
               </div>
             )}
 
@@ -2156,15 +2174,7 @@ export const ProfilePage: React.FC = () => {
                   step="0.5"
                   placeholder={
                     formIsUnverifiedEmployeeContract
-                      ? Number(contractBasicWage) > 0
-                        ? String(
-                            calculateHourlyOtRate(
-                              Number(contractBasicWage),
-                              null,
-                              profile.dearness_allowance ?? 0
-                            )
-                          )
-                        : t('profile.otRequiresContractInfoShort')
+                      ? t('profile.otRequiresContractInfoShort')
                       : String(
                           calculateHourlyOtRate(
                             isCustomGradeId(gradeId)

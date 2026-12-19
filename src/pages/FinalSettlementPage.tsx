@@ -432,8 +432,11 @@ export const FinalSettlementPage: React.FC = () => {
       typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0
         ? profile.custom_ot_rate
         : null;
+    if (activeGrade.is_contractual_unverified) {
+      return custom != null ? Math.round(custom * 100) / 100 : 0;
+    }
     return calculateHourlyOtRate(numericBasic, custom, numericDearness);
-  }, [numericBasic, numericDearness, profile.custom_ot_rate]);
+  }, [activeGrade.is_contractual_unverified, numericBasic, numericDearness, profile.custom_ot_rate]);
 
   const earnedLeavePreview = useMemo(
     () =>

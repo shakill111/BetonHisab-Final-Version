@@ -566,11 +566,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     [attendance, date, overtime]
   );
 
-  const hourlyRate = calculateHourlyOtRate(
-    activeGrade.basic_wage,
-    profile.custom_ot_rate,
-    profile.dearness_allowance ?? 0
-  );
+  const hourlyRate = activeGrade.is_contractual_unverified
+    ? typeof profile.custom_ot_rate === 'number' &&
+      Number.isFinite(profile.custom_ot_rate) &&
+      profile.custom_ot_rate > 0
+      ? Math.round(profile.custom_ot_rate * 100) / 100
+      : 0
+    : calculateHourlyOtRate(
+        activeGrade.basic_wage,
+        profile.custom_ot_rate,
+        profile.dearness_allowance ?? 0
+      );
   const snackAmount = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
   const nightAmount = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
 

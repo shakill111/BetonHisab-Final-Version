@@ -678,8 +678,10 @@ export function buildCustomWageGrade(
  * - NEVER estimates Basic Wage using 54% or any Worker Schedule "Ka" ratio.
  * - NEVER invents House Rent, Medical, Conveyance, or Food allowances.
  * - Places any gross amount not explicitly assigned to `contractBasicWage` in `unallocated_gross`.
- * - Computes `default_ot_rate` ONLY from explicit `customOtRate` or explicit `contractBasicWage`;
- *   otherwise returns `0` (OT rate requires contractual information).
+ * - Computes `default_ot_rate` ONLY from an explicitly supplied positive `customOtRate`;
+ *   NEVER applies the Worker `/208 * 2` statutory formula to `contractBasicWage`.
+ *   Returns `0` when no explicit contractual OT rate is supplied ("not configured / unknown",
+ *   NOT proof of legal non-entitlement).
  */
 export function buildContractualEmployeeGrade(params: {
   gradeId: string;
@@ -702,9 +704,7 @@ export function buildContractualEmployeeGrade(params: {
   const computedOt =
     typeof customOtRate === 'number' && Number.isFinite(customOtRate) && customOtRate > 0
       ? round2(customOtRate)
-      : hasExplicitBasic
-        ? round2(((explicitBasic / 208) * 2))
-        : 0;
+      : 0;
 
   return {
     id: gradeId,

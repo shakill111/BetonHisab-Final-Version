@@ -134,7 +134,8 @@ export interface CalculatedMonthSalary {
  *
  * Formulas:
  * - baseSalary = profile.base_salary (if > 0) else calculateGrossFromGrade(grade)
- * - hourlyOtRate = custom_ot_rate (if > 0) else roundCurrency(((basicWage + dearnessAllowance) / 208) * 2)
+ * - hourlyOtRate = Worker/verified Schedule "Kha" grade: custom_ot_rate (if > 0) else roundCurrency(((basicWage + dearnessAllowance) / 208) * 2)
+ *   Unverified contractual Employee (no statutory grade): explicit custom_ot_rate (if > 0) else 0 (not configured / unknown, never auto-derived from Worker /208 * 2)
  * - otAmount = sum of clamped [0..16h] daily OT pay (no double-counted snack/night bills)
  * - snackAndNightAllowances = snackBillCount * snackRate + nightBillCount * nightRate
  * - holidayDutyBonus = roundCurrency(((basicWage + dearnessAllowance) / 30) * unadjustedHolidayDutyDays)
@@ -274,23 +275,21 @@ export function calculateMonthSalary(
 
     if (hasExplicitContractBasic) {
       basicWage = roundCurrency(profile.contract_basic_wage as number);
-      hourlyOtRate = calculateHourlyOtRate(
-        basicWage,
-        profile.custom_ot_rate,
-        dearnessAllowance
-      );
     } else {
       basicWage = 0;
       if (baseSalary > 0 && !warnings.includes('employee_contract_basic_missing')) {
         warnings.push('employee_contract_basic_missing');
       }
-      if (hasExplicitCustomOt) {
-        hourlyOtRate = roundCurrency(profile.custom_ot_rate as number);
-      } else {
-        hourlyOtRate = 0;
-        if (!warnings.includes('employee_ot_requires_contract_info')) {
-          warnings.push('employee_ot_requires_contract_info');
-        }
+    }
+
+    // NEVER infer Worker statutory (/208 * 2) OT eligibility from an Employee's Basic Wage.
+    // A zero rate here means "not configured / unknown", NOT proof of legal non-entitlement.
+    if (hasExplicitCustomOt) {
+      hourlyOtRate = roundCurrency(profile.custom_ot_rate as number);
+    } else {
+      hourlyOtRate = 0;
+      if (!warnings.includes('employee_ot_requires_contract_info')) {
+        warnings.push('employee_ot_requires_contract_info');
       }
     }
   } else {

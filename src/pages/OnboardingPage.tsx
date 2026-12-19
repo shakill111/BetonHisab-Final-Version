@@ -561,9 +561,7 @@ export const OnboardingPage: React.FC = () => {
     const otTrimmed = otRate.trim();
     const otNum = otTrimmed === '' ? NaN : Number(otTrimmed);
     const defaultRate = isEmployeeCustom
-      ? contractBasicNum
-        ? calculateHourlyOtRate(contractBasicNum)
-        : 0
+      ? 0
       : calculateHourlyOtRate(resolvedGrade.basic_wage);
     const hasCustomOt = isEmployeeCustom
       ? Number.isFinite(otNum) && otNum > 0
@@ -637,9 +635,7 @@ export const OnboardingPage: React.FC = () => {
         contractBasicNum
       );
     const defaultRate = isEmployeeCustom
-      ? contractBasicNum
-        ? calculateHourlyOtRate(contractBasicNum)
-        : 0
+      ? 0
       : calculateHourlyOtRate(resolvedGrade.basic_wage);
     const isCustomOt = isEmployeeCustom
       ? Number.isFinite(otNum) && otNum > 0
@@ -1144,17 +1140,8 @@ export const OnboardingPage: React.FC = () => {
                       placeholder={t('onboarding.contractBasicWagePlaceholder')}
                       value={contractBasicWage}
                       onChange={(e) => {
-                        const nextVal = e.target.value;
                         setSalaryManuallyEdited(true);
-                        setContractBasicWage(nextVal);
-                        if (!otManuallyEdited) {
-                          const parsed = Number(nextVal);
-                          setOtRate(
-                            nextVal.trim() !== '' && Number.isFinite(parsed) && parsed > 0
-                              ? String(calculateHourlyOtRate(parsed))
-                              : ''
-                          );
-                        }
+                        setContractBasicWage(e.target.value);
                       }}
                       className="app-input text-base font-bold tabular-nums"
                     />
@@ -1179,7 +1166,7 @@ export const OnboardingPage: React.FC = () => {
                     min="0"
                     enterKeyHint="next"
                     placeholder={
-                      isUnverifiedEmployeeContract && !(Number(contractBasicWage) > 0)
+                      isUnverifiedEmployeeContract
                         ? t('profile.otRequiresContractInfoShort')
                         : undefined
                     }
@@ -1199,15 +1186,7 @@ export const OnboardingPage: React.FC = () => {
                   />
                   {isUnverifiedEmployeeContract ? (
                     <p className="mt-1.5 text-xs text-[var(--text-muted)] leading-snug">
-                      {Number(contractBasicWage) > 0
-                        ? `${t('onboarding.otRateHint', {
-                            rate: formatCurrencyBDT(
-                              calculateHourlyOtRate(Number(contractBasicWage)),
-                              language,
-                              2
-                            ),
-                          })} · ${t('onboarding.otOverrideNote')}`
-                        : t('onboarding.otRequiresContractInfoNotice')}
+                      {t('onboarding.otRequiresContractInfoNotice')}
                     </p>
                   ) : (
                     <p className="mt-1.5 text-xs text-[var(--text-muted)]">
@@ -1393,9 +1372,7 @@ export const OnboardingPage: React.FC = () => {
                     <SummaryRow
                       label={t('onboarding.otRateLabel')}
                       value={
-                        isUnverifiedEmployeeContract &&
-                        !(Number(otRate) > 0) &&
-                        !(Number(contractBasicWage) > 0)
+                        isUnverifiedEmployeeContract && !(Number(otRate) > 0)
                           ? t('profile.otRequiresContractInfoShort')
                           : formatCurrencyBDT(Number(otRate) || 0, language, 2)
                       }

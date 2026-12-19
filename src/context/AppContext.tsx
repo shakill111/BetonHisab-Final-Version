@@ -53,6 +53,7 @@ import {
   calculateDailyOtAmount,
   calculateHourlyOtRate,
   countCompletedHolidayAdjustments,
+  roundCurrency,
 } from '../utils/calculations';
 import { getCurrentMonthYear, getTodayIsoDate } from '../utils/dateHelpers';
 import {
@@ -1818,11 +1819,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeExistingAttendance?: boolean;
     }) => {
       const userId = state.user?.id ?? state.profile.id;
-      const hourlyRate = calculateHourlyOtRate(
-        activeGrade.basic_wage,
-        state.profile.custom_ot_rate,
-        state.profile.dearness_allowance ?? 0
-      );
+      const hourlyRate = activeGrade.is_contractual_unverified
+        ? typeof state.profile.custom_ot_rate === 'number' &&
+          Number.isFinite(state.profile.custom_ot_rate) &&
+          state.profile.custom_ot_rate > 0
+          ? roundCurrency(state.profile.custom_ot_rate)
+          : 0
+        : calculateHourlyOtRate(
+            activeGrade.basic_wage,
+            state.profile.custom_ot_rate,
+            state.profile.dearness_allowance ?? 0
+          );
       const effectiveHours = Math.min(
         16,
         Math.max(0, Number.isFinite(params.hours) ? params.hours : 0)
@@ -2316,11 +2323,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       replaceHolidayConflictWorkDate?: string | null;
     }) => {
       const userId = state.user?.id ?? state.profile.id;
-      const hourlyRate = calculateHourlyOtRate(
-        activeGrade.basic_wage,
-        state.profile.custom_ot_rate,
-        state.profile.dearness_allowance ?? 0
-      );
+      const hourlyRate = activeGrade.is_contractual_unverified
+        ? typeof state.profile.custom_ot_rate === 'number' &&
+          Number.isFinite(state.profile.custom_ot_rate) &&
+          state.profile.custom_ot_rate > 0
+          ? roundCurrency(state.profile.custom_ot_rate)
+          : 0
+        : calculateHourlyOtRate(
+            activeGrade.basic_wage,
+            state.profile.custom_ot_rate,
+            state.profile.dearness_allowance ?? 0
+          );
       const effectiveHours =
         params.status === 'absent'
           ? 0

@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import {
   OFFICIAL_2023_GRADES,
   RMG_2026_DRAFT_GAZETTE_GRADES,
+  STAFF_2023_SCHEDULE_METADATA,
   buildContractualEmployeeGrade,
   createCustomGradeId,
 } from '../data/rmgReference';
@@ -108,8 +109,20 @@ describe('Phase 3.3 — Employee Contract Compensation Accuracy & Component Inte
     assert.equal(calculateGrossFromGrade(resolved), 40000);
   });
 
-  it('2. Employee OT calculation uses explicitly supplied contract_basic_wage or manual custom_ot_rate', () => {
-    const empWithBasic = makeProfile({
+  it('2. Phase 3.3.1: Employee with gross 35,000 and contract Basic Wage 20,800 does NOT auto-derive Worker /208*2 OT rate', () => {
+    const builtNoCustomOt = buildContractualEmployeeGrade({
+      gradeId: createCustomGradeId('Supervisor Contract'),
+      baseSalary: 35000,
+      contractBasicWage: 20800,
+      customOtRate: null,
+    });
+    assert.equal(builtNoCustomOt.basic_wage, 20800);
+    assert.equal(builtNoCustomOt.unallocated_gross, 14200);
+    assert.equal(builtNoCustomOt.default_ot_rate, 0);
+    assert.equal(builtNoCustomOt.is_contractual_unverified, true);
+    assert.equal(builtNoCustomOt.is_basic_unknown, false);
+
+    const empWithBasicOnly = makeProfile({
       employment_category: 'employee',
       designation: 'supervisor',
       wage_schedule_id: 'rmg-2026',
@@ -118,23 +131,42 @@ describe('Phase 3.3 — Employee Contract Compensation Accuracy & Component Inte
       contract_basic_wage: 20800,
       custom_ot_rate: null,
     });
-    const resBasic = calculateMonthSalary('user-p33', 12, 2026, {
-      profile: empWithBasic,
+    const resBasicOnly = calculateMonthSalary('user-p33', 12, 2026, {
+      profile: empWithBasicOnly,
       grade: resolveGradeForCategoryDisplay(null, 35000, 'employee', 'rmg-2026', null, 20800),
       attendance: makeAttendance('user-p33', 2026, 12, 26),
       overtime: [makeOt('user-p33', '2026-12-05', 2)],
       otCalculationMode: 'live',
     });
-    // (20800 / 208) * 2 = 200.00 / hr -> 2 hrs = 400
-    assert.equal(resBasic.basicWage, 20800);
-    assert.equal(resBasic.hourlyOtRate, 200);
-    assert.equal(resBasic.otAmount, 400);
-    assert.equal(resBasic.houseRent, 0);
-    assert.ok(resBasic.validationWarnings.includes('employee_contract_compensation_unverified'));
-    assert.ok(!resBasic.validationWarnings.includes('employee_contract_basic_missing'));
-    assert.ok(!resBasic.validationWarnings.includes('employee_ot_requires_contract_info'));
+    assert.equal(resBasicOnly.basicWage, 20800);
+    assert.equal(resBasicOnly.hourlyOtRate, 0);
+    assert.equal(resBasicOnly.otAmount, 0);
+    assert.equal(resBasicOnly.houseRent, 0);
+    assert.ok(resBasicOnly.validationWarnings.includes('employee_contract_compensation_unverified'));
+    assert.ok(!resBasicOnly.validationWarnings.includes('employee_contract_basic_missing'));
+    assert.ok(resBasicOnly.validationWarnings.includes('employee_ot_requires_contract_info'));
 
-    const empWithManualOt = makeProfile({
+    // Same Employee with explicit custom OT rate 150 -> hourly OT rate = 150, 2 hrs = 300
+    const empWithBasicAndCustomOt = makeProfile({
+      ...empWithBasicOnly,
+      custom_ot_rate: 150,
+    });
+    const resExplicitOt = calculateMonthSalary('user-p33', 12, 2026, {
+      profile: empWithBasicAndCustomOt,
+      grade: resolveGradeForCategoryDisplay(null, 35000, 'employee', 'rmg-2026', 150, 20800),
+      attendance: makeAttendance('user-p33', 2026, 12, 26),
+      overtime: [makeOt('user-p33', '2026-12-05', 2)],
+      otCalculationMode: 'live',
+    });
+    assert.equal(resExplicitOt.basicWage, 20800);
+    assert.equal(resExplicitOt.hourlyOtRate, 150);
+    assert.equal(resExplicitOt.otAmount, 300);
+    assert.ok(resExplicitOt.validationWarnings.includes('employee_contract_compensation_unverified'));
+    assert.ok(!resExplicitOt.validationWarnings.includes('employee_contract_basic_missing'));
+    assert.ok(!resExplicitOt.validationWarnings.includes('employee_ot_requires_contract_info'));
+
+    // Employee with no Basic Wage but explicit custom OT rate 150 -> manual OT preserved, basic missing warning remains
+    const empWithManualOtOnly = makeProfile({
       employment_category: 'employee',
       designation: 'accounts-officer',
       wage_schedule_id: 'rmg-2026',
@@ -144,7 +176,7 @@ describe('Phase 3.3 — Employee Contract Compensation Accuracy & Component Inte
       custom_ot_rate: 150,
     });
     const resManual = calculateMonthSalary('user-p33', 12, 2026, {
-      profile: empWithManualOt,
+      profile: empWithManualOtOnly,
       grade: resolveGradeForCategoryDisplay(null, 35000, 'employee', 'rmg-2026', 150, null),
       attendance: makeAttendance('user-p33', 2026, 12, 26),
       overtime: [makeOt('user-p33', '2026-12-05', 3)],
@@ -421,5 +453,77 @@ describe('Phase 3.3 — Employee Contract Compensation Accuracy & Component Inte
     assert.ok(profile.includes('edit-contract-basic'));
     assert.ok(profile.includes('edit-festival-bonus'));
     assert.ok(profile.includes('otRequiresContractInfoShort'));
+  });
+
+  it('11. Phase 3.3.1: Verified applicable Employee Schedule "Kha" grade keeps its statutory OT behavior unchanged', () => {
+    const staffGrade1 = STAFF_2023_SCHEDULE_METADATA.grades.find((g) => g.id === 'staff-grade-1')!;
+    assert.ok(staffGrade1);
+    assert.equal(staffGrade1.basic_wage, 10900);
+    assert.equal(staffGrade1.default_ot_rate, 104.81);
+    assert.equal(staffGrade1.is_contractual_unverified, undefined);
+
+    const verifiedStaff = makeProfile({
+      employment_category: 'employee',
+      wage_schedule_id: 'rmg-2023',
+      grade_id: 'staff-grade-1',
+      designation: 'store-keeper',
+      base_salary: calculateGrossFromGrade(staffGrade1),
+      contract_basic_wage: null,
+      custom_ot_rate: null,
+    });
+    const res = calculateMonthSalary('user-p33', 12, 2026, {
+      profile: verifiedStaff,
+      grade: staffGrade1,
+      attendance: makeAttendance('user-p33', 2026, 12, 26),
+      overtime: [makeOt('user-p33', '2026-12-05', 2)],
+      otCalculationMode: 'live',
+    });
+
+    assert.equal(res.basicWage, 10900);
+    assert.equal(res.houseRent, 5450);
+    assert.equal(res.hourlyOtRate, 104.81);
+    assert.equal(res.otAmount, 209.62);
+    assert.ok(!res.validationWarnings.includes('employee_contract_compensation_unverified'));
+    assert.ok(!res.validationWarnings.includes('employee_ot_requires_contract_info'));
+  });
+
+  it('12. Phase 3.3.1: Cross-module source guards prevent automatic Worker /208*2 OT for unverified contractual Employees', () => {
+    const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
+    const onboarding = read('src/pages/OnboardingPage.tsx');
+    const profile = read('src/pages/ProfilePage.tsx');
+    const appCtx = read('src/context/AppContext.tsx');
+    const dailySheet = read('src/components/DailyLogBottomSheet.tsx');
+    const calculator = read('src/pages/CalculatorPage.tsx');
+    const settlementEngine = read('src/utils/finalSettlementEngine.ts');
+    const settlementPage = read('src/pages/FinalSettlementPage.tsx');
+    const enJson = read('src/i18n/en.json');
+    const bnJson = read('src/i18n/bn.json');
+
+    // Onboarding must never auto-populate OT rate from ob-contract-basic
+    const contractBasicStart = onboarding.indexOf('id="ob-contract-basic"');
+    assert.ok(contractBasicStart > -1);
+    const contractBasicBlock = onboarding.slice(contractBasicStart, contractBasicStart + 700);
+    assert.ok(!contractBasicBlock.includes('calculateHourlyOtRate'));
+    assert.ok(!contractBasicBlock.includes('setOtRate('));
+    assert.ok(onboarding.includes('isEmployeeCustom\n      ? 0\n      : calculateHourlyOtRate'));
+    assert.ok(onboarding.includes('isUnverifiedEmployeeContract ? ('));
+
+    // Profile must guard effectiveOtRate and missing-details banner for unverified contractual employees
+    assert.ok(profile.includes('profileGradeIsUnverifiedContract'));
+    assert.ok(profile.includes('profileOtNeedsContractInfo'));
+    assert.ok(profile.includes('formIsUnverifiedEmployeeContract'));
+
+    // Runtime OT calculation surfaces must guard activeGrade/selectedGrade.is_contractual_unverified
+    assert.ok(appCtx.includes('activeGrade.is_contractual_unverified'));
+    assert.ok(dailySheet.includes('activeGrade.is_contractual_unverified'));
+    assert.ok(calculator.includes('selectedGrade.is_contractual_unverified'));
+    assert.ok(settlementEngine.includes('grade.is_contractual_unverified'));
+    assert.ok(settlementPage.includes('activeGrade.is_contractual_unverified'));
+
+    // Copy must distinguish "not configured / unknown" from "not entitled"
+    assert.ok(enJson.includes('does not mean you have no entitlement'));
+    assert.ok(enJson.includes('/208 × 2'));
+    assert.ok(bnJson.includes('/২০৮ × ২'));
+    assert.ok(bnJson.includes('অর্থ এই নয় যে আপনি ওটির অধিকারী নন'));
   });
 });
