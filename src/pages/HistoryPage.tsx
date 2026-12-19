@@ -50,6 +50,7 @@ import {
   isWeeklyOffDate,
 } from '../utils/fridayDutyEngine';
 import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
+import { scopeRecordsByOwner } from '../utils/salaryCore';
 import {
   AUTO_RELOCK_SECONDS,
   HOLD_TO_UNLOCK_MS,
@@ -215,10 +216,35 @@ export const HistoryPage: React.FC = () => {
       ? ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি']
       : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  const scopedAttendance = useMemo(
+    () => scopeRecordsByOwner(attendance, activeUserId),
+    [attendance, activeUserId]
+  );
+
+  const scopedOvertime = useMemo(
+    () => scopeRecordsByOwner(overtime, activeUserId),
+    [overtime, activeUserId]
+  );
+
+  const scopedLeaves = useMemo(
+    () => scopeRecordsByOwner(leaves, activeUserId),
+    [leaves, activeUserId]
+  );
+
+  const scopedHolidayEvents = useMemo(
+    () => scopeRecordsByOwner(holidayEvents, activeUserId),
+    [holidayEvents, activeUserId]
+  );
+
   // Monthly grouped chronological daily logs (newest month first)
   const monthlyGroups = useMemo(
-    () => buildMonthlyGroupedHistory({ attendance, overtime, grade: activeGrade }),
-    [activeGrade, attendance, overtime]
+    () =>
+      buildMonthlyGroupedHistory({
+        attendance: scopedAttendance,
+        overtime: scopedOvertime,
+        grade: activeGrade,
+      }),
+    [activeGrade, scopedAttendance, scopedOvertime]
   );
 
   const totalLoggedDaysCount = useMemo(
@@ -227,29 +253,29 @@ export const HistoryPage: React.FC = () => {
   );
 
   const altHolidayLinks = useMemo(
-    () => buildAlternativeHolidayLinks(attendance, today),
-    [attendance, today]
+    () => buildAlternativeHolidayLinks(scopedAttendance, today),
+    [scopedAttendance, today]
   );
 
   const approvedLeaveDates = useMemo(
-    () => buildApprovedLeaveDateSet(leaves),
-    [leaves]
+    () => buildApprovedLeaveDateSet(scopedLeaves),
+    [scopedLeaves]
   );
 
   const holidayEventsByDate = useMemo(
-    () => getHolidayEventsByDateMap(holidayEvents),
-    [holidayEvents]
+    () => getHolidayEventsByDateMap(scopedHolidayEvents),
+    [scopedHolidayEvents]
   );
 
   const leavesByDate = useMemo(
-    () => getLeavesByDateMap(leaves, { includePending: false }),
-    [leaves]
+    () => getLeavesByDateMap(scopedLeaves, { includePending: false }),
+    [scopedLeaves]
   );
 
   const inspectedSummary = useMemo(() => {
     if (!inspectedDate) return null;
-    const att = attendance.find((a) => a.date === inspectedDate);
-    const ot = overtime.find((o) => o.date === inspectedDate);
+    const att = scopedAttendance.find((a) => a.date === inspectedDate);
+    const ot = scopedOvertime.find((o) => o.date === inspectedDate);
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
       dutyType: att?.duty_type,

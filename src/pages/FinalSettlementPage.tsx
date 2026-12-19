@@ -248,10 +248,12 @@ export const FinalSettlementPage: React.FC = () => {
     setActiveStep(stepNum);
   };
 
+  const activeUserId = user?.id ?? profile.id;
+
   const appReconciliation = useMemo(
     () =>
       reconcileAppDataForSettlement({
-        userId: user?.id,
+        userId: activeUserId,
         joinDate,
         separationDate,
         profile,
@@ -265,6 +267,7 @@ export const FinalSettlementPage: React.FC = () => {
       }),
     [
       activeGrade,
+      activeUserId,
       attendance,
       holidayEvents,
       joinDate,
@@ -274,7 +277,6 @@ export const FinalSettlementPage: React.FC = () => {
       paySlips,
       profile,
       separationDate,
-      user?.id,
     ]
   );
 

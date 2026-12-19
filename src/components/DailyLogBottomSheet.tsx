@@ -57,6 +57,7 @@ import {
   resolveInitialFridayMenuExpanded,
   validateGeneralDutyInput,
 } from '../utils/fridayDutyEngine';
+import { scopeRecordsByOwner } from '../utils/salaryCore';
 
 interface DailyLogBottomSheetProps {
   isOpen: boolean;
@@ -232,6 +233,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 }) => {
   const { t } = useTranslation();
   const {
+    user,
     language,
     activeGrade,
     profile,
@@ -471,19 +473,29 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     () => isWeeklyOffDate(date, leavePolicy.weekly_off_day),
     [date, leavePolicy.weekly_off_day]
   );
+  const activeUserId = user?.id ?? profile.id;
+  const scopedAttendance = useMemo(
+    () => scopeRecordsByOwner(attendance, activeUserId),
+    [attendance, activeUserId]
+  );
+  const scopedOvertime = useMemo(
+    () => scopeRecordsByOwner(overtime, activeUserId),
+    [overtime, activeUserId]
+  );
+
   const existingAttForDate = useMemo(
-    () => attendance.find((a) => a.date === date) ?? null,
-    [attendance, date]
+    () => scopedAttendance.find((a) => a.date === date) ?? null,
+    [scopedAttendance, date]
   );
   const existingOtForDate = useMemo(
-    () => overtime.find((o) => o.date === date) ?? null,
-    [overtime, date]
+    () => scopedOvertime.find((o) => o.date === date) ?? null,
+    [scopedOvertime, date]
   );
   const hasAnyExistingLog = Boolean(existingAttForDate || existingOtForDate);
 
   const altHolidayLinks = useMemo(
-    () => buildAlternativeHolidayLinks(attendance, todayIso),
-    [attendance, todayIso]
+    () => buildAlternativeHolidayLinks(scopedAttendance, todayIso),
+    [scopedAttendance, todayIso]
   );
   const linkedFromGeneralDuty = altHolidayLinks.byHolidayDate.get(date);
 

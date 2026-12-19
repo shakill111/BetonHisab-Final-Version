@@ -148,14 +148,14 @@ test('Lifetime OT hours and monthly present days out of 26 compute accurately', 
     { id: '1', user_id: 'u1', date: '2026-11-29', hours: 4, snack_bill: true, night_bill: false, calculated_amount: 300 },
     { id: '2', user_id: 'u1', date: '2026-12-01', hours: 2.5, snack_bill: true, night_bill: false, calculated_amount: 201 },
   ];
-  assert.equal(calculateLifetimeOtHours(ot), 6.5);
+  assert.equal(calculateLifetimeOtHours(ot, 'u1'), 6.5);
 
   const att: AttendanceRecord[] = [
     { id: 'a1', user_id: 'u1', date: '2026-12-01', status: 'present', note: '', is_holiday_adjustment: false },
     { id: 'a2', user_id: 'u1', date: '2026-12-02', status: 'absent', note: '', is_holiday_adjustment: false },
     { id: 'a3', user_id: 'u1', date: '2026-12-04', status: 'friday_duty', note: '', is_holiday_adjustment: false },
   ];
-  assert.equal(calculatePresentDaysForMonth(att, '2026-12'), 2);
+  assert.equal(calculatePresentDaysForMonth(att, '2026-12', 'u1'), 2);
 });
 
 test('End-time OT and smart allowance toggles compute accurately from 5 PM off-time', () => {
@@ -242,8 +242,8 @@ test('Friday Duty calculates (Basic/30) + OT and Holiday Adjustment counts accur
     { id: '1', user_id: 'u1', date: '2026-12-04', status: 'holiday_duty', note: '', is_holiday_adjustment: true },
     { id: '2', user_id: 'u1', date: '2026-12-11', status: 'friday_duty', note: '', is_holiday_adjustment: false },
   ];
-  assert.equal(countCompletedHolidayAdjustments(records, '2026-12'), 1);
-  assert.equal(countCompletedHolidayAdjustments(records), 1);
+  assert.equal(countCompletedHolidayAdjustments(records, '2026-12', 'u1'), 1);
+  assert.equal(countCompletedHolidayAdjustments(records, undefined, 'u1'), 1);
 });
 
 import {
@@ -326,6 +326,7 @@ test('calculateLifetimeOtSummary computes lifetime OT, snack count, night count,
 
   const summary = calculateLifetimeOtSummary({
     overtime: records,
+    userId: 'u1',
     hourlyOtRate: 108,
     snackRate: 40,
     nightRate: 100,
@@ -341,6 +342,7 @@ test('calculateLifetimeOtSummary computes lifetime OT, snack count, night count,
 
   const emptySummary = calculateLifetimeOtSummary({
     overtime: [],
+    userId: 'u1',
     hourlyOtRate: 88.27,
   });
   assert.equal(emptySummary.totalHours, 0);

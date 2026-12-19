@@ -201,6 +201,41 @@ export function matchesScopedUser(
 }
 
 /**
+ * Strictly filters user-owned records for `targetUserId`.
+ * - By default, missing/null/undefined/empty/invalid `targetUserId` returns `[]` (fail-closed!).
+ * - Callers working with explicitly isolated single-user test fixtures must pass
+ *   `{ allowUnscoped: true }` to opt out of owner filtering.
+ */
+export function scopeRecordsByOwner<T extends { user_id?: unknown }>(
+  records: T[],
+  targetUserId: unknown,
+  options?: { allowUnscoped?: boolean }
+): T[] {
+  if (options?.allowUnscoped === true && targetUserId === undefined) {
+    return records;
+  }
+  const target = normalizeOwnerId(targetUserId);
+  if (!target) return [];
+  return records.filter((row) => matchesScopedUser(row?.user_id, target));
+}
+
+/**
+ * Filters `LeaveCategoryRule`-style rows where `null`/missing `user_id` indicates a shared
+ * system preset rule, while any non-empty foreign `user_id` is strictly excluded.
+ */
+export function scopeRulesAllowingSystemPresets<T extends { user_id?: unknown }>(
+  rules: T[],
+  targetUserId: unknown
+): T[] {
+  const target = normalizeOwnerId(targetUserId);
+  if (!target) return rules.filter((r) => !normalizeOwnerId(r?.user_id));
+  return rules.filter((r) => {
+    const owner = normalizeOwnerId(r?.user_id);
+    return !owner || owner === target;
+  });
+}
+
+/**
  * Safely resolves ownership for legacy single-owner records during verified migration/hydration.
  * - Rows with valid `user_id === ownerUserId` remain in `owned`.
  * - Rows with missing/null/empty `user_id` are bound to `ownerUserId` ONLY when caller has

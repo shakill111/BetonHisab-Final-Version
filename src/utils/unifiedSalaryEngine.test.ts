@@ -703,7 +703,7 @@ test('DEDUP: Duplicate attendance/OT rows and overlapping/absent-date unpaid lea
   });
 
   assert.equal(res.presentDays, 1);
-  assert.equal(calculatePresentDaysForMonth(attendance, '2026-12'), 1);
+  assert.equal(calculatePresentDaysForMonth(attendance, '2026-12', 'u1'), 1);
   assert.equal(res.otHours, 3); // Last OT entry wins
   assert.equal(res.snackBillCount, 1);
   assert.equal(res.absentDays, 1);
@@ -796,6 +796,7 @@ test('CLAMP: Daily OT > 16h is clamped consistently across engine, wrapper, dail
   });
   const lifetime = calculateLifetimeOtSummary({
     overtime: ot,
+    userId: 'u1',
     hourlyOtRate: engine.hourlyOtRate,
     snackRate: 40,
     nightRate: 100,

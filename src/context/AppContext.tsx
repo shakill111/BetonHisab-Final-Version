@@ -78,20 +78,18 @@ import {
   ACTIVE_SESSION_HINT_KEY,
   DEMO_WORKER_ID,
   LEGACY_ACCOUNTS_KEY,
-  LEGACY_STORAGE_KEY_V1,
-  LEGACY_STORAGE_KEY_V2,
   NON_SENSITIVE_PREFS_KEY,
   buildCleanSignedOutState,
   buildDemoSessionState,
   createDefaultNotificationPrefs,
   createDefaultPersistedState,
+  executeLegacyStorageMigration,
   extractScopedUserCache,
   getUserCacheKey,
   hasEmailPasswordIdentity,
   hasUrlPasswordRecoverySignal,
   isDemoUserId,
   isSupabaseSameUser,
-  sanitizeAndMigrateLegacyState,
   shouldClearOnSupabaseSignedOut,
   stripPasswordsFromAccount,
 } from '../utils/authSessionHelpers';
@@ -329,41 +327,11 @@ function readScopedUserCache(
 }
 
 function migrateLegacyStorageIfNeeded(): LocalRegisteredAccount[] {
-  const existingMeta = readMigratedLegacyAccounts();
   try {
-    const legacyRaw =
-      localStorage.getItem(LEGACY_STORAGE_KEY_V2) ??
-      localStorage.getItem(LEGACY_STORAGE_KEY_V1);
-    if (!legacyRaw) return existingMeta;
-
-    const parsed = JSON.parse(legacyRaw) as unknown;
-    const migration = sanitizeAndMigrateLegacyState(parsed);
-
-    const mergedAccounts = [...existingMeta];
-    for (const acc of migration.migratedAccounts) {
-      if (!mergedAccounts.some((m) => m.email === acc.email)) {
-        mergedAccounts.push(acc);
-      }
-    }
-    saveMigratedLegacyAccounts(mergedAccounts);
-
-    if (migration.nonSensitiveLanguage) {
-      writeNonSensitiveLanguage(migration.nonSensitiveLanguage);
-    }
-
-    if (migration.migratedUserCache) {
-      const { userId, state: migratedState } = migration.migratedUserCache;
-      if (!localStorage.getItem(getUserCacheKey(userId))) {
-        writeScopedUserCache(userId, migratedState);
-      }
-    }
-
-    // Remove legacy shared keys containing plaintext passwords after safe migration
-    localStorage.removeItem(LEGACY_STORAGE_KEY_V2);
-    localStorage.removeItem(LEGACY_STORAGE_KEY_V1);
-    return mergedAccounts;
+    const result = executeLegacyStorageMigration(localStorage);
+    return result.accounts;
   } catch {
-    return existingMeta;
+    return readMigratedLegacyAccounts();
   }
 }
 

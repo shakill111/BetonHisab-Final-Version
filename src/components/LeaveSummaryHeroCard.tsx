@@ -26,6 +26,7 @@ import {
   resolveEffectiveLeaveRules,
 } from '../utils/leaveHolidayEngine';
 import { getLeaveCategoryTheme, type LeaveCategoryTheme } from '../utils/leaveTheme';
+import { scopeRecordsByOwner, scopeRulesAllowingSystemPresets } from '../utils/salaryCore';
 
 const PRIMARY_ORDER: LeaveType[] = [
   'casual',
@@ -277,6 +278,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 };
 
 interface LeaveSummaryHeroCardProps {
+  userId?: string;
   today: string;
   language: 'bn' | 'en';
   profile: WorkerProfile;
@@ -294,6 +296,7 @@ interface LeaveSummaryHeroCardProps {
 }
 
 export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
+  userId,
   today,
   language,
   profile,
@@ -313,22 +316,30 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
   const reduceMotion = Boolean(useReducedMotion());
   const currentYear = getTodayYearSafe();
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const activeUserId = userId ?? profile.id;
 
   const items = useMemo<DialItemData[]>(() => {
+    const scopedRules = scopeRulesAllowingSystemPresets(leaveRules, activeUserId);
+    const scopedLeaves = scopeRecordsByOwner(leaves, activeUserId);
+    const scopedAdjustments = scopeRecordsByOwner(leaveAdjustments, activeUserId);
+    const scopedAttendance = scopeRecordsByOwner(attendance, activeUserId);
+    const scopedOvertime = scopeRecordsByOwner(overtime, activeUserId);
+    const scopedHolidayEvents = scopeRecordsByOwner(holidayEvents, activeUserId);
+
     const effectiveRules = resolveEffectiveLeaveRules({
       year: currentYear,
       policy: leavePolicy,
-      customRules: leaveRules,
+      customRules: scopedRules,
     });
 
     const snapshots = computeAllLeaveBalances({
       rules: effectiveRules,
       year: currentYear,
-      leaves,
-      adjustments: leaveAdjustments,
-      attendance,
-      overtime,
-      holidayEvents,
+      leaves: scopedLeaves,
+      adjustments: scopedAdjustments,
+      attendance: scopedAttendance,
+      overtime: scopedOvertime,
+      holidayEvents: scopedHolidayEvents,
       policy: leavePolicy,
       joinDate: profile.join_date,
       asOfDate: today,

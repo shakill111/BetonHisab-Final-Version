@@ -42,7 +42,39 @@ export const LEGACY_STORAGE_KEY_V1 = 'shromikmate_rmg_state_v2';
 export const USER_CACHE_PREFIX = 'betonhisab_cache_v3_';
 export const NON_SENSITIVE_PREFS_KEY = 'betonhisab_prefs_v1';
 export const LEGACY_ACCOUNTS_KEY = 'betonhisab_legacy_accounts_v1';
+export const QUARANTINE_STORAGE_KEY = 'betonhisab_legacy_quarantine_v1';
 export const ACTIVE_SESSION_HINT_KEY = 'betonhisab_active_uid_v1';
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface QuarantinedRecordBundle {
+  attendance: AttendanceRecord[];
+  overtime: OvertimeRecord[];
+  leaves: LeaveRequest[];
+  holidayEvents: HolidayEvent[];
+  leaveRules: LeaveCategoryRule[];
+  leaveAdjustments: LeaveBalanceAdjustment[];
+  paySlips: PaySlip[];
+}
+
+export interface QuarantinedLegacyStore {
+  version: 1;
+  records: QuarantinedRecordBundle;
+  sources: string[];
+  updated_at: string;
+}
+
+export interface LegacyMigrationExecutionResult {
+  accounts: LocalRegisteredAccount[];
+  migratedKeys: string[];
+  failedKeys: string[];
+  quarantinedRecordCount: number;
+  skipped: boolean;
+}
 
 /**
  * Passwordless account metadata only.
@@ -89,7 +121,99 @@ export interface LegacyMigrationResult {
   migratedUserCache: { userId: string; state: PersistedAppState } | null;
   strippedPasswordCount: number;
   quarantinedRecordCount: number;
+  quarantinedRecords: QuarantinedRecordBundle;
   nonSensitiveLanguage: LanguagePref | null;
+}
+
+const SECRET_KEY_RE = /^(password|passcode|token|access_token|refresh_token|secret|api_?key)$/i;
+
+export function createEmptyQuarantinedBundle(): QuarantinedRecordBundle {
+  return {
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    paySlips: [],
+  };
+}
+
+function stripSecretFieldsDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripSecretFieldsDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (SECRET_KEY_RE.test(k)) continue;
+      out[k] = stripSecretFieldsDeep(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function canonicalRecordFingerprint(record: unknown): string {
+  if (!record || typeof record !== 'object') return JSON.stringify(record);
+  const obj = record as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  const ordered: Record<string, unknown> = {};
+  for (const k of keys) ordered[k] = obj[k];
+  return JSON.stringify(ordered);
+}
+
+function mergeQuarantinedArrays<T>(existing: T[], incoming: T[]): T[] {
+  const seen = new Set<string>();
+  const merged: T[] = [];
+  for (const raw of [...existing, ...incoming]) {
+    const clean = stripSecretFieldsDeep(raw);
+    const fp = canonicalRecordFingerprint(clean);
+    if (seen.has(fp)) continue;
+    seen.add(fp);
+    merged.push(clean);
+  }
+  return merged;
+}
+
+function countQuarantinedBundle(bundle: QuarantinedRecordBundle): number {
+  return (
+    bundle.attendance.length +
+    bundle.overtime.length +
+    bundle.leaves.length +
+    bundle.holidayEvents.length +
+    bundle.leaveRules.length +
+    bundle.leaveAdjustments.length +
+    bundle.paySlips.length
+  );
+}
+
+export function readQuarantinedLegacyRecords(storage: StorageLike): QuarantinedLegacyStore | null {
+  try {
+    const raw = storage.getItem(QUARANTINE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<QuarantinedLegacyStore>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.records || typeof parsed.records !== 'object') {
+      return null;
+    }
+    const r = parsed.records as Partial<QuarantinedRecordBundle>;
+    return {
+      version: 1,
+      records: {
+        attendance: Array.isArray(r.attendance) ? r.attendance : [],
+        overtime: Array.isArray(r.overtime) ? r.overtime : [],
+        leaves: Array.isArray(r.leaves) ? r.leaves : [],
+        holidayEvents: Array.isArray(r.holidayEvents) ? r.holidayEvents : [],
+        leaveRules: Array.isArray(r.leaveRules) ? r.leaveRules : [],
+        leaveAdjustments: Array.isArray(r.leaveAdjustments) ? r.leaveAdjustments : [],
+        paySlips: Array.isArray(r.paySlips) ? r.paySlips : [],
+      },
+      sources: Array.isArray(parsed.sources) ? parsed.sources.filter((s): s is string => typeof s === 'string') : [],
+      updated_at: typeof parsed.updated_at === 'string' ? parsed.updated_at : '',
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function isDemoUserId(userId: string | null | undefined): boolean {
@@ -127,6 +251,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     migratedUserCache: null,
     strippedPasswordCount: 0,
     quarantinedRecordCount: 0,
+    quarantinedRecords: createEmptyQuarantinedBundle(),
     nonSensitiveLanguage: null,
   };
   if (!raw || typeof raw !== 'object') return empty;
@@ -174,6 +299,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
       migratedUserCache: null,
       strippedPasswordCount,
       quarantinedRecordCount: 0,
+      quarantinedRecords: createEmptyQuarantinedBundle(),
       nonSensitiveLanguage,
     };
   }
@@ -208,7 +334,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
   };
 
   // Safely bind missing-user_id legacy rows to the verified legacy owner;
-  // never reassign or delete foreign-owned records (quarantine instead).
+  // never reassign or delete foreign-owned records (quarantine & persist separately instead).
   const attRes = resolveLegacyRecordsOwnership(
     Array.isArray(parsed.attendance) ? (parsed.attendance as AttendanceRecord[]) : [],
     userId
@@ -225,16 +351,42 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     Array.isArray(parsed.holidayEvents) ? (parsed.holidayEvents as HolidayEvent[]) : [],
     userId
   );
+  const adjustmentRes = resolveLegacyRecordsOwnership(
+    Array.isArray(parsed.leaveAdjustments) ? (parsed.leaveAdjustments as LeaveBalanceAdjustment[]) : [],
+    userId
+  );
   const slipRes = resolveLegacyRecordsOwnership(
     Array.isArray(parsed.paySlips) ? (parsed.paySlips as PaySlip[]) : [],
     userId
   );
-  const quarantinedRecordCount =
-    attRes.quarantined.length +
-    otRes.quarantined.length +
-    leaveRes.quarantined.length +
-    holidayRes.quarantined.length +
-    slipRes.quarantined.length;
+
+  // LeaveCategoryRule allows null/missing user_id for system defaults; only quarantine foreign-owned custom rules.
+  const rawLeaveRules = Array.isArray(parsed.leaveRules)
+    ? (parsed.leaveRules as LeaveCategoryRule[])
+    : [];
+  const ownedLeaveRules: LeaveCategoryRule[] = [];
+  const quarantinedLeaveRules: LeaveCategoryRule[] = [];
+  for (const rule of rawLeaveRules) {
+    const rOwner = typeof rule?.user_id === 'string' ? rule.user_id.trim() : '';
+    if (!rOwner || rOwner === userId) {
+      ownedLeaveRules.push(rule);
+    } else if (rOwner.toLowerCase() === 'null' || rOwner.toLowerCase() === 'undefined') {
+      ownedLeaveRules.push({ ...rule, user_id: null });
+    } else {
+      quarantinedLeaveRules.push(rule);
+    }
+  }
+
+  const quarantinedRecords: QuarantinedRecordBundle = {
+    attendance: stripSecretFieldsDeep(attRes.quarantined),
+    overtime: stripSecretFieldsDeep(otRes.quarantined),
+    leaves: stripSecretFieldsDeep(leaveRes.quarantined),
+    holidayEvents: stripSecretFieldsDeep(holidayRes.quarantined),
+    leaveRules: stripSecretFieldsDeep(quarantinedLeaveRules),
+    leaveAdjustments: stripSecretFieldsDeep(adjustmentRes.quarantined),
+    paySlips: stripSecretFieldsDeep(slipRes.quarantined),
+  };
+  const quarantinedRecordCount = countQuarantinedBundle(quarantinedRecords);
 
   const migratedState: PersistedAppState = {
     ...defaultState,
@@ -246,10 +398,8 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     overtime: otRes.owned,
     leaves: leaveRes.owned,
     holidayEvents: holidayRes.owned,
-    leaveRules: Array.isArray(parsed.leaveRules) ? (parsed.leaveRules as LeaveCategoryRule[]) : [],
-    leaveAdjustments: Array.isArray(parsed.leaveAdjustments)
-      ? (parsed.leaveAdjustments as LeaveBalanceAdjustment[])
-      : [],
+    leaveRules: ownedLeaveRules,
+    leaveAdjustments: adjustmentRes.owned,
     leavePolicy:
       parsed.leavePolicy && typeof parsed.leavePolicy === 'object'
         ? { ...createDefaultLeavePolicySettings(), ...(parsed.leavePolicy as Partial<LeavePolicySettings>) }
@@ -301,7 +451,201 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     migratedUserCache: { userId, state: migratedState },
     strippedPasswordCount,
     quarantinedRecordCount,
+    quarantinedRecords,
     nonSensitiveLanguage,
+  };
+}
+
+/**
+ * Durable, idempotent, fail-safe legacy storage migrator.
+ * Guarantees:
+ * 1. Processes EVERY present legacy key (`LEGACY_STORAGE_KEY_V2` and `LEGACY_STORAGE_KEY_V1`) independently.
+ * 2. Strips all plaintext passwords and secrets before persisting anywhere.
+ * 3. Persists quarantined foreign-owned records into `QUARANTINE_STORAGE_KEY` with idempotent dedup.
+ * 4. Verifies every required write via readback before removing any original legacy key.
+ * 5. On ANY parse/storage/quota/verification failure, keeps the original legacy key intact for retry.
+ */
+export function executeLegacyStorageMigration(
+  storage: StorageLike,
+  options?: { keys?: string[]; nowIso?: string }
+): LegacyMigrationExecutionResult {
+  const keys = options?.keys ?? [LEGACY_STORAGE_KEY_V2, LEGACY_STORAGE_KEY_V1];
+  const nowIso = options?.nowIso ?? new Date().toISOString();
+
+  let accounts: LocalRegisteredAccount[] = [];
+  try {
+    const existingRaw = storage.getItem(LEGACY_ACCOUNTS_KEY);
+    if (existingRaw) {
+      const existingParsed = JSON.parse(existingRaw) as unknown;
+      if (Array.isArray(existingParsed)) {
+        accounts = existingParsed
+          .map(stripPasswordsFromAccount)
+          .filter((a): a is LocalRegisteredAccount => a !== null);
+      }
+    }
+  } catch {
+    accounts = [];
+  }
+
+  const migratedKeys: string[] = [];
+  const failedKeys: string[] = [];
+  let totalQuarantinedCount = 0;
+  let foundAnyKey = false;
+
+  for (const key of keys) {
+    let legacyRaw: string | null = null;
+    try {
+      legacyRaw = storage.getItem(key);
+    } catch {
+      failedKeys.push(key);
+      continue;
+    }
+    if (!legacyRaw) continue;
+    foundAnyKey = true;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(legacyRaw);
+    } catch {
+      // Corrupt JSON — keep original key intact for manual recovery
+      failedKeys.push(key);
+      continue;
+    }
+
+    const migration = sanitizeAndMigrateLegacyState(parsed);
+
+    // Step A: Persist sanitized passwordless account metadata and verify readback
+    const mergedAccounts = [...accounts];
+    for (const acc of migration.migratedAccounts) {
+      if (!mergedAccounts.some((m) => m.email === acc.email)) {
+        mergedAccounts.push(acc);
+      }
+    }
+    try {
+      const sanitizedAccounts = mergedAccounts
+        .map(stripPasswordsFromAccount)
+        .filter((a): a is LocalRegisteredAccount => a !== null);
+      const serialized = JSON.stringify(sanitizedAccounts);
+      storage.setItem(LEGACY_ACCOUNTS_KEY, serialized);
+      const verifyRaw = storage.getItem(LEGACY_ACCOUNTS_KEY);
+      if (verifyRaw !== serialized) {
+        failedKeys.push(key);
+        continue;
+      }
+      accounts = sanitizedAccounts;
+    } catch {
+      failedKeys.push(key);
+      continue;
+    }
+
+    // Step B: Best-effort non-sensitive language pref
+    if (migration.nonSensitiveLanguage) {
+      try {
+        storage.setItem(
+          NON_SENSITIVE_PREFS_KEY,
+          JSON.stringify({ language: migration.nonSensitiveLanguage })
+        );
+      } catch {
+        // Non-fatal preference failure
+      }
+    }
+
+    // Step C: Durably persist quarantined foreign-owned records BEFORE deleting original key
+    if (migration.quarantinedRecordCount > 0) {
+      try {
+        const existingQuarantineRaw = storage.getItem(QUARANTINE_STORAGE_KEY);
+        let existingStore: QuarantinedLegacyStore | null = null;
+        if (existingQuarantineRaw) {
+          existingStore = readQuarantinedLegacyRecords(storage);
+          if (!existingStore) {
+            // Existing quarantine store is unreadable/corrupt — refuse to overwrite or delete source
+            failedKeys.push(key);
+            continue;
+          }
+        }
+        const prevRecords = existingStore?.records ?? createEmptyQuarantinedBundle();
+        const nextRecords: QuarantinedRecordBundle = {
+          attendance: mergeQuarantinedArrays(prevRecords.attendance, migration.quarantinedRecords.attendance),
+          overtime: mergeQuarantinedArrays(prevRecords.overtime, migration.quarantinedRecords.overtime),
+          leaves: mergeQuarantinedArrays(prevRecords.leaves, migration.quarantinedRecords.leaves),
+          holidayEvents: mergeQuarantinedArrays(prevRecords.holidayEvents, migration.quarantinedRecords.holidayEvents),
+          leaveRules: mergeQuarantinedArrays(prevRecords.leaveRules, migration.quarantinedRecords.leaveRules),
+          leaveAdjustments: mergeQuarantinedArrays(prevRecords.leaveAdjustments, migration.quarantinedRecords.leaveAdjustments),
+          paySlips: mergeQuarantinedArrays(prevRecords.paySlips, migration.quarantinedRecords.paySlips),
+        };
+        const nextSources = Array.from(new Set([...(existingStore?.sources ?? []), key]));
+        const nextStore: QuarantinedLegacyStore = {
+          version: 1,
+          records: nextRecords,
+          sources: nextSources,
+          updated_at: nowIso,
+        };
+        const serializedQ = JSON.stringify(nextStore);
+        storage.setItem(QUARANTINE_STORAGE_KEY, serializedQ);
+        const verifiedStore = readQuarantinedLegacyRecords(storage);
+        if (
+          !verifiedStore ||
+          countQuarantinedBundle(verifiedStore.records) < countQuarantinedBundle(nextRecords)
+        ) {
+          failedKeys.push(key);
+          continue;
+        }
+        totalQuarantinedCount = countQuarantinedBundle(verifiedStore.records);
+      } catch {
+        // Storage quota or write failure — keep original legacy key intact!
+        failedKeys.push(key);
+        continue;
+      }
+    }
+
+    // Step D: Durably persist owned user cache and verify readback BEFORE deleting original key
+    if (migration.migratedUserCache) {
+      const { userId, state: migratedState } = migration.migratedUserCache;
+      const cacheKey = getUserCacheKey(userId);
+      try {
+        const existingCacheRaw = storage.getItem(cacheKey);
+        if (existingCacheRaw) {
+          const existingCache = JSON.parse(existingCacheRaw) as Partial<PersistedAppState>;
+          if (!existingCache?.user || existingCache.user.id !== userId) {
+            failedKeys.push(key);
+            continue;
+          }
+        } else {
+          const payload = stripSecretFieldsDeep(extractScopedUserCache(migratedState));
+          const serializedCache = JSON.stringify(payload);
+          storage.setItem(cacheKey, serializedCache);
+          const verifyCacheRaw = storage.getItem(cacheKey);
+          if (!verifyCacheRaw) {
+            failedKeys.push(key);
+            continue;
+          }
+          const verifyCache = JSON.parse(verifyCacheRaw) as Partial<PersistedAppState>;
+          if (!verifyCache?.user || verifyCache.user.id !== userId) {
+            failedKeys.push(key);
+            continue;
+          }
+        }
+      } catch {
+        failedKeys.push(key);
+        continue;
+      }
+    }
+
+    // Step E: All durable writes verified — now safe to remove this specific legacy key
+    try {
+      storage.removeItem(key);
+      migratedKeys.push(key);
+    } catch {
+      failedKeys.push(key);
+    }
+  }
+
+  return {
+    accounts,
+    migratedKeys,
+    failedKeys,
+    quarantinedRecordCount: totalQuarantinedCount,
+    skipped: !foundAnyKey,
   };
 }
 

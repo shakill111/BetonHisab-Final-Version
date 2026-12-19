@@ -200,7 +200,7 @@ test('Test 3: Friday Overtime Duty (08:00-14:00 = 6h) updates ONLY overtime — 
   assert.equal(isOvertimeOnlyDutyRecord(otFriday, null), true);
 
   // Present days must stay 25 (NOT 26!)
-  assert.equal(calculatePresentDaysForMonth(attendance25, '2026-12'), 25);
+  assert.equal(calculatePresentDaysForMonth(attendance25, '2026-12', 'worker-1'), 25);
 
   const salary = calculateMonthSalary('worker-1', 12, 2026, {
     profile: workerProfile,

@@ -58,6 +58,7 @@ import {
   validateLeaveApplication,
 } from '../utils/leaveHolidayEngine';
 import { getLeaveCategoryTheme } from '../utils/leaveTheme';
+import { scopeRecordsByOwner, scopeRulesAllowingSystemPresets } from '../utils/salaryCore';
 
 type ActiveTab = 'leaves' | 'holidays' | 'rules';
 
@@ -155,6 +156,7 @@ function getStatusFilterButtonClass(
 export const LeavesPage: React.FC = () => {
   const { t } = useTranslation();
   const {
+    user,
     language,
     profile,
     attendance,
@@ -261,14 +263,41 @@ export const LeavesPage: React.FC = () => {
     leavePolicy.allow_intentional_overlap
   );
 
+  const activeUserId = user?.id ?? profile.id;
+
+  const scopedAttendance = useMemo(
+    () => scopeRecordsByOwner(attendance, activeUserId),
+    [attendance, activeUserId]
+  );
+  const scopedOvertime = useMemo(
+    () => scopeRecordsByOwner(overtime, activeUserId),
+    [overtime, activeUserId]
+  );
+  const scopedLeaves = useMemo(
+    () => scopeRecordsByOwner(leaves, activeUserId),
+    [leaves, activeUserId]
+  );
+  const scopedHolidayEvents = useMemo(
+    () => scopeRecordsByOwner(holidayEvents, activeUserId),
+    [holidayEvents, activeUserId]
+  );
+  const scopedLeaveAdjustments = useMemo(
+    () => scopeRecordsByOwner(leaveAdjustments, activeUserId),
+    [leaveAdjustments, activeUserId]
+  );
+  const scopedLeaveRules = useMemo(
+    () => scopeRulesAllowingSystemPresets(leaveRules, activeUserId),
+    [leaveRules, activeUserId]
+  );
+
   const effectiveRules = useMemo(
     () =>
       resolveEffectiveLeaveRules({
         year: selectedYear,
         policy: leavePolicy,
-        customRules: leaveRules,
+        customRules: scopedLeaveRules,
       }),
-    [selectedYear, leavePolicy, leaveRules]
+    [selectedYear, leavePolicy, scopedLeaveRules]
   );
 
   const asOfDateForYear = useMemo(
@@ -281,11 +310,11 @@ export const LeavesPage: React.FC = () => {
       computeAllLeaveBalances({
         rules: effectiveRules,
         year: selectedYear,
-        leaves,
-        adjustments: leaveAdjustments,
-        attendance,
-        overtime,
-        holidayEvents,
+        leaves: scopedLeaves,
+        adjustments: scopedLeaveAdjustments,
+        attendance: scopedAttendance,
+        overtime: scopedOvertime,
+        holidayEvents: scopedHolidayEvents,
         policy: leavePolicy,
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
@@ -293,11 +322,11 @@ export const LeavesPage: React.FC = () => {
     [
       effectiveRules,
       selectedYear,
-      leaves,
-      leaveAdjustments,
-      attendance,
-      overtime,
-      holidayEvents,
+      scopedLeaves,
+      scopedLeaveAdjustments,
+      scopedAttendance,
+      scopedOvertime,
+      scopedHolidayEvents,
       leavePolicy,
       profile.join_date,
       asOfDateForYear,
@@ -307,15 +336,15 @@ export const LeavesPage: React.FC = () => {
   const eligibleWorkedDays = useMemo(
     () =>
       countEligibleWorkedDaysForEarnedLeave({
-        attendance,
-        overtime,
-        leaves,
-        holidayEvents,
+        attendance: scopedAttendance,
+        overtime: scopedOvertime,
+        leaves: scopedLeaves,
+        holidayEvents: scopedHolidayEvents,
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
         weeklyOffDay: leavePolicy.weekly_off_day,
       }),
-    [attendance, overtime, leaves, holidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
+    [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
   );
 
   const annualRule = useMemo(
@@ -329,7 +358,7 @@ export const LeavesPage: React.FC = () => {
   );
 
   const authoritativeEl = useMemo(() => {
-    const annualAdjs = leaveAdjustments.filter(
+    const annualAdjs = scopedLeaveAdjustments.filter(
       (a) => a.leave_year === selectedYear && a.leave_type === 'annual'
     );
     return calculateAuthoritativeEarnedLeave({
@@ -356,7 +385,7 @@ export const LeavesPage: React.FC = () => {
       encashmentEligible: annualRule?.encashment_eligible ?? true,
     });
   }, [
-    leaveAdjustments,
+    scopedLeaveAdjustments,
     selectedYear,
     profile.join_date,
     asOfDateForYear,
@@ -379,29 +408,29 @@ export const LeavesPage: React.FC = () => {
   );
 
   const altHolidayLinks = useMemo(
-    () => buildAlternativeHolidayLinks(attendance, todayIso),
-    [attendance, todayIso]
+    () => buildAlternativeHolidayLinks(scopedAttendance, todayIso),
+    [scopedAttendance, todayIso]
   );
 
   const yearLeaves = useMemo(
     () =>
-      leaves
+      scopedLeaves
         .filter((lv) => getLeaveRecordYear(lv) === selectedYear)
         .filter((lv) => statusFilter === 'all' || lv.status === statusFilter),
-    [leaves, selectedYear, statusFilter]
+    [scopedLeaves, selectedYear, statusFilter]
   );
 
   const yearHolidays = useMemo(
     () =>
-      holidayEvents
+      scopedHolidayEvents
         .filter((h) => h.effective_year === selectedYear || h.date.startsWith(String(selectedYear)))
         .sort((a, b) => a.date.localeCompare(b.date)),
-    [holidayEvents, selectedYear]
+    [scopedHolidayEvents, selectedYear]
   );
 
   const yearAdjustments = useMemo(
-    () => leaveAdjustments.filter((a) => a.leave_year === selectedYear),
-    [leaveAdjustments, selectedYear]
+    () => scopedLeaveAdjustments.filter((a) => a.leave_year === selectedYear),
+    [scopedLeaveAdjustments, selectedYear]
   );
 
   const yearOptions = useMemo(() => {

@@ -21,7 +21,7 @@ import {
   toNonNegativeFinite,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
-  matchesScopedUser,
+  scopeRecordsByOwner,
 } from './salaryCore';
 import { calculateMonthSalary, type PayrollValidationWarning } from './salaryEngine';
 
@@ -208,12 +208,10 @@ export function calculateDailyTotalEarned(params: {
 export function countCompletedHolidayAdjustments(
   attendance: AttendanceRecord[],
   monthYear?: string,
-  userId?: string
+  userId?: string,
+  options?: { allowUnscoped?: boolean }
 ): number {
-  const scoped =
-    userId !== undefined
-      ? attendance.filter((a) => matchesScopedUser(a.user_id, userId))
-      : attendance;
+  const scoped = scopeRecordsByOwner(attendance, userId, options);
   const deduped = Array.from(deduplicateAttendanceByDate(scoped).values());
   return deduped.filter(
     (a) => a.is_holiday_adjustment && (!monthYear || a.date.startsWith(monthYear))
@@ -376,11 +374,12 @@ export function calculateMonthlyPayroll(params: {
   };
 }
 
-export function calculateLifetimeOtHours(overtime: OvertimeRecord[], userId?: string): number {
-  const scoped =
-    userId !== undefined
-      ? overtime.filter((entry) => matchesScopedUser(entry.user_id, userId))
-      : overtime;
+export function calculateLifetimeOtHours(
+  overtime: OvertimeRecord[],
+  userId?: string,
+  options?: { allowUnscoped?: boolean }
+): number {
+  const scoped = scopeRecordsByOwner(overtime, userId, options);
   const unique = Array.from(deduplicateOvertimeByDate(scoped).values());
   const total = unique.reduce(
     (sum, entry) => sum + Math.min(MAX_DAILY_OT_HOURS, toNonNegativeFinite(entry.hours)),
@@ -405,6 +404,8 @@ export interface LifetimeOtSummary {
 export function calculateLifetimeOtSummary(params: {
   overtime: OvertimeRecord[];
   userId?: string;
+  /** Explicit opt-in for isolated standalone unit tests only. Never use in authenticated production paths. */
+  allowUnscoped?: boolean;
   hourlyOtRate: number;
   snackRate?: number;
   nightRate?: number;
@@ -419,10 +420,9 @@ export function calculateLifetimeOtSummary(params: {
       ? params.nightRate
       : DEFAULT_NIGHT_BILL_BDT;
 
-  const scoped =
-    params.userId !== undefined
-      ? params.overtime.filter((entry) => matchesScopedUser(entry.user_id, params.userId))
-      : params.overtime;
+  const scoped = scopeRecordsByOwner(params.overtime, params.userId, {
+    allowUnscoped: params.allowUnscoped,
+  });
   const uniqueOvertime = Array.from(deduplicateOvertimeByDate(scoped).values());
 
   let totalHours = 0;
@@ -461,14 +461,11 @@ export function calculateLifetimeOtSummary(params: {
 export function calculatePresentDaysForMonth(
   attendance: AttendanceRecord[],
   monthYear: string,
-  userId?: string
+  userId?: string,
+  options?: { allowUnscoped?: boolean }
 ): number {
-  const filtered = attendance.filter(
-    (a) =>
-      a.date.startsWith(monthYear) &&
-      (userId === undefined || matchesScopedUser(a.user_id, userId))
-  );
-  const monthMap = deduplicateAttendanceByDate(filtered);
+  const scoped = scopeRecordsByOwner(attendance, userId, options);
+  const monthMap = deduplicateAttendanceByDate(scoped.filter((a) => a.date.startsWith(monthYear)));
   let count = 0;
   for (const a of monthMap.values()) {
     if (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty') {

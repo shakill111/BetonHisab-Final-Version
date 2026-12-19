@@ -294,6 +294,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Hero Card: 7-Category Color-Coded Leave Indicators, Today Status & Payday Countdown */}
       <LeaveSummaryHeroCard
+        userId={activeUserId}
         today={today}
         language={language}
         profile={profile}
