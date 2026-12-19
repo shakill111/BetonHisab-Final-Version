@@ -304,6 +304,69 @@ export function estimateWorkedDaysFromTenure(joinDate: string, separationDate: s
   return Math.max(0, fromYearsAndMonths + fromRemainderDays);
 }
 
+export type StatutoryEarnedLeaveEligibilityStatus =
+  | 'eligible'
+  | 'under_tenure'
+  | 'unverified_join_date';
+
+export interface StatutoryEarnedLeaveEligibility {
+  status: StatutoryEarnedLeaveEligibilityStatus;
+  isEligible: boolean;
+  completedMonths: number;
+  tenure: ServiceTenure;
+}
+
+/**
+ * Pure reusable validator verifying BLA Sec. 117(1) statutory Earned Leave eligibility
+ * strictly from actual joinDate and separationDate (never infers or fabricates a join date).
+ */
+export function resolveStatutoryEarnedLeaveEligibility(params: {
+  joinDate: string;
+  separationDate: string;
+}): StatutoryEarnedLeaveEligibility {
+  const hasValidDateInputs = Boolean(
+    params.joinDate &&
+      parseIsoDateParts(params.joinDate) &&
+      params.separationDate &&
+      parseIsoDateParts(params.separationDate)
+  );
+  const tenure = calculateServiceTenure(params.joinDate, params.separationDate);
+  if (!hasValidDateInputs || !tenure.isValid) {
+    return {
+      status: 'unverified_join_date',
+      isEligible: false,
+      completedMonths: 0,
+      tenure,
+    };
+  }
+  const completedMonths = tenure.years * 12 + tenure.months;
+  if (completedMonths < 12) {
+    return {
+      status: 'under_tenure',
+      isEligible: false,
+      completedMonths,
+      tenure,
+    };
+  }
+  return {
+    status: 'eligible',
+    isEligible: true,
+    completedMonths,
+    tenure,
+  };
+}
+
+/**
+ * Pure helper validating manual BDT currency inputs as finite, non-negative values.
+ * Rejects negative, NaN, Infinity, -Infinity, and non-numeric values by returning 0.
+ */
+export function normalizeNonNegativeCurrency(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return roundCurrency(value);
+}
+
 export interface FinalSettlementInput {
   joinDate: string;
   separationDate: string;
@@ -319,6 +382,7 @@ export interface FinalSettlementInput {
   leaveEncashmentWageBase?: SettlementWageBase;
   gratuityPolicy: GratuityPolicy;
   unavailedEarnedLeaveDays: number;
+  voluntaryCompanyLeaveBenefitAmount?: number;
   pendingWorkedDays: number;
   pendingOtHours: number;
   pendingAllowances?: number;
@@ -347,9 +411,12 @@ export interface FinalSettlementResult {
   noticePayAmount: number;
   resignationNoticeDeductionDays: number;
   resignationNoticeDeduction: number;
+  statutoryEarnedLeaveEligibility: StatutoryEarnedLeaveEligibilityStatus;
+  statutoryEarnedLeaveEligible: boolean;
   leaveEncashmentWageBase: SettlementWageBase;
   leaveEncashmentDays: number;
   leaveEncashmentAmount: number;
+  voluntaryCompanyLeaveBenefitAmount: number;
   pendingWorkedDays: number;
   pendingWagesAmount: number;
   pendingOtHours: number;
@@ -442,9 +509,19 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
 
   const safeGross = Math.max(0, Number.isFinite(input.grossSalary) ? input.grossSalary : 0);
   const safeOtRate = Math.max(0, Number.isFinite(input.hourlyOtRate) ? input.hourlyOtRate : 0);
-  const safeLeaveDays = Math.max(
+  const elEligibility = resolveStatutoryEarnedLeaveEligibility({
+    joinDate: input.joinDate,
+    separationDate: input.separationDate,
+  });
+  const requestedLeaveDays = Math.max(
     0,
     Math.min(120, Number.isFinite(input.unavailedEarnedLeaveDays) ? input.unavailedEarnedLeaveDays : 0)
+  );
+  // BLA Sec. 117(1): Statutory Earned Leave encashment requires valid join date and 12+ completed months.
+  const safeLeaveDays = elEligibility.isEligible ? requestedLeaveDays : 0;
+  // Separate voluntary company/contractual benefit (user-entered BDT amount; never feeds into statutory EL days).
+  const safeVoluntaryLeaveBenefit = normalizeNonNegativeCurrency(
+    input.voluntaryCompanyLeaveBenefitAmount
   );
   const safeWorkedDays = Math.max(
     0,
@@ -478,7 +555,7 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
   const leaveEncashmentWageBase: SettlementWageBase =
     input.leaveEncashmentWageBase === 'basic_da' ? 'basic_da' : 'gross';
 
-  const tenure = calculateServiceTenure(input.joinDate, input.separationDate);
+  const tenure = elEligibility.tenure;
   const isValidRange = tenure.isValid;
 
   // Under Bangladesh Labour Act (including 2025/2026 Amendments), 1+ year of permanent continuous service
@@ -550,6 +627,7 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     serviceBenefitAmount +
       noticePayAmount +
       leaveEncashmentAmount +
+      safeVoluntaryLeaveBenefit +
       pendingWagesAmount +
       pendingOtAmount +
       safeAllowances +
@@ -581,9 +659,12 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     noticePayAmount,
     resignationNoticeDeductionDays,
     resignationNoticeDeduction,
+    statutoryEarnedLeaveEligibility: elEligibility.status,
+    statutoryEarnedLeaveEligible: elEligibility.isEligible,
     leaveEncashmentWageBase,
     leaveEncashmentDays: safeLeaveDays,
     leaveEncashmentAmount,
+    voluntaryCompanyLeaveBenefitAmount: safeVoluntaryLeaveBenefit,
     pendingWorkedDays: safeWorkedDays,
     pendingWagesAmount,
     pendingOtHours: safeOtHours,
@@ -1251,7 +1332,12 @@ export function formatSettlementShareText(params: {
             `নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'bn', 0))}`,
           ]
         : []),
-      `অব্যবহৃত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn', 1)} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
+      `আইনগত অব্যবহৃত অর্জিত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn', 1)} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
+      ...(result.voluntaryCompanyLeaveBenefitAmount > 0
+        ? [
+            `ঐচ্ছিক কোম্পানি / চুক্তিভিত্তিক ছুটির সুবিধা (নীতিভিত্তিক): ${maskBreak(formatCurrencyBDT(result.voluntaryCompanyLeaveBenefitAmount, 'bn', 0))}`,
+          ]
+        : []),
       `বকেয়া মজুরি (${formatNumberLocalized(result.pendingWorkedDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount, 'bn', 0))}`,
       `বকেয়া ওভারটাইম (${formatNumberLocalized(result.pendingOtHours, 'bn', 1)} ঘণ্টা): ${maskBreak(formatCurrencyBDT(result.pendingOtAmount, 'bn', 0))}`,
       ...(result.pendingAllowances > 0
@@ -1304,7 +1390,12 @@ export function formatSettlementShareText(params: {
           `Notice Pay (${result.noticePayDays} days): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'en', 0))}`,
         ]
       : []),
-    `Earned Leave Encashment (${result.leaveEncashmentDays} days): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0))}`,
+    `Statutory Earned Leave Encashment (${result.leaveEncashmentDays} days): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0))}`,
+    ...(result.voluntaryCompanyLeaveBenefitAmount > 0
+      ? [
+          `Voluntary Company / Contractual Leave Benefit (Policy): ${maskBreak(formatCurrencyBDT(result.voluntaryCompanyLeaveBenefitAmount, 'en', 0))}`,
+        ]
+      : []),
     `Pending Salary (${result.pendingWorkedDays} days): ${maskBreak(formatCurrencyBDT(result.pendingWagesAmount, 'en', 0))}`,
     `Pending Overtime (${result.pendingOtHours} hrs): ${maskBreak(formatCurrencyBDT(result.pendingOtAmount, 'en', 0))}`,
     ...(result.pendingAllowances > 0

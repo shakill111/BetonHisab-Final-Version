@@ -7,7 +7,7 @@ import {
   formatSettlementShareText,
 } from './finalSettlementEngine';
 
-test('Resignation under 1 year yields 0 service benefit but includes leave encashment and pending wages/OT', () => {
+test('Resignation under 1 year yields 0 service benefit and 0 statutory leave encashment but includes pending wages/OT', () => {
   const res = calculateFinalSettlement({
     joinDate: '2026-01-01',
     separationDate: '2026-09-15',
@@ -28,12 +28,16 @@ test('Resignation under 1 year yields 0 service benefit but includes leave encas
   assert.equal(res.statutoryCompletedYears, 0);
   assert.equal(res.serviceBenefitAmount, 0);
   assert.equal(res.resignationNoticeDeduction, 0);
-  assert.equal(res.leaveEncashmentAmount, Math.round(((17000 / 30) * 12) * 100) / 100);
+  assert.equal(res.statutoryEarnedLeaveEligible, false);
+  assert.equal(res.statutoryEarnedLeaveEligibility, 'under_tenure');
+  assert.equal(res.leaveEncashmentDays, 0);
+  assert.equal(res.leaveEncashmentAmount, 0);
+  assert.equal(res.voluntaryCompanyLeaveBenefitAmount, 0);
   assert.equal(res.pendingWagesAmount, Math.round(((17000 / 30) * 15) * 100) / 100);
   assert.equal(res.pendingOtAmount, 882.7);
   assert.equal(
     res.netSettlement,
-    Math.round((res.leaveEncashmentAmount + res.pendingWagesAmount + res.pendingOtAmount - 500) * 100) / 100
+    Math.round((res.pendingWagesAmount + res.pendingOtAmount - 500) * 100) / 100
   );
 });
 

@@ -554,6 +554,14 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         visible: true,
       },
       {
+        label: t('settlement.voluntaryLeaveBenefitLine'),
+        value: formatCurrencyBDT(result.voluntaryCompanyLeaveBenefitAmount, language, 0),
+        iconId: 'award' as const,
+        accentHex: '#FFB36B',
+        valueHex: '#FFB36B',
+        visible: result.voluntaryCompanyLeaveBenefitAmount > 0,
+      },
+      {
         label: t('settlement.pendingSalaryLine', {
           days: formatNumberLocalized(result.pendingWorkedDays, language),
         }),

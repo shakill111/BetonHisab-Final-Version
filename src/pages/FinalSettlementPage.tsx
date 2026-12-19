@@ -52,6 +52,7 @@ import {
   reconcileAppDataForSettlement,
   resolveRequiredNoticeDays,
   resolveSettlementPrefs,
+  resolveStatutoryEarnedLeaveEligibility,
   SETTLEMENT_PREFS_VERSION,
   type EarnedLeaveDivisor,
   type EarnedLeaveMaxCap,
@@ -290,7 +291,8 @@ export const FinalSettlementPage: React.FC = () => {
   const [leaveMaxCapSource, setLeaveMaxCapSource] = useState<SettlementPrefSource>(
     () => resolvedInitialPrefs.leaveMaxCapSource
   );
-  const [allowVoluntaryUnder1YearEl, setAllowVoluntaryUnder1YearEl] = useState<boolean>(false);
+  const [showVoluntaryLeaveBenefit, setShowVoluntaryLeaveBenefit] = useState<boolean>(false);
+  const [voluntaryLeaveBenefitInput, setVoluntaryLeaveBenefitInput] = useState<string>('0');
   const [leaveSourceMode, setLeaveSourceMode] = useState<EarnedLeaveSourceMode>('hybrid');
   const [autoSyncLeaveFromTenure, setAutoSyncLeaveFromTenure] = useState<boolean>(true);
   const [workedDaysForLeaveInput, setWorkedDaysForLeaveInput] = useState<string>(
@@ -299,17 +301,20 @@ export const FinalSettlementPage: React.FC = () => {
   const [takenAnnualLeaveInput, setTakenAnnualLeaveInput] = useState<string>(
     String(appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays)
   );
-  const serviceTenureForEl = useMemo(
-    () => calculateServiceTenure(joinDate, separationDate),
+  const elEligibility = useMemo(
+    () => resolveStatutoryEarnedLeaveEligibility({ joinDate, separationDate }),
     [joinDate, separationDate]
   );
-  const isJoinDateValid = Boolean(joinDate && parseIsoDateParts(joinDate) && serviceTenureForEl.isValid);
-  const isUnderOneYearService = isJoinDateValid && serviceTenureForEl.years < 1;
-  const isStatutoryElEligible = isJoinDateValid && serviceTenureForEl.years >= 1;
+  const isJoinDateValid = elEligibility.status !== 'unverified_join_date';
+  const isUnderOneYearService = elEligibility.status === 'under_tenure';
+  const isStatutoryElEligible = elEligibility.isEligible;
 
   const [earnedLeaveDaysInput, setEarnedLeaveDaysInput] = useState<string>(() => {
-    const initTenure = initialJoinDate ? calculateServiceTenure(initialJoinDate, today) : null;
-    if (!initTenure || !initTenure.isValid || initTenure.years < 1) {
+    const initEligibility = resolveStatutoryEarnedLeaveEligibility({
+      joinDate: initialJoinDate,
+      separationDate: today,
+    });
+    if (!initEligibility.isEligible) {
       return '0';
     }
     const initCalc = calculateEarnedLeaveFromAttendance({
@@ -419,7 +424,14 @@ export const FinalSettlementPage: React.FC = () => {
     setTakenAnnualLeaveInput(String(appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays));
   }, [appReconciliation.earnedLeave.approvedAnnualLeaveTakenDays]);
 
-  // Keep Earned Leave days synced with chosen source mode, divisor, cap, and 1-year eligibility until manually overridden
+  // Force statutory Earned Leave days back to 0 whenever eligibility fails (even after manual edits)
+  useEffect(() => {
+    if (!isStatutoryElEligible) {
+      setEarnedLeaveDaysInput('0');
+    }
+  }, [isStatutoryElEligible]);
+
+  // Keep statutory Earned Leave days synced with chosen source mode, divisor, cap, and 1-year eligibility until manually overridden
   useEffect(() => {
     if (!autoSyncLeaveFromTenure) return;
     const worked =
@@ -429,9 +441,7 @@ export const FinalSettlementPage: React.FC = () => {
           ? appReconciliation.earnedLeave.appLoggedWorkedDays
           : appReconciliation.earnedLeave.hybridWorkedDays;
     setWorkedDaysForLeaveInput(String(worked));
-    const allowAccrual =
-      isStatutoryElEligible || (isUnderOneYearService && allowVoluntaryUnder1YearEl);
-    if (!allowAccrual) {
+    if (!isStatutoryElEligible) {
       setEarnedLeaveDaysInput('0');
       return;
     }
@@ -443,13 +453,11 @@ export const FinalSettlementPage: React.FC = () => {
     });
     setEarnedLeaveDaysInput(String(calc.remainingDays));
   }, [
-    allowVoluntaryUnder1YearEl,
     appReconciliation.earnedLeave.appLoggedWorkedDays,
     appReconciliation.earnedLeave.hybridWorkedDays,
     appReconciliation.earnedLeave.tenureEstimatedWorkedDays,
     autoSyncLeaveFromTenure,
     isStatutoryElEligible,
-    isUnderOneYearService,
     leaveDivisor,
     leaveMaxCap,
     leaveSourceMode,
@@ -511,11 +519,9 @@ export const FinalSettlementPage: React.FC = () => {
     nextWorked: string,
     nextTaken: string,
     nextDivisor: EarnedLeaveDivisor,
-    nextCap: EarnedLeaveMaxCap = leaveMaxCap,
-    nextAllowVoluntary: boolean = allowVoluntaryUnder1YearEl
+    nextCap: EarnedLeaveMaxCap = leaveMaxCap
   ) => {
-    const allowAccrual = isStatutoryElEligible || (isUnderOneYearService && nextAllowVoluntary);
-    if (!allowAccrual) {
+    if (!isStatutoryElEligible) {
       setEarnedLeaveDaysInput('0');
       return;
     }
@@ -559,6 +565,14 @@ export const FinalSettlementPage: React.FC = () => {
     [reason, workerCategory]
   );
 
+  const parsedVoluntaryBenefit = Number(voluntaryLeaveBenefitInput);
+  const safeVoluntaryBenefitInput =
+    showVoluntaryLeaveBenefit &&
+    Number.isFinite(parsedVoluntaryBenefit) &&
+    parsedVoluntaryBenefit > 0
+      ? parsedVoluntaryBenefit
+      : 0;
+
   const result = useMemo(
     () =>
       calculateFinalSettlement({
@@ -575,7 +589,10 @@ export const FinalSettlementPage: React.FC = () => {
         noticePayWageBase,
         leaveEncashmentWageBase,
         gratuityPolicy,
-        unavailedEarnedLeaveDays: Math.max(0, Number(earnedLeaveDaysInput) || 0),
+        unavailedEarnedLeaveDays: isStatutoryElEligible
+          ? Math.max(0, Number(earnedLeaveDaysInput) || 0)
+          : 0,
+        voluntaryCompanyLeaveBenefitAmount: safeVoluntaryBenefitInput,
         pendingWorkedDays: Math.max(0, Number(pendingDaysInput) || 0),
         pendingOtHours: Math.max(0, Number(pendingOtInput) || 0),
         pendingAllowances: Math.max(0, Number(pendingBonusInput) || 0),
@@ -590,6 +607,7 @@ export const FinalSettlementPage: React.FC = () => {
       effectiveOtRate,
       festivalBonusInput,
       gratuityPolicy,
+      isStatutoryElEligible,
       joinDate,
       leaveEncashmentWageBase,
       noticePayWageBase,
@@ -604,6 +622,7 @@ export const FinalSettlementPage: React.FC = () => {
       pendingOtInput,
       providentFundInput,
       reason,
+      safeVoluntaryBenefitInput,
       separationDate,
       workerCategory,
     ]
@@ -630,7 +649,8 @@ export const FinalSettlementPage: React.FC = () => {
         noticePayWageBase,
         leaveEncashmentWageBase,
         gratuityPolicy,
-        earnedLeaveDaysInput,
+        isStatutoryElEligible ? earnedLeaveDaysInput : '0',
+        safeVoluntaryBenefitInput,
         pendingDaysInput,
         pendingOtInput,
         pendingBonusInput,
@@ -645,6 +665,7 @@ export const FinalSettlementPage: React.FC = () => {
       effectiveOtRate,
       festivalBonusInput,
       gratuityPolicy,
+      isStatutoryElEligible,
       joinDate,
       leaveEncashmentWageBase,
       noticePayWageBase,
@@ -659,6 +680,7 @@ export const FinalSettlementPage: React.FC = () => {
       pendingOtInput,
       providentFundInput,
       reason,
+      safeVoluntaryBenefitInput,
       separationDate,
       workerCategory,
     ]
@@ -2084,34 +2106,60 @@ export const FinalSettlementPage: React.FC = () => {
               )}
 
               {isUnderOneYearService && (
-                <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-                  <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed">
-                    {t('settlement.earnedLeaveUnder1YearNote')}
-                  </p>
-                  <label className="flex items-start gap-2 text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={allowVoluntaryUnder1YearEl}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setAllowVoluntaryUnder1YearEl(checked);
-                        setAutoSyncLeaveFromTenure(true);
-                        syncEarnedLeaveFromInputs(
-                          workedDaysForLeaveInput,
-                          takenAnnualLeaveInput,
-                          leaveDivisor,
-                          leaveMaxCap,
-                          checked
-                        );
-                      }}
-                      className="mt-0.5 rounded border-[var(--border-subtle)] accent-[#75E900]"
-                    />
-                    <span>{t('settlement.voluntaryUnder1YearToggle')}</span>
-                  </label>
-                </div>
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
+                  {t('settlement.earnedLeaveUnder1YearNote')}
+                </p>
               )}
 
-              {(Number(earnedLeaveDaysInput) || 0) > leaveMaxCap && (
+              {/* Separate Optional Voluntary Company / Contractual Leave Benefit (never feeds into statutory EL days) */}
+              <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
+                <label className="flex items-start gap-2 text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer select-none">
+                  <input
+                    id="settlement-voluntary-benefit-toggle"
+                    type="checkbox"
+                    checked={showVoluntaryLeaveBenefit}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setShowVoluntaryLeaveBenefit(checked);
+                      if (!checked) {
+                        setVoluntaryLeaveBenefitInput('0');
+                      }
+                    }}
+                    className="mt-0.5 rounded border-[var(--border-subtle)] accent-[#75E900]"
+                  />
+                  <span>{t('settlement.voluntaryUnder1YearToggle')}</span>
+                </label>
+
+                {showVoluntaryLeaveBenefit && (
+                  <div className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/5 p-3 space-y-1.5">
+                    <label
+                      htmlFor="settlement-voluntary-leave-benefit"
+                      className="block text-[11px] font-bold text-[var(--text-secondary)] leading-snug"
+                    >
+                      {t('settlement.voluntaryLeaveBenefitLabel')}
+                      <span className="ml-1.5 inline-block text-[10px] font-bold text-[#C85A00] dark:text-[#FFB36B]">
+                        ({t('settlement.voluntaryUnder1YearBadge')})
+                      </span>
+                    </label>
+                    <input
+                      id="settlement-voluntary-leave-benefit"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={voluntaryLeaveBenefitInput}
+                      onChange={(e) => {
+                        setVoluntaryLeaveBenefitInput(e.target.value);
+                      }}
+                      className="app-input font-extrabold tabular-nums"
+                    />
+                    <p className="text-[10.5px] font-medium text-[var(--text-muted)] leading-relaxed">
+                      {t('settlement.voluntaryLeaveBenefitHint')}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {isStatutoryElEligible && (Number(earnedLeaveDaysInput) || 0) > leaveMaxCap && (
                 <p className="text-[11px] font-semibold text-[var(--text-secondary)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
                   {t('settlement.earnedLeaveRefusedOverrideNote', {
                     cap: formatNumberLocalized(leaveMaxCap, language),
@@ -2127,11 +2175,6 @@ export const FinalSettlementPage: React.FC = () => {
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('settlement.earnedLeaveDaysLabel')}
-                  {isUnderOneYearService && allowVoluntaryUnder1YearEl && (
-                    <span className="ml-1.5 inline-block text-[10px] font-bold text-[#C85A00] dark:text-[#FFB36B]">
-                      ({t('settlement.voluntaryUnder1YearBadge')})
-                    </span>
-                  )}
                 </label>
                 <input
                   id="settlement-earned-leave"
@@ -2139,13 +2182,25 @@ export const FinalSettlementPage: React.FC = () => {
                   min="0"
                   max="120"
                   step="0.5"
-                  value={earnedLeaveDaysInput}
+                  disabled={!isStatutoryElEligible}
+                  value={isStatutoryElEligible ? earnedLeaveDaysInput : '0'}
                   onChange={(e) => {
+                    if (!isStatutoryElEligible) {
+                      setEarnedLeaveDaysInput('0');
+                      return;
+                    }
                     setAutoSyncLeaveFromTenure(false);
                     setEarnedLeaveDaysInput(e.target.value);
                   }}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-extrabold tabular-nums disabled:opacity-60 disabled:cursor-not-allowed"
                 />
+                {!isStatutoryElEligible && (
+                  <p className="mt-1 text-[10px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug">
+                    {!isJoinDateValid
+                      ? t('settlement.earnedLeaveLockedMissingJoinHint')
+                      : t('settlement.earnedLeaveLockedUnder1YearHint')}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col justify-between">
