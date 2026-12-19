@@ -128,6 +128,12 @@ export interface WageGrade {
   conveyance: number;
   food: number;
   default_ot_rate: number;
+  /** Optional unallocated contractual gross salary when statutory component breakdown is unavailable. */
+  unallocated_gross?: number;
+  /** True when figures represent user-entered contractual terms rather than a verified statutory Gazette grade. */
+  is_contractual_unverified?: boolean;
+  /** True when the employee's actual contractual Basic Wage is not supplied / unknown. */
+  is_basic_unknown?: boolean;
 }
 
 export interface WorkerProfile {
@@ -148,6 +154,8 @@ export interface WorkerProfile {
   weight?: number | null;
   address?: string;
   base_salary: number;
+  /** Optional user-entered contractual Basic Wage for employees without a verified statutory Schedule "Kha" grade. */
+  contract_basic_wage?: number | null;
   custom_ot_rate: number | null;
   dearness_allowance?: number;
   snack_bill_rate?: number;

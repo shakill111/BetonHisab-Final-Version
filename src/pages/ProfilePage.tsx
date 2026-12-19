@@ -40,6 +40,7 @@ import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
   WAGE_SCHEDULES_METADATA,
+  buildContractualEmployeeGrade,
   buildCustomWageGrade,
   createCustomGradeId,
   extractCustomGradeName,
@@ -76,6 +77,7 @@ import {
   getCategoryGradesForSchedule,
   getOrderedScheduleOptions,
   getScheduleMetadataForCategory,
+  isEmployeeContractWithoutVerifiedGrade,
   planEmploymentCategorySwitch,
   planScheduleSwitch,
 } from '../utils/wageExperienceHelpers';
@@ -209,6 +211,11 @@ export const ProfilePage: React.FC = () => {
     return raw && !RMG_DESIGNATIONS.some((d) => d.id === raw) ? [raw] : [];
   });
   const [baseSalary, setBaseSalary] = useState(String(profile.base_salary));
+  const [contractBasicWage, setContractBasicWage] = useState(
+    profile.contract_basic_wage != null && profile.contract_basic_wage > 0
+      ? String(profile.contract_basic_wage)
+      : ''
+  );
   const [customOtRate, setCustomOtRate] = useState(
     profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : ''
   );
@@ -220,6 +227,9 @@ export const ProfilePage: React.FC = () => {
   );
   const [targetBonus, setTargetBonus] = useState(String(profile.target_bonus));
   const [attendanceBonus, setAttendanceBonus] = useState(String(profile.attendance_bonus));
+  const [festivalBonus, setFestivalBonus] = useState(
+    profile.festival_bonus > 0 ? String(profile.festival_bonus) : ''
+  );
 
   const selectedCompany = useMemo(
     () =>
@@ -258,12 +268,23 @@ export const ProfilePage: React.FC = () => {
     [employmentCategory, wageScheduleId]
   );
 
-  const profileGradeIsUnverifiedContract =
-    profileCategory === 'employee' &&
-    !isCustomGradeId(profile.grade_id) &&
-    !getCategoryGradesForSchedule('employee', activeScheduleId).some(
-      (g) => g.id === profile.grade_id
-    );
+  const profileGradeIsUnverifiedContract = isEmployeeContractWithoutVerifiedGrade(
+    profileCategory,
+    profile.grade_id,
+    activeScheduleId
+  );
+  const formIsUnverifiedEmployeeContract = useMemo(
+    () => isEmployeeContractWithoutVerifiedGrade(employmentCategory, gradeId, wageScheduleId),
+    [employmentCategory, gradeId, wageScheduleId]
+  );
+  const profileHasContractBasic =
+    typeof profile.contract_basic_wage === 'number' &&
+    Number.isFinite(profile.contract_basic_wage) &&
+    profile.contract_basic_wage > 0;
+  const profileContractBasicMissing = profileGradeIsUnverifiedContract && !profileHasContractBasic;
+  const profileOtNeedsContractInfo =
+    profileContractBasicMissing &&
+    !(typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0);
 
   const gradeName = profileGradeIsUnverifiedContract
     ? t('profile.customContractGradeLabel')
@@ -359,11 +380,17 @@ export const ProfilePage: React.FC = () => {
       setCustomAddedDesignations((prev) => (prev.includes(rawDesig) ? prev : [rawDesig, ...prev]));
     }
     setBaseSalary(String(profile.base_salary));
+    setContractBasicWage(
+      profile.contract_basic_wage != null && profile.contract_basic_wage > 0
+        ? String(profile.contract_basic_wage)
+        : ''
+    );
     setCustomOtRate(profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : '');
     setSnackBillRate(String(profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT));
     setNightBillRate(String(profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT));
     setTargetBonus(String(profile.target_bonus));
     setAttendanceBonus(String(profile.attendance_bonus));
+    setFestivalBonus(profile.festival_bonus > 0 ? String(profile.festival_bonus) : '');
     setJobEditOpen(true);
   };
 
@@ -373,13 +400,18 @@ export const ProfilePage: React.FC = () => {
       employmentCategory,
       currentGradeId: gradeId,
       baseSalary,
+      contractBasicWage,
       otRate: customOtRate,
+      compensationManuallyEdited: true,
       // Never silently overwrite saved profile compensation when switching wage schedules.
       preserveExistingCompensation: true,
     });
     setWageScheduleId(plan.nextScheduleId);
     setGradeId(plan.nextGradeId);
     setBaseSalary(plan.nextBaseSalary);
+    if (plan.nextContractBasicWage !== undefined) {
+      setContractBasicWage(plan.nextContractBasicWage);
+    }
     setCustomOtRate(plan.nextOtRate);
     setGradeNeedsSelection(
       !plan.nextGradeId && !plan.isUnverifiedEmployeeSchedule && plan.availableGrades.length > 0
@@ -393,15 +425,18 @@ export const ProfilePage: React.FC = () => {
       currentGradeId: gradeId,
       currentDesignation: designationChoice,
       baseSalary,
+      contractBasicWage,
       customOtRate,
       attendanceBonus,
       targetBonus,
+      festivalBonus,
+      compensationManuallyEdited: true,
     });
     setEmploymentCategory(plan.nextCategory);
     setGradeId(plan.nextGradeId);
     setDesignationChoice(plan.nextDesignation);
     setGradeNeedsSelection(plan.gradeAction === 'requires_selection');
-    // Preserved compensation fields (baseSalary, customOtRate, attendanceBonus, targetBonus) are NEVER overwritten.
+    // Preserved compensation fields are NEVER overwritten when switching categories in Profile.
   };
 
   const handleEditGradeChange = (nextGradeId: string) => {
@@ -500,6 +535,18 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
 
     const parsedOt = customOtRate.trim() === '' ? null : Math.max(0, Number(customOtRate) || 0);
+    const parsedContractBasic =
+      employmentCategory === 'employee'
+        ? contractBasicWage.trim() === ''
+          ? null
+          : Math.max(0, Number(contractBasicWage) || 0) || null
+        : profile.contract_basic_wage ?? null;
+    const parsedFestivalBonus =
+      employmentCategory === 'employee' && formIsUnverifiedEmployeeContract
+        ? festivalBonus.trim() === ''
+          ? 0
+          : Math.max(0, Number(festivalBonus) || 0)
+        : profile.festival_bonus;
     if (employmentCategory === 'worker' && !gradeId) {
       toast.error(t('profile.selectCategoryGradeRequired'));
       return;
@@ -522,11 +569,13 @@ export const ProfilePage: React.FC = () => {
       grade_id: gradeId || null,
       designation: finalDesignation,
       base_salary: Math.max(0, Number(baseSalary) || profile.base_salary),
+      contract_basic_wage: parsedContractBasic,
       custom_ot_rate: parsedOt,
       snack_bill_rate: Math.max(0, Number(snackBillRate) || 0),
       night_bill_rate: Math.max(0, Number(nightBillRate) || 0),
       target_bonus: Math.max(0, Number(targetBonus) || 0),
       attendance_bonus: Math.max(0, Number(attendanceBonus) || 0),
+      festival_bonus: parsedFestivalBonus,
     });
 
     toast.success(t('profile.savedToast'));
@@ -844,14 +893,32 @@ export const ProfilePage: React.FC = () => {
     if (isCustomGradeId(gradeId) && gradeId) {
       customGradeIds.add(gradeId);
     }
-    const numericBase = Math.max(0, Number(baseSalary) || profile.base_salary || 12500);
+    const numericBase = Math.max(0, Number(baseSalary) || profile.base_salary || 0);
+    const numericContractBasic = Math.max(0, Number(contractBasicWage) || 0);
     const customOpts: ModernSelectOption[] = Array.from(customGradeIds).map((cid) => {
-      const built = buildCustomWageGrade(cid, numericBase);
+      if (employmentCategory === 'employee') {
+        const built = buildContractualEmployeeGrade({
+          gradeId: cid,
+          baseSalary: numericBase,
+          contractBasicWage: numericContractBasic > 0 ? numericContractBasic : null,
+        });
+        return {
+          value: cid,
+          label: extractCustomGradeName(cid),
+          badge: t('profile.customTag'),
+          subtitle:
+            built.basic_wage > 0
+              ? `${t('salary.basicWage')}: ${formatCurrencyBDT(built.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase, language)}`
+              : `${t('profile.contractCompensationBadge')} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase, language)}`,
+          accent: getWageGradeRankTheme(cid, language),
+        };
+      }
+      const built = buildCustomWageGrade(cid, numericBase || 12500);
       return {
         value: cid,
         label: extractCustomGradeName(cid),
         badge: t('profile.customTag'),
-        subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(built.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase, language)}`,
+        subtitle: `${t('salary.basicWage')}: ${formatCurrencyBDT(built.basic_wage, language)} · ${t('salary.grossBase')}: ${formatCurrencyBDT(numericBase || 12500, language)}`,
         accent: getWageGradeRankTheme(cid, language),
       };
     });
@@ -863,7 +930,7 @@ export const ProfilePage: React.FC = () => {
       accent: getWageGradeRankTheme(g.id, language),
     }));
     return [...customOpts, ...presetOpts];
-  }, [baseSalary, customAddedGrades, formGrades, gradeId, language, profile.base_salary, t]);
+  }, [baseSalary, contractBasicWage, customAddedGrades, employmentCategory, formGrades, gradeId, language, profile.base_salary, t]);
 
   const designationOptions = useMemo<ModernSelectOption[]>(() => {
     const customSet = new Set(
@@ -1264,16 +1331,50 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.baseSalaryField')}</dt>
+                <dt className="text-xs font-bold text-[var(--text-muted)]">
+                  {profileGradeIsUnverifiedContract
+                    ? t('onboarding.contractGrossSalaryLabel')
+                    : t('profile.baseSalaryField')}
+                </dt>
                 <dd className="text-right font-extrabold text-[var(--text-primary)] tabular-nums">
                   {formatCurrencyBDT(profile.base_salary, language)}
+                  {profileGradeIsUnverifiedContract && (
+                    <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 align-middle">
+                      {t('profile.contractCompensationBadge')}
+                    </span>
+                  )}
                 </dd>
               </div>
 
+              {profileGradeIsUnverifiedContract && (
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.contractBasicWageField')}
+                  </dt>
+                  <dd className="text-right text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                    {profileHasContractBasic ? (
+                      formatCurrencyBDT(profile.contract_basic_wage as number, language)
+                    ) : (
+                      <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                        {t('profile.notEnteredContractBasic')}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-4 py-2.5">
                 <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.customOtField')}</dt>
-                <dd className="text-right font-bold text-accent-neon tabular-nums">
-                  {formatCurrencyBDT(effectiveOtRate, language, 2)}
+                <dd className="text-right font-bold tabular-nums">
+                  {profileOtNeedsContractInfo ? (
+                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      {t('profile.otRequiresContractInfoShort')}
+                    </span>
+                  ) : (
+                    <span className="text-accent-neon">
+                      {formatCurrencyBDT(effectiveOtRate, language, 2)}
+                    </span>
+                  )}
                 </dd>
               </div>
 
@@ -1295,6 +1396,17 @@ export const ProfilePage: React.FC = () => {
                 </dd>
               </div>
 
+              {profileCategory === 'employee' && (
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.contractFestivalBonusField')}
+                  </dt>
+                  <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
+                    {formatCurrencyBDT(profile.festival_bonus, language)}
+                  </dd>
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-4 pt-2.5">
                 <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
                 <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
@@ -1302,6 +1414,14 @@ export const ProfilePage: React.FC = () => {
                 </dd>
               </div>
             </dl>
+
+            {profileContractBasicMissing && (
+              <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5">
+                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
+                  {t('profile.missingContractDetailsBanner')}
+                </p>
+              </div>
+            )}
 
             <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
               <Link
@@ -2034,16 +2154,28 @@ export const ProfilePage: React.FC = () => {
                   type="number"
                   min="0"
                   step="0.5"
-                  placeholder={String(
-                    calculateHourlyOtRate(
-                      isCustomGradeId(gradeId)
-                        ? buildCustomWageGrade(gradeId, Number(baseSalary) || 17000).basic_wage
-                        : formGrades.find((g) => g.id === gradeId)?.basic_wage ??
-                            activeGrade.basic_wage,
-                      null,
-                      profile.dearness_allowance ?? 0
-                    )
-                  )}
+                  placeholder={
+                    formIsUnverifiedEmployeeContract
+                      ? Number(contractBasicWage) > 0
+                        ? String(
+                            calculateHourlyOtRate(
+                              Number(contractBasicWage),
+                              null,
+                              profile.dearness_allowance ?? 0
+                            )
+                          )
+                        : t('profile.otRequiresContractInfoShort')
+                      : String(
+                          calculateHourlyOtRate(
+                            isCustomGradeId(gradeId)
+                              ? buildCustomWageGrade(gradeId, Number(baseSalary) || 17000).basic_wage
+                              : formGrades.find((g) => g.id === gradeId)?.basic_wage ??
+                                  activeGrade.basic_wage,
+                            null,
+                            profile.dearness_allowance ?? 0
+                          )
+                        )
+                  }
                   value={customOtRate}
                   onChange={(e) => setCustomOtRate(e.target.value)}
                   className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -2052,6 +2184,63 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {formIsUnverifiedEmployeeContract && (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3 space-y-3">
+              <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+                {t('onboarding.contractCompensationNotice')}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col justify-between">
+                  <label
+                    htmlFor="edit-contract-basic"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  >
+                    {t('profile.contractBasicWageField')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="edit-contract-basic"
+                      type="number"
+                      min="0"
+                      placeholder={t('onboarding.contractBasicWagePlaceholder')}
+                      value={contractBasicWage}
+                      onChange={(e) => setContractBasicWage(e.target.value)}
+                      className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    {contractBasicWage.trim() !== '' && <FilledCheckBadge />}
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                    {t('profile.contractBasicWageHint')}
+                  </p>
+                </div>
+
+                <div className="flex flex-col justify-between">
+                  <label
+                    htmlFor="edit-festival-bonus"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  >
+                    {t('profile.contractFestivalBonusField')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="edit-festival-bonus"
+                      type="number"
+                      min="0"
+                      placeholder={t('onboarding.contractFestivalBonusPlaceholder')}
+                      value={festivalBonus}
+                      onChange={(e) => setFestivalBonus(e.target.value)}
+                      className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    {festivalBonus.trim() !== '' && <FilledCheckBadge />}
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                    {t('profile.contractFestivalBonusHint')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col justify-between">

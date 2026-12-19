@@ -44,11 +44,17 @@ export type PayrollValidationWarning =
   | 'draft_wage_schedule_selected'
   | 'historical_schedule_missing'
   | 'unknown_wage_schedule'
-  | 'employee_category_no_statutory_grade';
+  | 'employee_category_no_statutory_grade'
+  | 'employee_contract_compensation_unverified'
+  | 'employee_contract_basic_missing'
+  | 'employee_ot_requires_contract_info';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
-  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'unallocated_gross' | 'is_contractual_unverified'
+  >;
   /** Optional explicit schedule override (e.g., 'rmg-2023' for historical pre-Dec-2026 months). */
   wageScheduleId?: WageScheduleId;
   attendance: AttendanceRecord[];
@@ -205,26 +211,41 @@ export function calculateMonthSalary(
     }
   }
 
+  const isEmployeeCategory = profile.employment_category === 'employee';
   const effectiveGrade = resolveEffectiveWageGrade({
     grade: providedGrade,
     gradeId: profile.grade_id,
     baseSalary: profile.base_salary,
     wageScheduleId: resolvedScheduleId,
     customOtRate: profile.custom_ot_rate,
+    employmentCategory: profile.employment_category,
   });
 
   const baseSalary =
     typeof profile.base_salary === 'number' && Number.isFinite(profile.base_salary) && profile.base_salary > 0
       ? roundCurrency(profile.base_salary)
       : effectiveGrade
-      ? calculateGrossFromGrade(effectiveGrade)
-      : 0;
+        ? calculateGrossFromGrade(effectiveGrade)
+        : providedGrade
+          ? calculateGrossFromGrade(providedGrade)
+          : 0;
+
+  const dearnessAllowance = roundCurrency(toNonNegativeFinite(profile.dearness_allowance));
+  const hasExplicitCustomOt =
+    typeof profile.custom_ot_rate === 'number' &&
+    Number.isFinite(profile.custom_ot_rate) &&
+    profile.custom_ot_rate > 0;
+  const hasExplicitContractBasic =
+    typeof profile.contract_basic_wage === 'number' &&
+    Number.isFinite(profile.contract_basic_wage) &&
+    profile.contract_basic_wage > 0;
 
   let basicWage: number;
   let houseRent: number;
   let medical: number;
   let conveyance: number;
   let food: number;
+  let hourlyOtRate: number;
 
   if (effectiveGrade) {
     basicWage = roundCurrency(toNonNegativeFinite(effectiveGrade.basic_wage));
@@ -232,6 +253,46 @@ export function calculateMonthSalary(
     medical = roundCurrency(toNonNegativeFinite(effectiveGrade.medical));
     conveyance = roundCurrency(toNonNegativeFinite(effectiveGrade.conveyance));
     food = roundCurrency(toNonNegativeFinite(effectiveGrade.food));
+    hourlyOtRate = calculateHourlyOtRate(
+      basicWage,
+      profile.custom_ot_rate,
+      dearnessAllowance
+    );
+  } else if (isEmployeeCategory) {
+    // Employee without a verified statutory Schedule "Kha" grade:
+    // NEVER invent a 54% Basic Wage, Worker Schedule "Ka" splits, or statutory OT from assumed Basic.
+    if (!warnings.includes('employee_category_no_statutory_grade')) {
+      warnings.push('employee_category_no_statutory_grade');
+    }
+    if (!warnings.includes('employee_contract_compensation_unverified')) {
+      warnings.push('employee_contract_compensation_unverified');
+    }
+    houseRent = 0;
+    medical = 0;
+    conveyance = 0;
+    food = 0;
+
+    if (hasExplicitContractBasic) {
+      basicWage = roundCurrency(profile.contract_basic_wage as number);
+      hourlyOtRate = calculateHourlyOtRate(
+        basicWage,
+        profile.custom_ot_rate,
+        dearnessAllowance
+      );
+    } else {
+      basicWage = 0;
+      if (baseSalary > 0 && !warnings.includes('employee_contract_basic_missing')) {
+        warnings.push('employee_contract_basic_missing');
+      }
+      if (hasExplicitCustomOt) {
+        hourlyOtRate = roundCurrency(profile.custom_ot_rate as number);
+      } else {
+        hourlyOtRate = 0;
+        if (!warnings.includes('employee_ot_requires_contract_info')) {
+          warnings.push('employee_ot_requires_contract_info');
+        }
+      }
+    }
   } else {
     basicWage = roundCurrency(baseSalary * 0.54);
     houseRent = 0;
@@ -241,14 +302,12 @@ export function calculateMonthSalary(
     if (baseSalary > 0) {
       warnings.push('missing_grade_estimated_basic');
     }
+    hourlyOtRate = calculateHourlyOtRate(
+      basicWage,
+      profile.custom_ot_rate,
+      dearnessAllowance
+    );
   }
-
-  const dearnessAllowance = roundCurrency(toNonNegativeFinite(profile.dearness_allowance));
-  const hourlyOtRate = calculateHourlyOtRate(
-    basicWage,
-    profile.custom_ot_rate,
-    dearnessAllowance
-  );
   const snackRate =
     typeof profile.snack_bill_rate === 'number' &&
     Number.isFinite(profile.snack_bill_rate) &&
@@ -470,7 +529,10 @@ export function buildPaySlipMonthSummaries(params: {
   selectedYear: number;
   currentMonthYear: string;
   profile: WorkerProfile;
-  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'unallocated_gross' | 'is_contractual_unverified'
+  >;
   wageScheduleId?: WageScheduleId;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];

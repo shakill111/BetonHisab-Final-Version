@@ -153,7 +153,18 @@
     "skippedToast": "Setup skipped for now. You can complete your profile anytime.",
     "step1Error": "Please enter your full name, worker ID, and join date.",
     "step2Error": "Please select a company, branch, and wage grade.",
-    "step3Error": "Please enter valid numeric salary and OT rate values."
+    "step3Error": "Please enter valid numeric salary and OT rate values.",
+    "contractGrossSalaryLabel": "Contractual Gross Salary (৳)",
+    "contractGrossSalaryPlaceholder": "Enter actual monthly gross salary",
+    "contractBasicWageLabel": "Contractual Basic Wage (৳) — Optional",
+    "contractBasicWagePlaceholder": "Enter actual basic wage if in contract",
+    "contractBasicWageHint": "Used only if your contract specifies Basic Wage. Never estimated automatically from gross salary.",
+    "contractCompensationNotice": "User-entered contract figures — not verified statutory Schedule \"Kha\" rates. Worker grades and 54% basic estimates are never applied.",
+    "otRequiresContractInfoNotice": "OT rate requires your contractual Basic Wage or a manual hourly OT rate. Leave blank if OT does not apply.",
+    "contractFestivalBonusLabel": "Contractual Festival Bonus (৳) — Optional",
+    "contractFestivalBonusPlaceholder": "Enter contractual amount (optional)",
+    "contractFestivalBonusHint": "Contractual benefit only — never auto-filled from an estimated Basic Wage.",
+    "step3ContractError": "Please enter a valid positive contractual gross salary (and non-negative OT/basic if provided)."
   },
   "dashboard": {
     "greeting": "Assalamu Alaikum",
@@ -840,7 +851,15 @@
     "syncModeCloud": "Cloud Sync Active",
     "syncModeLocal": "Offline Device Storage",
     "demoSecurityNotice": "Demo Account credentials cannot be modified. Create a real account to manage your login email, password, and cloud backup.",
-    "switchOrSignOutBtn": "Switch Account"
+    "switchOrSignOutBtn": "Switch Account",
+    "contractBasicWageField": "Contractual Basic Wage (৳)",
+    "contractBasicWageHint": "Optional actual Basic Wage from your contract. If blank, no 54% estimate or statutory OT rate is invented.",
+    "contractFestivalBonusField": "Contractual Festival Bonus (৳)",
+    "contractFestivalBonusHint": "Separate from statutory worker entitlements. Your saved amount is preserved verbatim.",
+    "contractCompensationBadge": "Contractual (Non-Verified)",
+    "notEnteredContractBasic": "Not entered (not estimated)",
+    "otRequiresContractInfoShort": "Requires contract info",
+    "missingContractDetailsBanner": "Contractual Basic Wage is missing — Basic Wage is not estimated automatically. Enter your contractual Basic Wage or a manual OT hourly rate for accurate OT calculations."
   },
   "helplines": {
     "title": "Worker Helplines",

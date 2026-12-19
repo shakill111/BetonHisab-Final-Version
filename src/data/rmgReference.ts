@@ -632,6 +632,12 @@ export function createCustomGradeId(name: string): string {
   return `${CUSTOM_GRADE_PREFIX}${name.trim()}`;
 }
 
+/**
+ * Builds a custom grade breakdown for Worker/legacy custom grades.
+ * NOTE: Estimates Basic Wage at 54% of gross and uses worker-style allowance splits.
+ * Do NOT use for Employees without a verified statutory Schedule "Kha" grade — use
+ * `buildContractualEmployeeGrade()` instead so Basic Wage and components are never fabricated.
+ */
 export function buildCustomWageGrade(
   gradeId: string,
   baseSalary: number,
@@ -662,6 +668,57 @@ export function buildCustomWageGrade(
     conveyance,
     food,
     default_ot_rate: computedOt,
+  };
+}
+
+/**
+ * Builds a transparent, non-verified contractual Employee grade container.
+ *
+ * Guarantees:
+ * - NEVER estimates Basic Wage using 54% or any Worker Schedule "Ka" ratio.
+ * - NEVER invents House Rent, Medical, Conveyance, or Food allowances.
+ * - Places any gross amount not explicitly assigned to `contractBasicWage` in `unallocated_gross`.
+ * - Computes `default_ot_rate` ONLY from explicit `customOtRate` or explicit `contractBasicWage`;
+ *   otherwise returns `0` (OT rate requires contractual information).
+ */
+export function buildContractualEmployeeGrade(params: {
+  gradeId: string;
+  baseSalary: number;
+  contractBasicWage?: number | null;
+  customOtRate?: number | null;
+}): WageGrade {
+  const { gradeId, baseSalary, contractBasicWage, customOtRate } = params;
+  const label = extractCustomGradeName(gradeId) || 'Custom Contract';
+  const round2 = (v: number) => Math.round(v * 100) / 100;
+  const gross = Number.isFinite(baseSalary) && baseSalary > 0 ? round2(baseSalary) : 0;
+  const hasExplicitBasic =
+    typeof contractBasicWage === 'number' &&
+    Number.isFinite(contractBasicWage) &&
+    contractBasicWage > 0;
+  const explicitBasic = hasExplicitBasic
+    ? round2(gross > 0 ? Math.min(gross, contractBasicWage as number) : (contractBasicWage as number))
+    : 0;
+  const unallocated_gross = gross > 0 ? Math.max(0, round2(gross - explicitBasic)) : 0;
+  const computedOt =
+    typeof customOtRate === 'number' && Number.isFinite(customOtRate) && customOtRate > 0
+      ? round2(customOtRate)
+      : hasExplicitBasic
+        ? round2(((explicitBasic / 208) * 2))
+        : 0;
+
+  return {
+    id: gradeId,
+    grade_name: label,
+    grade_name_bn: label,
+    basic_wage: explicitBasic,
+    house_rent: 0,
+    medical: 0,
+    conveyance: 0,
+    food: 0,
+    unallocated_gross,
+    default_ot_rate: computedOt,
+    is_contractual_unverified: true,
+    is_basic_unknown: !hasExplicitBasic,
   };
 }
 

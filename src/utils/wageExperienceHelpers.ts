@@ -3,7 +3,7 @@ import {
   STAFF_2023_SCHEDULE_METADATA,
   STAFF_2026_DRAFT_SCHEDULE_METADATA,
   WAGE_SCHEDULES_METADATA,
-  buildCustomWageGrade,
+  buildContractualEmployeeGrade,
   createCustomGradeId,
   getDesignationsForCategory,
   getEmployeeGradesForSchedule,
@@ -57,6 +57,7 @@ export interface CategoryScheduleMetadataSummary {
 
 export interface PreservedCompensation {
   baseSalary: string;
+  contractBasicWage?: string;
   customOtRate: string;
   attendanceBonus: string;
   targetBonus: string;
@@ -75,6 +76,8 @@ export interface EmploymentCategorySwitchPlan {
   gradeAction: CategorySwitchGradeAction;
   previousGradeIncompatible: boolean;
   requiresCustomCompensation: boolean;
+  /** True when unedited Worker Grade-derived defaults were cleared for a new Employee contract. */
+  clearedWorkerDefaults: boolean;
   nextDesignation: string;
   designationPreserved: boolean;
   availableGrades: WageGrade[];
@@ -85,7 +88,9 @@ export interface ScheduleSwitchPlan {
   nextScheduleId: WageScheduleId;
   nextGradeId: string;
   nextBaseSalary: string;
+  nextContractBasicWage?: string;
   nextOtRate: string;
+  clearedWorkerDefaults?: boolean;
   gradeAction:
     | 'keep_custom'
     | 'matched_preset'
@@ -136,30 +141,57 @@ export function isGradeIdCompatibleWithCategory(
 }
 
 /**
+ * Returns true when an Employee profile does NOT match a verified statutory Schedule "Kha" grade
+ * (e.g., unverified 2026 Schedule "Kha", blank/null grade ID, custom contract grade, or stale worker grade).
+ */
+export function isEmployeeContractWithoutVerifiedGrade(
+  employmentCategory: EmploymentCategory | undefined,
+  gradeId: string | null | undefined,
+  scheduleId?: WageScheduleId | string
+): boolean {
+  const cat = normalizeEmploymentCategory(employmentCategory);
+  if (cat !== 'employee') return false;
+  if (!gradeId || isCustomGradeId(gradeId)) return true;
+  const employeeGrades = getEmployeeGradesForSchedule(scheduleId);
+  return !employeeGrades.some((g) => g.id === gradeId);
+}
+
+/**
  * Resolves a display/calculation grade strictly scoped to the employment category.
  * - Workers resolve against Schedule "Ka" via `resolveGradeFromSchedule`.
- * - Employees resolve ONLY against Schedule "Kha" or their custom contractual compensation;
- *   if no verified Schedule "Kha" grade matches (for example, unverified 2026 Schedule "Kha"),
- *   this builds a custom contract grade from `baseSalary` and NEVER falls back to Worker grades.
+ * - Employees resolve ONLY against verified Schedule "Kha" grades; when no verified Schedule "Kha"
+ *   grade matches (or grade is custom), builds a transparent contractual container via
+ *   `buildContractualEmployeeGrade` that NEVER invents a 54% Basic Wage or Worker allowance splits.
  */
 export function resolveGradeForCategoryDisplay(
   gradeId: string | null | undefined,
   baseSalary: number,
   employmentCategory: EmploymentCategory | undefined,
   scheduleId?: WageScheduleId | string,
-  customOtRate?: number | null
+  customOtRate?: number | null,
+  contractBasicWage?: number | null
 ): WageGrade {
   const cat = normalizeEmploymentCategory(employmentCategory);
   if (cat === 'worker') {
     return resolveGradeFromSchedule(gradeId, baseSalary, scheduleId, customOtRate);
   }
   if (isCustomGradeId(gradeId) && gradeId) {
-    return buildCustomWageGrade(gradeId, baseSalary, customOtRate);
+    return buildContractualEmployeeGrade({
+      gradeId,
+      baseSalary,
+      contractBasicWage,
+      customOtRate,
+    });
   }
   const employeeGrades = getEmployeeGradesForSchedule(scheduleId);
   const matched = gradeId ? employeeGrades.find((g) => g.id === gradeId) : undefined;
   if (matched) return matched;
-  return buildCustomWageGrade(createCustomGradeId('Custom Contract'), baseSalary, customOtRate);
+  return buildContractualEmployeeGrade({
+    gradeId: createCustomGradeId('Custom Contract'),
+    baseSalary,
+    contractBasicWage,
+    customOtRate,
+  });
 }
 
 /**
@@ -327,12 +359,14 @@ export function getOrderedScheduleOptions(
  * Computes a non-destructive state transition when switching between Worker and Employee.
  *
  * Guarantees:
- * - NEVER silently overwrites baseSalary, customOtRate, attendanceBonus, targetBonus, or festivalBonus.
+ * - When `compensationManuallyEdited` is true (default), NEVER silently overwrites baseSalary,
+ *   contractBasicWage, customOtRate, attendanceBonus, targetBonus, or festivalBonus.
+ * - When `isOnboardingDefault` is true AND `compensationManuallyEdited` is false AND switching
+ *   to an Employee without a verified Schedule "Kha" grade, clears unedited Worker Grade-derived
+ *   defaults (`baseSalary`, `contractBasicWage`, `customOtRate`, `attendanceBonus`) so Worker
+ *   Grade 4 rates NEVER masquerade as an Employee's contractual salary.
  * - NEVER silently overwrites a custom (non-preset) designation.
  * - NEVER silently maps Employee roles to Worker Schedule "Ka" grades (or vice versa).
- * - Preserves custom grade IDs (`custom:...`).
- * - Clears incompatible preset grade IDs and flags `previousGradeIncompatible: true` so the UI
- *   requests a valid category-specific grade or accepts custom contractual compensation.
  */
 export function planEmploymentCategorySwitch(params: {
   nextCategoryRaw: string;
@@ -340,21 +374,46 @@ export function planEmploymentCategorySwitch(params: {
   currentGradeId: string;
   currentDesignation: string;
   baseSalary: string;
+  contractBasicWage?: string;
   customOtRate: string;
   attendanceBonus: string;
   targetBonus?: string;
   festivalBonus?: string;
+  compensationManuallyEdited?: boolean;
+  isOnboardingDefault?: boolean;
 }): EmploymentCategorySwitchPlan {
   const nextCategory = normalizeEmploymentCategory(params.nextCategoryRaw);
   const availableGrades = getCategoryGradesForSchedule(nextCategory, params.wageScheduleId);
+  const manuallyEdited = params.compensationManuallyEdited ?? true;
 
-  const preservedCompensation: PreservedCompensation = {
+  const fullPreserved: PreservedCompensation = {
     baseSalary: params.baseSalary,
+    ...(params.contractBasicWage !== undefined
+      ? { contractBasicWage: params.contractBasicWage }
+      : {}),
     customOtRate: params.customOtRate,
     attendanceBonus: params.attendanceBonus,
     targetBonus: params.targetBonus ?? '',
     festivalBonus: params.festivalBonus ?? '',
   };
+
+  const shouldClearUneditedWorkerDefaults =
+    Boolean(params.isOnboardingDefault) &&
+    !manuallyEdited &&
+    nextCategory === 'employee' &&
+    availableGrades.length === 0 &&
+    !isCustomGradeId(params.currentGradeId);
+
+  const preservedCompensation: PreservedCompensation = shouldClearUneditedWorkerDefaults
+    ? {
+        baseSalary: '',
+        contractBasicWage: '',
+        customOtRate: '',
+        attendanceBonus: '0',
+        targetBonus: params.targetBonus ?? '',
+        festivalBonus: '',
+      }
+    : fullPreserved;
 
   const matchedPresetDesig = RMG_DESIGNATIONS.find((d) => d.id === params.currentDesignation);
   let nextDesignation = params.currentDesignation;
@@ -374,6 +433,7 @@ export function planEmploymentCategorySwitch(params: {
       gradeAction: 'keep_custom',
       previousGradeIncompatible: false,
       requiresCustomCompensation: false,
+      clearedWorkerDefaults: false,
       nextDesignation,
       designationPreserved,
       availableGrades,
@@ -389,6 +449,7 @@ export function planEmploymentCategorySwitch(params: {
       gradeAction: 'keep_compatible_preset',
       previousGradeIncompatible: false,
       requiresCustomCompensation: false,
+      clearedWorkerDefaults: false,
       nextDesignation,
       designationPreserved,
       availableGrades,
@@ -403,6 +464,7 @@ export function planEmploymentCategorySwitch(params: {
       gradeAction: 'custom_contract_unavailable',
       previousGradeIncompatible: Boolean(params.currentGradeId),
       requiresCustomCompensation: true,
+      clearedWorkerDefaults: shouldClearUneditedWorkerDefaults,
       nextDesignation,
       designationPreserved,
       availableGrades,
@@ -410,16 +472,32 @@ export function planEmploymentCategorySwitch(params: {
     };
   }
 
+  const shouldClearUneditedForEmployeeSelection =
+    Boolean(params.isOnboardingDefault) &&
+    !manuallyEdited &&
+    nextCategory === 'employee' &&
+    Boolean(params.currentGradeId);
+
   return {
     nextCategory,
     nextGradeId: '',
     gradeAction: 'requires_selection',
     previousGradeIncompatible: Boolean(params.currentGradeId),
     requiresCustomCompensation: false,
+    clearedWorkerDefaults: shouldClearUneditedForEmployeeSelection,
     nextDesignation,
     designationPreserved,
     availableGrades,
-    preservedCompensation,
+    preservedCompensation: shouldClearUneditedForEmployeeSelection
+      ? {
+          baseSalary: '',
+          contractBasicWage: '',
+          customOtRate: '',
+          attendanceBonus: '0',
+          targetBonus: params.targetBonus ?? '',
+          festivalBonus: '',
+        }
+      : preservedCompensation,
   };
 }
 
@@ -436,8 +514,11 @@ export function planScheduleSwitch(params: {
   employmentCategory: EmploymentCategory;
   currentGradeId: string;
   baseSalary: string;
+  contractBasicWage?: string;
   otRate: string;
   otManuallyEdited?: boolean;
+  compensationManuallyEdited?: boolean;
+  isOnboardingDefault?: boolean;
   preserveExistingCompensation?: boolean;
 }): ScheduleSwitchPlan {
   const nextScheduleId: WageScheduleId =
@@ -446,13 +527,16 @@ export function planScheduleSwitch(params: {
   const availableGrades = getCategoryGradesForSchedule(cat, nextScheduleId);
   const isDraftSchedule = nextScheduleId === 'rmg-2026';
   const isUnverifiedEmployeeSchedule = cat === 'employee' && availableGrades.length === 0;
+  const manuallyEdited = params.compensationManuallyEdited ?? true;
 
   if (isCustomGradeId(params.currentGradeId)) {
     return {
       nextScheduleId,
       nextGradeId: params.currentGradeId,
       nextBaseSalary: params.baseSalary,
+      nextContractBasicWage: params.contractBasicWage,
       nextOtRate: params.otRate,
+      clearedWorkerDefaults: false,
       gradeAction: 'keep_custom',
       compensationPreserved: true,
       isUnverifiedEmployeeSchedule,
@@ -462,13 +546,16 @@ export function planScheduleSwitch(params: {
   }
 
   if (isUnverifiedEmployeeSchedule) {
+    const clearUnedited = Boolean(params.isOnboardingDefault) && !manuallyEdited;
     return {
       nextScheduleId,
       nextGradeId: '',
-      nextBaseSalary: params.baseSalary,
-      nextOtRate: params.otRate,
+      nextBaseSalary: clearUnedited ? '' : params.baseSalary,
+      nextContractBasicWage: clearUnedited ? '' : params.contractBasicWage,
+      nextOtRate: clearUnedited ? '' : params.otRate,
+      clearedWorkerDefaults: clearUnedited,
       gradeAction: 'cleared_unverified',
-      compensationPreserved: true,
+      compensationPreserved: !clearUnedited,
       isUnverifiedEmployeeSchedule: true,
       isDraftSchedule,
       availableGrades,

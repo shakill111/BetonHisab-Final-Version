@@ -1041,10 +1041,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         state.profile.base_salary,
         state.profile.employment_category,
         state.profile.wage_schedule_id,
-        state.profile.custom_ot_rate
+        state.profile.custom_ot_rate,
+        state.profile.contract_basic_wage
       ),
     [
       state.profile.base_salary,
+      state.profile.contract_basic_wage,
       state.profile.custom_ot_rate,
       state.profile.employment_category,
       state.profile.grade_id,
@@ -1481,7 +1483,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           selectedGrade.medical +
           selectedGrade.conveyance +
           selectedGrade.food
-        : curState.profile.base_salary;
+        : nextCategory === 'employee'
+          ? 0
+          : curState.profile.base_salary;
       const resolvedDesignation =
         patch.designation?.trim() ||
         curState.profile.designation?.trim() ||

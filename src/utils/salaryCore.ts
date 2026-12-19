@@ -1,11 +1,16 @@
 import type {
   AttendanceRecord,
+  EmploymentCategory,
   LeaveRequest,
   OvertimeRecord,
   WageGrade,
   WageScheduleId,
 } from '../types/rmg';
-import { resolveGradeFromSchedule } from '../data/rmgReference';
+import {
+  getEmployeeGradesForSchedule,
+  isCustomGradeId,
+  resolveGradeFromSchedule,
+} from '../data/rmgReference';
 import { ACTIVE_LEAVE_STATUSES, expandLeaveDates } from './leaveHolidayEngine';
 
 export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (BLA Sec. 108 & Rule 102)
@@ -51,15 +56,37 @@ export function getDaysInCalendarMonth(month: number, year: number): number {
 
 /**
  * Resolves the effective wage grade using explicit schedule when requested.
- * Never mutates locked historical PaySlip snapshots.
+ * Never maps Employees to Worker Schedule "Ka" grades, and never mutates locked historical PaySlip snapshots.
  */
 export function resolveEffectiveWageGrade(params: {
-  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'unallocated_gross' | 'is_contractual_unverified'
+  >;
   gradeId?: string | null;
   baseSalary?: number;
   wageScheduleId?: WageScheduleId;
   customOtRate?: number | null;
-}): Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> | undefined {
+  employmentCategory?: EmploymentCategory;
+}): Pick<
+  WageGrade,
+  'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'unallocated_gross' | 'is_contractual_unverified'
+> | undefined {
+  if (params.employmentCategory === 'employee') {
+    if (params.grade && !params.grade.is_contractual_unverified && !params.wageScheduleId) {
+      return params.grade;
+    }
+    if (params.wageScheduleId && params.gradeId && !isCustomGradeId(params.gradeId)) {
+      const staffGrades = getEmployeeGradesForSchedule(params.wageScheduleId);
+      const matched = staffGrades.find((g) => g.id === params.gradeId);
+      if (matched) return matched;
+    }
+    if (params.grade && !params.grade.is_contractual_unverified) {
+      return params.grade;
+    }
+    return undefined;
+  }
+
   if (params.grade && !params.wageScheduleId) {
     return params.grade;
   }
@@ -75,17 +102,21 @@ export function resolveEffectiveWageGrade(params: {
 }
 
 /**
- * Computes gross monthly wage sum from grade line items.
+ * Computes gross monthly wage sum from grade line items (including optional unallocated contractual gross).
  */
 export function calculateGrossFromGrade(
-  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>
+  grade: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'unallocated_gross'
+  >
 ): number {
   return roundCurrency(
     toNonNegativeFinite(grade.basic_wage) +
       toNonNegativeFinite(grade.house_rent) +
       toNonNegativeFinite(grade.medical) +
       toNonNegativeFinite(grade.conveyance) +
-      toNonNegativeFinite(grade.food)
+      toNonNegativeFinite(grade.food) +
+      toNonNegativeFinite(grade.unallocated_gross)
   );
 }
 

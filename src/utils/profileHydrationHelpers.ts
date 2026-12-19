@@ -34,6 +34,7 @@ export interface ProfileMetaSnapshot {
   weight?: number | null;
   address?: string;
   base_salary: number;
+  contract_basic_wage?: number | null;
   custom_ot_rate: number | null;
   dearness_allowance?: number;
   snack_bill_rate?: number;
@@ -70,6 +71,7 @@ export function createBlankProfile(userId: string): WorkerProfile {
       defaultGrade.medical +
       defaultGrade.conveyance +
       defaultGrade.food,
+    contract_basic_wage: null,
     custom_ot_rate: null,
     dearness_allowance: 0,
     snack_bill_rate: DEFAULT_SNACK_BILL_BDT,
@@ -107,6 +109,12 @@ export function extractProfileMeta(
     weight: prof.weight,
     address: prof.address,
     base_salary: prof.base_salary,
+    contract_basic_wage:
+      typeof prof.contract_basic_wage === 'number' &&
+      Number.isFinite(prof.contract_basic_wage) &&
+      prof.contract_basic_wage > 0
+        ? prof.contract_basic_wage
+        : null,
     custom_ot_rate: prof.custom_ot_rate,
     dearness_allowance: prof.dearness_allowance,
     snack_bill_rate: prof.snack_bill_rate,
@@ -120,6 +128,7 @@ export function extractProfileMeta(
 }
 
 export function buildSupabaseProfilePayload(prof: WorkerProfile) {
+  const normalizedCategory = normalizeEmploymentCategory(prof.employment_category);
   return {
     id: prof.id,
     full_name: prof.full_name.trim() || 'Worker',
@@ -129,10 +138,12 @@ export function buildSupabaseProfilePayload(prof: WorkerProfile) {
     worker_id: prof.worker_id ?? '',
     join_date: prof.join_date || getTodayIsoDate(),
     wage_schedule_id: normalizeWageScheduleId(prof.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
-    employment_category: normalizeEmploymentCategory(prof.employment_category),
+    employment_category: normalizedCategory,
     grade_id: isUuid(prof.grade_id) ? prof.grade_id : null,
-    grade_code: prof.grade_id ?? 'grade-4',
-    designation: prof.designation ?? getDefaultDesignationIdForGrade(prof.grade_id),
+    grade_code: prof.grade_id ?? (normalizedCategory === 'employee' ? '' : 'grade-4'),
+    designation:
+      prof.designation ??
+      (normalizedCategory === 'employee' ? '' : getDefaultDesignationIdForGrade(prof.grade_id)),
     gender: prof.gender === 'male' || prof.gender === 'female' ? prof.gender : '',
     blood_group: prof.blood_group ?? '',
     height: prof.height ?? '',
@@ -318,16 +329,62 @@ export function mergeHydratedProfile(params: {
     ? normalizeEmploymentCategory(local?.employment_category ?? meta?.employment_category ?? dbCategory)
     : normalizeEmploymentCategory(dbCategory ?? meta?.employment_category ?? local?.employment_category);
 
+  const nonEmptyOrNull = (val: unknown): string | null =>
+    typeof val === 'string' && val.trim() ? val.trim() : null;
+
+  const resolvedGradeIdForCategory: string | null =
+    resolvedEmploymentCategory === 'employee'
+      ? dbIsStaleOrUnsynced
+        ? nonEmptyOrNull(local?.grade_id) ??
+          nonEmptyOrNull(meta?.grade_id) ??
+          nonEmptyOrNull(db?.grade_code) ??
+          nonEmptyOrNull(db?.grade_id) ??
+          null
+        : (typeof db?.grade_code === 'string' && db.grade_code === ''
+            ? null
+            : nonEmptyOrNull(db?.grade_code)) ??
+          nonEmptyOrNull(meta?.grade_id) ??
+          nonEmptyOrNull(local?.grade_id) ??
+          nonEmptyOrNull(db?.grade_id) ??
+          null
+      : resolvedGradeId ?? null;
+
+  const resolvedDesignationForCategory: string =
+    resolvedEmploymentCategory === 'employee'
+      ? (dbIsStaleOrUnsynced
+          ? local?.designation || meta?.designation || (typeof db?.designation === 'string' ? db.designation : '')
+          : (typeof db?.designation === 'string' ? db.designation : '') ||
+            meta?.designation ||
+            local?.designation ||
+            '')
+      : resolvedDesignation;
+
+  const positiveOrNull = (val: unknown): number | null =>
+    typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : null;
+
+  const resolvedContractBasicWage: number | null = dbIsStaleOrUnsynced
+    ? (local && 'contract_basic_wage' in local
+        ? positiveOrNull(local.contract_basic_wage)
+        : meta && 'contract_basic_wage' in meta
+          ? positiveOrNull(meta.contract_basic_wage)
+          : positiveOrNull(db?.contract_basic_wage))
+    : (meta && 'contract_basic_wage' in meta
+        ? positiveOrNull(meta.contract_basic_wage)
+        : local && 'contract_basic_wage' in local
+          ? positiveOrNull(local.contract_basic_wage)
+          : positiveOrNull(db?.contract_basic_wage));
+
   return {
     ...merged,
     id: params.uid,
     company_id: resolvedCompanyId ?? null,
     custom_company_name: resolvedCustomCompanyName,
-    grade_id: resolvedGradeId ?? null,
+    grade_id: resolvedGradeIdForCategory,
     join_date: resolvedJoinDate,
     wage_schedule_id: resolvedWageScheduleId,
     employment_category: resolvedEmploymentCategory,
-    designation: resolvedDesignation,
+    designation: resolvedDesignationForCategory,
     gender: resolvedGender,
+    contract_basic_wage: resolvedContractBasicWage,
   };
 }

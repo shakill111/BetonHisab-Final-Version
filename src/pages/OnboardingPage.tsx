@@ -16,6 +16,7 @@ import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryCon
 import {
   BLOOD_GROUPS,
   RMG_DESIGNATIONS,
+  buildContractualEmployeeGrade,
   buildCustomWageGrade,
   createCustomGradeId,
   extractCustomGradeName,
@@ -36,6 +37,7 @@ import {
   getCategoryGradesForSchedule,
   getOrderedScheduleOptions,
   getScheduleMetadataForCategory,
+  isEmployeeContractWithoutVerifiedGrade,
   planEmploymentCategorySwitch,
   planScheduleSwitch,
   resolveGradeForCategoryDisplay,
@@ -131,13 +133,21 @@ export const OnboardingPage: React.FC = () => {
   const [baseSalary, setBaseSalary] = useState<string>(
     initialDefaultGrade ? String(calculateGrossFromGrade(initialDefaultGrade)) : '12500'
   );
+  const [contractBasicWage, setContractBasicWage] = useState<string>('');
   const [otRate, setOtRate] = useState<string>(
     initialDefaultGrade
       ? String(calculateHourlyOtRate(initialDefaultGrade.basic_wage))
       : '64.42'
   );
   const [otManuallyEdited, setOtManuallyEdited] = useState(false);
+  const [salaryManuallyEdited, setSalaryManuallyEdited] = useState(false);
   const [attendanceBonus, setAttendanceBonus] = useState<string>('300');
+  const [festivalBonus, setFestivalBonus] = useState<string>('');
+
+  const isUnverifiedEmployeeContract = useMemo(
+    () => isEmployeeContractWithoutVerifiedGrade(employmentCategory, selectedGradeId, wageScheduleId),
+    [employmentCategory, selectedGradeId, wageScheduleId]
+  );
 
   useEffect(() => {
     if (companies.length === 0) return;
@@ -204,9 +214,27 @@ export const OnboardingPage: React.FC = () => {
     if (isCustomGradeId(selectedGradeId) && selectedGradeId) {
       customIds.add(selectedGradeId);
     }
-    const numericBase = Math.max(0, Number(baseSalary) || 12500);
+    const numericBase = Math.max(0, Number(baseSalary) || 0);
+    const numericContractBasic = Math.max(0, Number(contractBasicWage) || 0);
     const customOpts: ModernSelectOption[] = Array.from(customIds).map((cid) => {
-      const built = buildCustomWageGrade(cid, numericBase);
+      if (employmentCategory === 'employee') {
+        const built = buildContractualEmployeeGrade({
+          gradeId: cid,
+          baseSalary: numericBase,
+          contractBasicWage: numericContractBasic > 0 ? numericContractBasic : null,
+        });
+        return {
+          value: cid,
+          label: extractCustomGradeName(cid),
+          badge: t('profile.customTag'),
+          subtitle:
+            built.basic_wage > 0
+              ? `${t('infoHub.wageColumns.basic')}: ${formatCurrencyBDT(built.basic_wage, language)}`
+              : t('profile.contractCompensationBadge'),
+          accent: getWageGradeRankTheme(cid, language),
+        };
+      }
+      const built = buildCustomWageGrade(cid, numericBase || 12500);
       return {
         value: cid,
         label: extractCustomGradeName(cid),
@@ -223,7 +251,7 @@ export const OnboardingPage: React.FC = () => {
       accent: getWageGradeRankTheme(g.id, language),
     }));
     return [...customOpts, ...presetOpts];
-  }, [baseSalary, customAddedGrades, language, scheduleGrades, selectedGradeId, t]);
+  }, [baseSalary, contractBasicWage, customAddedGrades, employmentCategory, language, scheduleGrades, selectedGradeId, t]);
 
   const designationOptions = useMemo<ModernSelectOption[]>(() => {
     const customSet = new Set(
@@ -273,15 +301,26 @@ export const OnboardingPage: React.FC = () => {
       employmentCategory,
       currentGradeId: selectedGradeId,
       baseSalary,
+      contractBasicWage,
       otRate,
       otManuallyEdited,
+      compensationManuallyEdited: salaryManuallyEdited,
+      isOnboardingDefault: true,
       // Never auto-overwrite employee compensation when switching schedules.
       preserveExistingCompensation: employmentCategory === 'employee',
     });
     setWageScheduleId(plan.nextScheduleId);
     setSelectedGradeId(plan.nextGradeId);
     setBaseSalary(plan.nextBaseSalary);
+    if (plan.nextContractBasicWage !== undefined) {
+      setContractBasicWage(plan.nextContractBasicWage);
+    }
     setOtRate(plan.nextOtRate);
+    if (plan.clearedWorkerDefaults) {
+      setOtManuallyEdited(false);
+      setAttendanceBonus('0');
+      setFestivalBonus('');
+    }
     setGradeNeedsSelection(
       !plan.nextGradeId && !plan.isUnverifiedEmployeeSchedule && plan.availableGrades.length > 0
     );
@@ -294,14 +333,26 @@ export const OnboardingPage: React.FC = () => {
       currentGradeId: selectedGradeId,
       currentDesignation: designationChoice,
       baseSalary,
+      contractBasicWage,
       customOtRate: otRate,
       attendanceBonus,
+      festivalBonus,
+      compensationManuallyEdited: salaryManuallyEdited,
+      isOnboardingDefault: true,
     });
     setEmploymentCategory(plan.nextCategory);
     setSelectedGradeId(plan.nextGradeId);
     setDesignationChoice(plan.nextDesignation);
     setGradeNeedsSelection(plan.gradeAction === 'requires_selection');
-    // Preserved compensation fields are intentionally NOT modified (baseSalary, otRate, attendanceBonus).
+    if (plan.clearedWorkerDefaults) {
+      setBaseSalary(plan.preservedCompensation.baseSalary);
+      setContractBasicWage(plan.preservedCompensation.contractBasicWage ?? '');
+      setOtRate(plan.preservedCompensation.customOtRate);
+      setAttendanceBonus(plan.preservedCompensation.attendanceBonus);
+      setFestivalBonus(plan.preservedCompensation.festivalBonus);
+      setOtManuallyEdited(false);
+    }
+    // When user has manually entered compensation, preserved fields are intentionally NOT modified.
   };
 
   const handleGradeChange = (nextGradeId: string) => {
@@ -409,7 +460,30 @@ export const OnboardingPage: React.FC = () => {
 
     if (step === 3) {
       const baseNum = Number(baseSalary);
-      const otNum = Number(otRate);
+      const otTrimmed = otRate.trim();
+      const otNum = otTrimmed === '' ? 0 : Number(otTrimmed);
+      const basicTrimmed = contractBasicWage.trim();
+      const basicNum = basicTrimmed === '' ? 0 : Number(basicTrimmed);
+
+      if (isUnverifiedEmployeeContract) {
+        if (!Number.isFinite(baseNum) || baseNum <= 0) {
+          toast.error(t('onboarding.step3ContractError'));
+          baseSalaryRef.current?.focus();
+          return;
+        }
+        if (otTrimmed !== '' && (!Number.isFinite(otNum) || otNum < 0)) {
+          toast.error(t('onboarding.step3ContractError'));
+          otRateRef.current?.focus();
+          return;
+        }
+        if (basicTrimmed !== '' && (!Number.isFinite(basicNum) || basicNum < 0)) {
+          toast.error(t('onboarding.step3ContractError'));
+          return;
+        }
+        setStep(4);
+        return;
+      }
+
       if (!Number.isFinite(baseNum) || baseNum <= 0) {
         toast.error(t('onboarding.step3Error'));
         baseSalaryRef.current?.focus();
@@ -453,24 +527,47 @@ export const OnboardingPage: React.FC = () => {
         ? scheduleGrades[scheduleGrades.length - 1]?.id ?? 'grade-4'
         : '');
     const baseNum = Number(baseSalary);
+    const contractBasicNum =
+      contractBasicWage.trim() !== '' && Number.isFinite(Number(contractBasicWage)) && Number(contractBasicWage) > 0
+        ? Number(contractBasicWage)
+        : null;
+    const explicitFestivalNum =
+      festivalBonus.trim() !== '' && Number.isFinite(Number(festivalBonus)) && Number(festivalBonus) > 0
+        ? Number(festivalBonus)
+        : 0;
+    const isEmployeeCustom = isEmployeeContractWithoutVerifiedGrade(
+      employmentCategory,
+      resolvedGradeId || null,
+      wageScheduleId
+    );
     const resolvedBase =
       Number.isFinite(baseNum) && baseNum > 0
         ? baseNum
         : presetGrade
           ? calculateGrossFromGrade(presetGrade)
-          : 12500;
+          : isEmployeeCustom
+            ? 0
+            : 12500;
     const resolvedGrade =
       presetGrade ??
       resolveGradeForCategoryDisplay(
         resolvedGradeId || null,
         resolvedBase,
         employmentCategory,
-        wageScheduleId
+        wageScheduleId,
+        null,
+        contractBasicNum
       );
-    const otNum = Number(otRate);
-    const defaultRate = calculateHourlyOtRate(resolvedGrade.basic_wage);
-    const hasCustomOt =
-      Number.isFinite(otNum) && otNum >= 0 && Math.abs(otNum - defaultRate) > 0.01;
+    const otTrimmed = otRate.trim();
+    const otNum = otTrimmed === '' ? NaN : Number(otTrimmed);
+    const defaultRate = isEmployeeCustom
+      ? contractBasicNum
+        ? calculateHourlyOtRate(contractBasicNum)
+        : 0
+      : calculateHourlyOtRate(resolvedGrade.basic_wage);
+    const hasCustomOt = isEmployeeCustom
+      ? Number.isFinite(otNum) && otNum > 0
+      : Number.isFinite(otNum) && otNum >= 0 && Math.abs(otNum - defaultRate) > 0.01;
     const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
 
     setSubmitting(true);
@@ -492,9 +589,10 @@ export const OnboardingPage: React.FC = () => {
         gender,
         blood_group: (bloodGroup as BloodGroup | '') ?? '',
         base_salary: resolvedBase,
+        contract_basic_wage: isEmployeeCustom ? contractBasicNum : null,
         custom_ot_rate: hasCustomOt ? otNum : null,
         attendance_bonus: bonusNum,
-        festival_bonus: resolvedGrade.basic_wage,
+        festival_bonus: isEmployeeCustom ? explicitFestivalNum : resolvedGrade.basic_wage,
         snack_bill_rate: 40,
         night_bill_rate: 100,
         dearness_allowance: 0,
@@ -512,18 +610,40 @@ export const OnboardingPage: React.FC = () => {
   const handleFinish = async () => {
     if (submitting) return;
     const baseNum = Number(baseSalary);
-    const otNum = Number(otRate);
+    const contractBasicNum =
+      contractBasicWage.trim() !== '' && Number.isFinite(Number(contractBasicWage)) && Number(contractBasicWage) > 0
+        ? Number(contractBasicWage)
+        : null;
+    const explicitFestivalNum =
+      festivalBonus.trim() !== '' && Number.isFinite(Number(festivalBonus)) && Number(festivalBonus) > 0
+        ? Number(festivalBonus)
+        : 0;
+    const otTrimmed = otRate.trim();
+    const otNum = otTrimmed === '' ? NaN : Number(otTrimmed);
     const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
+    const isEmployeeCustom = isEmployeeContractWithoutVerifiedGrade(
+      employmentCategory,
+      selectedGradeId || null,
+      wageScheduleId
+    );
     const resolvedGrade =
       presetGrade ??
       resolveGradeForCategoryDisplay(
         selectedGradeId || null,
-        Math.max(0, baseNum || 12500),
+        Math.max(0, baseNum || (isEmployeeCustom ? 0 : 12500)),
         employmentCategory,
-        wageScheduleId
+        wageScheduleId,
+        null,
+        contractBasicNum
       );
-    const defaultRate = calculateHourlyOtRate(resolvedGrade.basic_wage);
-    const isCustomOt = Math.abs(otNum - defaultRate) > 0.01;
+    const defaultRate = isEmployeeCustom
+      ? contractBasicNum
+        ? calculateHourlyOtRate(contractBasicNum)
+        : 0
+      : calculateHourlyOtRate(resolvedGrade.basic_wage);
+    const isCustomOt = isEmployeeCustom
+      ? Number.isFinite(otNum) && otNum > 0
+      : Number.isFinite(otNum) && Math.abs(otNum - defaultRate) > 0.01;
     const cleanBranch = branch.trim();
 
     setSubmitting(true);
@@ -545,9 +665,10 @@ export const OnboardingPage: React.FC = () => {
         gender,
         blood_group: (bloodGroup as BloodGroup | '') ?? '',
         base_salary: baseNum,
+        contract_basic_wage: isEmployeeCustom ? contractBasicNum : null,
         custom_ot_rate: isCustomOt ? otNum : null,
         attendance_bonus: bonusNum,
-        festival_bonus: resolvedGrade.basic_wage,
+        festival_bonus: isEmployeeCustom ? explicitFestivalNum : resolvedGrade.basic_wage,
         snack_bill_rate: 40,
         night_bill_rate: 100,
         dearness_allowance: 0,
@@ -964,12 +1085,22 @@ export const OnboardingPage: React.FC = () => {
                   </p>
                 </div>
 
+                {isUnverifiedEmployeeContract && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                    <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+                      {t('onboarding.contractCompensationNotice')}
+                    </p>
+                  </div>
+                )}
+
                 <div>
                   <label
                     htmlFor="ob-basesalary"
                     className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
                   >
-                    {t('onboarding.baseSalaryLabel')}
+                    {isUnverifiedEmployeeContract
+                      ? t('onboarding.contractGrossSalaryLabel')
+                      : t('onboarding.baseSalaryLabel')}
                   </label>
                   <input
                     ref={baseSalaryRef}
@@ -977,8 +1108,16 @@ export const OnboardingPage: React.FC = () => {
                     type="number"
                     min="0"
                     enterKeyHint="next"
+                    placeholder={
+                      isUnverifiedEmployeeContract
+                        ? t('onboarding.contractGrossSalaryPlaceholder')
+                        : undefined
+                    }
                     value={baseSalary}
-                    onChange={(e) => setBaseSalary(e.target.value)}
+                    onChange={(e) => {
+                      setSalaryManuallyEdited(true);
+                      setBaseSalary(e.target.value);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                         e.preventDefault();
@@ -988,6 +1127,42 @@ export const OnboardingPage: React.FC = () => {
                     className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
+
+                {isUnverifiedEmployeeContract && (
+                  <div>
+                    <label
+                      htmlFor="ob-contract-basic"
+                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                    >
+                      {t('onboarding.contractBasicWageLabel')}
+                    </label>
+                    <input
+                      id="ob-contract-basic"
+                      type="number"
+                      min="0"
+                      enterKeyHint="next"
+                      placeholder={t('onboarding.contractBasicWagePlaceholder')}
+                      value={contractBasicWage}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setSalaryManuallyEdited(true);
+                        setContractBasicWage(nextVal);
+                        if (!otManuallyEdited) {
+                          const parsed = Number(nextVal);
+                          setOtRate(
+                            nextVal.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+                              ? String(calculateHourlyOtRate(parsed))
+                              : ''
+                          );
+                        }
+                      }}
+                      className="app-input text-base font-bold tabular-nums"
+                    />
+                    <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-snug">
+                      {t('onboarding.contractBasicWageHint')}
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <label
@@ -1003,8 +1178,14 @@ export const OnboardingPage: React.FC = () => {
                     step="0.01"
                     min="0"
                     enterKeyHint="next"
+                    placeholder={
+                      isUnverifiedEmployeeContract && !(Number(contractBasicWage) > 0)
+                        ? t('profile.otRequiresContractInfoShort')
+                        : undefined
+                    }
                     value={otRate}
                     onChange={(e) => {
+                      setSalaryManuallyEdited(true);
                       setOtManuallyEdited(true);
                       setOtRate(e.target.value);
                     }}
@@ -1016,24 +1197,38 @@ export const OnboardingPage: React.FC = () => {
                     }}
                     className="app-input text-base font-bold tabular-nums"
                   />
-                  <p className="mt-1.5 text-xs text-[var(--text-muted)]">
-                    {t('onboarding.otRateHint', {
-                      rate: formatCurrencyBDT(
-                        calculateHourlyOtRate(
-                          (
-                            presetGrade ??
-                            buildCustomWageGrade(
-                              selectedGradeId,
-                              Math.max(0, Number(baseSalary) || 17000)
-                            )
-                          ).basic_wage
+                  {isUnverifiedEmployeeContract ? (
+                    <p className="mt-1.5 text-xs text-[var(--text-muted)] leading-snug">
+                      {Number(contractBasicWage) > 0
+                        ? `${t('onboarding.otRateHint', {
+                            rate: formatCurrencyBDT(
+                              calculateHourlyOtRate(Number(contractBasicWage)),
+                              language,
+                              2
+                            ),
+                          })} · ${t('onboarding.otOverrideNote')}`
+                        : t('onboarding.otRequiresContractInfoNotice')}
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+                      {t('onboarding.otRateHint', {
+                        rate: formatCurrencyBDT(
+                          calculateHourlyOtRate(
+                            (
+                              presetGrade ??
+                              buildCustomWageGrade(
+                                selectedGradeId,
+                                Math.max(0, Number(baseSalary) || 17000)
+                              )
+                            ).basic_wage
+                          ),
+                          language,
+                          2
                         ),
-                        language,
-                        2
-                      ),
-                    })}{' '}
-                    · {t('onboarding.otOverrideNote')}
-                  </p>
+                      })}{' '}
+                      · {t('onboarding.otOverrideNote')}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -1048,9 +1243,12 @@ export const OnboardingPage: React.FC = () => {
                     id="ob-attbonus"
                     type="number"
                     min="0"
-                    enterKeyHint="done"
+                    enterKeyHint={isUnverifiedEmployeeContract ? 'next' : 'done'}
                     value={attendanceBonus}
-                    onChange={(e) => setAttendanceBonus(e.target.value)}
+                    onChange={(e) => {
+                      setSalaryManuallyEdited(true);
+                      setAttendanceBonus(e.target.value);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                         e.preventDefault();
@@ -1060,6 +1258,33 @@ export const OnboardingPage: React.FC = () => {
                     className="app-input text-base font-bold tabular-nums"
                   />
                 </div>
+
+                {isUnverifiedEmployeeContract && (
+                  <div>
+                    <label
+                      htmlFor="ob-festival-bonus"
+                      className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                    >
+                      {t('onboarding.contractFestivalBonusLabel')}
+                    </label>
+                    <input
+                      id="ob-festival-bonus"
+                      type="number"
+                      min="0"
+                      enterKeyHint="done"
+                      placeholder={t('onboarding.contractFestivalBonusPlaceholder')}
+                      value={festivalBonus}
+                      onChange={(e) => {
+                        setSalaryManuallyEdited(true);
+                        setFestivalBonus(e.target.value);
+                      }}
+                      className="app-input text-base font-bold tabular-nums"
+                    />
+                    <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-snug">
+                      {t('onboarding.contractFestivalBonusHint')}
+                    </p>
+                  </div>
+                )}
               </motion.div>
             )}
 
@@ -1148,17 +1373,43 @@ export const OnboardingPage: React.FC = () => {
                   </div>
                   <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
                     <SummaryRow
-                      label={t('onboarding.baseSalaryLabel')}
+                      label={
+                        isUnverifiedEmployeeContract
+                          ? t('onboarding.contractGrossSalaryLabel')
+                          : t('onboarding.baseSalaryLabel')
+                      }
                       value={formatCurrencyBDT(Number(baseSalary) || 0, language)}
                     />
+                    {isUnverifiedEmployeeContract && (
+                      <SummaryRow
+                        label={t('profile.contractBasicWageField')}
+                        value={
+                          Number(contractBasicWage) > 0
+                            ? formatCurrencyBDT(Number(contractBasicWage), language)
+                            : t('profile.notEnteredContractBasic')
+                        }
+                      />
+                    )}
                     <SummaryRow
                       label={t('onboarding.otRateLabel')}
-                      value={formatCurrencyBDT(Number(otRate) || 0, language, 2)}
+                      value={
+                        isUnverifiedEmployeeContract &&
+                        !(Number(otRate) > 0) &&
+                        !(Number(contractBasicWage) > 0)
+                          ? t('profile.otRequiresContractInfoShort')
+                          : formatCurrencyBDT(Number(otRate) || 0, language, 2)
+                      }
                     />
                     <SummaryRow
                       label={t('onboarding.attendanceBonusLabel')}
                       value={formatCurrencyBDT(Number(attendanceBonus) || 0, language)}
                     />
+                    {isUnverifiedEmployeeContract && (
+                      <SummaryRow
+                        label={t('profile.contractFestivalBonusField')}
+                        value={formatCurrencyBDT(Number(festivalBonus) || 0, language)}
+                      />
+                    )}
                   </div>
                 </div>
               </motion.div>
