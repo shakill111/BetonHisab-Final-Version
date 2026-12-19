@@ -18,8 +18,9 @@ export const InfoHubWageBoardTab: React.FC = () => {
   const { language } = useApp();
 
   const meta = WAGE_SCHEDULES_METADATA['rmg-2026'];
+  const active2023Meta = WAGE_SCHEDULES_METADATA['rmg-2023'];
   const rows = WAGE_BOARD_2026_GRADES;
-  const isVerifiedGazette = meta.verification_status === 'gazetted_verified';
+  const isVerifiedGazette = meta.legal_status === 'verified_gazetted';
 
   const sourceText = language === 'bn' ? meta.source_bn : meta.source_en;
   const verificationNote =
@@ -47,7 +48,9 @@ export const InfoHubWageBoardTab: React.FC = () => {
             <span>
               {isVerifiedGazette
                 ? t('infoHub.verificationVerifiedBadge')
-                : t('infoHub.verificationBoardBadge')}
+                : language === 'bn'
+                  ? 'খসড়া সুপারিশ — এখনো চূড়ান্ত নয়'
+                  : 'Draft Proposal — Not Yet Enacted'}
             </span>
           </span>
 
@@ -60,10 +63,20 @@ export const InfoHubWageBoardTab: React.FC = () => {
             </span>
             <span>·</span>
             <span>
-              {t('infoHub.effectiveDateLabel')}: {formatDateLocalized(meta.effective_date, language)}
+              {meta.effective_from
+                ? `${t('infoHub.effectiveDateLabel')}: ${formatDateLocalized(meta.effective_from, language)}`
+                : language === 'bn'
+                  ? `প্রস্তাবিত কার্যকর: ${formatDateLocalized(meta.proposed_effective_date ?? meta.effective_date, language)}`
+                  : `Proposed Effective: ${formatDateLocalized(meta.proposed_effective_date ?? meta.effective_date, language)}`}
             </span>
           </div>
         </div>
+
+        <p className="rounded-xl border border-[#75E900]/30 bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
+          {language === 'bn'
+            ? `বর্তমানে আইনত কার্যকর গেজেট: ${active2023Meta.label_bn} (কার্যকর ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)})।`
+            : `Currently legally effective gazette: ${active2023Meta.label_en} (effective ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)}).`}
+        </p>
 
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">

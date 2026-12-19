@@ -48,7 +48,7 @@ import {
   isCustomGradeId,
   resolveDesignationLabel,
 } from '../data/rmgReference';
-import type { BloodGroup, Gender, WageScheduleId } from '../types/rmg';
+import type { BloodGroup, EmploymentCategory, Gender, WageScheduleId } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -72,6 +72,12 @@ import {
   isValidEmailAddress,
 } from '../utils/passwordStrength';
 import { getWageGradeRankTheme } from '../utils/wageGradeRank';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  isDraftWageScheduleId,
+  normalizeEmploymentCategory,
+  normalizeWageScheduleId,
+} from '../utils/wageScheduleResolver';
 
 
 
@@ -178,7 +184,10 @@ export const ProfilePage: React.FC = () => {
   const [companyId, setCompanyId] = useState(profile.company_id ?? '');
   const [branch, setBranch] = useState(profile.branch);
   const [wageScheduleId, setWageScheduleId] = useState<WageScheduleId>(
-    profile.wage_schedule_id ?? 'rmg-2026'
+    () => normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID
+  );
+  const [employmentCategory, setEmploymentCategory] = useState<EmploymentCategory>(
+    () => normalizeEmploymentCategory(profile.employment_category)
   );
   const [gradeId, setGradeId] = useState(profile.grade_id ?? activeGrade.id);
   const [customAddedGrades, setCustomAddedGrades] = useState<string[]>(() =>
@@ -242,7 +251,9 @@ export const ProfilePage: React.FC = () => {
     [language, profile.designation, profile.grade_id]
   );
 
-  const activeScheduleMeta = WAGE_SCHEDULES_METADATA['rmg-2026'];
+  const activeScheduleId =
+    normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+  const activeScheduleMeta = WAGE_SCHEDULES_METADATA[activeScheduleId];
   const formScheduleMeta = WAGE_SCHEDULES_METADATA[wageScheduleId];
 
   const effectiveOtRate = useMemo(
@@ -268,15 +279,16 @@ export const ProfilePage: React.FC = () => {
   };
 
   const openJobEditSheet = () => {
-    const curSchedule: WageScheduleId = 'rmg-2026';
-    const available2026Grades = getGradesForSchedule(curSchedule);
+    const curSchedule: WageScheduleId =
+      normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+    const availableGrades = getGradesForSchedule(curSchedule);
     const isCustomGrade = isCustomGradeId(profile.grade_id);
     const resolvedGradeId =
       isCustomGrade && profile.grade_id
         ? profile.grade_id
-        : available2026Grades.some((g) => g.id === profile.grade_id)
+        : availableGrades.some((g) => g.id === profile.grade_id)
           ? (profile.grade_id as string)
-          : available2026Grades[available2026Grades.length - 1]?.id ?? activeGrade.id;
+          : availableGrades[availableGrades.length - 1]?.id ?? activeGrade.id;
     const rawDesig = profile.designation?.trim() || getDefaultDesignationIdForGrade(resolvedGradeId);
     const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
 
@@ -285,6 +297,7 @@ export const ProfilePage: React.FC = () => {
     setCompanyId(profile.company_id ?? companies[0]?.id ?? '');
     setBranch(profile.branch);
     setWageScheduleId(curSchedule);
+    setEmploymentCategory(normalizeEmploymentCategory(profile.employment_category));
     setGradeId(resolvedGradeId);
     if (isCustomGrade && resolvedGradeId) {
       setCustomAddedGrades((prev) =>
@@ -305,7 +318,8 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleScheduleChange = (nextSched: string) => {
-    const typed: WageScheduleId = nextSched === 'rmg-2026' ? 'rmg-2026' : 'rmg-2026';
+    const typed: WageScheduleId =
+      normalizeWageScheduleId(nextSched) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
     setWageScheduleId(typed);
     if (isCustomGradeId(gradeId)) return;
     const nextGrades = getGradesForSchedule(typed);
@@ -420,6 +434,7 @@ export const ProfilePage: React.FC = () => {
       company_id: companyId || null,
       branch: cleanBranch,
       wage_schedule_id: wageScheduleId,
+      employment_category: employmentCategory,
       grade_id: gradeId || null,
       designation: finalDesignation,
       base_salary: Math.max(0, Number(baseSalary) || profile.base_salary),
@@ -709,6 +724,18 @@ export const ProfilePage: React.FC = () => {
   const scheduleOptions = useMemo<ModernSelectOption[]>(
     () => [
       {
+        value: 'rmg-2023',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
+        subtitle:
+          language === 'bn'
+            ? 'যাচাইকৃত গেজেট · কার্যকর: ১ ডিসেম্বর ২০২৩'
+            : 'Verified Gazette · Effective: Dec 1, 2023',
+        badge: language === 'bn' ? '২০২৩' : '2023',
+      },
+      {
         value: 'rmg-2026',
         label:
           language === 'bn'
@@ -716,9 +743,31 @@ export const ProfilePage: React.FC = () => {
             : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
         subtitle:
           language === 'bn'
-            ? 'কার্যকর: ১ ডিসেম্বর ২০২৬'
-            : 'Effective: Dec 1, 2026',
-        badge: '2026',
+            ? 'খসড়া প্রস্তাব · প্রকাশ: ১২ ডিসেম্বর ২০২৬'
+            : 'Draft Proposal · Published: Dec 12, 2026',
+        badge: language === 'bn' ? 'খসড়া' : 'Draft',
+      },
+    ],
+    [language]
+  );
+
+  const employmentCategoryOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      {
+        value: 'worker',
+        label: language === 'bn' ? 'শ্রমিক (Worker)' : 'Worker (Statutory Grade)',
+        subtitle:
+          language === 'bn'
+            ? 'অপারেটর, হেল্পার, QC ইত্যাদি'
+            : 'Operator, Helper, QC, etc.',
+      },
+      {
+        value: 'employee',
+        label: language === 'bn' ? 'কর্মকর্তা / স্টাফ (Employee)' : 'Employee / Staff / Officer',
+        subtitle:
+          language === 'bn'
+            ? 'সুপারভাইজার, HR, অ্যাকাউন্টস, ম্যানেজার'
+            : 'Supervisor, HR, Accounts, Manager',
       },
     ],
     [language]
@@ -729,7 +778,7 @@ export const ProfilePage: React.FC = () => {
     if (isCustomGradeId(gradeId) && gradeId) {
       customGradeIds.add(gradeId);
     }
-    const numericBase = Math.max(0, Number(baseSalary) || profile.base_salary || 17000);
+    const numericBase = Math.max(0, Number(baseSalary) || profile.base_salary || 12500);
     const customOpts: ModernSelectOption[] = Array.from(customGradeIds).map((cid) => {
       const built = buildCustomWageGrade(cid, numericBase);
       return {
@@ -1086,9 +1135,31 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs font-bold text-[var(--text-muted)]">
+                  {language === 'bn' ? 'চাকরির ধরন' : 'Category'}
+                </dt>
+                <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
+                  {normalizeEmploymentCategory(profile.employment_category) === 'employee'
+                    ? language === 'bn'
+                      ? 'কর্মকর্তা / স্টাফ'
+                      : 'Employee / Staff'
+                    : language === 'bn'
+                      ? 'শ্রমিক'
+                      : 'Worker'}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-2.5">
                 <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.wageSchedule')}</dt>
                 <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
-                  {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+                  <span>
+                    {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+                  </span>
+                  {isDraftWageScheduleId(activeScheduleId) && (
+                    <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 align-middle">
+                      {language === 'bn' ? 'খসড়া' : 'Draft'}
+                    </span>
+                  )}
                 </dd>
               </div>
 
@@ -1679,6 +1750,31 @@ export const ProfilePage: React.FC = () => {
             <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
               {language === 'bn' ? formScheduleMeta.source_bn : formScheduleMeta.source_en}
             </p>
+            {isDraftWageScheduleId(wageScheduleId) && (
+              <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                {language === 'bn'
+                  ? 'সতর্কতা: এটি খসড়া প্রস্তাব। চূড়ান্ত গেজেট প্রকাশিত না হওয়া পর্যন্ত ২০২৩ সালের মজুরি কাঠামোই আইনগতভাবে কার্যকর।'
+                  : 'Notice: Draft proposal. The 2023 Gazette remains legally effective until final enactment.'}
+              </p>
+            )}
+          </div>
+
+          {/* Employment Category (Worker vs Employee/Staff) */}
+          <div>
+            <label
+              htmlFor="edit-employment-category"
+              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+            >
+              {language === 'bn' ? 'চাকরির ধরন (শ্রমিক / স্টাফ)' : 'Employment Category'}
+            </label>
+            <ModernSelect
+              id="edit-employment-category"
+              value={employmentCategory}
+              onChange={(val) => setEmploymentCategory(normalizeEmploymentCategory(val))}
+              options={employmentCategoryOptions}
+              ariaLabel={language === 'bn' ? 'চাকরির ধরন' : 'Employment Category'}
+              showSelectedCheck
+            />
           </div>
 
           {/* Separate Wage Grade & Designation with Auto-Sync + (i) Info Buttons */}

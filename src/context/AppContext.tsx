@@ -100,6 +100,11 @@ import {
   validateAndPrepareLocalEmailChange,
 } from '../utils/accountSecurityHelpers';
 import { isValidEmailAddress } from '../utils/passwordStrength';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  normalizeEmploymentCategory,
+  normalizeWageScheduleId,
+} from '../utils/wageScheduleResolver';
 
 type PersistedState = PersistedAppState;
 
@@ -239,12 +244,14 @@ function hydratePersistedStatePayload(
     : null;
 
   const parsedProfile = parsed.profile;
-  const inferredScheduleId: WageScheduleId = 'rmg-2026';
+  const inferredScheduleId: WageScheduleId =
+    normalizeWageScheduleId(parsedProfile?.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
 
   const hydratedProfile: WorkerProfile = {
     ...defaultState.profile,
     ...(parsedProfile ?? {}),
     wage_schedule_id: inferredScheduleId,
+    employment_category: normalizeEmploymentCategory(parsedProfile?.employment_category),
     designation:
       parsedProfile?.designation ??
       getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
@@ -1016,7 +1023,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [notifyNetworkFailure]);
 
   const resolvedGrades = useMemo(
-    () => getGradesForSchedule(state.profile.wage_schedule_id ?? 'rmg-2026'),
+    () =>
+      getGradesForSchedule(
+        normalizeWageScheduleId(state.profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID
+      ),
     [state.profile.wage_schedule_id]
   );
 
@@ -1435,7 +1445,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (patch: Partial<WorkerProfile>) => {
       const curState = stateRef.current;
       const userId = curState.user?.id ?? curState.profile.id;
-      const scheduleId = patch.wage_schedule_id ?? curState.profile.wage_schedule_id ?? 'rmg-2026';
+      const scheduleId =
+        normalizeWageScheduleId(patch.wage_schedule_id) ??
+        normalizeWageScheduleId(curState.profile.wage_schedule_id) ??
+        DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
       const scheduleGrades = getGradesForSchedule(scheduleId);
       const nextCompanyId =
         patch.company_id !== undefined ? patch.company_id : curState.profile.company_id;
@@ -1460,6 +1473,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: userId,
         custom_company_name: resolvedCustomCompanyName,
         wage_schedule_id: scheduleId,
+        employment_category: normalizeEmploymentCategory(
+          patch.employment_category ?? curState.profile.employment_category
+        ),
         designation: patch.designation ?? getDefaultDesignationIdForGrade(selectedGrade.id),
         snack_bill_rate:
           patch.snack_bill_rate ?? curState.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
@@ -1551,7 +1567,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (patch: Partial<WorkerProfile>) => {
       const curState = stateRef.current;
       const prevProfile = curState.profile;
-      const nextScheduleId = patch.wage_schedule_id ?? prevProfile.wage_schedule_id ?? 'rmg-2026';
+      const nextScheduleId =
+        normalizeWageScheduleId(patch.wage_schedule_id) ??
+        normalizeWageScheduleId(prevProfile.wage_schedule_id) ??
+        DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
       const nextGrades = getGradesForSchedule(nextScheduleId);
       const nextGradeId = patch.grade_id ?? prevProfile.grade_id;
       const gradeOrScheduleChanged =
@@ -1588,6 +1607,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: resolvedUid,
         custom_company_name: resolvedCustomCompanyName,
         wage_schedule_id: nextScheduleId,
+        employment_category: normalizeEmploymentCategory(
+          patch.employment_category ?? prevProfile.employment_category
+        ),
         base_salary: patch.base_salary ?? computedBase,
       };
 

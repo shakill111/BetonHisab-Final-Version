@@ -26,7 +26,7 @@ import {
   getGradesForSchedule,
   isCustomGradeId,
 } from '../data/rmgReference';
-import type { AttendanceStatus } from '../types/rmg';
+import type { AttendanceStatus, WageScheduleId } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -51,6 +51,11 @@ import {
   toBengaliDigits,
 } from '../utils/dateHelpers';
 import { getWageGradeRankTheme } from '../utils/wageGradeRank';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  isDraftWageScheduleId,
+  normalizeWageScheduleId,
+} from '../utils/wageScheduleResolver';
 
 type CalcMode = 'daily' | 'monthly';
 
@@ -103,14 +108,56 @@ export const CalculatorPage: React.FC = () => {
     });
   };
 
-  const scheduleId = 'rmg-2026' as const;
+  const [scheduleId, setScheduleId] = useState<WageScheduleId>(
+    () => normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID
+  );
   const scheduleGrades = useMemo(() => {
     const baseGrades = getGradesForSchedule(scheduleId);
     if (isCustomGradeId(activeGrade.id)) {
       return [activeGrade, ...baseGrades];
     }
     return baseGrades;
-  }, [activeGrade]);
+  }, [activeGrade, scheduleId]);
+
+  const scheduleOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      {
+        value: 'rmg-2023',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
+        hint:
+          language === 'bn'
+            ? 'যাচাইকৃত গেজেট · ১ ডিসেম্বর ২০২৩ থেকে কার্যকর'
+            : 'Verified Gazette · Effective Dec 1, 2023',
+        badge: language === 'bn' ? '২০২৩' : '2023',
+      },
+      {
+        value: 'rmg-2026',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
+        hint:
+          language === 'bn'
+            ? 'খসড়া প্রস্তাব · চূড়ান্ত গেজেট নয়'
+            : 'Draft Proposal · Not Yet Enacted',
+        badge: language === 'bn' ? 'খসড়া' : 'Draft',
+      },
+    ],
+    [language]
+  );
+
+  const handleScheduleSelect = (nextValue: string) => {
+    const nextSched = normalizeWageScheduleId(nextValue) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+    setScheduleId(nextSched);
+    const nextGrades = getGradesForSchedule(nextSched);
+    if (!isCustomGradeId(gradeId) && !nextGrades.some((g) => g.id === gradeId)) {
+      const fallback = nextGrades[nextGrades.length - 1];
+      if (fallback) setGradeId(fallback.id);
+    }
+  };
 
   const [gradeId, setGradeId] = useState<string>(() =>
     scheduleGrades.some((g) => g.id === activeGrade.id)
@@ -414,22 +461,45 @@ export const CalculatorPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
         <section className="lg:col-span-7 rounded-3xl glossy-card p-5 space-y-4">
-          {/* Active 2026 Wage Board Reference */}
-          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          {/* Wage Schedule Reference & Switcher */}
+          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t('calculator.schedulePreset')}
               </p>
-              <p className="mt-0.5 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
-                {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
-                {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
-              </p>
+              <span
+                className={
+                  isDraftWageScheduleId(scheduleId)
+                    ? 'shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 tabular-nums'
+                    : 'shrink-0 rounded-lg border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums'
+                }
+              >
+                {isDraftWageScheduleId(scheduleId)
+                  ? language === 'bn'
+                    ? 'খসড়া'
+                    : 'Draft'
+                  : language === 'bn'
+                    ? '২০২৩ কার্যকর'
+                    : '2023 Active'}
+              </span>
             </div>
-            <span className="shrink-0 rounded-lg border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums">
-              {language === 'bn' ? '২০২৬' : '2026'}
-            </span>
+            <ModernSelect
+              id="calc-schedule"
+              value={scheduleId}
+              onChange={handleScheduleSelect}
+              options={scheduleOptions}
+              ariaLabel={t('calculator.schedulePreset')}
+            />
+            <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+              {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
+            </p>
+            {isDraftWageScheduleId(scheduleId) && (
+              <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                {language === 'bn'
+                  ? 'সতর্কতা: এটি খসড়া গেজেট প্রস্তাব (প্রকাশ: ১২ ডিসেম্বর ২০২৬)। চূড়ান্ত গেজেট না হওয়া পর্যন্ত ২০২৩ সালের মজুরি কাঠামোই আইনগতভাবে কার্যকর।'
+                  : 'Notice: Draft gazette proposal (published Dec 12, 2026). The 2023 Gazette remains legally effective until final enactment.'}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

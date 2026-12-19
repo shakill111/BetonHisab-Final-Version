@@ -33,13 +33,18 @@ import {
   roundCurrency,
   toNonNegativeFinite,
 } from './salaryCore';
+import { resolveScheduleForCalculation } from './wageScheduleResolver';
 
 export type PayrollValidationWarning =
   | 'missing_grade_estimated_basic'
   | 'negative_input_clamped'
   | 'duplicate_attendance_dates_deduplicated'
   | 'duplicate_overtime_dates_deduplicated'
-  | 'unowned_records_excluded';
+  | 'unowned_records_excluded'
+  | 'draft_wage_schedule_selected'
+  | 'historical_schedule_missing'
+  | 'unknown_wage_schedule'
+  | 'employee_category_no_statutory_grade';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -177,11 +182,32 @@ export function calculateMonthSalary(
     warnings.push('negative_input_clamped');
   }
 
+  let resolvedScheduleId: WageScheduleId | undefined = wageScheduleId;
+  if (!providedGrade || wageScheduleId !== undefined) {
+    const scheduleRes = resolveScheduleForCalculation({
+      periodDate: `${monthYear}-01`,
+      requestedScheduleId: wageScheduleId ?? undefined,
+      employmentCategory: profile.employment_category ?? 'worker',
+    });
+    for (const w of scheduleRes.warnings) {
+      if (!warnings.includes(w)) {
+        warnings.push(w);
+      }
+    }
+    const hasPositiveBaseSalary =
+      typeof profile.base_salary === 'number' &&
+      Number.isFinite(profile.base_salary) &&
+      profile.base_salary > 0;
+    if (scheduleRes.effectiveScheduleId && (wageScheduleId !== undefined || hasPositiveBaseSalary)) {
+      resolvedScheduleId = scheduleRes.effectiveScheduleId;
+    }
+  }
+
   const effectiveGrade = resolveEffectiveWageGrade({
     grade: providedGrade,
     gradeId: profile.grade_id,
     baseSalary: profile.base_salary,
-    wageScheduleId,
+    wageScheduleId: resolvedScheduleId,
     customOtRate: profile.custom_ot_rate,
   });
 

@@ -25,7 +25,7 @@ import {
   isCustomGradeId,
   resolveDesignationLabel,
 } from '../data/rmgReference';
-import type { BloodGroup, Gender, WageScheduleId } from '../types/rmg';
+import type { BloodGroup, EmploymentCategory, Gender, WageScheduleId } from '../types/rmg';
 import { calculateGrossFromGrade, calculateHourlyOtRate } from '../utils/calculations';
 import {
   formatCurrencyBDT,
@@ -33,6 +33,12 @@ import {
   getTodayIsoDate,
 } from '../utils/dateHelpers';
 import { getWageGradeRankTheme } from '../utils/wageGradeRank';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  isDraftWageScheduleId,
+  normalizeEmploymentCategory,
+  normalizeWageScheduleId,
+} from '../utils/wageScheduleResolver';
 
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
@@ -73,7 +79,10 @@ export const OnboardingPage: React.FC = () => {
   const [selectedCompanyId, setSelectedCompanyId] = useState(companies[0]?.id ?? '');
   const [branch, setBranch] = useState(companies[0]?.branches[0] ?? '');
 
-  const [wageScheduleId, setWageScheduleId] = useState<WageScheduleId>('rmg-2026');
+  const [wageScheduleId, setWageScheduleId] = useState<WageScheduleId>(
+    DEFAULT_LEGAL_WAGE_SCHEDULE_ID
+  );
+  const [employmentCategory, setEmploymentCategory] = useState<EmploymentCategory>('worker');
   const scheduleGrades = useMemo(() => getGradesForSchedule(wageScheduleId), [wageScheduleId]);
   const [selectedGradeId, setSelectedGradeId] = useState<string>('grade-4');
   const [customAddedGrades, setCustomAddedGrades] = useState<string[]>([]);
@@ -112,12 +121,12 @@ export const OnboardingPage: React.FC = () => {
     scheduleGrades.find((g) => g.id === 'grade-4') ?? scheduleGrades[scheduleGrades.length - 1];
 
   const [baseSalary, setBaseSalary] = useState<string>(
-    initialDefaultGrade ? String(calculateGrossFromGrade(initialDefaultGrade)) : '17000'
+    initialDefaultGrade ? String(calculateGrossFromGrade(initialDefaultGrade)) : '12500'
   );
   const [otRate, setOtRate] = useState<string>(
     initialDefaultGrade
       ? String(calculateHourlyOtRate(initialDefaultGrade.basic_wage))
-      : '88.27'
+      : '64.42'
   );
   const [otManuallyEdited, setOtManuallyEdited] = useState(false);
   const [attendanceBonus, setAttendanceBonus] = useState<string>('300');
@@ -154,10 +163,47 @@ export const OnboardingPage: React.FC = () => {
   const scheduleOptions = useMemo<ModernSelectOption[]>(
     () => [
       {
+        value: 'rmg-2023',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
+        hint:
+          language === 'bn'
+            ? 'যাচাইকৃত গেজেট · ১ ডিসেম্বর ২০২৩ থেকে কার্যকর'
+            : 'Verified Gazette · Effective Dec 1, 2023',
+        badge: language === 'bn' ? '২০২৩' : '2023',
+      },
+      {
         value: 'rmg-2026',
-        label: language === 'bn' ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
-        hint: language === 'bn' ? '১ ডিসেম্বর ২০২৬ থেকে কার্যকর' : 'Effective Dec 1, 2026',
-        badge: '2026',
+        label:
+          language === 'bn'
+            ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn
+            : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
+        hint:
+          language === 'bn'
+            ? 'খসড়া প্রস্তাব · চূড়ান্ত গেজেট নয়'
+            : 'Draft Proposal · Not Yet Enacted',
+        badge: language === 'bn' ? 'খসড়া' : 'Draft',
+      },
+    ],
+    [language]
+  );
+
+  const employmentCategoryOptions = useMemo<ModernSelectOption[]>(
+    () => [
+      {
+        value: 'worker',
+        label: language === 'bn' ? 'শ্রমিক (Worker)' : 'Worker (Statutory Grade)',
+        hint: language === 'bn' ? 'অপারেটর, হেল্পার, QC ইত্যাদি' : 'Operator, Helper, QC, etc.',
+      },
+      {
+        value: 'employee',
+        label: language === 'bn' ? 'কর্মকর্তা / স্টাফ (Employee)' : 'Employee / Staff / Officer',
+        hint:
+          language === 'bn'
+            ? 'সুপারভাইজার, HR, অ্যাকাউন্টস, ম্যানেজার'
+            : 'Supervisor, HR, Accounts, Manager',
       },
     ],
     [language]
@@ -168,7 +214,7 @@ export const OnboardingPage: React.FC = () => {
     if (isCustomGradeId(selectedGradeId) && selectedGradeId) {
       customIds.add(selectedGradeId);
     }
-    const numericBase = Math.max(0, Number(baseSalary) || 17000);
+    const numericBase = Math.max(0, Number(baseSalary) || 12500);
     const customOpts: ModernSelectOption[] = Array.from(customIds).map((cid) => {
       const built = buildCustomWageGrade(cid, numericBase);
       return {
@@ -222,8 +268,9 @@ export const OnboardingPage: React.FC = () => {
     [designationChoice, selectedGradeId]
   );
 
-  const handleScheduleChange = (_nextSched: string) => {
-    const sched: WageScheduleId = 'rmg-2026';
+  const handleScheduleChange = (nextSched: string) => {
+    const sched: WageScheduleId =
+      normalizeWageScheduleId(nextSched) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
     setWageScheduleId(sched);
     if (isCustomGradeId(selectedGradeId)) return;
     const nextList = getGradesForSchedule(sched);
@@ -400,6 +447,7 @@ export const OnboardingPage: React.FC = () => {
         company_id: fallbackCompanyId,
         branch: fallbackBranch,
         wage_schedule_id: wageScheduleId,
+        employment_category: employmentCategory,
         grade_id: resolvedGradeId,
         designation: resolvedDesignationValue,
         gender,
@@ -428,7 +476,7 @@ export const OnboardingPage: React.FC = () => {
     const otNum = Number(otRate);
     const bonusNum = Math.max(0, Number(attendanceBonus) || 0);
     const resolvedGrade =
-      presetGrade ?? buildCustomWageGrade(selectedGradeId, Math.max(0, baseNum || 17000));
+      presetGrade ?? buildCustomWageGrade(selectedGradeId, Math.max(0, baseNum || 12500));
     const defaultRate = calculateHourlyOtRate(resolvedGrade.basic_wage);
     const isCustomOt = Math.abs(otNum - defaultRate) > 0.01;
     const cleanBranch = branch.trim();
@@ -446,6 +494,7 @@ export const OnboardingPage: React.FC = () => {
         company_id: selectedCompanyId,
         branch: cleanBranch,
         wage_schedule_id: wageScheduleId,
+        employment_category: employmentCategory,
         grade_id: selectedGradeId,
         designation: resolvedDesignationValue,
         gender,
@@ -707,6 +756,29 @@ export const OnboardingPage: React.FC = () => {
                   <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
                     {language === 'bn' ? activeScheduleMeta.source_bn : activeScheduleMeta.source_en}
                   </p>
+                  {isDraftWageScheduleId(wageScheduleId) && (
+                    <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                      {language === 'bn'
+                        ? 'সতর্কতা: এটি খসড়া প্রস্তাব। চূড়ান্ত গেজেট প্রকাশিত না হওয়া পর্যন্ত ২০২৩ সালের মজুরি কাঠামোই কার্যকর।'
+                        : 'Notice: Draft proposal. The 2023 Gazette remains legally effective until final enactment.'}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ob-employment-category"
+                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                  >
+                    {language === 'bn' ? 'চাকরির ধরন (শ্রমিক / স্টাফ)' : 'Employment Category'}
+                  </label>
+                  <ModernSelect
+                    id="ob-employment-category"
+                    value={employmentCategory}
+                    onChange={(val) => setEmploymentCategory(normalizeEmploymentCategory(val))}
+                    options={employmentCategoryOptions}
+                    ariaLabel={language === 'bn' ? 'চাকরির ধরন' : 'Employment Category'}
+                  />
                 </div>
 
                 <div>

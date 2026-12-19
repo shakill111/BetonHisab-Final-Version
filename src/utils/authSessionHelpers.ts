@@ -33,6 +33,11 @@ import { createDefaultLeavePolicySettings } from './leaveHolidayEngine';
 import type { ReminderTracker } from './notificationEngine';
 import { createBlankProfile, isUuid, normalizeGender } from './profileHydrationHelpers';
 import { resolveLegacyRecordsOwnership } from './salaryCore';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  normalizeEmploymentCategory,
+  normalizeWageScheduleId,
+} from './wageScheduleResolver';
 
 export const DEMO_WORKER_ID = 'worker-local-01';
 export const DEMO_WORKER_EMAIL = 'rahima.worker@betonhisab.bd';
@@ -309,11 +314,14 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     parsed.profile && typeof parsed.profile === 'object'
       ? (parsed.profile as Partial<WorkerProfile>)
       : {};
+  const resolvedScheduleId =
+    normalizeWageScheduleId(parsedProfile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
   const hydratedProfile: WorkerProfile = {
     ...defaultState.profile,
     ...parsedProfile,
     id: parsedProfile.id || userId,
-    wage_schedule_id: 'rmg-2026',
+    wage_schedule_id: resolvedScheduleId,
+    employment_category: normalizeEmploymentCategory(parsedProfile.employment_category),
     designation:
       parsedProfile.designation ??
       getDefaultDesignationIdForGrade(parsedProfile.grade_id ?? defaultState.profile.grade_id),
@@ -408,7 +416,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     companies: Array.isArray(parsed.companies) && parsed.companies.length > 0
       ? (parsed.companies as Company[])
       : defaultState.companies,
-    grades: getGradesForSchedule('rmg-2026'),
+    grades: getGradesForSchedule(resolvedScheduleId),
     helplines:
       Array.isArray(parsed.helplines) && parsed.helplines.length >= OFFICIAL_HELPLINES.length
         ? (parsed.helplines as Helpline[])

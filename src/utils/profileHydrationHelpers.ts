@@ -1,7 +1,12 @@
-import { INITIAL_COMPANIES, RMG_2026_GRADES, getDefaultDesignationIdForGrade } from '../data/rmgReference';
-import type { Gender, WageScheduleId, WorkerProfile } from '../types/rmg';
+import { INITIAL_COMPANIES, OFFICIAL_2023_GRADES, getDefaultDesignationIdForGrade } from '../data/rmgReference';
+import type { EmploymentCategory, Gender, WageScheduleId, WorkerProfile } from '../types/rmg';
 import { DEFAULT_NIGHT_BILL_BDT, DEFAULT_SNACK_BILL_BDT } from './calculations';
 import { getTodayIsoDate, parseIsoDateParts } from './dateHelpers';
+import {
+  DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+  normalizeEmploymentCategory,
+  normalizeWageScheduleId,
+} from './wageScheduleResolver';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -20,6 +25,7 @@ export interface ProfileMetaSnapshot {
   worker_id: string;
   join_date: string;
   wage_schedule_id: WageScheduleId;
+  employment_category?: EmploymentCategory;
   grade_id: string | null;
   designation?: string;
   gender?: Gender | '';
@@ -40,7 +46,7 @@ export interface ProfileMetaSnapshot {
 }
 
 export function createBlankProfile(userId: string): WorkerProfile {
-  const defaultGrade = RMG_2026_GRADES[3] ?? RMG_2026_GRADES[0];
+  const defaultGrade = OFFICIAL_2023_GRADES[3] ?? OFFICIAL_2023_GRADES[0];
   return {
     id: userId,
     full_name: '',
@@ -49,7 +55,8 @@ export function createBlankProfile(userId: string): WorkerProfile {
     branch: INITIAL_COMPANIES[0]?.branches[0] ?? '',
     worker_id: '',
     join_date: getTodayIsoDate(),
-    wage_schedule_id: 'rmg-2026',
+    wage_schedule_id: DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+    employment_category: 'worker',
     grade_id: defaultGrade.id,
     designation: getDefaultDesignationIdForGrade(defaultGrade.id),
     gender: '',
@@ -90,7 +97,8 @@ export function extractProfileMeta(
     branch: prof.branch,
     worker_id: prof.worker_id,
     join_date: prof.join_date,
-    wage_schedule_id: prof.wage_schedule_id ?? 'rmg-2026',
+    wage_schedule_id: normalizeWageScheduleId(prof.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+    employment_category: normalizeEmploymentCategory(prof.employment_category),
     grade_id: prof.grade_id,
     designation: prof.designation,
     gender: prof.gender,
@@ -120,7 +128,8 @@ export function buildSupabaseProfilePayload(prof: WorkerProfile) {
     branch: prof.branch ?? '',
     worker_id: prof.worker_id ?? '',
     join_date: prof.join_date || getTodayIsoDate(),
-    wage_schedule_id: prof.wage_schedule_id ?? 'rmg-2026',
+    wage_schedule_id: normalizeWageScheduleId(prof.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
+    employment_category: normalizeEmploymentCategory(prof.employment_category),
     grade_id: isUuid(prof.grade_id) ? prof.grade_id : null,
     grade_code: prof.grade_id ?? 'grade-4',
     designation: prof.designation ?? getDefaultDesignationIdForGrade(prof.grade_id),
@@ -297,6 +306,18 @@ export function mergeHydratedProfile(params: {
       (typeof local?.custom_company_name === 'string' && local.custom_company_name) ||
       '';
 
+  const dbScheduleId = normalizeWageScheduleId((db as Record<string, unknown> | null)?.wage_schedule_id);
+  const metaScheduleId = normalizeWageScheduleId(meta?.wage_schedule_id);
+  const localScheduleId = normalizeWageScheduleId(local?.wage_schedule_id);
+  const resolvedWageScheduleId: WageScheduleId = dbIsStaleOrUnsynced
+    ? localScheduleId ?? metaScheduleId ?? dbScheduleId ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID
+    : dbScheduleId ?? metaScheduleId ?? localScheduleId ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+
+  const dbCategory = (db as Record<string, unknown> | null)?.employment_category;
+  const resolvedEmploymentCategory: EmploymentCategory = dbIsStaleOrUnsynced
+    ? normalizeEmploymentCategory(local?.employment_category ?? meta?.employment_category ?? dbCategory)
+    : normalizeEmploymentCategory(dbCategory ?? meta?.employment_category ?? local?.employment_category);
+
   return {
     ...merged,
     id: params.uid,
@@ -304,7 +325,8 @@ export function mergeHydratedProfile(params: {
     custom_company_name: resolvedCustomCompanyName,
     grade_id: resolvedGradeId ?? null,
     join_date: resolvedJoinDate,
-    wage_schedule_id: 'rmg-2026',
+    wage_schedule_id: resolvedWageScheduleId,
+    employment_category: resolvedEmploymentCategory,
     designation: resolvedDesignation,
     gender: resolvedGender,
   };

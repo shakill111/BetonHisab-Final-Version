@@ -45,19 +45,48 @@ export type HolidayEventType =
   | 'compensatory_weekly_holiday'
   | 'alternative_holiday';
 export type WageScheduleId = 'rmg-2026' | 'rmg-2023';
-export type WageVerificationStatus = 'gazetted_verified' | 'board_finalized_sro_pending';
+export type EmploymentCategory = 'worker' | 'employee';
+export type LegalWageScheduleStatus =
+  | 'verified_gazetted'
+  | 'draft'
+  | 'proposed'
+  | 'superseded'
+  | 'unverified';
+export type WageVerificationStatus =
+  | 'gazetted_verified'
+  | 'board_finalized_sro_pending'
+  | LegalWageScheduleStatus;
 export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'O+' | 'O-' | 'AB+' | 'AB-';
 export type Gender = 'male' | 'female';
 
 export interface WageScheduleMetadata {
   id: WageScheduleId;
   year: number;
+  version?: string;
+  industry_type?: EstablishmentType;
+  employment_category?: EmploymentCategory;
   label_en: string;
   label_bn: string;
   source_en: string;
   source_bn: string;
+  source_reference?: string;
+  source_url?: string;
   published_date: string;
+  /**
+   * Legally effective start date (YYYY-MM-DD) ONLY for enacted gazettes.
+   * For draft/proposed schedules this is `null`.
+   */
+  effective_from?: string | null;
+  effective_to?: string | null;
+  /** Proposed effective date cited in a draft recommendation (NOT legally enforced). */
+  proposed_effective_date?: string | null;
+  /** Backward-compatible display string; never treated as proof of legal effect. */
   effective_date: string;
+  legal_status?: LegalWageScheduleStatus;
+  is_legally_effective?: boolean;
+  annual_increment_percent?: number;
+  apprentice_gross_bdt?: number;
+  other_statutory_components?: Record<string, number>;
   verification_status: WageVerificationStatus;
   verification_note_en: string;
   verification_note_bn: string;
@@ -70,6 +99,7 @@ export interface RoleDesignationOption {
   label_en: string;
   label_bn: string;
   default_grade_id: string;
+  employment_category?: EmploymentCategory;
   category_en: string;
   category_bn: string;
 }
@@ -109,6 +139,7 @@ export interface WorkerProfile {
   worker_id: string;
   join_date: string;
   wage_schedule_id?: WageScheduleId;
+  employment_category?: EmploymentCategory;
   grade_id: string | null;
   designation?: string;
   gender?: Gender | '';

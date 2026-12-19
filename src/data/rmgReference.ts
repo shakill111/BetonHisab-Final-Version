@@ -3,9 +3,11 @@ import type {
   AttendanceRecord,
   BloodGroup,
   Company,
+  EmploymentCategory,
   Helpline,
   LanguagePref,
   LeaveRequest,
+  LegalWageScheduleStatus,
   OvertimeRecord,
   PaySlip,
   RoleDesignationOption,
@@ -23,6 +25,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Senior Operator / Master',
     label_bn: 'সিনিয়র অপারেটর / মাস্টার',
     default_grade_id: 'grade-1',
+    employment_category: 'worker',
     category_en: 'Grade 1 Default',
     category_bn: 'গ্রেড ১ ডিফল্ট',
   },
@@ -31,6 +34,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Pattern / Sample Maker',
     label_bn: 'প্যাটার্ন / স্যাম্পল মেকার',
     default_grade_id: 'grade-1',
+    employment_category: 'worker',
     category_en: 'Technical / Pattern',
     category_bn: 'টেকনিক্যাল / প্যাটার্ন',
   },
@@ -39,6 +43,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Sewing Operator',
     label_bn: 'সুইং অপারেটর',
     default_grade_id: 'grade-2',
+    employment_category: 'worker',
     category_en: 'Grade 2 Default',
     category_bn: 'গ্রেড ২ ডিফল্ট',
   },
@@ -47,6 +52,25 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Quality Inspector / Checker',
     label_bn: 'কোয়ালিটি ইন্সপেক্টর / চেকার',
     default_grade_id: 'grade-2',
+    employment_category: 'worker',
+    category_en: 'Quality Control',
+    category_bn: 'কোয়ালিটি কন্ট্রোল',
+  },
+  {
+    id: 'senior-qc',
+    label_en: 'Senior QC',
+    label_bn: 'সিনিয়র কিউসি (QC)',
+    default_grade_id: 'grade-1',
+    employment_category: 'worker',
+    category_en: 'Quality Control',
+    category_bn: 'কোয়ালিটি কন্ট্রোল',
+  },
+  {
+    id: 'junior-qc',
+    label_en: 'Junior QC',
+    label_bn: 'জুনিয়র কিউসি (QC)',
+    default_grade_id: 'grade-3',
+    employment_category: 'worker',
     category_en: 'Quality Control',
     category_bn: 'কোয়ালিটি কন্ট্রোল',
   },
@@ -55,6 +79,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Cutting Operator',
     label_bn: 'কাটিং অপারেটর',
     default_grade_id: 'grade-2',
+    employment_category: 'worker',
     category_en: 'Cutting Section',
     category_bn: 'কাটিং সেকশন',
   },
@@ -63,6 +88,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Junior Operator',
     label_bn: 'জুনিয়র অপারেটর',
     default_grade_id: 'grade-3',
+    employment_category: 'worker',
     category_en: 'Grade 3 Default',
     category_bn: 'গ্রেড ৩ ডিফল্ট',
   },
@@ -71,6 +97,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Finishing / Ironman',
     label_bn: 'ফিনিশিং / আয়রনম্যান',
     default_grade_id: 'grade-3',
+    employment_category: 'worker',
     category_en: 'Finishing Section',
     category_bn: 'ফিনিশিং সেকশন',
   },
@@ -79,6 +106,7 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'General Helper',
     label_bn: 'সাধারণ হেল্পার',
     default_grade_id: 'grade-4',
+    employment_category: 'worker',
     category_en: 'Grade 4 Default',
     category_bn: 'গ্রেড ৪ ডিফল্ট',
   },
@@ -87,8 +115,55 @@ export const RMG_DESIGNATIONS: RoleDesignationOption[] = [
     label_en: 'Packer / Folder',
     label_bn: 'প্যাকার / ফোল্ডার',
     default_grade_id: 'grade-4',
+    employment_category: 'worker',
     category_en: 'Packing Section',
     category_bn: 'প্যাকিং সেকশন',
+  },
+  // Staff / Employee / Officer classifications (separate from Schedule "Ka" worker grades)
+  {
+    id: 'assistant-supervisor',
+    label_en: 'Assistant Supervisor',
+    label_bn: 'সহকারী সুপারভাইজার',
+    default_grade_id: 'custom:Staff / Employee',
+    employment_category: 'employee',
+    category_en: 'Staff / Supervision',
+    category_bn: 'স্টাফ / সুপারভিশন',
+  },
+  {
+    id: 'supervisor',
+    label_en: 'Supervisor',
+    label_bn: 'সুপারভাইজার',
+    default_grade_id: 'custom:Staff / Employee',
+    employment_category: 'employee',
+    category_en: 'Staff / Supervision',
+    category_bn: 'স্টাফ / সুপারভিশন',
+  },
+  {
+    id: 'hr-officer',
+    label_en: 'HR Officer',
+    label_bn: 'এইচআর অফিসার',
+    default_grade_id: 'custom:Staff / Employee',
+    employment_category: 'employee',
+    category_en: 'Staff / Administration',
+    category_bn: 'স্টাফ / প্রশাসন',
+  },
+  {
+    id: 'accounts-officer',
+    label_en: 'Accounts Officer',
+    label_bn: 'হিসাবরক্ষণ অফিসার',
+    default_grade_id: 'custom:Staff / Employee',
+    employment_category: 'employee',
+    category_en: 'Staff / Accounts',
+    category_bn: 'স্টাফ / হিসাব বিভাগ',
+  },
+  {
+    id: 'manager',
+    label_en: 'Manager',
+    label_bn: 'ম্যানেজার',
+    default_grade_id: 'custom:Staff / Employee',
+    employment_category: 'employee',
+    category_en: 'Management / Officer',
+    category_bn: 'ব্যবস্থাপনা / কর্মকর্তা',
   },
 ];
 
@@ -106,6 +181,21 @@ export function getDefaultDesignationIdForGrade(gradeId: string | null | undefin
   return 'general-helper';
 }
 
+export function getDesignationsForCategory(category?: EmploymentCategory): RoleDesignationOption[] {
+  if (!category) return RMG_DESIGNATIONS;
+  return RMG_DESIGNATIONS.filter((d) => (d.employment_category ?? 'worker') === category);
+}
+
+export function resolveEmploymentCategoryFromDesignation(
+  designation: string | undefined
+): EmploymentCategory {
+  const target = designation?.trim();
+  if (!target) return 'worker';
+  const matched = RMG_DESIGNATIONS.find((d) => d.id === target);
+  if (matched?.employment_category) return matched.employment_category;
+  return 'worker';
+}
+
 export function resolveDesignationLabel(
   designation: string | undefined,
   gradeId: string | null | undefined,
@@ -119,9 +209,9 @@ export function resolveDesignationLabel(
   return target;
 }
 
-// 2026 RMG Minimum Wage Board Schedule (Board finalized Nov 25, 2026; Effective Dec 1, 2026)
-// Note: Gross totals (21,500 / 20,000 / 19,200 / 17,000) & ~54% Grade-4 basic (9,180) reflect Board decision;
-// exact allowance line items can be edited manually to match each factory's pay slip / SRO confirmation.
+// 2026 RMG Draft Recommendation Grades — legacy compatibility table preserved for existing
+// profiles & Phase 2 tests. LEGAL STATUS: DRAFT (NOT enacted as a final SRO as of Dec 19, 2026).
+// Do NOT auto-activate in ordinary statutory payroll calculations.
 export const RMG_2026_GRADES: WageGrade[] = [
   {
     id: 'grade-1',
@@ -158,8 +248,8 @@ export const RMG_2026_GRADES: WageGrade[] = [
   },
   {
     id: 'grade-4',
-    grade_name: 'Grade 4 — General Helper (2026 Minimum Floor)',
-    grade_name_bn: 'গ্রেড ৪ — সাধারণ হেল্পার (২০২৬ ন্যূনতম মজুরি)',
+    grade_name: 'Grade 4 — General Helper (2026 Draft Floor)',
+    grade_name_bn: 'গ্রেড ৪ — সাধারণ হেল্পার (২০২৬ খসড়া ন্যূনতম মজুরি)',
     basic_wage: 9180,
     house_rent: 4590,
     medical: 900,
@@ -169,7 +259,56 @@ export const RMG_2026_GRADES: WageGrade[] = [
   },
 ];
 
-// Official 2023 Bangladesh RMG Minimum Wage Gazette (Effective December 2023)
+// Official Dec 12, 2026 Draft Gazette figures (Notification No. 40.04.0000.000.002.36.0008.26.243).
+// Reference ONLY — subject to 14-day objection/review window; NOT enacted as a final wage order.
+export const RMG_2026_DRAFT_GAZETTE_GRADES: WageGrade[] = [
+  {
+    id: 'grade-1',
+    grade_name: 'Grade 1 — Senior Operator / Senior Cutter (2026 Draft)',
+    grade_name_bn: 'গ্রেড ১ — সিনিয়র অপারেটর / সিনিয়র কাটার (২০২৬ খসড়া)',
+    basic_wage: 12180,
+    house_rent: 6090,
+    medical: 1000,
+    conveyance: 730,
+    food: 1500,
+    default_ot_rate: 117.12,
+  },
+  {
+    id: 'grade-2',
+    grade_name: 'Grade 2 — Operator / Quality Inspector (2026 Draft)',
+    grade_name_bn: 'গ্রেড ২ — অপারেটর / কোয়ালিটি ইন্সপেক্টর (২০২৬ খসড়া)',
+    basic_wage: 11180,
+    house_rent: 5590,
+    medical: 1000,
+    conveyance: 730,
+    food: 1500,
+    default_ot_rate: 107.5,
+  },
+  {
+    id: 'grade-3',
+    grade_name: 'Grade 3 — Junior Operator / Experienced Helper (2026 Draft)',
+    grade_name_bn: 'গ্রেড ৩ — জুনিয়র অপারেটর / অভিজ্ঞ হেল্পার (২০২৬ খসড়া)',
+    basic_wage: 10648,
+    house_rent: 5324,
+    medical: 1000,
+    conveyance: 730,
+    food: 1500,
+    default_ot_rate: 102.38,
+  },
+  {
+    id: 'grade-4',
+    grade_name: 'Grade 4 — General Helper (2026 Draft Floor)',
+    grade_name_bn: 'গ্রেড ৪ — সাধারণ হেল্পার (২০২৬ খসড়া সর্বনিম্ন)',
+    basic_wage: 9180,
+    house_rent: 4590,
+    medical: 1000,
+    conveyance: 730,
+    food: 1500,
+    default_ot_rate: 88.27,
+  },
+];
+
+// Legally Effective 2023 Bangladesh RMG Minimum Wage Gazette (Effective Dec 1, 2023; published Dec 20, 2023)
 export const OFFICIAL_2023_GRADES: WageGrade[] = [
   {
     id: 'grade-1',
@@ -221,48 +360,186 @@ export const WAGE_SCHEDULES_METADATA: Record<WageScheduleId, WageScheduleMetadat
   'rmg-2026': {
     id: 'rmg-2026',
     year: 2026,
-    label_en: '2026 RMG Wage Board (৳17,000 Floor)',
-    label_bn: '২০২৬ মজুরি বোর্ড (সর্বনিম্ন ৳১৭,০০০)',
-    source_en: 'Bangladesh RMG Minimum Wage Board Final Decision & Dec 2026 Notification',
-    source_bn: 'বাংলাদেশ গার্মেন্টস ন্যূনতম মজুরি বোর্ড চূড়ান্ত সিদ্ধান্ত ও ডিসেম্বর ২০২৬ বিজ্ঞপ্তি',
-    published_date: '2026-11-25',
+    version: '2026-draft-1',
+    industry_type: 'factory',
+    employment_category: 'worker',
+    label_en: '2026 RMG Draft Recommendation (৳17,000 Floor)',
+    label_bn: '২০২৬ খসড়া সুপারিশ (সর্বনিম্ন ৳১৭,০০০)',
+    source_en:
+      'Ministry of Labour & Employment / Minimum Wage Board — Draft Gazette Notification No. 40.04.0000.000.002.36.0008.26.243',
+    source_bn:
+      'শ্রম ও কর্মসংস্থান মন্ত্রণালয় / নিম্নতম মজুরি বোর্ড — খসড়া গেজেট প্রজ্ঞাপন নং ৪০.০৪.০০০০.০০০.০০২.৩৬.০০০৮.২৬.২৪৩',
+    source_reference: 'Notification No. 40.04.0000.000.002.36.0008.26.243 (pp. 27825–27839)',
+    source_url: 'https://www.dpp.gov.bd/',
+    published_date: '2026-12-12',
+    effective_from: null,
+    effective_to: null,
+    proposed_effective_date: '2026-12-01',
     effective_date: '2026-12-01',
-    verification_status: 'board_finalized_sro_pending',
+    legal_status: 'draft',
+    is_legally_effective: false,
+    annual_increment_percent: 5,
+    apprentice_gross_bdt: 13505,
+    other_statutory_components: {
+      medical_draft_bdt: 1000,
+      transport_draft_bdt: 730,
+      food_draft_bdt: 1500,
+      min_adjustment_increase_bdt: 2000,
+    },
+    verification_status: 'draft',
     verification_note_en:
-      'Board-finalized gross minimums (৳17,000–৳21,500) & ~54% Grade-4 basic (৳9,180) effective Dec 1, 2026. Allowance line items (House Rent, Medical, Transport, Food) are indicative pending full SRO schedule — edit Basic/Gross anytime to match your factory pay slip.',
+      'DRAFT RECOMMENDATION ONLY — NOT YET ENACTED as a final SRO as of Dec 19, 2026. Published Dec 12, 2026 with a 14-day objection window. Draft gazette allowance line items are Medical ৳1,000, Transport ৳730, Food ৳1,500 (Grades 1–4 gross: ৳21,500 / ৳20,000 / ৳19,202 / ৳17,000; Apprentice: ৳13,505). Legacy preset rows remain in this app for backward compatibility; ordinary statutory calculations default to the legally effective 2023 Gazette until a final 2026 notification is published.',
     verification_note_bn:
-      'মজুরি বোর্ড কর্তৃক চূড়ান্ত মোট মজুরি (৳১৭,০০০–৳২১,৫০০) ও গ্রেড-৪ মূল বেতন ~৫৪% (৳৯,১৮০), কার্যকর ১ ডিসেম্বর ২০২৬। পূর্ণাঙ্গ এসআরও গেজেটের ভাতা বিভাজন কারখানাভেদে ভিন্ন হতে পারে—তাই আপনার পে-স্লিপ অনুযায়ী মূল বেতন ও মোট বেতন সম্পাদনা করতে পারবেন।',
+      'শুধুমাত্র খসড়া সুপারিশ — ১৯ ডিসেম্বর ২০২৬ পর্যন্ত চূড়ান্ত এসআরও গেজেট হিসেবে কার্যকর হয়নি। ১২ ডিসেম্বর ২০২৬ তারিখে ১৪ দিনের আপত্তি/মতামত সময়সীমাসহ প্রকাশিত। খসড়া গেজেটে ভাতা: চিকিৎসা ৳১,০০০, যাতায়াত ৳৭৩০, খাদ্য ৳১,৫০০ (গ্রেড ১–৪ মোট: ৳২১,৫০০ / ৳২০,০০০ / ৳১৯,২০২ / ৳১৭,০০০; শিক্ষানবিশ: ৳১৩,৫০৫)। চূড়ান্ত প্রজ্ঞাপন না হওয়া পর্যন্ত সাধারণ আইনি হিসাব ২০২৩ সালের কার্যকর গেজেট অনুযায়ী চলবে।',
     revision_history_en: [
-      'Dec 20, 2023: Ministry Gazette fixed 4 grades with ৳12,500 minimum floor.',
-      'Nov 25, 2026: Minimum Wage Board raised entry floor 36% to ৳17,000 (Grades 1–4: ৳21,500 / ৳20,000 / ৳19,200 / ৳17,000) effective Dec 1, 2026.',
+      'Dec 20, 2023: Ministry Gazette fixed legally effective RMG minimum wage (৳12,500 floor, effective Dec 1, 2023).',
+      'Dec 12, 2026: Draft Recommendation Notification No. 40.04.0000.000.002.36.0008.26.243 published (৳17,000 proposed floor; 14-day objection window; NOT yet final).',
     ],
     revision_history_bn: [
-      '২০ ডিসেম্বর ২০২৩: শ্রম মন্ত্রণালয়ের গেজেটে ৪ গ্রেডে সর্বনিম্ন ৳১২,৫০০ নির্ধারণ।',
-      '২৫ নভেম্বর ২০২৬: মজুরি বোর্ড ৩৬% বাড়িয়ে সর্বনিম্ন ৳১৭,০০০ (গ্রেড ১–৪: ৳২১,৫০০ / ৳২০,০০০ / ৳১৯,২০০ / ৳১৭,০০০) ঘোষণা করে, যা ১ ডিসেম্বর ২০২৬ থেকে কার্যকর।',
+      '২০ ডিসেম্বর ২০২৩: শ্রম মন্ত্রণালয়ের চূড়ান্ত গেজেটে সর্বনিম্ন ৳১২,৫০০ নির্ধারণ (কার্যকর ১ ডিসেম্বর ২০২৩)।',
+      '১২ ডিসেম্বর ২০২৬: খসড়া সুপারিশ প্রজ্ঞাপন নং ৪০.০৪.০০০০.০০০.০০২.৩৬.০০০৮.২৬.২৪৩ প্রকাশিত (প্রস্তাবিত সর্বনিম্ন ৳১৭,০০০; ১৪ দিনের আপত্তি সময়সীমা; এখনো চূড়ান্ত নয়)।',
     ],
   },
   'rmg-2023': {
     id: 'rmg-2023',
     year: 2023,
-    label_en: '2023 RMG Gazette (৳12,500 Floor)',
-    label_bn: '২০২৩ গেজেট (সর্বনিম্ন ৳১২,৫০০)',
-    source_en: 'Ministry of Labour & Employment SRO Gazette (Dec 20, 2023)',
-    source_bn: 'শ্রম ও কর্মসংস্থান মন্ত্রণালয় এসআরও গেজেট (২০ ডিসেম্বর ২০২৩)',
+    version: '2023-final-1',
+    industry_type: 'factory',
+    employment_category: 'worker',
+    label_en: '2023 RMG Gazette (৳12,500 Floor · Active)',
+    label_bn: '২০২৩ গেজেট (সর্বনিম্ন ৳১২,৫০০ · কার্যকর)',
+    source_en:
+      'Ministry of Labour & Employment Extraordinary Gazette (Notification dated Dec 18, 2023; published Dec 20, 2023)',
+    source_bn:
+      'শ্রম ও কর্মসংস্থান মন্ত্রণালয় অতিরিক্ত গেজেট (প্রজ্ঞাপন তারিখ ১৮ ডিসেম্বর ২০২৩; প্রকাশিত ২০ ডিসেম্বর ২০২৩)',
+    source_reference: 'Bangladesh Gazette Extraordinary, Dec 20, 2023 (Schedule "Ka", BLA Sec. 139–140)',
+    source_url: 'https://www.dpp.gov.bd/',
     published_date: '2023-12-20',
+    effective_from: '2023-12-01',
+    effective_to: null,
+    proposed_effective_date: null,
     effective_date: '2023-12-01',
-    verification_status: 'gazetted_verified',
+    legal_status: 'verified_gazetted',
+    is_legally_effective: true,
+    annual_increment_percent: 5,
+    other_statutory_components: {
+      medical_bdt: 750,
+      transport_bdt: 450,
+      food_bdt: 1250,
+    },
+    verification_status: 'verified_gazetted',
     verification_note_en:
-      'Official published SRO Gazette rates (Basic, 50% House Rent, ৳750 Medical, ৳450 Transport, ৳1,250 Food). Kept for historical pay slip verification and comparison.',
+      'Legally effective Bangladesh RMG minimum wage schedule as of Dec 19, 2026 (Schedule "Ka" workers; Grade 4 floor ৳12,500 = Basic ৳6,700 + 50% House Rent ৳3,350 + Medical ৳750 + Transport ৳450 + Food ৳1,250; 5% annual basic increment). Note: Grades 1–3 preset values in-app await direct line-by-line DPP PDF reconciliation (secondary extracts cite Grade 1 ৳15,035 / Basic ৳8,390 and Grade 2 ৳14,273 / Basic ৳7,882).',
     verification_note_bn:
-      'সরকারি এসআরও গেজেটে প্রকাশিত পূর্ণাঙ্গ হার (মূল বেতন, ৫০% বাড়ি ভাড়া, চিকিৎসা ৳৭৫০, যাতায়াত ৳৪৫০, খাদ্য ৳১,২৫০)। পূর্বের মাসের পে-স্লিপ ও তুলনার জন্য সংরক্ষিত।',
+      '১৯ ডিসেম্বর ২০২৬ পর্যন্ত বাংলাদেশে আইনত কার্যকর গার্মেন্টস ন্যূনতম মজুরি কাঠামো (তফসিল-ক শ্রমিক; গ্রেড-৪ সর্বনিম্ন ৳১২,৫০০ = মূল ৳৬,৭০০ + ৫০% বাড়ি ভাড়া ৳৩,৩৫০ + চিকিৎসা ৳৭৫০ + যাতায়াত ৳৪৫০ + খাদ্য ৳১,২৫০; বার্ষিক ৫% ইনক্রিমেন্ট)। নোট: গ্রেড ১–৩ এর মানগুলো মূল ডিপিপি পিডিএফ থেকে লাইন-বাই-লাইন পুনঃযাচাই বাকি (দ্বিতীয়ক সূত্রে গ্রেড ১ ৳১৫,০৩৫ ও গ্রেড ২ ৳১৪,২৭৩ উল্লেখ আছে)।',
     revision_history_en: [
-      'Dec 20, 2023: Official SRO Gazette published consolidating legacy Grades 5–7 into Grade 4 (৳12,500).',
+      'Dec 20, 2023: Official Extraordinary Gazette published (effective Dec 1, 2023) establishing ৳12,500 entry floor and 5% annual basic increment.',
     ],
     revision_history_bn: [
-      '২০ ডিসেম্বর ২০২৩: পূর্বের ৫–৭ গ্রেড একীভূত করে গ্রেড ৪ (৳১২,৫০০) সহ সরকারি গেজেট প্রকাশ।',
+      '২০ ডিসেম্বর ২০২৩: সরকারি অতিরিক্ত গেজেট প্রকাশ (কার্যকর ১ ডিসেম্বর ২০২৩) — সর্বনিম্ন ৳১২,৫০০ ও বার্ষিক ৫% ইনক্রিমেন্ট নির্ধারণ।',
     ],
   },
 };
+
+export interface VersionedWageScheduleRecord {
+  id: string;
+  scheduleId?: WageScheduleId;
+  industry_type: 'factory';
+  employment_category: EmploymentCategory;
+  year: number;
+  version: string;
+  published_date: string;
+  effective_from: string | null;
+  effective_to: string | null;
+  proposed_effective_date: string | null;
+  legal_status: LegalWageScheduleStatus;
+  source_document: string;
+  source_url: string;
+  annual_increment_percent: number;
+  apprentice_gross_bdt?: number;
+  grades: WageGrade[];
+  notes_en: string;
+  notes_bn: string;
+}
+
+// Reference metadata for 2023 Schedule "Kha" (তফসিল-খ — employees/staff/clerical/supervisory).
+// Middle grades are intentionally NOT fabricated here pending direct DPP PDF extraction.
+export const STAFF_2023_SCHEDULE_METADATA: VersionedWageScheduleRecord = {
+  id: 'rmg-2023-staff',
+  industry_type: 'factory',
+  employment_category: 'employee',
+  year: 2023,
+  version: '2023-final-kha-partial',
+  published_date: '2023-12-20',
+  effective_from: '2023-12-01',
+  effective_to: null,
+  proposed_effective_date: null,
+  legal_status: 'verified_gazetted',
+  source_document: 'Bangladesh Gazette Extraordinary, Dec 20, 2023 (Schedule "Kha" — Staff/Employees)',
+  source_url: 'https://www.dpp.gov.bd/',
+  annual_increment_percent: 5,
+  apprentice_gross_bdt: 9950,
+  grades: [
+    {
+      id: 'staff-grade-1',
+      grade_name: 'Staff Grade 1 (Schedule "Kha" Reference)',
+      grade_name_bn: 'স্টাফ গ্রেড ১ (তফসিল-খ রেফারেন্স)',
+      basic_wage: 10900,
+      house_rent: 5450,
+      medical: 750,
+      conveyance: 450,
+      food: 1250,
+      default_ot_rate: 104.81,
+    },
+  ],
+  notes_en:
+    'Separate Schedule "Kha" covers non-production staff/employees/clerks (6-month probation consolidated ৳9,950). Other staff grades vary by factory and are NOT fabricated; employees should enter their own contract salary.',
+  notes_bn:
+    'তফসিল-খ উৎপাদন-বহির্ভূত স্টাফ/কর্মচারী/ক্লার্কদের জন্য প্রযোজ্য (৬ মাসের শিক্ষানবিশ বেতন ৳৯,৯৫০)। অন্যান্য স্টাফ গ্রেড যাচাইকৃত পূর্ণাঙ্গ পিডিএফ না থাকায় এখানে বানিয়ে লেখা হয়নি—ব্যবহারকারী নিজেই চুক্তির বেতন বসাতে পারবেন।',
+};
+
+export const WAGE_SCHEDULE_REGISTRY: VersionedWageScheduleRecord[] = [
+  {
+    id: 'rmg-2023',
+    scheduleId: 'rmg-2023',
+    industry_type: 'factory',
+    employment_category: 'worker',
+    year: 2023,
+    version: '2023-final-1',
+    published_date: '2023-12-20',
+    effective_from: '2023-12-01',
+    effective_to: null,
+    proposed_effective_date: null,
+    legal_status: 'verified_gazetted',
+    source_document: WAGE_SCHEDULES_METADATA['rmg-2023'].source_reference ?? '',
+    source_url: 'https://www.dpp.gov.bd/',
+    annual_increment_percent: 5,
+    grades: OFFICIAL_2023_GRADES,
+    notes_en: WAGE_SCHEDULES_METADATA['rmg-2023'].verification_note_en,
+    notes_bn: WAGE_SCHEDULES_METADATA['rmg-2023'].verification_note_bn,
+  },
+  {
+    id: 'rmg-2026',
+    scheduleId: 'rmg-2026',
+    industry_type: 'factory',
+    employment_category: 'worker',
+    year: 2026,
+    version: '2026-draft-1',
+    published_date: '2026-12-12',
+    effective_from: null,
+    effective_to: null,
+    proposed_effective_date: '2026-12-01',
+    legal_status: 'draft',
+    source_document: WAGE_SCHEDULES_METADATA['rmg-2026'].source_reference ?? '',
+    source_url: 'https://www.dpp.gov.bd/',
+    annual_increment_percent: 5,
+    apprentice_gross_bdt: 13505,
+    grades: RMG_2026_DRAFT_GAZETTE_GRADES,
+    notes_en: WAGE_SCHEDULES_METADATA['rmg-2026'].verification_note_en,
+    notes_bn: WAGE_SCHEDULES_METADATA['rmg-2026'].verification_note_bn,
+  },
+  STAFF_2023_SCHEDULE_METADATA,
+];
 
 export const CUSTOM_GRADE_PREFIX = 'custom:';
 
