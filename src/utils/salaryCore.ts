@@ -144,6 +144,32 @@ export function calculateHourlyOtRate(
 }
 
 /**
+ * Resolves the effective hourly OT rate without automatically applying the
+ * Worker statutory (/208 * 2) formula to unverified contractual Employees.
+ * For unverified contractual grades, zero means "not configured / unknown",
+ * not proof of legal non-entitlement.
+ */
+export function resolveEffectiveHourlyOtRate(params: {
+  basicWage: number;
+  customOtRate?: number | null;
+  dearnessAllowance?: number | null;
+  isContractualUnverified?: boolean;
+}): number {
+  if (params.isContractualUnverified) {
+    return typeof params.customOtRate === 'number' &&
+      Number.isFinite(params.customOtRate) &&
+      params.customOtRate > 0
+      ? roundCurrency(params.customOtRate)
+      : 0;
+  }
+  return calculateHourlyOtRate(
+    params.basicWage,
+    params.customOtRate,
+    params.dearnessAllowance ?? 0
+  );
+}
+
+/**
  * Daily OT amount calculation clamped safely to [0, 16] hours.
  */
 export function calculateDailyOtAmount(params: {

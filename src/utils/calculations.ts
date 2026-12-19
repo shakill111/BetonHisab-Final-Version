@@ -16,6 +16,7 @@ import {
   STANDARD_SHIFT_END_MINUTES,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
+  resolveEffectiveHourlyOtRate,
   calculateDailyOtAmount,
   roundCurrency,
   toNonNegativeFinite,
@@ -35,6 +36,7 @@ export {
   calculateDailyOtAmount,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
+  resolveEffectiveHourlyOtRate,
   roundCurrency,
 };
 
