@@ -4,6 +4,8 @@ import {
   OFFICIAL_HELPLINES,
   RMG_2026_GRADES,
   createInitialSeedData,
+  getDefaultDesignationIdForGrade,
+  getGradesForSchedule,
 } from '../data/rmgReference';
 import type {
   AdPlacement,
@@ -29,18 +31,29 @@ import type {
 import { getCurrentMonthYear, getTodayIsoDate } from './dateHelpers';
 import { createDefaultLeavePolicySettings } from './leaveHolidayEngine';
 import type { ReminderTracker } from './notificationEngine';
-import { createBlankProfile, isUuid } from './profileHydrationHelpers';
+import { createBlankProfile, isUuid, normalizeGender } from './profileHydrationHelpers';
 
 export const DEMO_WORKER_ID = 'worker-local-01';
 export const DEMO_WORKER_EMAIL = 'rahima.worker@betonhisab.bd';
 
+export const LEGACY_STORAGE_KEY_V2 = 'betonhisab_rmg_state_v2';
+export const LEGACY_STORAGE_KEY_V1 = 'shromikmate_rmg_state_v2';
+export const USER_CACHE_PREFIX = 'betonhisab_cache_v3_';
+export const NON_SENSITIVE_PREFS_KEY = 'betonhisab_prefs_v1';
+export const LEGACY_ACCOUNTS_KEY = 'betonhisab_legacy_accounts_v1';
+export const ACTIVE_SESSION_HINT_KEY = 'betonhisab_active_uid_v1';
+
+/**
+ * Passwordless account metadata only.
+ * Plaintext passwords must NEVER be persisted in browser storage or application state.
+ */
 export interface LocalRegisteredAccount {
   email: string;
-  password: string;
   role: UserRole;
   hasCompletedProfile: boolean;
   userId?: string;
   gender?: Gender | '';
+  isLocalDemo?: boolean;
 }
 
 export interface PersistedAppState {
@@ -68,8 +81,231 @@ export interface PersistedAppState {
   holidayCompensationTarget: number;
 }
 
+export type ScopedUserCachePayload = Omit<PersistedAppState, 'registeredAccounts'>;
+
+export interface LegacyMigrationResult {
+  migratedAccounts: LocalRegisteredAccount[];
+  migratedUserCache: { userId: string; state: PersistedAppState } | null;
+  strippedPasswordCount: number;
+  nonSensitiveLanguage: LanguagePref | null;
+}
+
 export function isDemoUserId(userId: string | null | undefined): boolean {
   return userId === DEMO_WORKER_ID;
+}
+
+export function getUserCacheKey(userId: string): string {
+  const safeId = userId.trim().replace(/[^a-zA-Z0-9._-]/g, '_');
+  return `${USER_CACHE_PREFIX}${safeId || 'unknown'}`;
+}
+
+export function stripPasswordsFromAccount(raw: unknown): LocalRegisteredAccount | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const email = typeof obj.email === 'string' ? obj.email.trim().toLowerCase() : '';
+  if (!email) return null;
+  return {
+    email,
+    role: 'worker',
+    hasCompletedProfile: Boolean(obj.hasCompletedProfile),
+    userId: typeof obj.userId === 'string' && obj.userId.trim() ? obj.userId.trim() : undefined,
+    gender: normalizeGender(obj.gender),
+    isLocalDemo: Boolean(obj.isLocalDemo) || obj.userId === DEMO_WORKER_ID,
+  };
+}
+
+export function extractScopedUserCache(state: PersistedAppState): ScopedUserCachePayload {
+  const { registeredAccounts: _omitted, ...scoped } = state;
+  return scoped;
+}
+
+export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResult {
+  const empty: LegacyMigrationResult = {
+    migratedAccounts: [],
+    migratedUserCache: null,
+    strippedPasswordCount: 0,
+    nonSensitiveLanguage: null,
+  };
+  if (!raw || typeof raw !== 'object') return empty;
+  const parsed = raw as Record<string, unknown>;
+
+  let strippedPasswordCount = 0;
+  const migratedAccounts: LocalRegisteredAccount[] = [];
+  if (Array.isArray(parsed.registeredAccounts)) {
+    for (const entry of parsed.registeredAccounts) {
+      if (entry && typeof entry === 'object' && 'password' in entry) {
+        const pw = (entry as Record<string, unknown>).password;
+        if (typeof pw === 'string' && pw.length > 0) {
+          strippedPasswordCount += 1;
+        }
+      }
+      const clean = stripPasswordsFromAccount(entry);
+      if (clean) {
+        // Avoid duplicate emails
+        const idx = migratedAccounts.findIndex((a) => a.email === clean.email);
+        if (idx >= 0) {
+          migratedAccounts[idx] = clean;
+        } else {
+          migratedAccounts.push(clean);
+        }
+      }
+    }
+  }
+
+  const parsedUser =
+    parsed.user && typeof parsed.user === 'object'
+      ? (parsed.user as Record<string, unknown>)
+      : null;
+  const userId =
+    parsedUser && typeof parsedUser.id === 'string' && parsedUser.id.trim()
+      ? parsedUser.id.trim()
+      : '';
+  const nonSensitiveLanguage: LanguagePref | null =
+    parsedUser?.language_pref === 'en' || parsedUser?.language_pref === 'bn'
+      ? parsedUser.language_pref
+      : null;
+
+  if (!userId) {
+    return {
+      migratedAccounts,
+      migratedUserCache: null,
+      strippedPasswordCount,
+      nonSensitiveLanguage,
+    };
+  }
+
+  const defaultState = createDefaultPersistedState();
+  const parsedProfile =
+    parsed.profile && typeof parsed.profile === 'object'
+      ? (parsed.profile as Partial<WorkerProfile>)
+      : {};
+  const hydratedProfile: WorkerProfile = {
+    ...defaultState.profile,
+    ...parsedProfile,
+    id: parsedProfile.id || userId,
+    wage_schedule_id: 'rmg-2026',
+    designation:
+      parsedProfile.designation ??
+      getDefaultDesignationIdForGrade(parsedProfile.grade_id ?? defaultState.profile.grade_id),
+    gender: normalizeGender(parsedProfile.gender),
+    height: typeof parsedProfile.height === 'string' ? parsedProfile.height : '',
+    weight:
+      typeof parsedProfile.weight === 'number' && Number.isFinite(parsedProfile.weight)
+        ? parsedProfile.weight
+        : null,
+    address: typeof parsedProfile.address === 'string' ? parsedProfile.address : '',
+  };
+
+  const sanitizedUser: AppUser = {
+    id: userId,
+    email: typeof parsedUser?.email === 'string' ? parsedUser.email.trim().toLowerCase() : '',
+    role: 'worker',
+    language_pref: nonSensitiveLanguage ?? 'bn',
+  };
+
+  const migratedState: PersistedAppState = {
+    ...defaultState,
+    user: sanitizedUser,
+    hasCompletedProfile: Boolean(parsed.hasCompletedProfile),
+    registeredAccounts: migratedAccounts,
+    profile: hydratedProfile,
+    attendance: Array.isArray(parsed.attendance) ? (parsed.attendance as AttendanceRecord[]) : [],
+    overtime: Array.isArray(parsed.overtime) ? (parsed.overtime as OvertimeRecord[]) : [],
+    leaves: Array.isArray(parsed.leaves) ? (parsed.leaves as LeaveRequest[]) : [],
+    holidayEvents: Array.isArray(parsed.holidayEvents) ? (parsed.holidayEvents as HolidayEvent[]) : [],
+    leaveRules: Array.isArray(parsed.leaveRules) ? (parsed.leaveRules as LeaveCategoryRule[]) : [],
+    leaveAdjustments: Array.isArray(parsed.leaveAdjustments)
+      ? (parsed.leaveAdjustments as LeaveBalanceAdjustment[])
+      : [],
+    leavePolicy:
+      parsed.leavePolicy && typeof parsed.leavePolicy === 'object'
+        ? { ...createDefaultLeavePolicySettings(), ...(parsed.leavePolicy as Partial<LeavePolicySettings>) }
+        : createDefaultLeavePolicySettings(),
+    paySlips: Array.isArray(parsed.paySlips) ? (parsed.paySlips as PaySlip[]) : [],
+    companies: Array.isArray(parsed.companies) && parsed.companies.length > 0
+      ? (parsed.companies as Company[])
+      : defaultState.companies,
+    grades: getGradesForSchedule('rmg-2026'),
+    helplines:
+      Array.isArray(parsed.helplines) && parsed.helplines.length >= OFFICIAL_HELPLINES.length
+        ? (parsed.helplines as Helpline[])
+        : defaultState.helplines,
+    ads: Array.isArray(parsed.ads) && parsed.ads.length > 0
+      ? (parsed.ads as AdPlacement[])
+      : defaultState.ads,
+    notifications: Array.isArray(parsed.notifications)
+      ? (parsed.notifications as AppNotification[])
+      : [],
+    dismissedNotificationIds: Array.isArray(parsed.dismissedNotificationIds)
+      ? (parsed.dismissedNotificationIds as string[])
+      : [],
+    readGlobalNotificationIds: Array.isArray(parsed.readGlobalNotificationIds)
+      ? (parsed.readGlobalNotificationIds as string[])
+      : [],
+    notificationPrefs:
+      parsed.notificationPrefs && typeof parsed.notificationPrefs === 'object'
+        ? {
+            ...defaultState.notificationPrefs,
+            ...(parsed.notificationPrefs as Partial<NotificationPreferences>),
+          }
+        : defaultState.notificationPrefs,
+    reminderTracker:
+      parsed.reminderTracker && typeof parsed.reminderTracker === 'object'
+        ? {
+            ...defaultState.reminderTracker,
+            ...(parsed.reminderTracker as Partial<ReminderTracker>),
+          }
+        : defaultState.reminderTracker,
+    holidayCompensationTarget:
+      typeof parsed.holidayCompensationTarget === 'number' &&
+      Number.isFinite(parsed.holidayCompensationTarget)
+        ? Math.max(0, Math.round(parsed.holidayCompensationTarget))
+        : defaultState.holidayCompensationTarget,
+  };
+
+  return {
+    migratedAccounts,
+    migratedUserCache: { userId, state: migratedState },
+    strippedPasswordCount,
+    nonSensitiveLanguage,
+  };
+}
+
+export function hasUrlPasswordRecoverySignal(search: string, hash: string): boolean {
+  try {
+    const query = new URLSearchParams(search);
+    if (query.get('mode') === 'recovery' || query.get('type') === 'recovery') {
+      return true;
+    }
+  } catch {
+    // Ignore malformed query string
+  }
+  const normalizedHash = hash.replace(/^#/, '');
+  if (!normalizedHash) return false;
+  try {
+    const hashParams = new URLSearchParams(normalizedHash);
+    if (hashParams.get('type') === 'recovery') {
+      return true;
+    }
+  } catch {
+    // Fallback substring check for hash fragments containing type=recovery
+  }
+  return /(?:^|&)type=recovery(?:&|$)/.test(normalizedHash);
+}
+
+export function hasEmailPasswordIdentity(
+  identities: ReadonlyArray<{ provider?: string }> | null | undefined
+): boolean {
+  if (!Array.isArray(identities) || identities.length === 0) return false;
+  return identities.some((identity) => identity?.provider === 'email');
+}
+
+export function isSupabaseSameUser(
+  prevUserId: string | null | undefined,
+  prevProfileId: string | null | undefined,
+  nextUid: string
+): boolean {
+  return Boolean(nextUid && prevUserId === nextUid && prevProfileId === nextUid);
 }
 
 export function createInitialNotifications(nowIso: string = new Date().toISOString()): AppNotification[] {
@@ -128,16 +364,7 @@ export function createDefaultPersistedState(): PersistedAppState {
   return {
     user: null,
     hasCompletedProfile: false,
-    registeredAccounts: [
-      {
-        email: DEMO_WORKER_EMAIL,
-        password: 'password123',
-        role: 'worker',
-        hasCompletedProfile: true,
-        userId: DEMO_WORKER_ID,
-        gender: 'female',
-      },
-    ],
+    registeredAccounts: [],
     profile: createBlankProfile(''),
     attendance: [],
     overtime: [],
@@ -165,7 +392,7 @@ export function createDefaultPersistedState(): PersistedAppState {
 
 /**
  * Clears all authenticated user records, profile PII, notifications, and custom companies
- * on sign-out so no previous user's data can leak into Demo mode or the next account.
+ * on sign-out or account switch so no previous user's data can leak into Demo mode or the next account.
  */
 export function buildCleanSignedOutState(prev: PersistedAppState): PersistedAppState {
   return {
@@ -244,5 +471,10 @@ export function buildDemoSessionState(
 
 export function shouldClearOnSupabaseSignedOut(userId: string | null | undefined): boolean {
   if (!userId) return true;
-  return isUuid(userId);
+  if (isDemoUserId(userId)) return false;
+  return true;
+}
+
+export function isValidAuthenticatedUuid(userId: string | null | undefined): userId is string {
+  return Boolean(userId && isUuid(userId));
 }

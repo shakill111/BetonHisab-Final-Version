@@ -3,12 +3,169 @@ import test from 'node:test';
 import {
   DEMO_WORKER_EMAIL,
   DEMO_WORKER_ID,
+  USER_CACHE_PREFIX,
   buildCleanSignedOutState,
   buildDemoSessionState,
   createDefaultPersistedState,
+  extractScopedUserCache,
+  getUserCacheKey,
+  hasEmailPasswordIdentity,
+  hasUrlPasswordRecoverySignal,
   isDemoUserId,
+  isSupabaseSameUser,
+  sanitizeAndMigrateLegacyState,
   shouldClearOnSupabaseSignedOut,
 } from './authSessionHelpers';
+
+test('default persisted state contains no hardcoded plaintext password or demo credentials', () => {
+  const base = createDefaultPersistedState();
+  const serialized = JSON.stringify(base);
+  assert.equal(base.registeredAccounts.length, 0);
+  assert.equal(serialized.includes('password123'), false);
+  assert.equal(serialized.includes('"password"'), false);
+});
+
+test('sanitizeAndMigrateLegacyState strips plaintext passwords while preserving all user records', () => {
+  const legacyUserId = '11111111-1111-4111-8111-111111111111';
+  const legacyRaw = {
+    user: {
+      id: legacyUserId,
+      email: 'legacy@factory.bd',
+      role: 'worker',
+      language_pref: 'bn',
+    },
+    hasCompletedProfile: true,
+    registeredAccounts: [
+      {
+        email: DEMO_WORKER_EMAIL,
+        password: 'password123',
+        role: 'worker',
+        hasCompletedProfile: true,
+        userId: DEMO_WORKER_ID,
+      },
+      {
+        email: 'legacy@factory.bd',
+        password: 'my-secret-password',
+        role: 'worker',
+        hasCompletedProfile: true,
+        userId: legacyUserId,
+        gender: 'female',
+      },
+    ],
+    profile: {
+      id: legacyUserId,
+      full_name: 'Legacy Worker',
+      worker_id: 'LW-101',
+      base_salary: 17000,
+    },
+    attendance: [
+      {
+        id: 'att-1',
+        user_id: legacyUserId,
+        date: '2026-12-01',
+        status: 'present',
+        note: 'Preserved',
+        is_holiday_adjustment: false,
+      },
+    ],
+    overtime: [
+      {
+        id: 'ot-1',
+        user_id: legacyUserId,
+        date: '2026-12-01',
+        hours: 2,
+        snack_bill: true,
+        night_bill: false,
+        calculated_amount: 200,
+      },
+    ],
+    leaves: [
+      {
+        id: 'lv-1',
+        user_id: legacyUserId,
+        leave_type: 'casual',
+        start_date: '2026-12-04',
+        end_date: '2026-12-04',
+        status: 'approved',
+        reason: 'Family',
+      },
+    ],
+    paySlips: [
+      {
+        id: 'ps-1',
+        user_id: legacyUserId,
+        month_year: '2026-11',
+        basic_salary: 17000,
+        ot_amount: 1000,
+        allowances: 0,
+        festival_bonus: 0,
+        attendance_bonus: 500,
+        deductions: 0,
+        net_salary: 18500,
+      },
+    ],
+  };
+
+  const result = sanitizeAndMigrateLegacyState(legacyRaw);
+  assert.equal(result.strippedPasswordCount, 2);
+  assert.equal(result.nonSensitiveLanguage, 'bn');
+  assert.equal(result.migratedAccounts.length, 2);
+  assert.equal(JSON.stringify(result.migratedAccounts).includes('password'), false);
+  assert.equal(JSON.stringify(result.migratedAccounts).includes('my-secret-password'), false);
+  assert.ok(result.migratedUserCache);
+  assert.equal(result.migratedUserCache.userId, legacyUserId);
+  assert.equal(result.migratedUserCache.state.profile.full_name, 'Legacy Worker');
+  assert.equal(result.migratedUserCache.state.attendance.length, 1);
+  assert.equal(result.migratedUserCache.state.overtime.length, 1);
+  assert.equal(result.migratedUserCache.state.leaves.length, 1);
+  assert.equal(result.migratedUserCache.state.paySlips.length, 1);
+  assert.equal(JSON.stringify(result.migratedUserCache.state).includes('my-secret-password'), false);
+});
+
+test('user-scoped cache keys isolate Account A and Account B and omit registeredAccounts', () => {
+  const userA = '11111111-1111-4111-8111-111111111111';
+  const userB = '22222222-2222-4222-8222-222222222222';
+  const keyA = getUserCacheKey(userA);
+  const keyB = getUserCacheKey(userB);
+
+  assert.equal(keyA.startsWith(USER_CACHE_PREFIX), true);
+  assert.notEqual(keyA, keyB);
+
+  const state = createDefaultPersistedState();
+  const scoped = extractScopedUserCache({
+    ...state,
+    registeredAccounts: [
+      { email: 'a@example.com', role: 'worker', hasCompletedProfile: true, userId: userA },
+    ],
+  });
+  assert.equal('registeredAccounts' in scoped, false);
+});
+
+test('isSupabaseSameUser requires both user.id and profile.id to match target uid', () => {
+  const userA = '11111111-1111-4111-8111-111111111111';
+  const userB = '22222222-2222-4222-8222-222222222222';
+
+  assert.equal(isSupabaseSameUser(userA, userA, userA), true);
+  assert.equal(isSupabaseSameUser(null, userA, userA), false);
+  assert.equal(isSupabaseSameUser(userA, userB, userA), false);
+  assert.equal(isSupabaseSameUser(userB, userB, userA), false);
+});
+
+test('hasUrlPasswordRecoverySignal detects query and hash recovery tokens', () => {
+  assert.equal(hasUrlPasswordRecoverySignal('?mode=recovery', ''), true);
+  assert.equal(hasUrlPasswordRecoverySignal('?type=recovery', ''), true);
+  assert.equal(hasUrlPasswordRecoverySignal('', '#access_token=abc&type=recovery&expires_in=3600'), true);
+  assert.equal(hasUrlPasswordRecoverySignal('?mode=signup', ''), false);
+  assert.equal(hasUrlPasswordRecoverySignal('', '#access_token=abc&type=signup'), false);
+});
+
+test('hasEmailPasswordIdentity distinguishes email/password users from Google OAuth-only users', () => {
+  assert.equal(hasEmailPasswordIdentity([{ provider: 'email' }]), true);
+  assert.equal(hasEmailPasswordIdentity([{ provider: 'google' }, { provider: 'email' }]), true);
+  assert.equal(hasEmailPasswordIdentity([{ provider: 'google' }]), false);
+  assert.equal(hasEmailPasswordIdentity([]), false);
+  assert.equal(hasEmailPasswordIdentity(null), false);
+});
 
 test('buildCleanSignedOutState wipes real user profile, logs, notifications, and custom companies', () => {
   const realUserId = '11111111-1111-4111-8111-111111111111';
@@ -191,16 +348,16 @@ test('buildDemoSessionState isolates Demo Worker from prior real account even wi
   assert.equal(demo.notifications.length, 3);
   assert.equal(demo.paySlips[0].basic_salary, 17000);
   assert.equal(demo.paySlips[0].net_salary, 19351.94);
-  // All current-month demo attendance dates must strictly precede today (2026-12-11)
   assert.equal(
     demo.attendance.every((a) => a.date < '2026-12-11'),
     true
   );
 });
 
-test('shouldClearOnSupabaseSignedOut protects active Demo Worker session from late Supabase SIGNED_OUT events', () => {
+test('shouldClearOnSupabaseSignedOut protects active Demo Worker session and clears invalid/non-demo sessions', () => {
   assert.equal(isDemoUserId(DEMO_WORKER_ID), true);
   assert.equal(shouldClearOnSupabaseSignedOut(DEMO_WORKER_ID), false);
   assert.equal(shouldClearOnSupabaseSignedOut('11111111-1111-4111-8111-111111111111'), true);
+  assert.equal(shouldClearOnSupabaseSignedOut('worker-corrupted-id'), true);
   assert.equal(shouldClearOnSupabaseSignedOut(null), true);
 });

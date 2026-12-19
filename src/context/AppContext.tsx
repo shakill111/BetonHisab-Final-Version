@@ -73,23 +73,36 @@ import {
   parseProfileMeta,
 } from '../utils/profileHydrationHelpers';
 import {
+  type LocalRegisteredAccount,
   type PersistedAppState,
+  ACTIVE_SESSION_HINT_KEY,
+  DEMO_WORKER_ID,
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_STORAGE_KEY_V1,
+  LEGACY_STORAGE_KEY_V2,
+  NON_SENSITIVE_PREFS_KEY,
   buildCleanSignedOutState,
   buildDemoSessionState,
   createDefaultNotificationPrefs,
   createDefaultPersistedState,
+  extractScopedUserCache,
+  getUserCacheKey,
+  hasEmailPasswordIdentity,
+  hasUrlPasswordRecoverySignal,
   isDemoUserId,
+  isSupabaseSameUser,
+  sanitizeAndMigrateLegacyState,
   shouldClearOnSupabaseSignedOut,
+  stripPasswordsFromAccount,
 } from '../utils/authSessionHelpers';
 import {
-  doesLocalAccountHavePassword,
+  assertAuthenticatedSupabaseMutation,
+  extractSupabaseErrorMessage,
+  shouldRequireCurrentPasswordForChange,
   validateAndPrepareLocalEmailChange,
-  validateAndPrepareLocalPasswordChange,
 } from '../utils/accountSecurityHelpers';
 import { isValidEmailAddress } from '../utils/passwordStrength';
 
-const STORAGE_KEY = 'betonhisab_rmg_state_v2';
-const LEGACY_STORAGE_KEY = 'shromikmate_rmg_state_v2';
 type PersistedState = PersistedAppState;
 
 const VALID_NOTIFICATION_TYPES: ReadonlySet<NotificationType> = new Set([
@@ -140,117 +153,248 @@ function normalizeNotification(raw: unknown): AppNotification | null {
   };
 }
 
-function loadInitialState(): PersistedState {
-  const defaultState = createDefaultPersistedState();
-
+function readMigratedLegacyAccounts(): LocalRegisteredAccount[] {
   try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ??
-      localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (!raw) return defaultState;
+    const raw = localStorage.getItem(LEGACY_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(stripPasswordsFromAccount)
+      .filter((acc): acc is LocalRegisteredAccount => acc !== null);
+  } catch {
+    return [];
+  }
+}
+
+function saveMigratedLegacyAccounts(accounts: LocalRegisteredAccount[]): void {
+  try {
+    const sanitized = accounts
+      .map(stripPasswordsFromAccount)
+      .filter((acc): acc is LocalRegisteredAccount => acc !== null);
+    localStorage.setItem(LEGACY_ACCOUNTS_KEY, JSON.stringify(sanitized));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+function writeNonSensitiveLanguage(lang: LanguagePref): void {
+  try {
+    localStorage.setItem(NON_SENSITIVE_PREFS_KEY, JSON.stringify({ language: lang }));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+function writeScopedUserCache(userId: string, state: PersistedState): void {
+  if (!userId) return;
+  try {
+    const payload = extractScopedUserCache(state);
+    localStorage.setItem(getUserCacheKey(userId), JSON.stringify(payload));
+    localStorage.setItem(ACTIVE_SESSION_HINT_KEY, userId);
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+function removeScopedUserCache(userId: string | null | undefined): void {
+  if (!userId) return;
+  try {
+    localStorage.removeItem(getUserCacheKey(userId));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearActiveSessionHint(): void {
+  try {
+    localStorage.removeItem(ACTIVE_SESSION_HINT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function hydratePersistedStatePayload(
+  parsed: Partial<PersistedState>,
+  defaultState: PersistedState,
+  legacyAccounts: LocalRegisteredAccount[]
+): PersistedState {
+  const dismissedSet = new Set(
+    Array.isArray(parsed.dismissedNotificationIds) ? parsed.dismissedNotificationIds : []
+  );
+  const readGlobalSet = new Set(
+    Array.isArray(parsed.readGlobalNotificationIds) ? parsed.readGlobalNotificationIds : []
+  );
+  const normalizedNotifications = Array.isArray(parsed.notifications)
+    ? parsed.notifications
+        .map(normalizeNotification)
+        .filter((n): n is AppNotification => n !== null)
+        .filter((n) => !dismissedSet.has(n.id))
+        .map((n) => (n.is_global && readGlobalSet.has(n.id) ? { ...n, is_read: true } : n))
+    : defaultState.notifications;
+
+  const sanitizedUser: AppUser | null = parsed.user
+    ? {
+        ...parsed.user,
+        role: 'worker',
+      }
+    : null;
+
+  const parsedProfile = parsed.profile;
+  const inferredScheduleId: WageScheduleId = 'rmg-2026';
+
+  const hydratedProfile: WorkerProfile = {
+    ...defaultState.profile,
+    ...(parsedProfile ?? {}),
+    wage_schedule_id: inferredScheduleId,
+    designation:
+      parsedProfile?.designation ??
+      getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
+    gender: normalizeGender(parsedProfile?.gender),
+    height: typeof parsedProfile?.height === 'string' ? parsedProfile.height : '',
+    weight:
+      typeof parsedProfile?.weight === 'number' && Number.isFinite(parsedProfile.weight)
+        ? parsedProfile.weight
+        : null,
+    address: typeof parsedProfile?.address === 'string' ? parsedProfile.address : '',
+    snack_bill_rate:
+      typeof parsedProfile?.snack_bill_rate === 'number'
+        ? parsedProfile.snack_bill_rate
+        : DEFAULT_SNACK_BILL_BDT,
+    night_bill_rate:
+      typeof parsedProfile?.night_bill_rate === 'number'
+        ? parsedProfile.night_bill_rate
+        : DEFAULT_NIGHT_BILL_BDT,
+    dearness_allowance:
+      typeof parsedProfile?.dearness_allowance === 'number' ? parsedProfile.dearness_allowance : 0,
+  };
+
+  return {
+    ...defaultState,
+    ...parsed,
+    user: sanitizedUser,
+    registeredAccounts: legacyAccounts,
+    profile: hydratedProfile,
+    companies: parsed.companies?.length ? parsed.companies : defaultState.companies,
+    grades: getGradesForSchedule(inferredScheduleId),
+    helplines:
+      parsed.helplines && parsed.helplines.length >= OFFICIAL_HELPLINES.length
+        ? parsed.helplines
+        : defaultState.helplines,
+    ads: parsed.ads?.length ? parsed.ads : defaultState.ads,
+    notifications: normalizedNotifications,
+    dismissedNotificationIds: Array.from(dismissedSet),
+    readGlobalNotificationIds: Array.from(readGlobalSet),
+    notificationPrefs: parsed.notificationPrefs
+      ? { ...defaultState.notificationPrefs, ...parsed.notificationPrefs }
+      : defaultState.notificationPrefs,
+    reminderTracker: parsed.reminderTracker
+      ? { ...defaultState.reminderTracker, ...parsed.reminderTracker }
+      : defaultState.reminderTracker,
+    leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
+    holidayEvents: Array.isArray(parsed.holidayEvents) ? parsed.holidayEvents : [],
+    leaveRules: Array.isArray(parsed.leaveRules) ? parsed.leaveRules : [],
+    leaveAdjustments: Array.isArray(parsed.leaveAdjustments) ? parsed.leaveAdjustments : [],
+    leavePolicy: parsed.leavePolicy
+      ? { ...createDefaultLeavePolicySettings(), ...parsed.leavePolicy }
+      : createDefaultLeavePolicySettings(),
+    holidayCompensationTarget:
+      typeof parsed.holidayCompensationTarget === 'number' &&
+      Number.isFinite(parsed.holidayCompensationTarget)
+        ? Math.max(0, Math.round(parsed.holidayCompensationTarget))
+        : defaultState.holidayCompensationTarget,
+  };
+}
+
+function readScopedUserCache(
+  userId: string,
+  legacyAccounts: LocalRegisteredAccount[]
+): PersistedState | null {
+  try {
+    const raw = localStorage.getItem(getUserCacheKey(userId));
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    const dismissedSet = new Set(
-      Array.isArray(parsed.dismissedNotificationIds) ? parsed.dismissedNotificationIds : []
+    const hydrated = hydratePersistedStatePayload(
+      parsed,
+      createDefaultPersistedState(),
+      legacyAccounts
     );
-    const readGlobalSet = new Set(
-      Array.isArray(parsed.readGlobalNotificationIds) ? parsed.readGlobalNotificationIds : []
-    );
-    const normalizedNotifications = Array.isArray(parsed.notifications)
-      ? parsed.notifications
-          .map(normalizeNotification)
-          .filter((n): n is AppNotification => n !== null)
-          .filter((n) => !dismissedSet.has(n.id))
-          .map((n) => (n.is_global && readGlobalSet.has(n.id) ? { ...n, is_read: true } : n))
-      : defaultState.notifications;
-
-    const sanitizedUser: AppUser | null = parsed.user
-      ? {
-          ...parsed.user,
-          role: 'worker',
-        }
-      : null;
-
-    const sanitizedAccounts = parsed.registeredAccounts?.length
-      ? parsed.registeredAccounts.map((acc) => ({ ...acc, role: 'worker' as UserRole }))
-      : defaultState.registeredAccounts;
-
-    const parsedProfile = parsed.profile;
-    const inferredScheduleId: WageScheduleId = 'rmg-2026';
-
-    const hydratedProfile: WorkerProfile = {
-      ...defaultState.profile,
-      ...(parsedProfile ?? {}),
-      wage_schedule_id: inferredScheduleId,
-      designation:
-        parsedProfile?.designation ?? getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
-      gender: normalizeGender(parsedProfile?.gender),
-      height: typeof parsedProfile?.height === 'string' ? parsedProfile.height : '',
-      weight:
-        typeof parsedProfile?.weight === 'number' && Number.isFinite(parsedProfile.weight)
-          ? parsedProfile.weight
-          : null,
-      address: typeof parsedProfile?.address === 'string' ? parsedProfile.address : '',
-      snack_bill_rate:
-        typeof parsedProfile?.snack_bill_rate === 'number' ? parsedProfile.snack_bill_rate : DEFAULT_SNACK_BILL_BDT,
-      night_bill_rate:
-        typeof parsedProfile?.night_bill_rate === 'number' ? parsedProfile.night_bill_rate : DEFAULT_NIGHT_BILL_BDT,
-      dearness_allowance:
-        typeof parsedProfile?.dearness_allowance === 'number' ? parsedProfile.dearness_allowance : 0,
-    };
-
-    const scheduleGrades = getGradesForSchedule(inferredScheduleId);
-
-    const hydrated: PersistedState = {
-      ...defaultState,
-      ...parsed,
-      user: sanitizedUser,
-      registeredAccounts: sanitizedAccounts,
-      profile: hydratedProfile,
-      companies: parsed.companies?.length ? parsed.companies : defaultState.companies,
-      grades: scheduleGrades,
-      helplines:
-        parsed.helplines && parsed.helplines.length >= OFFICIAL_HELPLINES.length
-          ? parsed.helplines
-          : defaultState.helplines,
-      ads: parsed.ads?.length ? parsed.ads : defaultState.ads,
-      notifications: normalizedNotifications,
-      dismissedNotificationIds: Array.from(dismissedSet),
-      readGlobalNotificationIds: Array.from(readGlobalSet),
-      notificationPrefs: parsed.notificationPrefs
-        ? { ...defaultState.notificationPrefs, ...parsed.notificationPrefs }
-        : defaultState.notificationPrefs,
-      reminderTracker: parsed.reminderTracker
-        ? { ...defaultState.reminderTracker, ...parsed.reminderTracker }
-        : defaultState.reminderTracker,
-      leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
-      holidayEvents: Array.isArray(parsed.holidayEvents) ? parsed.holidayEvents : [],
-      leaveRules: Array.isArray(parsed.leaveRules) ? parsed.leaveRules : [],
-      leaveAdjustments: Array.isArray(parsed.leaveAdjustments) ? parsed.leaveAdjustments : [],
-      leavePolicy: parsed.leavePolicy
-        ? { ...createDefaultLeavePolicySettings(), ...parsed.leavePolicy }
-        : createDefaultLeavePolicySettings(),
-      holidayCompensationTarget:
-        typeof parsed.holidayCompensationTarget === 'number' &&
-        Number.isFinite(parsed.holidayCompensationTarget)
-          ? Math.max(0, Math.round(parsed.holidayCompensationTarget))
-          : defaultState.holidayCompensationTarget,
-    };
-
-    // Never keep leftover real-user profile/records cached while signed out
-    if (!sanitizedUser) {
-      return buildCleanSignedOutState(hydrated);
+    if (!hydrated.user || hydrated.user.id !== userId) {
+      return null;
     }
-
     return hydrated;
   } catch {
-    return defaultState;
+    return null;
   }
+}
+
+function migrateLegacyStorageIfNeeded(): LocalRegisteredAccount[] {
+  const existingMeta = readMigratedLegacyAccounts();
+  try {
+    const legacyRaw =
+      localStorage.getItem(LEGACY_STORAGE_KEY_V2) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (!legacyRaw) return existingMeta;
+
+    const parsed = JSON.parse(legacyRaw) as unknown;
+    const migration = sanitizeAndMigrateLegacyState(parsed);
+
+    const mergedAccounts = [...existingMeta];
+    for (const acc of migration.migratedAccounts) {
+      if (!mergedAccounts.some((m) => m.email === acc.email)) {
+        mergedAccounts.push(acc);
+      }
+    }
+    saveMigratedLegacyAccounts(mergedAccounts);
+
+    if (migration.nonSensitiveLanguage) {
+      writeNonSensitiveLanguage(migration.nonSensitiveLanguage);
+    }
+
+    if (migration.migratedUserCache) {
+      const { userId, state: migratedState } = migration.migratedUserCache;
+      if (!localStorage.getItem(getUserCacheKey(userId))) {
+        writeScopedUserCache(userId, migratedState);
+      }
+    }
+
+    // Remove legacy shared keys containing plaintext passwords after safe migration
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V2);
+    localStorage.removeItem(LEGACY_STORAGE_KEY_V1);
+    return mergedAccounts;
+  } catch {
+    return existingMeta;
+  }
+}
+
+function loadInitialState(): PersistedState {
+  const defaultState = createDefaultPersistedState();
+  const legacyAccounts = migrateLegacyStorageIfNeeded();
+  const base: PersistedState = {
+    ...defaultState,
+    registeredAccounts: legacyAccounts,
+  };
+
+  try {
+    const activeHint = localStorage.getItem(ACTIVE_SESSION_HINT_KEY);
+    // When Supabase is configured, never expose real-user cached records before getSession() verifies auth.
+    // Only restore Demo Worker cache eagerly or when explicitly running in Demo Worker mode.
+    if (activeHint === DEMO_WORKER_ID) {
+      const demoCache = readScopedUserCache(DEMO_WORKER_ID, legacyAccounts);
+      if (demoCache) return demoCache;
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+
+  return base;
 }
 
 interface AppContextValue {
   user: AppUser | null;
   isDemoAccount: boolean;
   authLoading: boolean;
+  isPasswordRecovery: boolean;
   hasCompletedProfile: boolean;
   name: string;
   custom_ot_rate: number | null;
@@ -301,6 +445,8 @@ interface AppContextValue {
   }) => Promise<{ needsEmailConfirmation: boolean }>;
   signInWithGoogle: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
+  completePasswordRecovery: (newPassword: string) => Promise<void>;
+  cancelPasswordRecovery: () => Promise<void>;
   signOut: () => Promise<void>;
   setLanguage: (lang: LanguagePref) => void;
   addCustomCompany: (params: {
@@ -403,12 +549,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authLoading, setAuthLoading] = useState<boolean>(
     Boolean(isSupabaseConfigured && supabase)
   );
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (!isSupabaseConfigured || typeof window === 'undefined') return false;
+    return hasUrlPasswordRecoverySignal(window.location.search, window.location.hash);
+  });
+  const [hasEmailIdentity, setHasEmailIdentity] = useState<boolean>(false);
   const [state, setState] = useState<PersistedState>(() => {
     const loaded = loadInitialState();
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const autostart = params.get('autostart');
-      if (autostart === '1' && !loaded.user) {
+      if (autostart === '1' && !loaded.user && !hasUrlPasswordRecoverySignal(window.location.search, window.location.hash)) {
         return buildDemoSessionState(
           loaded,
           'bn',
@@ -425,6 +576,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
   const pendingProfileSyncUidRef = useRef<string | null>(null);
+  const hydrationEpochRef = useRef<number>(0);
+  const lastHydratedUidRef = useRef<string | null>(null);
 
   const notifyNetworkFailure = useCallback(() => {
     toast.error(i18nConfig.t('common.networkError'), { id: 'network-error-toast' });
@@ -435,14 +588,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     i18n.changeLanguage(language);
     document.documentElement.lang = language;
+    writeNonSensitiveLanguage(language);
   }, [language, i18n]);
 
+  // Persist ONLY under user-scoped cache key; never write private records or passwords into a shared key.
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota issues
+    const activeUid = state.user?.id;
+    if (activeUid) {
+      writeScopedUserCache(activeUid, state);
     }
+    saveMigratedLegacyAccounts(state.registeredAccounts);
   }, [state]);
 
   // Single-load Supabase session + profile + worker data hydration upon app mount
@@ -459,19 +614,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }, 8000);
 
+    const clearAuthenticatedState = (prevUid?: string | null) => {
+      completedProfileUidRef.current = null;
+      pendingProfileSyncUidRef.current = null;
+      lastHydratedUidRef.current = null;
+      setHasEmailIdentity(false);
+      if (prevUid && !isDemoUserId(prevUid)) {
+        removeScopedUserCache(prevUid);
+      }
+      clearActiveSessionHint();
+      setState((prev) => {
+        const nextState = buildCleanSignedOutState(prev);
+        stateRef.current = nextState;
+        return nextState;
+      });
+    };
+
     const hydrateFromSession = async (
       uid: string,
       email: string,
-      userMetadata?: unknown
+      userMetadata?: unknown,
+      identities?: ReadonlyArray<{ provider?: string }> | null
     ) => {
+      const epoch = ++hydrationEpochRef.current;
       const startSeq = profileMutationSeqRef.current;
+      const prevActiveUid = stateRef.current.user?.id;
+
+      // Synchronously wipe any prior user's private data before async DB fetches begin
+      if (prevActiveUid && prevActiveUid !== uid) {
+        if (!isDemoUserId(prevActiveUid)) {
+          removeScopedUserCache(prevActiveUid);
+        }
+        setState((prev) => {
+          const wiped = buildCleanSignedOutState(prev);
+          stateRef.current = wiped;
+          return wiped;
+        });
+      }
+
+      setHasEmailIdentity(hasEmailPasswordIdentity(identities));
+
       try {
         const [
-          { data: existingProfile },
-          { data: userRow },
-          { data: compData },
-          { data: gradeData },
-          { data: helplineData },
+          profileRes,
+          userRes,
+          compRes,
+          gradeRes,
+          helplineRes,
         ] = await Promise.all([
           sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
           sb.from('users').select('role, is_banned, language_pref').eq('id', uid).maybeSingle(),
@@ -480,23 +669,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sb.from('helplines').select('*'),
         ]);
 
-        if (!active) return;
-        if (userRow?.is_banned) {
-          await sb.auth.signOut();
-          setState((prev) => ({ ...prev, user: null }));
+        if (!active || epoch !== hydrationEpochRef.current) return;
+
+        if (userRes.data?.is_banned) {
+          setIsPasswordRecovery(false);
+          clearAuthenticatedState(uid);
+          try {
+            await sb.auth.signOut();
+          } catch {
+            // Best-effort sign-out after clearing local state
+          }
+          toast.error(i18nConfig.t('auth.accountBannedError'), {
+            id: 'account-banned-toast',
+            duration: 6000,
+          });
           return;
         }
 
         const resolvedRole: UserRole = 'worker';
 
         const [
-          { data: adData },
-          { data: attData },
-          { data: otData },
-          { data: leaveData },
-          { data: slipData },
-          { data: notifData },
-          { data: prefRow },
+          adRes,
+          attRes,
+          otRes,
+          leaveRes,
+          slipRes,
+          notifRes,
+          prefRes,
           holidayRes,
           rulesRes,
           adjustmentsRes,
@@ -519,8 +718,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sb.from('leave_policy_settings').select('*').eq('user_id', uid).maybeSingle(),
         ]);
 
-        if (!active) return;
+        if (!active || epoch !== hydrationEpochRef.current) return;
+
+        const hasCoreQueryError = Boolean(
+          profileRes.error ||
+            userRes.error ||
+            attRes.error ||
+            otRes.error ||
+            leaveRes.error ||
+            slipRes.error ||
+            notifRes.error ||
+            prefRes.error
+        );
+        if (hasCoreQueryError) {
+          notifyNetworkFailure();
+        }
+
+        const existingProfile = profileRes.error ? null : profileRes.data;
+        const userRow = userRes.error ? null : userRes.data;
+        const compData = compRes.error ? null : compRes.data;
+        const gradeData = gradeRes.error ? null : gradeRes.data;
+        const helplineData = helplineRes.error ? null : helplineRes.data;
+        const adData = adRes.error ? null : adRes.data;
+        const attData = attRes.error ? null : attRes.data;
+        const otData = otRes.error ? null : otRes.data;
+        const leaveData = leaveRes.error ? null : leaveRes.data;
+        const slipData = slipRes.error ? null : slipRes.data;
+        const notifData = notifRes.error ? null : notifRes.data;
+        const prefRow = prefRes.error ? null : prefRes.data;
+
         const meta = parseProfileMeta(userMetadata);
+        const scopedCache = readScopedUserCache(uid, stateRef.current.registeredAccounts);
+
+        lastHydratedUidRef.current = uid;
 
         setState((prev) => {
           const dbPrefs = prefRow as {
@@ -533,16 +763,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             read_global_notification_ids?: string[] | null;
           } | null;
 
-          const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
+          const isSameUser = isSupabaseSameUser(prev.user?.id, prev.profile?.id, uid);
+          const fallbackUserState = isSameUser ? prev : scopedCache;
 
           const dismissedSet = new Set([
-            ...(isSameUser ? prev.dismissedNotificationIds : []),
+            ...(fallbackUserState ? fallbackUserState.dismissedNotificationIds : []),
             ...(Array.isArray(dbPrefs?.dismissed_notification_ids)
               ? dbPrefs.dismissed_notification_ids
               : []),
           ]);
           const readGlobalSet = new Set([
-            ...(isSameUser ? prev.readGlobalNotificationIds : []),
+            ...(fallbackUserState ? fallbackUserState.readGlobalNotificationIds : []),
             ...(Array.isArray(dbPrefs?.read_global_notification_ids)
               ? dbPrefs.read_global_notification_ids
               : []),
@@ -560,7 +791,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             pendingProfileSyncUidRef.current === uid || meta?.db_synced === false;
           const localMarkedCompleted =
             completedProfileUidRef.current === uid ||
-            (isSameUser && prev.hasCompletedProfile);
+            Boolean(fallbackUserState?.hasCompletedProfile);
 
           const hasProfile =
             mutatedDuringFetch && isSameUser
@@ -574,15 +805,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   uid,
                   dbProfile: (existingProfile as Record<string, unknown> | null) ?? null,
                   meta,
-                  localProfile: isSameUser ? prev.profile : null,
+                  localProfile: fallbackUserState ? fallbackUserState.profile : null,
                   preferLocalOrMeta,
                 });
 
           const baseCompanies = compData?.length
             ? [
                 ...(compData as Company[]),
-                ...(isSameUser
-                  ? prev.companies.filter(
+                ...(fallbackUserState
+                  ? fallbackUserState.companies.filter(
                       (c) =>
                         c.id.startsWith('comp-') &&
                         !INITIAL_COMPANIES.some((ic) => ic.id === c.id) &&
@@ -590,8 +821,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     )
                   : []),
               ]
-            : isSameUser
-              ? prev.companies
+            : fallbackUserState
+              ? fallbackUserState.companies
               : INITIAL_COMPANIES;
 
           const mergedCompanies =
@@ -618,7 +849,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               email,
               role: resolvedRole,
               language_pref:
-                (userRow?.language_pref as LanguagePref) ?? prev.user?.language_pref ?? language,
+                (userRow?.language_pref as LanguagePref) ??
+                fallbackUserState?.user?.language_pref ??
+                language,
             },
             hasCompletedProfile: hasProfile,
             profile: nextProfile,
@@ -628,47 +861,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ads: adData?.length ? (adData as AdPlacement[]) : prev.ads,
             attendance: Array.isArray(attData)
               ? (attData as AttendanceRecord[])
-              : isSameUser
-                ? prev.attendance
+              : fallbackUserState
+                ? fallbackUserState.attendance
                 : [],
             overtime: Array.isArray(otData)
               ? (otData as OvertimeRecord[])
-              : isSameUser
-                ? prev.overtime
+              : fallbackUserState
+                ? fallbackUserState.overtime
                 : [],
             leaves: Array.isArray(leaveData)
               ? (leaveData as LeaveRequest[])
-              : isSameUser
-                ? prev.leaves
+              : fallbackUserState
+                ? fallbackUserState.leaves
                 : [],
             holidayEvents:
               !holidayRes.error && Array.isArray(holidayRes.data)
                 ? (holidayRes.data as HolidayEvent[])
-                : isSameUser
-                  ? prev.holidayEvents
+                : fallbackUserState
+                  ? fallbackUserState.holidayEvents
                   : [],
             leaveRules:
               !rulesRes.error && Array.isArray(rulesRes.data)
                 ? (rulesRes.data as LeaveCategoryRule[])
-                : isSameUser
-                  ? prev.leaveRules
+                : fallbackUserState
+                  ? fallbackUserState.leaveRules
                   : [],
             leaveAdjustments:
               !adjustmentsRes.error && Array.isArray(adjustmentsRes.data)
                 ? (adjustmentsRes.data as LeaveBalanceAdjustment[])
-                : isSameUser
-                  ? prev.leaveAdjustments
+                : fallbackUserState
+                  ? fallbackUserState.leaveAdjustments
                   : [],
             leavePolicy:
               !policyRes.error && policyRes.data
-                ? { ...createDefaultLeavePolicySettings(), ...(policyRes.data as Partial<LeavePolicySettings>) }
-                : isSameUser
-                  ? prev.leavePolicy
+                ? {
+                    ...createDefaultLeavePolicySettings(),
+                    ...(policyRes.data as Partial<LeavePolicySettings>),
+                  }
+                : fallbackUserState
+                  ? fallbackUserState.leavePolicy
                   : createDefaultLeavePolicySettings(),
             paySlips: Array.isArray(slipData)
               ? (slipData as PaySlip[])
-              : isSameUser
-                ? prev.paySlips
+              : fallbackUserState
+                ? fallbackUserState.paySlips
                 : [],
             notificationPrefs: dbPrefs
               ? {
@@ -677,25 +913,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   paydayAlert: dbPrefs.payday_alert ?? defaultPrefs.paydayAlert,
                   holidayCompAlert: dbPrefs.holiday_comp_alert ?? defaultPrefs.holidayCompAlert,
                 }
-              : isSameUser
-                ? prev.notificationPrefs
+              : fallbackUserState
+                ? fallbackUserState.notificationPrefs
                 : defaultPrefs,
             holidayCompensationTarget:
               typeof dbPrefs?.holiday_compensation_target === 'number'
                 ? dbPrefs.holiday_compensation_target
-                : isSameUser
-                  ? prev.holidayCompensationTarget
+                : fallbackUserState
+                  ? fallbackUserState.holidayCompensationTarget
                   : 2,
             dismissedNotificationIds: Array.from(dismissedSet),
             readGlobalNotificationIds: Array.from(readGlobalSet),
             notifications:
               hydratedNotifs !== null
                 ? hydratedNotifs
-                : isSameUser
-                  ? prev.notifications
+                : fallbackUserState
+                  ? fallbackUserState.notifications
                   : [],
-            reminderTracker: isSameUser
-              ? prev.reminderTracker
+            reminderTracker: fallbackUserState
+              ? fallbackUserState.reminderTracker
               : {
                   lastDailyReminderDate: null,
                   lastSalaryReminderMonth: null,
@@ -711,6 +947,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const { data, error } = await sb.auth.getSession();
         if (error) {
+          // Never leave stale authenticated data visible on expired/invalid session error
+          if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+            clearAuthenticatedState(stateRef.current.user?.id);
+          }
+          setIsPasswordRecovery(false);
           notifyNetworkFailure();
           return;
         }
@@ -719,12 +960,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           await hydrateFromSession(
             sessionUser.id,
             sessionUser.email ?? '',
-            sessionUser.user_metadata
+            sessionUser.user_metadata,
+            sessionUser.identities
           );
-        } else if (isUuid(stateRef.current.user?.id)) {
-          setState((prev) => buildCleanSignedOutState(prev));
+        } else {
+          if (
+            typeof window !== 'undefined' &&
+            hasUrlPasswordRecoverySignal(window.location.search, window.location.hash)
+          ) {
+            setIsPasswordRecovery(false);
+          }
+          if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+            clearAuthenticatedState(stateRef.current.user?.id);
+          }
         }
       } catch {
+        if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+          clearAuthenticatedState(stateRef.current.user?.id);
+        }
         notifyNetworkFailure();
       } finally {
         window.clearTimeout(safetyTimer);
@@ -738,20 +991,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { data: authSub } = sb.auth.onAuthStateChange(async (event, session) => {
       if (!active) return;
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        if (session?.user) {
+          await hydrateFromSession(
+            session.user.id,
+            session.user.email ?? '',
+            session.user.user_metadata,
+            session.user.identities
+          );
+        }
+        return;
+      }
+
       if (event === 'SIGNED_OUT') {
         if (!shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
           return;
         }
-        completedProfileUidRef.current = null;
-        pendingProfileSyncUidRef.current = null;
-        setState((prev) => buildCleanSignedOutState(prev));
+        setIsPasswordRecovery(false);
+        clearAuthenticatedState(stateRef.current.user?.id);
         return;
       }
+
       if (session?.user) {
+        // Avoid redundant full DB re-hydrations on routine token refreshes for the same user
+        if (
+          event === 'TOKEN_REFRESHED' &&
+          lastHydratedUidRef.current === session.user.id
+        ) {
+          setHasEmailIdentity(hasEmailPasswordIdentity(session.user.identities));
+          return;
+        }
+        if (
+          (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') &&
+          lastHydratedUidRef.current === session.user.id &&
+          stateRef.current.user?.id === session.user.id
+        ) {
+          setHasEmailIdentity(hasEmailPasswordIdentity(session.user.identities));
+          return;
+        }
         await hydrateFromSession(
           session.user.id,
           session.user.email ?? '',
-          session.user.user_metadata
+          session.user.user_metadata,
+          session.user.identities
         );
       }
     });
@@ -796,7 +1080,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }): Promise<{ hasProfile: boolean; role: UserRole }> => {
       const cleanEmail = email.trim().toLowerCase();
 
-      if (isSupabaseConfigured && supabase && !isQuickDemo && password) {
+      if (!isQuickDemo) {
+        if (!isSupabaseConfigured || !supabase) {
+          throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
+        }
+        if (!password || password.length === 0) {
+          throw new Error('INVALID_CREDENTIALS');
+        }
+
         const { data, error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
@@ -806,21 +1097,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         const uid = data.user.id;
         const meta = parseProfileMeta(data.user.user_metadata);
-        const { data: prof } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', uid)
-          .maybeSingle();
+
+        const [{ data: userRow, error: userErr }, { data: prof, error: profErr }] =
+          await Promise.all([
+            supabase.from('users').select('is_banned').eq('id', uid).maybeSingle(),
+            supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+          ]);
+
+        if (userRow?.is_banned) {
+          removeScopedUserCache(uid);
+          clearActiveSessionHint();
+          setIsPasswordRecovery(false);
+          setHasEmailIdentity(false);
+          try {
+            await supabase.auth.signOut();
+          } catch {
+            // Best-effort sign-out
+          }
+          setState((prev) => buildCleanSignedOutState(prev));
+          throw new Error('ACCOUNT_BANNED');
+        }
+
+        if (userErr || profErr) {
+          notifyNetworkFailure();
+        }
 
         const hasProfile = Boolean(prof || meta?.completed);
         if (hasProfile) {
           completedProfileUidRef.current = uid;
         }
         profileMutationSeqRef.current += 1;
+        setIsPasswordRecovery(false);
+        setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
+        lastHydratedUidRef.current = null;
 
         setState((prev) => {
-          const isSameUser = prev.user?.id === uid || prev.profile?.id === uid;
+          const isSameUser = isSupabaseSameUser(prev.user?.id, prev.profile?.id, uid);
           const baseState = isSameUser ? prev : buildCleanSignedOutState(prev);
+          if (prev.user?.id && prev.user.id !== uid && !isDemoUserId(prev.user.id)) {
+            removeScopedUserCache(prev.user.id);
+          }
           const nextProfile = mergeHydratedProfile({
             uid,
             dbProfile: (prof as Record<string, unknown> | null) ?? null,
@@ -839,43 +1155,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { hasProfile, role: 'worker' };
       }
 
-      if (!isQuickDemo) {
-        const found = state.registeredAccounts.find((a) => a.email === cleanEmail);
-        if (!found || found.password !== password) {
-          throw new Error('INVALID_CREDENTIALS');
-        }
-        const hasProfile = found.hasCompletedProfile;
-        const localUid = found.userId ?? `worker-local-${cleanEmail}`;
-        if (isDemoUserId(localUid)) {
-          setState((prev) =>
-            buildDemoSessionState(prev, language, getCurrentMonthYear(), getTodayIsoDate())
-          );
-          return { hasProfile: true, role: 'worker' };
-        }
-        setState((prev) => {
-          const isSameUser = prev.profile.id === localUid;
-          const blankWithGender: WorkerProfile = {
-            ...createBlankProfile(localUid),
-            gender: normalizeGender(found.gender),
-          };
-          return {
-            ...(isSameUser ? prev : buildCleanSignedOutState(prev)),
-            user: {
-              id: localUid,
-              email: cleanEmail,
-              role: 'worker',
-              language_pref: language,
-            },
-            hasCompletedProfile: hasProfile,
-            profile: isSameUser ? prev.profile : blankWithGender,
-          };
-        });
-        return { hasProfile, role: 'worker' };
-      }
-
+      const prevUid = stateRef.current.user?.id;
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
+      lastHydratedUidRef.current = null;
       profileMutationSeqRef.current += 1;
+      setIsPasswordRecovery(false);
+      setHasEmailIdentity(false);
+
+      if (prevUid && !isDemoUserId(prevUid)) {
+        removeScopedUserCache(prevUid);
+      }
 
       if (isSupabaseConfigured && supabase) {
         try {
@@ -900,7 +1190,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       return { hasProfile: true, role: 'worker' };
     },
-    [language, state.registeredAccounts]
+    [language, notifyNetworkFailure]
   );
 
   const signUp = useCallback(
@@ -913,189 +1203,169 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       password: string;
       gender?: Gender | '';
     }): Promise<{ needsEmailConfirmation: boolean }> => {
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
+      }
+
       const cleanEmail = email.trim().toLowerCase();
       const normalizedGender = normalizeGender(gender);
 
-      if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: normalizedGender ? { data: { gender: normalizedGender } } : undefined,
-        });
-        if (error) {
-          throw new Error(error.message);
-        }
-        if (!data.session || !data.user) {
-          return { needsEmailConfirmation: true };
-        }
-        const uid = data.user.id;
-        completedProfileUidRef.current = null;
-        profileMutationSeqRef.current += 1;
-
-        try {
-          await supabase.from('users').upsert(
-            {
-              id: uid,
-              email: cleanEmail,
-              role: 'worker',
-              language_pref: language,
-            },
-            { onConflict: 'id' }
-          );
-        } catch {
-          // Allow onboarding to proceed even if public.users upsert fails momentarily
-        }
-
-        setState((prev) => ({
-          ...buildCleanSignedOutState(prev),
-          user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
-          hasCompletedProfile: false,
-          profile: {
-            ...createBlankProfile(uid),
-            gender: normalizedGender,
-          },
-        }));
-        return { needsEmailConfirmation: false };
-      }
-
-      const newUserId = `worker-${Date.now()}`;
-      completedProfileUidRef.current = null;
-      profileMutationSeqRef.current += 1;
-      setState((prev) => {
-        const cleanBase = buildCleanSignedOutState(prev);
-        const withoutExisting = prev.registeredAccounts.filter((a) => a.email !== cleanEmail);
-        return {
-          ...cleanBase,
-          user: {
-            id: newUserId,
-            email: cleanEmail,
-            role: 'worker',
-            language_pref: language,
-          },
-          hasCompletedProfile: false,
-          registeredAccounts: [
-            ...withoutExisting,
-            {
-              email: cleanEmail,
-              password,
-              role: 'worker',
-              hasCompletedProfile: false,
-              userId: newUserId,
-              gender: normalizedGender,
-            },
-          ],
-          profile: {
-            ...createBlankProfile(newUserId),
-            gender: normalizedGender,
-          },
-        };
-      });
-      return { needsEmailConfirmation: false };
-    },
-    [language]
-  );
-
-  const signInWithGoogle = useCallback(async () => {
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-        },
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: normalizedGender ? { data: { gender: normalizedGender } } : undefined,
       });
       if (error) {
         throw new Error(error.message);
       }
-      return;
-    }
+      if (!data.session || !data.user) {
+        return { needsEmailConfirmation: true };
+      }
+      const uid = data.user.id;
+      const prevUid = stateRef.current.user?.id;
+      if (prevUid && prevUid !== uid && !isDemoUserId(prevUid)) {
+        removeScopedUserCache(prevUid);
+      }
+      completedProfileUidRef.current = null;
+      profileMutationSeqRef.current += 1;
+      lastHydratedUidRef.current = uid;
+      setIsPasswordRecovery(false);
+      setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
 
-    // Local preview fallback when Supabase OAuth credentials are not configured yet
-    const googleEmail = 'google.worker@betonhisab.bd';
-    const existing = state.registeredAccounts.find((a) => a.email === googleEmail);
-    const uid = existing?.userId ?? `worker-google-${Date.now()}`;
-
-    setState((prev) => {
-      const isSameUser = prev.profile.id === uid;
-      const baseState = isSameUser ? prev : buildCleanSignedOutState(prev);
-      return {
-        ...baseState,
-        user: {
+      const { error: userUpsertErr } = await supabase.from('users').upsert(
+        {
           id: uid,
-          email: googleEmail,
+          email: cleanEmail,
           role: 'worker',
           language_pref: language,
         },
-        hasCompletedProfile: existing ? existing.hasCompletedProfile : false,
-        registeredAccounts: existing
-          ? prev.registeredAccounts
-          : [
-              ...prev.registeredAccounts,
-              {
-                email: googleEmail,
-                password: '',
-                role: 'worker',
-                hasCompletedProfile: false,
-                userId: uid,
-              },
-            ],
-        profile: isSameUser ? prev.profile : createBlankProfile(uid),
-      };
+        { onConflict: 'id' }
+      );
+      if (userUpsertErr) {
+        notifyNetworkFailure();
+      }
+
+      setState((prev) => ({
+        ...buildCleanSignedOutState(prev),
+        user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
+        hasCompletedProfile: false,
+        profile: {
+          ...createBlankProfile(uid),
+          gender: normalizedGender,
+        },
+      }));
+      return { needsEmailConfirmation: false };
+    },
+    [language, notifyNetworkFailure]
+  );
+
+  const signInWithGoogle = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
     });
-  }, [language, state.registeredAccounts]);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }, []);
 
   const requestPasswordReset = useCallback(async (email: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: window.location.origin,
-      });
-      if (error) {
-        throw new Error(error.message);
-      }
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
     }
+    const cleanEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/login?mode=recovery`,
+    });
+    if (error) {
+      throw new Error(error.message);
+    }
+  }, []);
+
+  const completePasswordRecovery = useCallback(async (newPassword: string) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
+    }
+    if (newPassword.length < 6) {
+      throw new Error('PASSWORD_TOO_SHORT');
+    }
+    const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+    if (sessionErr || !sessionData.session?.user) {
+      setIsPasswordRecovery(false);
+      throw new Error('NO_RECOVERY_SESSION');
+    }
+    const { data: updated, error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      throw new Error(error.message);
+    }
+    setIsPasswordRecovery(false);
+    setHasEmailIdentity(
+      hasEmailPasswordIdentity(updated.user?.identities) || true
+    );
   }, []);
 
   const signOut = useCallback(async () => {
+    const prevUid = stateRef.current.user?.id;
     completedProfileUidRef.current = null;
     pendingProfileSyncUidRef.current = null;
+    lastHydratedUidRef.current = null;
     profileMutationSeqRef.current += 1;
+    setIsPasswordRecovery(false);
+    setHasEmailIdentity(false);
+
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          notifyNetworkFailure();
+        }
       } catch {
-        // Ignore network errors on sign out
+        notifyNetworkFailure();
       }
     }
+
+    if (prevUid && !isDemoUserId(prevUid)) {
+      removeScopedUserCache(prevUid);
+    }
+    clearActiveSessionHint();
+
     setState((prev) => {
       const nextState = buildCleanSignedOutState(prev);
       stateRef.current = nextState;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-      } catch {
-        // Ignore storage quota issues
-      }
       return nextState;
     });
-  }, []);
+  }, [notifyNetworkFailure]);
+
+  const cancelPasswordRecovery = useCallback(async () => {
+    await signOut();
+  }, [signOut]);
 
   const setLanguage = useCallback(
     (lang: LanguagePref) => {
       i18n.changeLanguage(lang);
       document.documentElement.lang = lang;
+      writeNonSensitiveLanguage(lang);
       const uid = state.user?.id;
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
         supabase
           .from('users')
           .update({ language_pref: lang })
           .eq('id', uid)
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
       setState((prev) => ({
         ...prev,
         user: prev.user ? { ...prev.user, language_pref: lang } : prev.user,
       }));
     },
-    [i18n, state.user?.id]
+    [i18n, notifyNetworkFailure, state.user?.id]
   );
 
   const addCustomCompany = useCallback(
@@ -1265,7 +1535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const { data: sessionRes } = await supabase.auth.getSession();
           const activeSessionUser = sessionRes.session?.user;
           if (activeSessionUser?.id === userId) {
-            await supabase.from('users').upsert(
+            const { error: usersErr } = await supabase.from('users').upsert(
               {
                 id: userId,
                 email: activeSessionUser.email ?? curState.user?.email ?? '',
@@ -1284,19 +1554,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 .from('profiles')
                 .upsert(fallbackPayload, { onConflict: 'id' }));
             }
-            const dbSynced = !profileError;
-            if (profileError) {
+            const dbSynced = !profileError && !usersErr;
+            if (profileError || usersErr) {
               notifyNetworkFailure();
             } else if (pendingProfileSyncUidRef.current === userId) {
               pendingProfileSyncUidRef.current = null;
             }
             profileMutationSeqRef.current += 1;
-            await supabase.auth.updateUser({
+            const { error: metaErr } = await supabase.auth.updateUser({
               data: {
                 gender: normalizeGender(nextProfile.gender),
                 sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
               },
             });
+            if (metaErr) {
+              notifyNetworkFailure();
+            }
           }
         } catch {
           notifyNetworkFailure();
@@ -1373,7 +1646,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const { data: sessionRes } = await supabase.auth.getSession();
           const activeSessionUser = sessionRes.session?.user;
           if (activeSessionUser?.id === nextProfileSnapshot.id) {
-            await supabase.from('users').upsert(
+            const { error: usersErr } = await supabase.from('users').upsert(
               {
                 id: nextProfileSnapshot.id,
                 email: activeSessionUser.email ?? curState.user?.email ?? '',
@@ -1392,19 +1665,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 .from('profiles')
                 .upsert(fallbackPayload, { onConflict: 'id' }));
             }
-            const dbSynced = !profileError;
-            if (profileError) {
+            const dbSynced = !profileError && !usersErr;
+            if (profileError || usersErr) {
               notifyNetworkFailure();
             } else if (pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
               pendingProfileSyncUidRef.current = null;
             }
             profileMutationSeqRef.current += 1;
-            await supabase.auth.updateUser({
+            const { error: metaErr } = await supabase.auth.updateUser({
               data: {
                 gender: normalizeGender(nextProfileSnapshot.gender),
                 sm_profile_meta: extractProfileMeta(nextProfileSnapshot, true, { dbSynced }),
               },
             });
+            if (metaErr) {
+              notifyNetworkFailure();
+            }
           }
         } catch {
           notifyNetworkFailure();
@@ -1429,43 +1705,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         params.status === 'holiday_duty' ? 'holiday_duty' : 'normal';
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          const { error: attErr } = await supabase.from('attendance').upsert(
+        const { error: attErr } = await supabase.from('attendance').upsert(
+          {
+            user_id: userId,
+            date: params.date,
+            status: params.status,
+            note: preservedNote,
+            is_holiday_adjustment: isHolidayAdj,
+            duty_type: resolvedDutyType,
+            alternative_holiday_date: null,
+            holiday_reason: '',
+          },
+          { onConflict: 'user_id,date' }
+        );
+        let finalAttErr = attErr;
+        if (attErr && /column|schema cache/i.test(attErr.message)) {
+          const fallbackRes = await supabase.from('attendance').upsert(
             {
               user_id: userId,
               date: params.date,
               status: params.status,
               note: preservedNote,
               is_holiday_adjustment: isHolidayAdj,
-              duty_type: resolvedDutyType,
-              alternative_holiday_date: null,
-              holiday_reason: '',
             },
             { onConflict: 'user_id,date' }
           );
-          const attOp =
-            attErr && /column|schema cache/i.test(attErr.message)
-              ? supabase.from('attendance').upsert(
-                  {
-                    user_id: userId,
-                    date: params.date,
-                    status: params.status,
-                    note: preservedNote,
-                    is_holiday_adjustment: isHolidayAdj,
-                  },
-                  { onConflict: 'user_id,date' }
-                )
-              : Promise.resolve();
-          if (params.status === 'absent') {
-            await Promise.all([
-              attOp,
-              supabase.from('overtime').delete().eq('user_id', userId).eq('date', params.date),
-            ]);
-          } else {
-            await attOp;
-          }
-        } catch {
+          finalAttErr = fallbackRes.error;
+        }
+        if (finalAttErr) {
           notifyNetworkFailure();
+          throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
+        }
+        if (params.status === 'absent') {
+          const { error: otDelErr } = await supabase
+            .from('overtime')
+            .delete()
+            .eq('user_id', userId)
+            .eq('date', params.date);
+          if (otDelErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(otDelErr, 'Failed to clear overtime'));
+          }
         }
       }
 
@@ -1550,67 +1830,81 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (effectiveHours > 0 || params.snackBill || params.nightBill);
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          if (shouldRemoveAttendance) {
-            await supabase
-              .from('attendance')
-              .delete()
-              .eq('user_id', userId)
-              .eq('date', params.date);
+        if (shouldRemoveAttendance) {
+          const { error: rmErr } = await supabase
+            .from('attendance')
+            .delete()
+            .eq('user_id', userId)
+            .eq('date', params.date);
+          if (rmErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(rmErr, 'Failed to remove attendance'));
           }
+        }
 
-          if (effectiveHours > 0 || params.snackBill || params.nightBill) {
-            const fullOtPayload = {
-              user_id: userId,
-              date: params.date,
-              hours: effectiveHours,
-              snack_bill: params.snackBill,
-              night_bill: params.nightBill,
-              calculated_amount: otCalc.total,
-              duty_type: resolvedDutyType,
-              overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-              overtime_start_time: params.overtimeStartTime ?? null,
-              overtime_end_time: params.overtimeEndTime ?? null,
-              overtime_break_duration: clampedBreakDuration,
-            };
-            const { error: otErr } = await supabase
-              .from('overtime')
-              .upsert(fullOtPayload, { onConflict: 'user_id,date' });
-            if (otErr && /column|schema cache/i.test(otErr.message)) {
-              await supabase.from('overtime').upsert(
-                {
-                  user_id: userId,
-                  date: params.date,
-                  hours: effectiveHours,
-                  snack_bill: params.snackBill,
-                  night_bill: params.nightBill,
-                  calculated_amount: otCalc.total,
-                },
-                { onConflict: 'user_id,date' }
-              );
-            }
-          } else {
-            await supabase
-              .from('overtime')
-              .delete()
-              .eq('user_id', userId)
-              .eq('date', params.date);
-          }
-
-          if (needsAttendanceFallback) {
-            await supabase.from('attendance').upsert(
+        if (effectiveHours > 0 || params.snackBill || params.nightBill) {
+          const fullOtPayload = {
+            user_id: userId,
+            date: params.date,
+            hours: effectiveHours,
+            snack_bill: params.snackBill,
+            night_bill: params.nightBill,
+            calculated_amount: otCalc.total,
+            duty_type: resolvedDutyType,
+            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
+            overtime_start_time: params.overtimeStartTime ?? null,
+            overtime_end_time: params.overtimeEndTime ?? null,
+            overtime_break_duration: clampedBreakDuration,
+          };
+          const { error: otErr } = await supabase
+            .from('overtime')
+            .upsert(fullOtPayload, { onConflict: 'user_id,date' });
+          let finalOtErr = otErr;
+          if (otErr && /column|schema cache/i.test(otErr.message)) {
+            const fallbackRes = await supabase.from('overtime').upsert(
               {
                 user_id: userId,
                 date: params.date,
-                status: 'present',
-                note: '',
-                is_holiday_adjustment: false,
+                hours: effectiveHours,
+                snack_bill: params.snackBill,
+                night_bill: params.nightBill,
+                calculated_amount: otCalc.total,
               },
               { onConflict: 'user_id,date' }
             );
+            finalOtErr = fallbackRes.error;
           }
-        } catch {
-          notifyNetworkFailure();
+          if (finalOtErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(finalOtErr, 'Failed to save overtime'));
+          }
+        } else {
+          const { error: delOtErr } = await supabase
+            .from('overtime')
+            .delete()
+            .eq('user_id', userId)
+            .eq('date', params.date);
+          if (delOtErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(delOtErr, 'Failed to delete overtime'));
+          }
+        }
+
+        if (needsAttendanceFallback) {
+          const { error: fbAttErr } = await supabase.from('attendance').upsert(
+            {
+              user_id: userId,
+              date: params.date,
+              status: 'present',
+              note: '',
+              is_holiday_adjustment: false,
+            },
+            { onConflict: 'user_id,date' }
+          );
+          if (fbAttErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(fbAttErr, 'Failed to save attendance'));
+          }
         }
       }
 
@@ -1681,13 +1975,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (date: string) => {
       const userId = state.user?.id ?? state.profile.id;
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          await Promise.all([
-            supabase.from('attendance').delete().eq('user_id', userId).eq('date', date),
-            supabase.from('overtime').delete().eq('user_id', userId).eq('date', date),
-          ]);
-        } catch {
+        const [attDelRes, otDelRes] = await Promise.all([
+          supabase.from('attendance').delete().eq('user_id', userId).eq('date', date),
+          supabase.from('overtime').delete().eq('user_id', userId).eq('date', date),
+        ]);
+        if (attDelRes.error || otDelRes.error) {
           notifyNetworkFailure();
+          throw new Error(
+            extractSupabaseErrorMessage(attDelRes.error ?? otDelRes.error, 'Failed to delete log')
+          );
         }
       }
       setState((prev) => ({
@@ -1730,7 +2026,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .update({ is_read: true })
           .eq('id', id)
           .eq('user_id', uid)
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
       if (shouldMarkGlobal) {
         supabase
@@ -1739,10 +2037,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             { user_id: uid, read_global_notification_ids: nextReadGlobals },
             { onConflict: 'user_id' }
           )
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
     }
-  }, []);
+  }, [notifyNetworkFailure]);
 
   const markAllNotificationsRead = useCallback(() => {
     const cur = stateRef.current;
@@ -1770,7 +2070,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .update({ is_read: true })
         .eq('user_id', uid)
         .eq('is_read', false)
-        .then(() => undefined);
+        .then(({ error }) => {
+          if (error) notifyNetworkFailure();
+        });
 
       if (mergedGlobals.length > cur.readGlobalNotificationIds.length) {
         supabase
@@ -1779,10 +2081,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             { user_id: uid, read_global_notification_ids: mergedGlobals },
             { onConflict: 'user_id' }
           )
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
     }
-  }, []);
+  }, [notifyNetworkFailure]);
 
   const dismissNotification = useCallback(async (id: string) => {
     const cur = stateRef.current;
@@ -1820,7 +2124,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             { user_id: uid, dismissed_notification_ids: nextDismissed },
             { onConflict: 'user_id' }
           )
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
     }
   }, [notifyNetworkFailure]);
@@ -1950,7 +2256,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               is_read: false,
               is_global: false,
             })
-            .then(() => undefined);
+            .then(({ error }) => {
+              if (error) notifyNetworkFailure();
+            });
         }
       }
     };
@@ -2029,81 +2337,101 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (resolvedDutyType === 'general_duty' ? 'general_duty_ot' : 'regular_ot');
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          if (params.replaceHolidayConflictWorkDate) {
-            await supabase
-              .from('attendance')
-              .update({
-                alternative_holiday_date: null,
-                duty_type: 'normal',
-                holiday_reason: '',
-              })
-              .eq('user_id', userId)
-              .eq('date', params.replaceHolidayConflictWorkDate);
+        if (params.replaceHolidayConflictWorkDate) {
+          const { error: conflictErr } = await supabase
+            .from('attendance')
+            .update({
+              alternative_holiday_date: null,
+              duty_type: 'normal',
+              holiday_reason: '',
+            })
+            .eq('user_id', userId)
+            .eq('date', params.replaceHolidayConflictWorkDate);
+          if (conflictErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(conflictErr, 'Failed to update holiday conflict'));
           }
+        }
 
-          const fullAttPayload = {
+        const fullAttPayload = {
+          user_id: userId,
+          date: params.date,
+          status: params.status,
+          note: resolvedNote,
+          is_holiday_adjustment: params.isHolidayAdjustment,
+          duty_type: resolvedDutyType,
+          alternative_holiday_date: cleanAltHoliday,
+          holiday_reason: cleanHolidayReason,
+        };
+
+        const { error: attErr } = await supabase
+          .from('attendance')
+          .upsert(fullAttPayload, { onConflict: 'user_id,date' });
+        let finalAttErr = attErr;
+        if (attErr && /column|schema cache/i.test(attErr.message)) {
+          const fallbackRes = await supabase.from('attendance').upsert(
+            {
+              user_id: userId,
+              date: params.date,
+              status: params.status,
+              note: resolvedNote,
+              is_holiday_adjustment: params.isHolidayAdjustment,
+            },
+            { onConflict: 'user_id,date' }
+          );
+          finalAttErr = fallbackRes.error;
+        }
+        if (finalAttErr) {
+          notifyNetworkFailure();
+          throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
+        }
+
+        if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
+          const fullOtPayload = {
             user_id: userId,
             date: params.date,
-            status: params.status,
-            note: resolvedNote,
-            is_holiday_adjustment: params.isHolidayAdjustment,
-            duty_type: resolvedDutyType,
-            alternative_holiday_date: cleanAltHoliday,
-            holiday_reason: cleanHolidayReason,
+            hours: effectiveHours,
+            snack_bill: effectiveSnack,
+            night_bill: effectiveNight,
+            calculated_amount: otCalc.total,
+            duty_type: resolvedOtDutyType,
+            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
+            overtime_start_time: params.overtimeStartTime ?? null,
+            overtime_end_time: params.overtimeEndTime ?? null,
+            overtime_break_duration: clampedBreakDuration,
           };
-
-          const { error: attErr } = await supabase
-            .from('attendance')
-            .upsert(fullAttPayload, { onConflict: 'user_id,date' });
-          if (attErr && /column|schema cache/i.test(attErr.message)) {
-            await supabase.from('attendance').upsert(
+          const { error: otErr } = await supabase
+            .from('overtime')
+            .upsert(fullOtPayload, { onConflict: 'user_id,date' });
+          let finalOtErr = otErr;
+          if (otErr && /column|schema cache/i.test(otErr.message)) {
+            const fallbackRes = await supabase.from('overtime').upsert(
               {
                 user_id: userId,
                 date: params.date,
-                status: params.status,
-                note: resolvedNote,
-                is_holiday_adjustment: params.isHolidayAdjustment,
+                hours: effectiveHours,
+                snack_bill: effectiveSnack,
+                night_bill: effectiveNight,
+                calculated_amount: otCalc.total,
               },
               { onConflict: 'user_id,date' }
             );
+            finalOtErr = fallbackRes.error;
           }
-
-          if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
-            const fullOtPayload = {
-              user_id: userId,
-              date: params.date,
-              hours: effectiveHours,
-              snack_bill: effectiveSnack,
-              night_bill: effectiveNight,
-              calculated_amount: otCalc.total,
-              duty_type: resolvedOtDutyType,
-              overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-              overtime_start_time: params.overtimeStartTime ?? null,
-              overtime_end_time: params.overtimeEndTime ?? null,
-              overtime_break_duration: clampedBreakDuration,
-            };
-            const { error: otErr } = await supabase
-              .from('overtime')
-              .upsert(fullOtPayload, { onConflict: 'user_id,date' });
-            if (otErr && /column|schema cache/i.test(otErr.message)) {
-              await supabase.from('overtime').upsert(
-                {
-                  user_id: userId,
-                  date: params.date,
-                  hours: effectiveHours,
-                  snack_bill: effectiveSnack,
-                  night_bill: effectiveNight,
-                  calculated_amount: otCalc.total,
-                },
-                { onConflict: 'user_id,date' }
-              );
-            }
-          } else {
-            await supabase.from('overtime').delete().eq('user_id', userId).eq('date', params.date);
+          if (finalOtErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(finalOtErr, 'Failed to save overtime'));
           }
-        } catch {
-          notifyNetworkFailure();
+        } else {
+          const { error: otDelErr } = await supabase
+            .from('overtime')
+            .delete()
+            .eq('user_id', userId)
+            .eq('date', params.date);
+          if (otDelErr) {
+            notifyNetworkFailure();
+            throw new Error(extractSupabaseErrorMessage(otDelErr, 'Failed to clear overtime'));
+          }
         }
       }
 
@@ -2207,10 +2535,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             },
             { onConflict: 'user_id' }
           )
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
     },
-    [state.profile.id, state.user?.id]
+    [notifyNetworkFailure, state.profile.id, state.user?.id]
   );
 
   const submitLeaveRequest = useCallback(
@@ -2352,26 +2682,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : baseNext;
 
       if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
-        const dbPatch = {
-          leave_type: updated.leave_type,
-          start_date: updated.start_date,
-          end_date: updated.end_date,
-          status: updated.status,
-          reason: updated.reason,
-          leave_year: updated.leave_year,
-          day_portion: updated.day_portion,
-          total_days: updated.total_days,
-          custom_category_id: updated.custom_category_id ?? null,
-          supporting_doc_ref: updated.supporting_doc_ref ?? '',
-          status_history: updated.status_history ?? [],
-          cancelled_at: updated.cancelled_at ?? null,
-          cancelled_reason: updated.cancelled_reason ?? '',
-        };
-        let query = supabase.from('leaves').update(dbPatch).eq('id', leaveId);
-        if (isUuid(userId)) query = query.eq('user_id', userId);
-        const { error } = await query;
-        if (error) {
-          throw new Error(error.message || 'Failed to update leave record');
+        const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
+          isSupabaseConfigured,
+          userId
+        );
+        if (requiresDb) {
+          const dbPatch = {
+            leave_type: updated.leave_type,
+            start_date: updated.start_date,
+            end_date: updated.end_date,
+            status: updated.status,
+            reason: updated.reason,
+            leave_year: updated.leave_year,
+            day_portion: updated.day_portion,
+            total_days: updated.total_days,
+            custom_category_id: updated.custom_category_id ?? null,
+            supporting_doc_ref: updated.supporting_doc_ref ?? '',
+            status_history: updated.status_history ?? [],
+            cancelled_at: updated.cancelled_at ?? null,
+            cancelled_reason: updated.cancelled_reason ?? '',
+          };
+          const { error } = await supabase
+            .from('leaves')
+            .update(dbPatch)
+            .eq('id', leaveId)
+            .eq('user_id', safeUserId);
+          if (error) {
+            throw new Error(error.message || 'Failed to update leave record');
+          }
         }
       }
 
@@ -2395,13 +2733,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteLeaveRecord = useCallback(async (leaveId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
     if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
-      let query = supabase.from('leaves').delete().eq('id', leaveId);
-      if (isUuid(userId)) {
-        query = query.eq('user_id', userId);
-      }
-      const { error } = await query;
-      if (error) {
-        throw new Error(error.message || 'Failed to delete leave record');
+      const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
+        isSupabaseConfigured,
+        userId
+      );
+      if (requiresDb) {
+        const { error } = await supabase
+          .from('leaves')
+          .delete()
+          .eq('id', leaveId)
+          .eq('user_id', safeUserId);
+        if (error) {
+          throw new Error(error.message || 'Failed to delete leave record');
+        }
       }
     }
     setState((prev) => ({
@@ -2482,10 +2826,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteHolidayEvent = useCallback(async (eventId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
     if (isSupabaseConfigured && supabase && isUuid(eventId)) {
-      let query = supabase.from('holiday_events').delete().eq('id', eventId);
-      if (isUuid(userId)) query = query.eq('user_id', userId);
-      const { error } = await query;
-      if (error) throw new Error(error.message || 'Failed to delete holiday event');
+      const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
+        isSupabaseConfigured,
+        userId
+      );
+      if (requiresDb) {
+        const { error } = await supabase
+          .from('holiday_events')
+          .delete()
+          .eq('id', eventId)
+          .eq('user_id', safeUserId);
+        if (error) throw new Error(error.message || 'Failed to delete holiday event');
+      }
     }
     setState((prev) => ({
       ...prev,
@@ -2610,10 +2962,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteLeaveAdjustment = useCallback(async (adjustmentId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
     if (isSupabaseConfigured && supabase && isUuid(adjustmentId)) {
-      let query = supabase.from('leave_balance_adjustments').delete().eq('id', adjustmentId);
-      if (isUuid(userId)) query = query.eq('user_id', userId);
-      const { error } = await query;
-      if (error) throw new Error(error.message || 'Failed to delete leave balance adjustment');
+      const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
+        isSupabaseConfigured,
+        userId
+      );
+      if (requiresDb) {
+        const { error } = await supabase
+          .from('leave_balance_adjustments')
+          .delete()
+          .eq('id', adjustmentId)
+          .eq('user_id', safeUserId);
+        if (error) throw new Error(error.message || 'Failed to delete leave balance adjustment');
+      }
     }
     setState((prev) => ({
       ...prev,
@@ -2660,45 +3020,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let resolvedId = `ps-${Date.now()}`;
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          const generatedAt = slip.generated_at ?? new Date().toISOString();
-          const { data } = await supabase
-            .from('pay_slips')
-            .upsert(
-              {
-                user_id: userId,
-                month_year: slip.month_year,
-                basic_salary: slip.basic_salary,
-                ot_amount: slip.ot_amount,
-                allowances: slip.allowances,
-                festival_bonus: slip.festival_bonus,
-                attendance_bonus: slip.attendance_bonus,
-                target_bonus: slip.target_bonus ?? 0,
-                advance_deduction: slip.advance_deduction ?? 0,
-                other_deduction: slip.other_deduction ?? 0,
-                deductions: slip.deductions,
-                net_salary: slip.net_salary,
-                ot_hours: slip.ot_hours ?? 0,
-                present_days: slip.present_days ?? 26,
-                absent_days: slip.absent_days ?? 0,
-                company_name: slip.company_name ?? '',
-                worker_name: slip.worker_name ?? '',
-                worker_id: slip.worker_id ?? '',
-                grade_name: slip.grade_name ?? '',
-                designation: slip.designation ?? '',
-                join_date: slip.join_date ?? '',
-                locked: slip.locked ?? true,
-                generated_at: generatedAt,
-              },
-              { onConflict: 'user_id,month_year' }
-            )
-            .select('id')
-            .single();
-          if (data && typeof data.id === 'string') {
-            resolvedId = data.id;
-          }
-        } catch {
+        const generatedAt = slip.generated_at ?? new Date().toISOString();
+        const { data, error } = await supabase
+          .from('pay_slips')
+          .upsert(
+            {
+              user_id: userId,
+              month_year: slip.month_year,
+              basic_salary: slip.basic_salary,
+              ot_amount: slip.ot_amount,
+              allowances: slip.allowances,
+              festival_bonus: slip.festival_bonus,
+              attendance_bonus: slip.attendance_bonus,
+              target_bonus: slip.target_bonus ?? 0,
+              advance_deduction: slip.advance_deduction ?? 0,
+              other_deduction: slip.other_deduction ?? 0,
+              deductions: slip.deductions,
+              net_salary: slip.net_salary,
+              ot_hours: slip.ot_hours ?? 0,
+              present_days: slip.present_days ?? 26,
+              absent_days: slip.absent_days ?? 0,
+              company_name: slip.company_name ?? '',
+              worker_name: slip.worker_name ?? '',
+              worker_id: slip.worker_id ?? '',
+              grade_name: slip.grade_name ?? '',
+              designation: slip.designation ?? '',
+              join_date: slip.join_date ?? '',
+              locked: slip.locked ?? true,
+              generated_at: generatedAt,
+            },
+            { onConflict: 'user_id,month_year' }
+          )
+          .select('id')
+          .single();
+        if (error) {
           notifyNetworkFailure();
+          throw new Error(extractSupabaseErrorMessage(error, 'Failed to save pay slip'));
+        }
+        if (data && typeof data.id === 'string') {
+          resolvedId = data.id;
         }
       }
 
@@ -2752,23 +3112,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             },
             { onConflict: 'user_id' }
           )
-          .then(() => undefined);
+          .then(({ error }) => {
+            if (error) notifyNetworkFailure();
+          });
       }
     },
-    []
+    [notifyNetworkFailure]
   );
 
   const hasAccountPassword = useMemo(() => {
     if (!state.user || isDemoUserId(state.user.id)) return false;
     if (isSupabaseConfigured && supabase && isUuid(state.user.id)) {
-      return true;
+      return hasEmailIdentity;
     }
-    return doesLocalAccountHavePassword(
-      state.registeredAccounts,
-      state.user.id,
-      state.user.email
-    );
-  }, [state.registeredAccounts, state.user]);
+    return false;
+  }, [hasEmailIdentity, state.user]);
 
   const changeEmail = useCallback(
     async ({
@@ -2799,11 +3157,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
         const uid = state.user.id;
         const { data: userData } = await supabase.auth.getUser();
-        const hasEmailIdentity = Boolean(
-          userData?.user?.identities?.some((identity) => identity.provider === 'email')
-        );
+        const emailIdentityPresent = hasEmailPasswordIdentity(userData?.user?.identities);
+        setHasEmailIdentity(emailIdentityPresent);
 
-        if (hasEmailIdentity && cleanCurrentEmail) {
+        if (
+          shouldRequireCurrentPasswordForChange({
+            isPasswordRecovery: false,
+            isDemo: false,
+            hasEmailIdentity: emailIdentityPresent,
+          }) &&
+          cleanCurrentEmail
+        ) {
           if (!currentPassword) {
             throw new Error('WRONG_CURRENT_PASSWORD');
           }
@@ -2829,10 +3193,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const confirmedImmediately = data.user?.email?.trim().toLowerCase() === cleanNewEmail;
         if (confirmedImmediately) {
-          try {
-            await supabase.from('users').update({ email: cleanNewEmail }).eq('id', uid);
-          } catch {
-            // Non-blocking sync to public.users
+          const { error: syncErr } = await supabase
+            .from('users')
+            .update({ email: cleanNewEmail })
+            .eq('id', uid);
+          if (syncErr) {
+            notifyNetworkFailure();
           }
           setState((prev) => ({
             ...prev,
@@ -2872,7 +3238,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pendingEmail: null,
       };
     },
-    [state.registeredAccounts, state.user?.email, state.user?.id]
+    [notifyNetworkFailure, state.registeredAccounts, state.user?.email, state.user?.id]
   );
 
   const changePassword = useCallback(
@@ -2888,11 +3254,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
         const cleanCurrentEmail = (state.user?.email ?? '').trim().toLowerCase();
         const { data: userData } = await supabase.auth.getUser();
-        const hasEmailIdentity = Boolean(
-          userData?.user?.identities?.some((identity) => identity.provider === 'email')
-        );
+        const emailIdentityPresent = hasEmailPasswordIdentity(userData?.user?.identities);
+        setHasEmailIdentity(emailIdentityPresent);
 
-        if (hasEmailIdentity && cleanCurrentEmail) {
+        if (
+          shouldRequireCurrentPasswordForChange({
+            isPasswordRecovery: false,
+            isDemo: false,
+            hasEmailIdentity: emailIdentityPresent,
+          }) &&
+          cleanCurrentEmail
+        ) {
           if (!currentPassword) {
             throw new Error('WRONG_CURRENT_PASSWORD');
           }
@@ -2905,27 +3277,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
-        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        const { data: updated, error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) {
           throw new Error(error.message);
         }
+        setHasEmailIdentity(
+          hasEmailPasswordIdentity(updated.user?.identities) || true
+        );
         return;
       }
 
-      const { updatedAccounts } = validateAndPrepareLocalPasswordChange({
-        currentUserId: state.user?.id,
-        currentEmail: state.user?.email,
-        currentPassword,
-        newPassword,
-        registeredAccounts: state.registeredAccounts,
-      });
-
-      setState((prev) => ({
-        ...prev,
-        registeredAccounts: updatedAccounts,
-      }));
+      throw new Error('LOCAL_PASSWORD_STORAGE_DISABLED');
     },
-    [state.registeredAccounts, state.user?.email, state.user?.id]
+    [state.user?.email, state.user?.id]
   );
 
   const value = useMemo<AppContextValue>(
@@ -2933,6 +3297,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       user: state.user,
       isDemoAccount: isDemoUserId(state.user?.id),
       authLoading,
+      isPasswordRecovery,
       hasCompletedProfile: state.hasCompletedProfile,
       name: state.profile.full_name,
       custom_ot_rate: state.profile.custom_ot_rate,
@@ -2968,6 +3333,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       signUp,
       signInWithGoogle,
       requestPasswordReset,
+      completePasswordRecovery,
+      cancelPasswordRecovery,
       signOut,
       setLanguage,
       addCustomCompany,
@@ -3003,10 +3370,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addLeaveAdjustment,
       authLoading,
       cancelLeaveRequest,
+      cancelPasswordRecovery,
       changeEmail,
       changePassword,
       completedHolidayAdjustments,
       completeOnboarding,
+      completePasswordRecovery,
       deleteDayLog,
       deleteHolidayEvent,
       deleteLeaveAdjustment,
@@ -3014,6 +3383,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteLeaveRule,
       dismissNotification,
       hasAccountPassword,
+      isPasswordRecovery,
       language,
       markAllNotificationsRead,
       markNotificationRead,

@@ -26,22 +26,32 @@ import {
   isValidEmailAddress,
 } from '../utils/passwordStrength';
 
-type AuthMode = 'login' | 'signup' | 'forgot';
+type AuthMode = 'login' | 'signup' | 'forgot' | 'recovery';
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
   const {
     user,
+    authLoading,
     hasCompletedProfile,
+    isPasswordRecovery,
     signIn,
     signUp,
     signInWithGoogle,
     requestPasswordReset,
+    completePasswordRecovery,
+    cancelPasswordRecovery,
     isSupabaseReady,
   } = useApp();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const requestedMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryMode = searchParams.get('mode');
+  const requestedMode: AuthMode =
+    isPasswordRecovery || queryMode === 'recovery'
+      ? 'recovery'
+      : queryMode === 'signup'
+        ? 'signup'
+        : 'login';
 
   const [mode, setMode] = useState<AuthMode>(requestedMode);
   const [email, setEmail] = useState('');
@@ -54,8 +64,22 @@ export const LoginPage: React.FC = () => {
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
 
   useEffect(() => {
-    setMode(searchParams.get('mode') === 'signup' ? 'signup' : 'login');
-  }, [searchParams]);
+    if (isPasswordRecovery) {
+      setMode('recovery');
+      setPassword('');
+      setConfirmPassword('');
+      setAttemptedSubmit(false);
+      return;
+    }
+    const nextQueryMode = searchParams.get('mode');
+    if (nextQueryMode === 'recovery') {
+      setMode('recovery');
+    } else if (nextQueryMode === 'signup') {
+      setMode('signup');
+    } else {
+      setMode('login');
+    }
+  }, [isPasswordRecovery, searchParams]);
 
   const loginEmailRef = useRef<HTMLInputElement | null>(null);
   const loginPasswordRef = useRef<HTMLInputElement | null>(null);
@@ -63,8 +87,10 @@ export const LoginPage: React.FC = () => {
   const signupPasswordRef = useRef<HTMLInputElement | null>(null);
   const signupConfirmRef = useRef<HTMLInputElement | null>(null);
   const forgotEmailRef = useRef<HTMLInputElement | null>(null);
+  const recoveryPasswordRef = useRef<HTMLInputElement | null>(null);
+  const recoveryConfirmRef = useRef<HTMLInputElement | null>(null);
 
-  if (user) {
+  if (user && !isPasswordRecovery) {
     if (!hasCompletedProfile) {
       return <Navigate to="/onboarding" replace />;
     }
@@ -114,8 +140,13 @@ export const LoginPage: React.FC = () => {
       toast.success(t('auth.loginSuccess'));
       navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
     } catch (err) {
-      const rawMsg = err instanceof Error ? err.message.toLowerCase() : '';
-      if (rawMsg.includes('not confirmed')) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const lower = rawMsg.toLowerCase();
+      if (rawMsg === 'ACCOUNT_BANNED') {
+        toast.error(t('auth.accountBannedError'), { duration: 5000 });
+      } else if (rawMsg === 'CLOUD_AUTH_NOT_CONFIGURED') {
+        toast.error(t('auth.cloudAuthRequiredError'), { duration: 5000 });
+      } else if (lower.includes('not confirmed')) {
         toast.error(t('auth.emailNotConfirmedError'), { duration: 5000 });
       } else {
         toast.error(t('auth.wrongCredentials'));
@@ -160,7 +191,11 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('auth.invalidCreds');
-      toast.error(msg);
+      if (msg === 'CLOUD_AUTH_NOT_CONFIGURED') {
+        toast.error(t('auth.cloudAuthRequiredError'), { duration: 5000 });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -182,7 +217,55 @@ export const LoginPage: React.FC = () => {
       switchMode('login');
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('auth.invalidCreds');
-      toast.error(msg);
+      if (msg === 'CLOUD_AUTH_NOT_CONFIGURED') {
+        toast.error(t('auth.cloudAuthRequiredError'), { duration: 5000 });
+      } else {
+        toast.error(msg);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAttemptedSubmit(true);
+    if (password.length < 6) {
+      toast.error(t('auth.shortPasswordError'));
+      recoveryPasswordRef.current?.focus();
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error(t('auth.passwordMismatch'));
+      recoveryConfirmRef.current?.focus();
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await completePasswordRecovery(password);
+      toast.success(t('auth.recoverySuccess'));
+      setSearchParams({}, { replace: true });
+      navigate(hasCompletedProfile ? '/' : '/onboarding', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'NO_RECOVERY_SESSION') {
+        toast.error(t('auth.recoveryExpiredError'), { duration: 5000 });
+      } else if (msg === 'PASSWORD_TOO_SHORT') {
+        toast.error(t('auth.shortPasswordError'));
+      } else {
+        toast.error(msg || t('auth.recoveryExpiredError'));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelRecovery = async () => {
+    setSubmitting(true);
+    try {
+      await cancelPasswordRecovery();
+      setSearchParams({}, { replace: true });
+      switchMode('login');
     } finally {
       setSubmitting(false);
     }
@@ -192,12 +275,13 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await signInWithGoogle();
-      if (!isSupabaseReady) {
-        toast.success(t('auth.signupSuccess'));
-        navigate('/onboarding', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'CLOUD_AUTH_NOT_CONFIGURED') {
+        toast.error(t('auth.cloudAuthRequiredError'), { duration: 5000 });
+      } else {
+        toast.error(t('auth.googleError'));
       }
-    } catch {
-      toast.error(t('auth.googleError'));
     } finally {
       setSubmitting(false);
     }
@@ -269,7 +353,7 @@ export const LoginPage: React.FC = () => {
 
         {/* Right Immersive Auth Card */}
         <div className="rounded-3xl glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
-          {mode !== 'forgot' && (
+          {mode !== 'forgot' && mode !== 'recovery' && (
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
               <button
                 type="button"
@@ -691,9 +775,182 @@ export const LoginPage: React.FC = () => {
                 </button>
               </motion.form>
             )}
+            {mode === 'recovery' && (
+              <motion.form
+                key="recovery-form"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
+                onSubmit={handleRecoverySubmit}
+                className="space-y-4"
+                noValidate
+              >
+                <div>
+                  <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                    {t('auth.recoveryTitle')}
+                  </h2>
+                  <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-1">
+                    {isPasswordRecovery
+                      ? t('auth.recoverySubtitle')
+                      : authLoading
+                        ? t('common.loading')
+                        : t('auth.recoveryExpiredError')}
+                  </p>
+                </div>
+
+                {!isPasswordRecovery && !authLoading ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchParams({}, { replace: true });
+                      switchMode('forgot');
+                    }}
+                    className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+                  >
+                    {t('auth.sendResetBtn')}
+                  </button>
+                ) : (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="recovery-new-password"
+                        className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                      >
+                        {t('auth.newPasswordLabel')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          ref={recoveryPasswordRef}
+                          id="recovery-new-password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          enterKeyHint="next"
+                          value={password}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (attemptedSubmit) setAttemptedSubmit(false);
+                          }}
+                          onKeyDown={(e) => focusNextOnEnter(e, recoveryConfirmRef.current)}
+                          placeholder="••••••"
+                          className={`app-input pr-12 ${
+                            attemptedSubmit && password.length < 6
+                              ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                              : ''
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {attemptedSubmit && password.length < 6 && (
+                        <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[#FF4545]">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('auth.shortPasswordError')}</span>
+                        </p>
+                      )}
+                      <PasswordStrengthMeter password={password} />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="recovery-confirm-password"
+                        className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                      >
+                        {t('auth.confirmPasswordLabel')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          ref={recoveryConfirmRef}
+                          id="recovery-confirm-password"
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          enterKeyHint="done"
+                          value={confirmPassword}
+                          onChange={(e) => {
+                            setConfirmPassword(e.target.value);
+                            if (attemptedSubmit) setAttemptedSubmit(false);
+                          }}
+                          placeholder="••••••"
+                          className={`app-input ${matchState !== 'idle' ? 'pr-20' : 'pr-12'} ${
+                            matchState === 'match'
+                              ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                              : matchState === 'mismatch' || (attemptedSubmit && !confirmPassword)
+                                ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                                : ''
+                          }`}
+                        />
+                        {matchState === 'match' && (
+                          <CheckCircle2
+                            className="w-4 h-4 text-accent-neon absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {matchState === 'mismatch' && (
+                          <XCircle
+                            className="w-4 h-4 text-[#FF4545] absolute right-11 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword((prev) => !prev)}
+                          aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        >
+                          {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {matchState !== 'idle' && (
+                        <p
+                          aria-live="polite"
+                          className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
+                            matchState === 'match' ? 'text-accent-neon' : 'text-[#FF4545]'
+                          }`}
+                        >
+                          {matchState === 'match' ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {matchState === 'match'
+                              ? t('auth.passwordsMatch')
+                              : t('auth.passwordsDoNotMatch')}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting || !isPasswordRecovery}
+                      className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+                    >
+                      {t('auth.updatePasswordBtn')}
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleCancelRecovery()}
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] pt-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('auth.cancelRecovery')}</span>
+                </button>
+              </motion.form>
+            )}
           </AnimatePresence>
 
-          {mode !== 'forgot' && (
+          {mode !== 'forgot' && mode !== 'recovery' && (
             <>
               <div className="my-4 h-px bg-[var(--border-subtle)]" />
 

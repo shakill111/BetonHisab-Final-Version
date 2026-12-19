@@ -8,6 +8,7 @@ import type {
 } from '../types/rmg';
 import { type LocalRegisteredAccount, isDemoUserId } from './authSessionHelpers';
 import { isValidEmailAddress } from './passwordStrength';
+import { isUuid } from './profileHydrationHelpers';
 
 export interface AccountBackupPayload {
   app: 'BetonHisab';
@@ -40,13 +41,46 @@ export function findLocalAccount(
   );
 }
 
+/**
+ * Plaintext local passwords are never stored in browser storage.
+ * Real password-based accounts are managed exclusively by Supabase Auth.
+ */
 export function doesLocalAccountHavePassword(
-  accounts: LocalRegisteredAccount[],
-  currentUserId: string | null | undefined,
-  currentEmail: string | null | undefined
+  _accounts: LocalRegisteredAccount[],
+  _currentUserId: string | null | undefined,
+  _currentEmail: string | null | undefined
 ): boolean {
-  const account = findLocalAccount(accounts, currentUserId, currentEmail);
-  return Boolean(account?.password && account.password.length > 0);
+  return false;
+}
+
+export function shouldRequireCurrentPasswordForChange(params: {
+  isPasswordRecovery: boolean;
+  isDemo: boolean;
+  hasEmailIdentity: boolean;
+}): boolean {
+  if (params.isDemo || params.isPasswordRecovery) return false;
+  return params.hasEmailIdentity;
+}
+
+export function assertAuthenticatedSupabaseMutation(
+  isSupabaseReady: boolean,
+  userId: string | null | undefined
+): { requiresDb: boolean; safeUserId: string } {
+  if (!isSupabaseReady || isDemoUserId(userId)) {
+    return { requiresDb: false, safeUserId: userId ?? '' };
+  }
+  if (!userId || !isUuid(userId)) {
+    throw new Error('AUTH_SESSION_REQUIRED');
+  }
+  return { requiresDb: true, safeUserId: userId };
+}
+
+export function extractSupabaseErrorMessage(
+  error: { message?: string } | null | undefined,
+  fallback: string
+): string {
+  const msg = typeof error?.message === 'string' ? error.message.trim() : '';
+  return msg || fallback;
 }
 
 export function validateAndPrepareLocalEmailChange(params: {
@@ -80,10 +114,6 @@ export function validateAndPrepareLocalEmailChange(params: {
     cleanCurrentEmail
   );
 
-  if (activeAccount?.password && activeAccount.password !== params.currentPassword) {
-    throw new Error('WRONG_CURRENT_PASSWORD');
-  }
-
   const hasCollision = params.registeredAccounts.some((acc) => {
     if (acc === activeAccount) return false;
     return acc.email.trim().toLowerCase() === cleanNewEmail;
@@ -111,36 +141,14 @@ export function validateAndPrepareLocalPasswordChange(params: {
   currentPassword: string;
   newPassword: string;
   registeredAccounts: LocalRegisteredAccount[];
-}): {
-  updatedAccounts: LocalRegisteredAccount[];
-} {
+}): never {
   if (isDemoUserId(params.currentUserId)) {
     throw new Error('DEMO_ACCOUNT_IMMUTABLE');
   }
-
   if (params.newPassword.length < 6) {
     throw new Error('PASSWORD_TOO_SHORT');
   }
-
-  const activeAccount = findLocalAccount(
-    params.registeredAccounts,
-    params.currentUserId,
-    params.currentEmail
-  );
-
-  if (activeAccount?.password && activeAccount.password !== params.currentPassword) {
-    throw new Error('WRONG_CURRENT_PASSWORD');
-  }
-
-  const updatedAccounts = activeAccount
-    ? params.registeredAccounts.map((acc) =>
-        acc === activeAccount ? { ...acc, password: params.newPassword } : acc
-      )
-    : params.registeredAccounts;
-
-  return {
-    updatedAccounts,
-  };
+  throw new Error('LOCAL_PASSWORD_STORAGE_DISABLED');
 }
 
 export function buildAccountBackupPayload(params: {

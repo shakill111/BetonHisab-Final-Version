@@ -4,11 +4,15 @@ import { useApp } from '../context/AppContext';
 import { AuthLoadingScreen } from './AuthLoadingScreen';
 
 export const ProtectedRoute: React.FC = () => {
-  const { user, authLoading } = useApp();
+  const { user, authLoading, isPasswordRecovery } = useApp();
   const location = useLocation();
 
   if (authLoading) {
     return <AuthLoadingScreen />;
+  }
+
+  if (isPasswordRecovery) {
+    return <Navigate to="/login?mode=recovery" replace />;
   }
 
   if (!user) {
@@ -19,10 +23,14 @@ export const ProtectedRoute: React.FC = () => {
 };
 
 export const OnboardingRoute: React.FC = () => {
-  const { user, authLoading, hasCompletedProfile } = useApp();
+  const { user, authLoading, hasCompletedProfile, isPasswordRecovery } = useApp();
 
   if (authLoading) {
     return <AuthLoadingScreen />;
+  }
+
+  if (isPasswordRecovery) {
+    return <Navigate to="/login?mode=recovery" replace />;
   }
 
   if (!user) {
@@ -37,10 +45,14 @@ export const OnboardingRoute: React.FC = () => {
 };
 
 export const OnboardingPageGuard: React.FC = () => {
-  const { user, authLoading, hasCompletedProfile } = useApp();
+  const { user, authLoading, hasCompletedProfile, isPasswordRecovery } = useApp();
 
   if (authLoading) {
     return <AuthLoadingScreen />;
+  }
+
+  if (isPasswordRecovery) {
+    return <Navigate to="/login?mode=recovery" replace />;
   }
 
   if (!user) {
