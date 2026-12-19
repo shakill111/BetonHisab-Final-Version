@@ -45,7 +45,6 @@ import {
   extractCustomGradeName,
   getDefaultDesignationIdForGrade,
   getDesignationsForCategory,
-  getGradesForSchedule,
   isCustomGradeId,
   resolveDesignationLabel,
 } from '../data/rmgReference';
@@ -73,6 +72,13 @@ import {
   isValidEmailAddress,
 } from '../utils/passwordStrength';
 import { getWageGradeRankTheme } from '../utils/wageGradeRank';
+import {
+  getCategoryGradesForSchedule,
+  getOrderedScheduleOptions,
+  getScheduleMetadataForCategory,
+  planEmploymentCategorySwitch,
+  planScheduleSwitch,
+} from '../utils/wageExperienceHelpers';
 import {
   DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
   isDraftWageScheduleId,
@@ -191,6 +197,7 @@ export const ProfilePage: React.FC = () => {
     () => normalizeEmploymentCategory(profile.employment_category)
   );
   const [gradeId, setGradeId] = useState(profile.grade_id ?? activeGrade.id);
+  const [gradeNeedsSelection, setGradeNeedsSelection] = useState(false);
   const [customAddedGrades, setCustomAddedGrades] = useState<string[]>(() =>
     isCustomGradeId(profile.grade_id) && profile.grade_id ? [profile.grade_id] : []
   );
@@ -234,28 +241,53 @@ export const ProfilePage: React.FC = () => {
   );
 
   const formGrades = useMemo(
-    () => getGradesForSchedule(wageScheduleId),
-    [wageScheduleId]
+    () => getCategoryGradesForSchedule(employmentCategory, wageScheduleId),
+    [employmentCategory, wageScheduleId]
   );
 
-  const gradeName =
-    language === 'bn' && activeGrade.grade_name_bn
-      ? activeGrade.grade_name_bn
-      : activeGrade.grade_name;
-  const activeGradeRank = useMemo(
-    () => getWageGradeRankTheme(activeGrade.id, language),
-    [activeGrade.id, language]
-  );
-
-  const designationDisplay = useMemo(
-    () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
-    [language, profile.designation, profile.grade_id]
-  );
-
+  const profileCategory = normalizeEmploymentCategory(profile.employment_category);
   const activeScheduleId =
     normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
   const activeScheduleMeta = WAGE_SCHEDULES_METADATA[activeScheduleId];
-  const formScheduleMeta = WAGE_SCHEDULES_METADATA[wageScheduleId];
+  const activeCategoryScheduleMeta = useMemo(
+    () => getScheduleMetadataForCategory(profileCategory, activeScheduleId),
+    [activeScheduleId, profileCategory]
+  );
+  const formCategoryScheduleMeta = useMemo(
+    () => getScheduleMetadataForCategory(employmentCategory, wageScheduleId),
+    [employmentCategory, wageScheduleId]
+  );
+
+  const profileGradeIsUnverifiedContract =
+    profileCategory === 'employee' &&
+    !isCustomGradeId(profile.grade_id) &&
+    !getCategoryGradesForSchedule('employee', activeScheduleId).some(
+      (g) => g.id === profile.grade_id
+    );
+
+  const gradeName = profileGradeIsUnverifiedContract
+    ? t('profile.customContractGradeLabel')
+    : language === 'bn' && activeGrade.grade_name_bn
+      ? activeGrade.grade_name_bn
+      : activeGrade.grade_name;
+  const activeGradeRank = useMemo(
+    () =>
+      getWageGradeRankTheme(
+        profileGradeIsUnverifiedContract ? null : activeGrade.id,
+        language
+      ),
+    [activeGrade.id, language, profileGradeIsUnverifiedContract]
+  );
+
+  const designationDisplay = useMemo(
+    () =>
+      profile.designation?.trim()
+        ? resolveDesignationLabel(profile.designation, profile.grade_id, language)
+        : profileCategory === 'employee'
+          ? t('profile.notSet')
+          : resolveDesignationLabel(profile.designation, profile.grade_id, language),
+    [language, profile.designation, profile.grade_id, profileCategory, t]
+  );
 
   const effectiveOtRate = useMemo(
     () =>
@@ -282,15 +314,23 @@ export const ProfilePage: React.FC = () => {
   const openJobEditSheet = () => {
     const curSchedule: WageScheduleId =
       normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-    const availableGrades = getGradesForSchedule(curSchedule);
+    const curCategory = normalizeEmploymentCategory(profile.employment_category);
+    const availableGrades = getCategoryGradesForSchedule(curCategory, curSchedule);
     const isCustomGrade = isCustomGradeId(profile.grade_id);
+    const hasCompatiblePreset = Boolean(
+      profile.grade_id && availableGrades.some((g) => g.id === profile.grade_id)
+    );
     const resolvedGradeId =
       isCustomGrade && profile.grade_id
         ? profile.grade_id
-        : availableGrades.some((g) => g.id === profile.grade_id)
+        : hasCompatiblePreset
           ? (profile.grade_id as string)
-          : availableGrades[availableGrades.length - 1]?.id ?? activeGrade.id;
-    const rawDesig = profile.designation?.trim() || getDefaultDesignationIdForGrade(resolvedGradeId);
+          : curCategory === 'employee'
+            ? ''
+            : availableGrades[availableGrades.length - 1]?.id ?? '';
+    const rawDesig =
+      profile.designation?.trim() ||
+      (curCategory === 'worker' ? getDefaultDesignationIdForGrade(resolvedGradeId) : 'supervisor');
     const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
 
     setWorkerId(profile.worker_id);
@@ -298,8 +338,17 @@ export const ProfilePage: React.FC = () => {
     setCompanyId(profile.company_id ?? companies[0]?.id ?? '');
     setBranch(profile.branch);
     setWageScheduleId(curSchedule);
-    setEmploymentCategory(normalizeEmploymentCategory(profile.employment_category));
+    setEmploymentCategory(curCategory);
     setGradeId(resolvedGradeId);
+    setGradeNeedsSelection(
+      Boolean(
+        curCategory === 'employee' &&
+          profile.grade_id &&
+          !isCustomGrade &&
+          !hasCompatiblePreset &&
+          availableGrades.length > 0
+      )
+    );
     if (isCustomGrade && resolvedGradeId) {
       setCustomAddedGrades((prev) =>
         prev.includes(resolvedGradeId) ? prev : [resolvedGradeId, ...prev]
@@ -319,33 +368,45 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleScheduleChange = (nextSched: string) => {
-    const typed: WageScheduleId =
-      normalizeWageScheduleId(nextSched) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-    setWageScheduleId(typed);
-    if (isCustomGradeId(gradeId)) return;
-    const nextGrades = getGradesForSchedule(typed);
-    const chosen = nextGrades.find((g) => g.id === gradeId) ?? nextGrades[nextGrades.length - 1];
-    if (chosen) {
-      setGradeId(chosen.id);
-      setBaseSalary(String(calculateGrossFromGrade(chosen)));
-    }
+    const plan = planScheduleSwitch({
+      nextScheduleRaw: nextSched,
+      employmentCategory,
+      currentGradeId: gradeId,
+      baseSalary,
+      otRate: customOtRate,
+      // Never silently overwrite saved profile compensation when switching wage schedules.
+      preserveExistingCompensation: true,
+    });
+    setWageScheduleId(plan.nextScheduleId);
+    setGradeId(plan.nextGradeId);
+    setBaseSalary(plan.nextBaseSalary);
+    setCustomOtRate(plan.nextOtRate);
+    setGradeNeedsSelection(
+      !plan.nextGradeId && !plan.isUnverifiedEmployeeSchedule && plan.availableGrades.length > 0
+    );
   };
 
   const handleEmploymentCategoryChange = (val: string) => {
-    const nextCat = normalizeEmploymentCategory(val);
-    setEmploymentCategory(nextCat);
-    // Preserve custom job titles and NEVER erase user-entered compensation (baseSalary, customOtRate, bonuses).
-    const matchedPreset = RMG_DESIGNATIONS.find((d) => d.id === designationChoice);
-    if (matchedPreset && (matchedPreset.employment_category ?? 'worker') !== nextCat) {
-      const catPresets = getDesignationsForCategory(nextCat);
-      if (catPresets[0]) {
-        setDesignationChoice(catPresets[0].id);
-      }
-    }
+    const plan = planEmploymentCategorySwitch({
+      nextCategoryRaw: val,
+      wageScheduleId,
+      currentGradeId: gradeId,
+      currentDesignation: designationChoice,
+      baseSalary,
+      customOtRate,
+      attendanceBonus,
+      targetBonus,
+    });
+    setEmploymentCategory(plan.nextCategory);
+    setGradeId(plan.nextGradeId);
+    setDesignationChoice(plan.nextDesignation);
+    setGradeNeedsSelection(plan.gradeAction === 'requires_selection');
+    // Preserved compensation fields (baseSalary, customOtRate, attendanceBonus, targetBonus) are NEVER overwritten.
   };
 
   const handleEditGradeChange = (nextGradeId: string) => {
     setGradeId(nextGradeId);
+    setGradeNeedsSelection(false);
     if (!isCustomGradeId(nextGradeId)) {
       const chosen = formGrades.find((g) => g.id === nextGradeId);
       if (chosen) {
@@ -383,6 +444,7 @@ export const ProfilePage: React.FC = () => {
     const nextId = createCustomGradeId(clean);
     setCustomAddedGrades((prev) => (prev.includes(nextId) ? prev : [nextId, ...prev]));
     setGradeId(nextId);
+    setGradeNeedsSelection(false);
     toast.success(t('profile.customAddedToast', { name: clean }));
   };
 
@@ -438,7 +500,13 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
 
     const parsedOt = customOtRate.trim() === '' ? null : Math.max(0, Number(customOtRate) || 0);
-    const finalDesignation = designationChoice.trim() || getDefaultDesignationIdForGrade(gradeId);
+    if (employmentCategory === 'worker' && !gradeId) {
+      toast.error(t('profile.selectCategoryGradeRequired'));
+      return;
+    }
+    const finalDesignation =
+      designationChoice.trim() ||
+      (employmentCategory === 'worker' ? getDefaultDesignationIdForGrade(gradeId) : 'supervisor');
     const cleanBranch = branch.trim();
     if (companyId && cleanBranch) {
       await addCompanyBranch(companyId, cleanBranch);
@@ -738,33 +806,15 @@ export const ProfilePage: React.FC = () => {
   );
 
   const scheduleOptions = useMemo<ModernSelectOption[]>(
-    () => [
-      {
-        value: 'rmg-2023',
-        label:
-          language === 'bn'
-            ? WAGE_SCHEDULES_METADATA['rmg-2023'].label_bn
-            : WAGE_SCHEDULES_METADATA['rmg-2023'].label_en,
-        subtitle:
-          language === 'bn'
-            ? 'যাচাইকৃত গেজেট · কার্যকর: ১ ডিসেম্বর ২০২৩'
-            : 'Verified Gazette · Effective: Dec 1, 2023',
-        badge: language === 'bn' ? '২০২৩' : '2023',
-      },
-      {
-        value: 'rmg-2026',
-        label:
-          language === 'bn'
-            ? WAGE_SCHEDULES_METADATA['rmg-2026'].label_bn
-            : WAGE_SCHEDULES_METADATA['rmg-2026'].label_en,
-        subtitle:
-          language === 'bn'
-            ? 'খসড়া প্রস্তাব · প্রকাশ: ১২ ডিসেম্বর ২০২৬'
-            : 'Draft Proposal · Published: Dec 12, 2026',
-        badge: language === 'bn' ? 'খসড়া' : 'Draft',
-      },
-    ],
-    [language]
+    () =>
+      getOrderedScheduleOptions(language, employmentCategory).map((opt) => ({
+        value: opt.value,
+        label: opt.label,
+        subtitle: opt.subtitle,
+        hint: opt.hint,
+        badge: opt.badge,
+      })),
+    [employmentCategory, language]
   );
 
   const employmentCategoryOptions = useMemo<ModernSelectOption[]>(
@@ -1171,11 +1221,28 @@ export const ProfilePage: React.FC = () => {
                 <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.wageSchedule')}</dt>
                 <dd className="text-right text-xs font-bold text-[var(--text-primary)]">
                   <span>
-                    {language === 'bn' ? activeScheduleMeta.label_bn : activeScheduleMeta.label_en}
+                    {profileCategory === 'employee'
+                      ? activeScheduleId === 'rmg-2026'
+                        ? language === 'bn'
+                          ? '২০২৬ খসড়া তফসিল-খ (কর্মচারী)'
+                          : '2026 Draft Schedule "Kha" (Employee)'
+                        : language === 'bn'
+                          ? '২০২৩ গেজেট তফসিল-খ (কর্মচারী)'
+                          : '2023 Gazette Schedule "Kha" (Employee)'
+                      : language === 'bn'
+                        ? activeScheduleMeta.label_bn
+                        : activeScheduleMeta.label_en}
                   </span>
-                  {isDraftWageScheduleId(activeScheduleId) && (
+                  {(isDraftWageScheduleId(activeScheduleId) ||
+                    activeCategoryScheduleMeta.isUnverified) && (
                     <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 align-middle">
-                      {language === 'bn' ? 'খসড়া' : 'Draft'}
+                      {activeCategoryScheduleMeta.isUnverified
+                        ? language === 'bn'
+                          ? 'অযাচাইকৃত'
+                          : 'Unverified'
+                        : language === 'bn'
+                          ? 'খসড়া প্রস্তাব'
+                          : 'Draft Proposal'}
                     </span>
                   )}
                 </dd>
@@ -1751,12 +1818,25 @@ export const ProfilePage: React.FC = () => {
 
           {/* Wage Schedule Switcher */}
           <div>
-            <label
-              htmlFor="edit-schedule"
-              className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
-            >
-              {t('profile.wageSchedule')}
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label
+                htmlFor="edit-schedule"
+                className="block text-xs font-bold text-[var(--text-secondary)]"
+              >
+                {t('profile.wageSchedule')}
+              </label>
+              <span
+                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
+                  formCategoryScheduleMeta.isLegallyEffective
+                    ? 'border-[#75E900]/45 bg-[#B8FF35]/14 text-[#3B8F00] dark:text-[#B8FF35]'
+                    : 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {language === 'bn'
+                  ? formCategoryScheduleMeta.statusLabelBn
+                  : formCategoryScheduleMeta.statusLabelEn}
+              </span>
+            </div>
             <ModernSelect
               id="edit-schedule"
               value={wageScheduleId}
@@ -1766,13 +1846,35 @@ export const ProfilePage: React.FC = () => {
               showSelectedCheck
             />
             <p className="mt-1 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
-              {language === 'bn' ? formScheduleMeta.source_bn : formScheduleMeta.source_en}
+              {language === 'bn'
+                ? formCategoryScheduleMeta.sourceBn
+                : formCategoryScheduleMeta.sourceEn}
             </p>
-            {isDraftWageScheduleId(wageScheduleId) && (
-              <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
-                {language === 'bn'
-                  ? 'সতর্কতা: এটি খসড়া প্রস্তাব। চূড়ান্ত গেজেট প্রকাশিত না হওয়া পর্যন্ত ২০২৩ সালের মজুরি কাঠামোই আইনগতভাবে কার্যকর।'
-                  : 'Notice: Draft proposal. The 2023 Gazette remains legally effective until final enactment.'}
+            {formCategoryScheduleMeta.isDraft && !formCategoryScheduleMeta.isUnverified && (
+              <div className="mt-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
+                <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+                  {t('profile.draft2026Banner')}
+                </p>
+                {formCategoryScheduleMeta.hasGrade4TransportDiscrepancy && (
+                  <p className="text-[10.5px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
+                    {t('profile.draft2026Grade4TransportWarning')}
+                  </p>
+                )}
+              </div>
+            )}
+            {formCategoryScheduleMeta.isUnverified && (
+              <div className="mt-1.5 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
+                <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+                  {t('profile.unverified2026StaffTitle')}
+                </p>
+                <p className="text-[10.5px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
+                  {t('profile.unverified2026StaffBody')}
+                </p>
+              </div>
+            )}
+            {formCategoryScheduleMeta.isLegallyEffective && (
+              <p className="mt-1 text-[10.5px] font-medium text-[var(--text-muted)] leading-snug">
+                {t('profile.active2023ReferenceNote')}
               </p>
             )}
           </div>
@@ -1803,7 +1905,9 @@ export const ProfilePage: React.FC = () => {
                   htmlFor="edit-grade"
                   className="text-xs font-bold text-[var(--text-secondary)]"
                 >
-                  {t('profile.grade')}
+                  {employmentCategory === 'employee'
+                    ? t('profile.employeeGradeLabel')
+                    : t('profile.grade')}
                 </label>
                 <InfoHintButton
                   title={t('profile.gradeInfoTitle')}
@@ -1816,15 +1920,39 @@ export const ProfilePage: React.FC = () => {
                 value={gradeId}
                 onChange={handleEditGradeChange}
                 options={gradeOptions}
+                placeholder={
+                  formCategoryScheduleMeta.isUnverified
+                    ? t('profile.customContractGradePlaceholder')
+                    : t('profile.selectCategoryGradePlaceholder')
+                }
+                emptyText={
+                  formCategoryScheduleMeta.isUnverified
+                    ? t('profile.unverified2026StaffEmptyGrades')
+                    : undefined
+                }
                 searchable
                 searchPlaceholder={t('profile.searchGradePlaceholder')}
-                ariaLabel={t('profile.grade')}
+                ariaLabel={
+                  employmentCategory === 'employee'
+                    ? t('profile.employeeGradeLabel')
+                    : t('profile.grade')
+                }
                 showSelectedCheck
                 onAddCustom={handleAddCustomGrade}
                 customAddLabel={t('profile.addCustomBtn')}
                 customAddInputPlaceholder={t('profile.customGradePlaceholder')}
                 customAddConfirmLabel={t('profile.addBtn')}
               />
+              {gradeNeedsSelection && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                  {t('profile.categoryGradeResetNotice')}
+                </p>
+              )}
+              {formCategoryScheduleMeta.isUnverified && !isCustomGradeId(gradeId) && (
+                <p className="mt-1 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                  {t('profile.customContractContinueHint')}
+                </p>
+              )}
             </div>
 
             <div>

@@ -7,7 +7,6 @@ import {
   RMG_2026_GRADES,
   getDefaultDesignationIdForGrade,
   getGradesForSchedule,
-  resolveGradeFromSchedule,
 } from '../data/rmgReference';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -105,6 +104,10 @@ import {
   normalizeEmploymentCategory,
   normalizeWageScheduleId,
 } from '../utils/wageScheduleResolver';
+import {
+  getCategoryGradesForSchedule,
+  resolveGradeForCategoryDisplay,
+} from '../utils/wageExperienceHelpers';
 
 type PersistedState = PersistedAppState;
 
@@ -1024,23 +1027,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resolvedGrades = useMemo(
     () =>
-      getGradesForSchedule(
+      getCategoryGradesForSchedule(
+        state.profile.employment_category,
         normalizeWageScheduleId(state.profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID
       ),
-    [state.profile.wage_schedule_id]
+    [state.profile.employment_category, state.profile.wage_schedule_id]
   );
 
   const activeGrade = useMemo(
     () =>
-      resolveGradeFromSchedule(
+      resolveGradeForCategoryDisplay(
         state.profile.grade_id,
         state.profile.base_salary,
+        state.profile.employment_category,
         state.profile.wage_schedule_id,
         state.profile.custom_ot_rate
       ),
     [
       state.profile.base_salary,
       state.profile.custom_ot_rate,
+      state.profile.employment_category,
       state.profile.grade_id,
       state.profile.wage_schedule_id,
     ]
@@ -1449,7 +1455,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         normalizeWageScheduleId(patch.wage_schedule_id) ??
         normalizeWageScheduleId(curState.profile.wage_schedule_id) ??
         DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-      const scheduleGrades = getGradesForSchedule(scheduleId);
+      const nextCategory = normalizeEmploymentCategory(
+        patch.employment_category ?? curState.profile.employment_category
+      );
+      const scheduleGrades = getCategoryGradesForSchedule(nextCategory, scheduleId);
       const nextCompanyId =
         patch.company_id !== undefined ? patch.company_id : curState.profile.company_id;
       const matchedCompany = curState.companies.find((c) => c.id === nextCompanyId);
@@ -1465,7 +1474,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const selectedGrade =
         scheduleGrades.find((g) => g.id === patch.grade_id) ??
         scheduleGrades.find((g) => g.id === curState.profile.grade_id) ??
-        scheduleGrades[scheduleGrades.length - 1];
+        (nextCategory === 'worker' ? scheduleGrades[scheduleGrades.length - 1] : undefined);
+      const fallbackBaseSalary = selectedGrade
+        ? selectedGrade.basic_wage +
+          selectedGrade.house_rent +
+          selectedGrade.medical +
+          selectedGrade.conveyance +
+          selectedGrade.food
+        : curState.profile.base_salary;
+      const resolvedDesignation =
+        patch.designation?.trim() ||
+        curState.profile.designation?.trim() ||
+        (nextCategory === 'worker'
+          ? getDefaultDesignationIdForGrade(selectedGrade?.id ?? patch.grade_id)
+          : 'supervisor');
 
       const nextProfile: WorkerProfile = {
         ...curState.profile,
@@ -1473,21 +1495,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: userId,
         custom_company_name: resolvedCustomCompanyName,
         wage_schedule_id: scheduleId,
-        employment_category: normalizeEmploymentCategory(
-          patch.employment_category ?? curState.profile.employment_category
-        ),
-        designation: patch.designation ?? getDefaultDesignationIdForGrade(selectedGrade.id),
+        employment_category: nextCategory,
+        grade_id:
+          patch.grade_id !== undefined
+            ? patch.grade_id
+            : selectedGrade?.id ?? (nextCategory === 'employee' ? null : curState.profile.grade_id),
+        designation: resolvedDesignation,
         snack_bill_rate:
           patch.snack_bill_rate ?? curState.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
         night_bill_rate:
           patch.night_bill_rate ?? curState.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
-        base_salary:
-          patch.base_salary ??
-          selectedGrade.basic_wage +
-            selectedGrade.house_rent +
-            selectedGrade.medical +
-            selectedGrade.conveyance +
-            selectedGrade.food,
+        base_salary: patch.base_salary ?? fallbackBaseSalary,
       };
 
       completedProfileUidRef.current = userId;
@@ -1571,15 +1589,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         normalizeWageScheduleId(patch.wage_schedule_id) ??
         normalizeWageScheduleId(prevProfile.wage_schedule_id) ??
         DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-      const nextGrades = getGradesForSchedule(nextScheduleId);
-      const nextGradeId = patch.grade_id ?? prevProfile.grade_id;
+      const nextCategory = normalizeEmploymentCategory(
+        patch.employment_category ?? prevProfile.employment_category
+      );
+      const nextGrades = getCategoryGradesForSchedule(nextCategory, nextScheduleId);
+      const nextGradeId = patch.grade_id !== undefined ? patch.grade_id : prevProfile.grade_id;
+      const categoryChanged =
+        patch.employment_category !== undefined &&
+        normalizeEmploymentCategory(patch.employment_category) !==
+          normalizeEmploymentCategory(prevProfile.employment_category);
       const gradeOrScheduleChanged =
         (patch.wage_schedule_id !== undefined &&
           patch.wage_schedule_id !== prevProfile.wage_schedule_id) ||
         (patch.grade_id !== undefined && patch.grade_id !== prevProfile.grade_id);
       const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
+      // Never silently overwrite compensation when switching employment category without explicit base_salary.
       const computedBase =
-        gradeOrScheduleChanged && nextGrade
+        !categoryChanged && gradeOrScheduleChanged && nextGrade
           ? nextGrade.basic_wage +
             nextGrade.house_rent +
             nextGrade.medical +

@@ -11,11 +11,12 @@ export interface WageGradeRankTheme extends ModernSelectOptionAccent {
 }
 
 export function resolveWageGradeRankKey(gradeId: string | null | undefined): WageGradeRankKey {
-  if (!gradeId) return 'emerald';
+  if (!gradeId) return 'custom';
   if (isCustomGradeId(gradeId)) return 'custom';
-  if (gradeId === 'grade-1') return 'gold';
-  if (gradeId === 'grade-2') return 'silver';
-  if (gradeId === 'grade-3') return 'bronze';
+  if (gradeId === 'grade-1' || gradeId === 'staff-grade-1') return 'gold';
+  if (gradeId === 'grade-2' || gradeId === 'staff-grade-2') return 'silver';
+  if (gradeId === 'grade-3' || gradeId === 'staff-grade-3') return 'bronze';
+  if (gradeId === 'grade-4' || gradeId === 'staff-grade-4') return 'emerald';
   return 'emerald';
 }
 
@@ -131,11 +132,21 @@ export function getWageGradeRankTheme(
 ): WageGradeRankTheme {
   const key = resolveWageGradeRankKey(gradeId);
   const spec = RANK_THEMES[key];
+  const isStaffGrade = typeof gradeId === 'string' && gradeId.startsWith('staff-grade-');
+  const staffNum = isStaffGrade ? gradeId.slice('staff-grade-'.length) : '';
+  const chipText =
+    isStaffGrade && /^[1-4]$/.test(staffNum)
+      ? language === 'bn'
+        ? `খ${['০', '১', '২', '৩', '৪'][Number(staffNum)]}`
+        : `E${staffNum}`
+      : language === 'bn'
+        ? spec.chip_bn
+        : spec.chip_en;
   return {
     key: spec.key,
     label_en: spec.label_en,
     label_bn: spec.label_bn,
-    chipText: language === 'bn' ? spec.chip_bn : spec.chip_en,
+    chipText,
     chipClass: spec.chipClass,
     selectedRowClass: spec.selectedRowClass,
     idleRowClass: spec.idleRowClass,
