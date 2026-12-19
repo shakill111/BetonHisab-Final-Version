@@ -395,6 +395,7 @@
     "festivalBonus": "ঈদ / উৎসব বোনাস",
     "includeEid": "ঈদ / উৎসব বোনাস যোগ করুন",
     "absenceDeduction": "অনুপস্থিতি কর্তন",
+    "unpaidLeaveDeduction": "বিনা বেতনে ছুটি কর্তন (LWP)",
     "savePayslip": "অফিশিয়াল পে-স্লিপ সংরক্ষণ করুন",
     "savedSuccess": "পে-স্লিপ আপনার রেকর্ডে সংরক্ষিত হয়েছে।",
     "savedHistory": "সংরক্ষিত মাসিক পে-স্লিপ",

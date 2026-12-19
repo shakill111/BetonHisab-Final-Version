@@ -25,7 +25,7 @@ import {
   getGradesForSchedule,
   isCustomGradeId,
 } from '../data/rmgReference';
-import type { AttendanceStatus } from '../types/rmg';
+import type { AttendanceRecord, AttendanceStatus, OvertimeRecord, WageGrade, WorkerProfile } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -36,6 +36,8 @@ import {
   getSmartAllowancesForOt,
   roundCurrency,
 } from '../utils/calculations';
+import { calculateHolidayDutyBonus } from '../utils/salaryCore';
+import { calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
   formatNumberLocalized,
@@ -203,7 +205,7 @@ export const CalculatorPage: React.FC = () => {
     });
     const holidayShare =
       dutyType === 'friday_duty' || dutyType === 'holiday_duty'
-        ? roundCurrency((numericBasicWage + dearnessAllowance) / 30)
+        ? calculateHolidayDutyBonus(numericBasicWage, dearnessAllowance, 1)
         : 0;
     const totalExtra = roundCurrency(otCalc.total + holidayShare);
     const shiftEndTimeLabel = formatShiftTimeLabel(17 * 60 + hrs * 60, language);
@@ -238,44 +240,117 @@ export const CalculatorPage: React.FC = () => {
     const snackCount = Math.max(0, Math.round(Number(snackCountInput) || 0));
     const nightCount = Math.max(0, Math.round(Number(nightCountInput) || 0));
     const extraBonus = Math.max(0, Number(extraBonusInput) || 0);
-    const festivalBonus = includeFestivalBonus ? profileFestivalBonus : 0;
     const advanceDeduction = Math.max(0, Number(advanceInput) || 0);
 
-    const otPay = roundCurrency(totalOtHours * effectiveHourlyOtRate);
-    const snackNightPay = roundCurrency(snackCount * snackRate + nightCount * nightRate);
-    const holidayDutyPay = roundCurrency(((numericBasicWage + dearnessAllowance) / 30) * fridayDays);
-    const totalAllowances = roundCurrency(snackNightPay + holidayDutyPay);
+    // Delegate 100% of monthly payroll math to the single authoritative calculateMonthSalary engine.
+    // Encode calculator inputs as synthetic preview records inside a single 31-day preview month (2026-01).
+    const previewYear = 2026;
+    const previewMonth = 1;
+    const previewUserId = 'calc-preview';
+    const previewGrade: WageGrade = {
+      ...selectedGrade,
+      basic_wage: numericBasicWage,
+    };
+    const previewProfile: WorkerProfile = {
+      ...profile,
+      id: previewUserId,
+      base_salary: numericGrossSalary,
+      dearness_allowance: dearnessAllowance,
+      custom_ot_rate: useCustomOtRate ? effectiveHourlyOtRate : null,
+      snack_bill_rate: snackRate,
+      night_bill_rate: nightRate,
+      attendance_bonus: Math.max(0, Number(profile.attendance_bonus) || 0),
+      target_bonus: extraBonus,
+      festival_bonus: profileFestivalBonus,
+    };
 
-    const attendanceBonus =
-      absentDays === 0 && presentDays >= 26 ? Math.max(0, profile.attendance_bonus) : 0;
-    const absenceDeduction = roundCurrency((numericBasicWage / 30) * absentDays);
-    const totalDeductions = roundCurrency(absenceDeduction + advanceDeduction);
+    const previewAttendance: AttendanceRecord[] = [];
+    let dayCursor = 1;
+    const makePreviewIso = (n: number) => `2026-01-${String(n).padStart(2, '0')}`;
+    const regularCount = Math.max(0, presentDays - fridayDays);
+    for (let i = 0; i < regularCount && dayCursor <= 31; i += 1, dayCursor += 1) {
+      previewAttendance.push({
+        id: `p-att-${dayCursor}`,
+        user_id: previewUserId,
+        date: makePreviewIso(dayCursor),
+        status: 'present',
+        note: '',
+        is_holiday_adjustment: false,
+      });
+    }
+    for (let i = 0; i < fridayDays; i += 1) {
+      const dateStr = dayCursor <= 31 ? makePreviewIso(dayCursor) : `2026-01-9${i}`;
+      dayCursor += 1;
+      previewAttendance.push({
+        id: `p-fri-${i}`,
+        user_id: previewUserId,
+        date: dateStr,
+        status: 'friday_duty',
+        note: '',
+        is_holiday_adjustment: false,
+      });
+    }
+    for (let i = 0; i < absentDays; i += 1) {
+      const dateStr = dayCursor <= 31 ? makePreviewIso(dayCursor) : `2026-01-8${i}`;
+      dayCursor += 1;
+      previewAttendance.push({
+        id: `p-abs-${i}`,
+        user_id: previewUserId,
+        date: dateStr,
+        status: 'absent',
+        note: '',
+        is_holiday_adjustment: false,
+      });
+    }
 
-    const netSalary = roundCurrency(
-      Math.max(
-        0,
-        numericGrossSalary +
-          otPay +
-          totalAllowances +
-          attendanceBonus +
-          extraBonus +
-          festivalBonus -
-          totalDeductions
-      )
-    );
+    // Split total OT hours into chunks <= 16h/day and attach exact snack/night counts without exceeding clamp
+    const previewOvertime: OvertimeRecord[] = [];
+    let remainingOt = totalOtHours;
+    let remainingSnack = snackCount;
+    let remainingNight = nightCount;
+    const otSlots = Math.max(Math.ceil(remainingOt / 16), remainingSnack, remainingNight);
+    for (let i = 0; i < otSlots; i += 1) {
+      const chunkHrs = Math.min(16, Math.max(0, remainingOt));
+      remainingOt = roundCurrency(remainingOt - chunkHrs);
+      const hasSnack = remainingSnack > 0;
+      const hasNight = remainingNight > 0;
+      if (hasSnack) remainingSnack -= 1;
+      if (hasNight) remainingNight -= 1;
+      previewOvertime.push({
+        id: `p-ot-${i}`,
+        user_id: previewUserId,
+        date: `2026-01-ot-${String(i + 1).padStart(3, '0')}`,
+        hours: chunkHrs,
+        snack_bill: hasSnack,
+        night_bill: hasNight,
+        calculated_amount: 0,
+      });
+    }
+
+    const calc = calculateMonthSalary(previewUserId, previewMonth, previewYear, {
+      profile: previewProfile,
+      grade: previewGrade,
+      attendance: previewAttendance,
+      overtime: previewOvertime,
+      manualTargetBonus: extraBonus,
+      advanceDeduction,
+      otherDeduction: 0,
+      includeFestivalBonus,
+      otCalculationMode: 'live',
+    });
 
     return {
-      presentDays,
-      absentDays,
-      otPay,
-      snackNightPay,
-      holidayDutyPay,
-      totalAllowances,
-      attendanceBonus,
-      extraBonus,
-      festivalBonus,
-      totalDeductions,
-      netSalary,
+      presentDays: calc.presentDays,
+      absentDays: calc.absentDays,
+      otPay: calc.otAmount,
+      snackNightPay: calc.snackAndNightAllowances,
+      holidayDutyPay: calc.holidayDutyBonus,
+      totalAllowances: calc.allowances,
+      attendanceBonus: calc.attendanceBonus,
+      extraBonus: calc.targetBonus,
+      festivalBonus: calc.festivalBonus,
+      totalDeductions: calc.deductions,
+      netSalary: calc.netPay,
     };
   }, [
     absentDaysInput,
@@ -290,10 +365,12 @@ export const CalculatorPage: React.FC = () => {
     nightRate,
     numericBasicWage,
     numericGrossSalary,
-    profile.attendance_bonus,
+    profile,
     profileFestivalBonus,
+    selectedGrade,
     snackCountInput,
     snackRate,
+    useCustomOtRate,
     workDaysInput,
   ]);
 

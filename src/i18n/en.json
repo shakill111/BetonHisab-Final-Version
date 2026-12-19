@@ -395,6 +395,7 @@
     "festivalBonus": "Festival / Eid Bonus",
     "includeEid": "Include Eid / Festival Bonus",
     "absenceDeduction": "Absence Deduction",
+    "unpaidLeaveDeduction": "Unpaid Leave Deduction (LWP)",
     "savePayslip": "Save Official Pay Slip",
     "savedSuccess": "Pay slip saved to your history.",
     "savedHistory": "Saved Monthly Pay Slips",

@@ -8,6 +8,7 @@ import type {
   WageGrade,
   WorkerProfile,
 } from '../types/rmg';
+import { matchesScopedUser, roundCurrency } from './salaryCore';
 import { calculateMonthSalary } from './salaryEngine';
 import { formatMonthYearLocalized, toBengaliDigits } from './dateHelpers';
 
@@ -105,7 +106,7 @@ export interface BuildYearlyReportParams {
 }
 
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+  return roundCurrency(n);
 }
 
 export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyReportSummary {
@@ -129,7 +130,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
 
   const slipMap = new Map<string, PaySlip>();
   for (const slip of paySlips) {
-    if (slip.user_id === userId && slip.month_year.startsWith(`${year}-`)) {
+    if (matchesScopedUser(slip.user_id, userId) && slip.month_year.startsWith(`${year}-`)) {
       slipMap.set(slip.month_year, slip);
     }
   }
@@ -149,8 +150,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
 
     const saved = slipMap.get(monthYear);
     const hasMonthAttOrOt =
-      attendance.some((a) => a.user_id === userId && a.date.startsWith(monthYear)) ||
-      overtime.some((o) => o.user_id === userId && o.date.startsWith(monthYear));
+      attendance.some((a) => matchesScopedUser(a.user_id, userId) && a.date.startsWith(monthYear)) ||
+      overtime.some((o) => matchesScopedUser(o.user_id, userId) && o.date.startsWith(monthYear));
 
     if (saved) {
       const attBonus = round2(Number(saved.attendance_bonus) || 0);

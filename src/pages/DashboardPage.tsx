@@ -34,7 +34,7 @@ import {
   DEFAULT_SNACK_BILL_BDT,
   calculateLifetimeOtSummary,
   calculateMonthlyPayroll,
-  calculatePresentDaysForMonth,
+  roundCurrency,
 } from '../utils/calculations';
 import {
   formatCurrencyBDT,
@@ -64,6 +64,7 @@ export const DashboardPage: React.FC = () => {
   const {
     isDemoAccount,
     authLoading,
+    user,
     language,
     profile,
     activeGrade,
@@ -97,9 +98,12 @@ export const DashboardPage: React.FC = () => {
     setDailyLogOpen(true);
   };
 
+  const activeUserId = user?.id ?? profile.id;
+
   const payroll = useMemo(() => {
     return calculateMonthlyPayroll({
       monthYear: currentMonth,
+      userId: activeUserId,
       profile,
       grade: activeGrade,
       attendance,
@@ -108,11 +112,9 @@ export const DashboardPage: React.FC = () => {
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
     });
-  }, [currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day]);
+  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day]);
 
-  const presentDays = useMemo(() => {
-    return calculatePresentDaysForMonth(attendance, currentMonth);
-  }, [attendance, currentMonth]);
+  const presentDays = payroll.presentDays;
 
   const snackRate =
     typeof profile.snack_bill_rate === 'number' &&
@@ -198,15 +200,17 @@ export const DashboardPage: React.FC = () => {
       .slice(0, 3);
   }, [attendance, language, overtime, t, today]);
 
-  const monthSnackPay = payroll.snackBillCount * snackRate;
-  const monthNightPay = payroll.nightBillCount * nightRate;
-  const monthOtTotalTaka = payroll.otAmount + monthSnackPay + monthNightPay;
-  const salaryNetAdjustments =
+  const monthSnackPay = payroll.snackAllowance;
+  const monthNightPay = payroll.nightAllowance;
+  const monthOtTotalTaka = roundCurrency(payroll.otAmount + payroll.snackAndNightAllowances);
+  const salaryNetAdjustments = roundCurrency(
     payroll.holidayDutyBonus +
-    payroll.attendanceBonusEarned +
-    payroll.targetBonus +
-    payroll.festivalBonus -
-    payroll.absenceDeduction;
+      payroll.attendanceBonusEarned +
+      payroll.targetBonus +
+      payroll.festivalBonus -
+      payroll.absenceDeduction -
+      payroll.unpaidLeaveDeduction
+  );
 
   const formatCompactMetric = (value: number, maxDecimals = 2) => {
     const decimals = Number.isInteger(value) ? 0 : maxDecimals === 2 && Number.isInteger(value * 10) ? 1 : maxDecimals;
@@ -504,9 +508,14 @@ export const DashboardPage: React.FC = () => {
                   </p>
                   <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
                     {profile.attendance_bonus > 0
-                      ? t('dashboard.bonusWillGetDesc', {
-                          amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
-                        })
+                      ? payroll.attendanceBonusEligible
+                        ? t('dashboard.bonusWillGetDesc', {
+                            amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
+                          })
+                        : t('salary.attendanceBonusRule', {
+                            present: formatNumberLocalized(presentDays, language),
+                            absent: formatNumberLocalized(payroll.absentDays, language),
+                          })
                       : t('dashboard.zeroAbsentContinuous')}
                   </p>
                 </div>

@@ -121,6 +121,7 @@ export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
   const {
     authLoading,
+    user,
     language,
     profile,
     activeGrade,
@@ -187,9 +188,12 @@ export const HistoryPage: React.FC = () => {
     return { attMap, otMap };
   }, [attendance, overtime, monthYear]);
 
+  const activeUserId = user?.id ?? profile.id;
+
   const payroll = useMemo(() => {
     return calculateMonthlyPayroll({
       monthYear,
+      userId: activeUserId,
       profile,
       grade: activeGrade,
       attendance,
@@ -198,7 +202,7 @@ export const HistoryPage: React.FC = () => {
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
     });
-  }, [activeGrade, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile]);
+  }, [activeGrade, activeUserId, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile]);
 
   const leadingEmptyCells = useMemo(() => {
     if (!days.length) return 0;
@@ -1073,10 +1077,7 @@ export const HistoryPage: React.FC = () => {
           <div>
             <p className="text-xs font-bold text-[var(--text-muted)]">{t('attendance.summaryPresent')}</p>
             <p className="text-lg font-extrabold text-accent-neon tabular-nums">
-              {formatNumberLocalized(
-                payroll.presentDays + payroll.fridayDutyDays + payroll.holidayDutyDays,
-                language
-              )}
+              {formatNumberLocalized(payroll.presentDays, language)}
             </p>
           </div>
           <div>

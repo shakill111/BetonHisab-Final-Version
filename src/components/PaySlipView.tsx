@@ -25,11 +25,16 @@ export interface PaySlipDisplayData {
   otHours: number;
   otAmount: number;
   allowances: number;
+  holidayDutyBonus?: number;
   attendanceBonus: number;
   targetBonus: number;
   festivalBonus: number;
   advanceDeduction: number;
   otherDeduction: number;
+  absenceDeduction?: number;
+  unpaidLeaveDeduction?: number;
+  unpaidLeaveDays?: number;
+  paidLeaveDays?: number;
   totalDeductions: number;
   grossEarnings: number;
   netPay: number;
@@ -531,6 +536,25 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                     {fmt(data.allowances)}
                   </td>
                 </tr>
+                {(data.holidayDutyBonus ?? 0) > 0 && (
+                  <tr>
+                    <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
+                      {t('salary.holidayDutyPay')}
+                    </td>
+                    <td
+                      style={{
+                        border: '1px solid #CBD5C0',
+                        padding: '7px 9px',
+                        textAlign: 'right',
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: '#090D0A',
+                      }}
+                    >
+                      {fmt(data.holidayDutyBonus ?? 0)}
+                    </td>
+                  </tr>
+                )}
                 <tr>
                   <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
                     {t('salary.attendanceBonus')}
@@ -694,6 +718,46 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                     {fmt(data.otherDeduction)}
                   </td>
                 </tr>
+                {(data.absenceDeduction ?? 0) > 0 && (
+                  <tr>
+                    <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
+                      {t('salary.absenceDeduction')} (
+                      {formatNumberLocalized(data.absentDays, language)})
+                    </td>
+                    <td
+                      style={{
+                        border: '1px solid #CBD5C0',
+                        padding: '7px 9px',
+                        textAlign: 'right',
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: '#B91C1C',
+                      }}
+                    >
+                      {fmt(data.absenceDeduction ?? 0)}
+                    </td>
+                  </tr>
+                )}
+                {(data.unpaidLeaveDeduction ?? 0) > 0 && (
+                  <tr>
+                    <td style={{ border: '1px solid #CBD5C0', padding: '7px 9px', color: '#090D0A' }}>
+                      {t('salary.unpaidLeaveDeduction')} (
+                      {formatNumberLocalized(data.unpaidLeaveDays ?? 0, language)})
+                    </td>
+                    <td
+                      style={{
+                        border: '1px solid #CBD5C0',
+                        padding: '7px 9px',
+                        textAlign: 'right',
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: '#B91C1C',
+                      }}
+                    >
+                      {fmt(data.unpaidLeaveDeduction ?? 0)}
+                    </td>
+                  </tr>
+                )}
                 <tr>
                   <td
                     style={{

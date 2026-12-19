@@ -9,12 +9,16 @@ import type {
   WorkerProfile,
 } from '../types/rmg';
 import {
+  DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   calculateGrossFromGrade,
+  calculateHolidayDutyBonus,
   calculateHourlyOtRate,
+  deduplicateAttendanceByDate,
+  resolveOvertimeEntryBreakdown,
   roundCurrency,
-} from './calculations';
+} from './salaryCore';
 import {
   calculateServiceTenure,
   compareIsoDates,
@@ -692,31 +696,18 @@ export function reconcileAppDataForSettlement(params: {
   let snackCount = 0;
   let nightCount = 0;
   for (const o of userOt) {
-    const hrs = Math.max(0, Number(o.hours) || 0);
-    otHoursTotal += hrs;
-    const rowSnack = o.snack_bill ? snackRate : 0;
-    const rowNight = o.night_bill ? nightRate : 0;
-    const rowAllowances = rowSnack + rowNight;
+    const resolved = resolveOvertimeEntryBreakdown({
+      entry: o,
+      hourlyOtRate,
+      snackRate,
+      nightRate,
+      mode: 'auto',
+      hasGrade: true,
+    });
+    otHoursTotal += resolved.hours;
     if (o.snack_bill) snackCount += 1;
     if (o.night_bill) nightCount += 1;
-
-    const storedAmount = Math.max(0, Number(o.calculated_amount) || 0);
-    const expectedPureOt = roundCurrency(hrs * hourlyOtRate);
-    let pureOtPay = expectedPureOt;
-
-    // Preserve historical OT calculated_amount when available; strip embedded snack/night allowances to avoid double-counting
-    if (storedAmount > 0) {
-      if (
-        rowAllowances > 0 &&
-        Math.abs(storedAmount - (expectedPureOt + rowAllowances)) < 1.5
-      ) {
-        pureOtPay = Math.max(0, roundCurrency(storedAmount - rowAllowances));
-      } else {
-        pureOtPay = storedAmount;
-      }
-    }
-
-    otCombinedPay += roundCurrency(pureOtPay + rowAllowances);
+    otCombinedPay += resolved.totalPay;
   }
 
   const lifetimeStats = {
@@ -801,13 +792,11 @@ export function reconcileAppDataForSettlement(params: {
     const isFullMonthSpan = spanStart === monthStart && spanEnd === monthEnd;
     const spanCalendarDays = isFullMonthSpan ? 30 : Math.min(30, countInclusiveDays(spanStart, spanEnd));
 
-    const attByDate = new Map<string, AttendanceRecord>();
-    for (const a of mAtt) {
-      attByDate.set(a.date, a);
-    }
+    const attByDate = deduplicateAttendanceByDate(mAtt);
+    const uniqueMAtt = Array.from(attByDate.values());
 
-    const absentDays = mAtt.filter((a) => a.status === 'absent').length;
-    const loggedWorkingDays = mAtt.filter(
+    const absentDays = uniqueMAtt.filter((a) => a.status === 'absent').length;
+    const loggedWorkingDays = uniqueMAtt.filter(
       (a) => a.status !== 'absent' && !a.is_holiday_adjustment
     ).length;
 
@@ -865,25 +854,29 @@ export function reconcileAppDataForSettlement(params: {
       mSnackNightPay = Math.max(0, slip.allowances ?? 0);
     }
 
-    const unadjustedHolidayDays = mAtt.filter((a) => isExtraWageHolidayDutyRecord(a)).length;
-    const holidayDutyBonus = roundCurrency(((basicWage + dearnessAllowance) / 30) * unadjustedHolidayDays);
+    const unadjustedHolidayDays = uniqueMAtt.filter((a) => isExtraWageHolidayDutyRecord(a)).length;
+    const holidayDutyBonus = calculateHolidayDutyBonus(
+      basicWage,
+      dearnessAllowance,
+      unadjustedHolidayDays
+    );
 
     const presentForBonus =
-      mAtt.filter((a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+      uniqueMAtt.filter((a) => a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
         .length || (slip && slip.locked === false ? (slip.present_days ?? 0) : 0);
     const attendanceBonusCount = Math.max(presentForBonus, loggedWorkingDays);
 
     const attendanceBonus =
       slip && slip.locked === false && typeof slip.attendance_bonus === 'number'
         ? Math.max(0, slip.attendance_bonus)
-        : absentDays === 0 && attendanceBonusCount >= 26
+        : absentDays === 0 && attendanceBonusCount >= DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS
           ? Math.max(0, profile.attendance_bonus)
           : 0;
 
     const targetBonus =
       slip && slip.locked === false
         ? Math.max(0, slip.target_bonus ?? 0)
-        : absentDays === 0 && attendanceBonusCount >= 26
+        : absentDays === 0 && attendanceBonusCount >= DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS
           ? Math.max(0, profile.target_bonus ?? 0)
           : 0;
 

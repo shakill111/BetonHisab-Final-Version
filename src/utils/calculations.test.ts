@@ -72,7 +72,7 @@ test('Daily OT amount includes snack (40 Tk) and night (100 Tk) allowances prope
   assert.equal(res.total, 301.05);
 });
 
-test('Monthly payroll grants attendance bonus when zero absences and deducts when absent', () => {
+test('Monthly payroll grants attendance bonus only when zero absences and >= 26 present days, and deducts when absent', () => {
   const attendanceNoAbsent: AttendanceRecord[] = [
     { id: 'a1', user_id: 'u1', date: '2026-12-01', status: 'present', note: '', is_holiday_adjustment: false },
     { id: 'a2', user_id: 'u1', date: '2026-12-04', status: 'friday_duty', note: '', is_holiday_adjustment: false },
@@ -81,7 +81,8 @@ test('Monthly payroll grants attendance bonus when zero absences and deducts whe
     { id: 'o1', user_id: 'u1', date: '2026-12-01', hours: 2, snack_bill: true, night_bill: false, calculated_amount: 168.84 },
   ];
 
-  const clean = calculateMonthlyPayroll({
+  // Fewer than 26 present days with 0 absences -> bonus NOT eligible
+  const partialClean = calculateMonthlyPayroll({
     monthYear: '2026-12',
     profile: baseProfile,
     grade: grade4,
@@ -90,11 +91,39 @@ test('Monthly payroll grants attendance bonus when zero absences and deducts whe
     includeFestivalBonus: false,
   });
 
-  assert.equal(clean.attendanceBonusEarned, 300);
-  assert.equal(clean.absenceDeduction, 0);
-  assert.equal(clean.otAmount, 128.84);
-  assert.equal(clean.holidayDutyBonus, 223.33); // 6700 / 30 = 223.33
-  assert.equal(clean.netSalary, 13392.17); // 12500 + 128.84 + 40 + 223.33 + 300 + 200
+  assert.equal(partialClean.presentDays, 2);
+  assert.equal(partialClean.attendanceBonusEligible, false);
+  assert.equal(partialClean.attendanceBonusEarned, 0);
+  assert.equal(partialClean.absenceDeduction, 0);
+  assert.equal(partialClean.otAmount, 128.84);
+  assert.equal(partialClean.holidayDutyBonus, 223.33); // 6700 / 30 = 223.33
+  assert.equal(partialClean.netSalary, 13092.17); // 12500 + 128.84 + 40 + 223.33 + 0 + 200
+
+  // Full 26 present days (25 regular + 1 unadjusted Friday duty) with 0 absences -> bonus granted
+  const fullAttendance: AttendanceRecord[] = [
+    ...Array.from({ length: 25 }, (_, i) => ({
+      id: `f-${i + 1}`,
+      user_id: 'u1',
+      date: `2026-12-${String(i + 1).padStart(2, '0')}`,
+      status: 'present' as const,
+      note: '',
+      is_holiday_adjustment: false,
+    })),
+    { id: 'f-fri', user_id: 'u1', date: '2026-12-26', status: 'friday_duty', note: '', is_holiday_adjustment: false },
+  ];
+  const fullClean = calculateMonthlyPayroll({
+    monthYear: '2026-12',
+    profile: baseProfile,
+    grade: grade4,
+    attendance: fullAttendance,
+    overtime,
+    includeFestivalBonus: false,
+  });
+
+  assert.equal(fullClean.presentDays, 26);
+  assert.equal(fullClean.attendanceBonusEligible, true);
+  assert.equal(fullClean.attendanceBonusEarned, 300);
+  assert.equal(fullClean.netSalary, 13392.17); // 12500 + 128.84 + 40 + 223.33 + 300 + 200
 
   const withAbsence = calculateMonthlyPayroll({
     monthYear: '2026-12',
@@ -108,6 +137,7 @@ test('Monthly payroll grants attendance bonus when zero absences and deducts whe
     includeFestivalBonus: true,
   });
 
+  assert.equal(withAbsence.attendanceBonusEligible, false);
   assert.equal(withAbsence.attendanceBonusEarned, 0);
   assert.equal(withAbsence.absenceDeduction, 223.33);
   assert.equal(withAbsence.festivalBonus, 6700);
