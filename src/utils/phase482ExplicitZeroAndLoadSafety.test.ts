@@ -15,6 +15,7 @@ import {
   resolveSec119TwoDayCompensatoryWage,
 } from './festivalHolidayEngine';
 import {
+  applyFestivalCompHydrationToRecords,
   buildFestivalCompensationInputsByDate,
   classifyFestivalCompLoadError,
   mapCompensationRecordToEngineInput,
@@ -572,6 +573,173 @@ test('Supabase load failure safety: classifies all 10 scenarios distinctly and i
   assert.deepEqual(switchedEmpty.records, []);
 });
 
+test('Phase 4.8.2.1: malformed responses rejected as load_failed and hydration preserves only same-user rows on transient error', () => {
+  const existingUserARecord: FestivalCompensationInputRecord = {
+    id: 'fci-keep-a',
+    user_id: USER_A,
+    festival_date: '2026-06-15',
+    preceding_month_year: '2026-05',
+    full_time_wages_paid: 10000,
+    dearness_allowance_paid: 0,
+    da_status: 'confirmed_zero',
+    adhoc_interim_wage_paid: 0,
+    adhoc_status: 'confirmed_zero',
+    food_grain_applicable: false,
+    food_grain_status: 'not_applicable',
+    food_grain_cash_equivalent: null,
+    actual_worked_days_in_preceding_month: 20,
+    source_verified: true,
+    verification_provenance: 'user_attested_payroll_record',
+    source_note: 'May payroll',
+    manual_confirmed_amount: null,
+    manual_confirmation_note: '',
+  };
+  const foreignUserBRecord: FestivalCompensationInputRecord = {
+    ...existingUserARecord,
+    id: 'fci-foreign-b',
+    user_id: USER_B,
+  };
+
+  // 1. Successful empty array -> legitimate available []
+  const emptyArray = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: [],
+    error: null,
+  });
+  assert.equal(emptyArray.loadStatus, 'available');
+  assert.equal(emptyArray.errorKind, null);
+  assert.deepEqual(emptyArray.records, []);
+
+  // 2. Successful array with only current-user rows
+  const ownOnly = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: [{ ...existingUserARecord }],
+    error: null,
+  });
+  assert.equal(ownOnly.loadStatus, 'available');
+  assert.equal(ownOnly.records.length, 1);
+  assert.equal(ownOnly.records[0].user_id, USER_A);
+
+  // 3. Mixed-owner rows -> foreign rows strictly excluded
+  const mixed = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: [{ ...existingUserARecord }, { ...foreignUserBRecord }],
+    error: null,
+  });
+  assert.equal(mixed.loadStatus, 'available');
+  assert.equal(mixed.records.length, 1);
+  assert.equal(mixed.records[0].id, 'fci-keep-a');
+
+  // 4. Unexpected null / non-array data with NO error -> load_failed (query_error), NEVER empty success
+  for (const badData of [null, undefined, {}, 'bad', 42, true]) {
+    const malformed = resolveFestivalCompHydrationResult({
+      userId: USER_A,
+      data: badData,
+      error: null,
+    });
+    assert.equal(malformed.loadStatus, 'load_failed');
+    assert.equal(malformed.errorKind, 'query_error');
+    assert.deepEqual(malformed.records, []);
+  }
+  // Array containing malformed null/primitive entries does not crash and drops invalid items
+  const partialMalformed = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: [null, 123, { ...existingUserARecord }],
+    error: null,
+  });
+  assert.equal(partialMalformed.loadStatus, 'available');
+  assert.equal(partialMalformed.records.length, 1);
+
+  // 5. Transient failure while same-user in-memory records already exist -> preserves ONLY same-user rows
+  const transientErr = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: null,
+    error: new TypeError('Failed to fetch'),
+  });
+  const preserved = applyFestivalCompHydrationToRecords({
+    hydration: transientErr,
+    existingRecords: [existingUserARecord, foreignUserBRecord],
+    activeUserId: USER_A,
+    requestUserId: USER_A,
+    isCurrentEpoch: true,
+    isAccountSwitch: false,
+  });
+  assert.equal(preserved.shouldApply, true);
+  assert.equal(preserved.nextRecords.length, 1);
+  assert.equal(preserved.nextRecords[0].id, 'fci-keep-a');
+
+  // 6. Account switch while hydration is pending -> NEVER inherits previous account's rows
+  const switchWhilePending = applyFestivalCompHydrationToRecords({
+    hydration: ownOnly,
+    existingRecords: [existingUserARecord],
+    activeUserId: USER_B,
+    requestUserId: USER_A,
+    isCurrentEpoch: false,
+  });
+  assert.equal(switchWhilePending.shouldApply, false);
+
+  const switchLoadFailed = applyFestivalCompHydrationToRecords({
+    hydration: transientErr,
+    existingRecords: [existingUserARecord],
+    activeUserId: USER_B,
+    requestUserId: USER_B,
+    isCurrentEpoch: true,
+    isAccountSwitch: true,
+  });
+  assert.equal(switchLoadFailed.shouldApply, true);
+  assert.deepEqual(switchLoadFailed.nextRecords, []);
+
+  // 7. Stale response after sign-out -> MUST NOT restore old records
+  const afterSignOut = applyFestivalCompHydrationToRecords({
+    hydration: ownOnly,
+    existingRecords: [],
+    activeUserId: '',
+    requestUserId: USER_A,
+    isCurrentEpoch: false,
+  });
+  assert.equal(afterSignOut.shouldApply, false);
+  assert.deepEqual(afterSignOut.nextRecords, []);
+
+  // 8. Recovery after failed hydration followed by successful retry -> replaces with fresh owner-scoped rows
+  const freshRow: FestivalCompensationInputRecord = {
+    ...existingUserARecord,
+    id: 'fci-fresh-a',
+    full_time_wages_paid: 12000,
+  };
+  const retryOk = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: [{ ...freshRow }, { ...foreignUserBRecord }],
+    error: null,
+  });
+  const recovered = applyFestivalCompHydrationToRecords({
+    hydration: retryOk,
+    existingRecords: preserved.nextRecords,
+    activeUserId: USER_A,
+    requestUserId: USER_A,
+    isCurrentEpoch: true,
+  });
+  assert.equal(recovered.shouldApply, true);
+  assert.equal(recovered.nextRecords.length, 1);
+  assert.equal(recovered.nextRecords[0].id, 'fci-fresh-a');
+  assert.equal(recovered.nextRecords[0].full_time_wages_paid, 12000);
+
+  // migration_pending clears stale records cleanly
+  const migPending = resolveFestivalCompHydrationResult({
+    userId: USER_A,
+    data: null,
+    error: { code: '42P01', message: 'relation "public.festival_compensation_inputs" does not exist' },
+  });
+  const migTransition = applyFestivalCompHydrationToRecords({
+    hydration: migPending,
+    existingRecords: [existingUserARecord],
+    activeUserId: USER_A,
+    requestUserId: USER_A,
+    isCurrentEpoch: true,
+  });
+  assert.equal(migTransition.shouldApply, true);
+  assert.deepEqual(migTransition.nextRecords, []);
+});
+
 test('Static audit: migration 013 additive NOT VALID safety, AppContext load_failed/retry & mutation preservation, and UI banners', () => {
   const sql013 = readFileSync(
     resolve(process.cwd(), 'supabase/migrations/20261220_013_phase482_festival_comp_explicit_confirmations.sql'),
@@ -590,8 +758,17 @@ test('Static audit: migration 013 additive NOT VALID safety, AppContext load_fai
   assert.ok(appCtx.includes('festivalCompensationLoadErrorKind'));
   assert.ok(appCtx.includes('retryLoadFestivalCompensationInputs'));
   assert.ok(appCtx.includes('resolveFestivalCompHydrationResult'));
+  assert.ok(appCtx.includes('applyFestivalCompHydrationToRecords'));
+  // Derived compatibility boolean MUST strictly require 'available' (never idle/loading/load_failed)
+  assert.ok(appCtx.includes("festivalCompensationLoadStatus === 'available'"));
+  assert.equal(appCtx.includes("festivalCompensationLoadStatus !== 'migration_pending'"), false);
+  // clearAuthenticatedState and signOut MUST bump hydrationEpochRef to invalidate in-flight requests
+  assert.ok((appCtx.match(/hydrationEpochRef\.current \+= 1;/g) ?? []).length >= 2);
   // Ensure retry guards against stale epoch / user switch
   assert.ok(appCtx.includes('epoch !== hydrationEpochRef.current || stateRef.current.user?.id !== safeUserId'));
+  // Ensure main hydration flow does NOT unconditionally wipe with compHydration.records
+  assert.equal(appCtx.includes('setFestivalCompensationInputs(compHydration.records)'), false);
+  assert.equal(appCtx.includes('festivalCompInputsRef.current = compHydration.records'), false);
   // Ensure failed save/delete throw BEFORE setFestivalCompensationInputs mutation (preserve in-memory state)
   const upsertIdx = appCtx.indexOf('const upsertFestivalCompensationInput = useCallback');
   const upsertBlock = appCtx.slice(upsertIdx, upsertIdx + 4800);
@@ -610,7 +787,7 @@ test('Static audit: migration 013 additive NOT VALID safety, AppContext load_fai
   const authHelpers = readFileSync(resolve(process.cwd(), 'src/utils/authSessionHelpers.ts'), 'utf8');
   assert.equal(authHelpers.includes('festivalCompensationInputs'), false);
 
-  // Ensure UI components surface load_failed + retry and tri-state labels
+  // Ensure UI components surface load_failed + retry and tri-state labels (never rely on tableAvailable boolean)
   const sheet = readFileSync(resolve(process.cwd(), 'src/components/FestivalCompensationSheet.tsx'), 'utf8');
   assert.ok(sheet.includes("festivalCompensationLoadStatus === 'load_failed'"));
   assert.ok(sheet.includes("festivalCompensationLoadStatus === 'migration_pending'"));
@@ -618,12 +795,15 @@ test('Static audit: migration 013 additive NOT VALID safety, AppContext load_fai
   assert.ok(sheet.includes('handleDaStatusChange'));
   assert.ok(sheet.includes('handleAdhocStatusChange'));
   assert.ok(sheet.includes('handleFoodGrainStatusChange'));
+  assert.equal(sheet.includes('festivalCompensationTableAvailable'), false);
 
   const leaves = readFileSync(resolve(process.cwd(), 'src/pages/LeavesPage.tsx'), 'utf8');
   assert.ok(leaves.includes("festivalCompensationLoadStatus === 'load_failed'"));
   assert.ok(leaves.includes('retryLoadFestivalCompensationInputs'));
+  assert.equal(leaves.includes('festivalCompensationTableAvailable'), false);
 
   const salary = readFileSync(resolve(process.cwd(), 'src/pages/SalaryPage.tsx'), 'utf8');
   assert.ok(salary.includes("festivalCompensationLoadStatus === 'load_failed'"));
   assert.ok(salary.includes('retryLoadFestivalCompensationInputs'));
+  assert.equal(salary.includes('festivalCompensationTableAvailable'), false);
 });

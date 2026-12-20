@@ -239,19 +239,86 @@ export function resolveFestivalCompHydrationResult(params: {
     };
   }
 
-  const hydratedComp = Array.isArray(data)
-    ? data
-        .map((row) => mapSupabaseRowToCompensationRecord(row as Record<string, unknown>))
-        .filter(
-          (r): r is FestivalCompensationInputRecord => r !== null && r.user_id === userId
-        )
-    : [];
+  // A successful PostgREST SELECT on this table always returns an array (empty [] when no rows).
+  // Treat null or non-array data with no error as a malformed response instead of empty success.
+  if (!Array.isArray(data)) {
+    return {
+      records: [],
+      loadStatus: 'load_failed',
+      errorKind: 'query_error',
+      errorMessage:
+        'Malformed response received while loading festival compensation inputs (expected an array).',
+    };
+  }
+
+  const hydratedComp = data
+    .map((row) => mapSupabaseRowToCompensationRecord(row as Record<string, unknown>))
+    .filter(
+      (r): r is FestivalCompensationInputRecord => r !== null && r.user_id === userId
+    );
 
   return {
     records: hydratedComp,
     loadStatus: 'available',
     errorKind: null,
     errorMessage: null,
+  };
+}
+
+/**
+ * Pure state-transition helper shared by session hydration and manual retry.
+ * Guarantees:
+ * - Stale epoch, signed-out state, or mismatched user NEVER modifies state or restores old rows.
+ * - `available`: replaces records with strictly owner-filtered hydrated records.
+ * - `migration_pending`: clears records cleanly without retaining another account's rows.
+ * - `load_failed`: preserves existing in-memory records ONLY when they belong to the same
+ *   currently authenticated user and current hydration epoch (NEVER inherits a prior account's rows).
+ */
+export function applyFestivalCompHydrationToRecords(params: {
+  hydration: FestivalCompHydrationResult;
+  existingRecords: FestivalCompensationInputRecord[];
+  activeUserId: string;
+  requestUserId: string;
+  isCurrentEpoch: boolean;
+  isAccountSwitch?: boolean;
+}): { shouldApply: boolean; nextRecords: FestivalCompensationInputRecord[] } {
+  const {
+    hydration,
+    existingRecords,
+    activeUserId,
+    requestUserId,
+    isCurrentEpoch,
+    isAccountSwitch = false,
+  } = params;
+
+  if (!isCurrentEpoch || !activeUserId || !requestUserId || activeUserId !== requestUserId) {
+    return { shouldApply: false, nextRecords: existingRecords };
+  }
+
+  if (hydration.loadStatus === 'available') {
+    return {
+      shouldApply: true,
+      nextRecords: hydration.records.filter((r) => r.user_id === requestUserId),
+    };
+  }
+
+  if (hydration.loadStatus === 'migration_pending') {
+    return { shouldApply: true, nextRecords: [] };
+  }
+
+  if (hydration.loadStatus === 'load_failed') {
+    if (isAccountSwitch) {
+      return { shouldApply: true, nextRecords: [] };
+    }
+    return {
+      shouldApply: true,
+      nextRecords: existingRecords.filter((r) => r.user_id === requestUserId),
+    };
+  }
+
+  return {
+    shouldApply: true,
+    nextRecords: existingRecords.filter((r) => r.user_id === requestUserId),
   };
 }
 
@@ -544,6 +611,7 @@ export function buildFestivalCompensationInputsByDate(
 export function mapSupabaseRowToCompensationRecord(
   row: Record<string, unknown>
 ): FestivalCompensationInputRecord | null {
+  if (!row || typeof row !== 'object') return null;
   const id = typeof row.id === 'string' ? row.id : '';
   const userId = typeof row.user_id === 'string' ? row.user_id : '';
   const festivalDate = typeof row.festival_date === 'string' ? row.festival_date.slice(0, 10) : '';

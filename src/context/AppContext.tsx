@@ -64,6 +64,7 @@ import {
 import type { FestivalSec119WageBasisInput } from '../utils/festivalHolidayEngine';
 import {
   type FestivalCompensationDraftInput,
+  applyFestivalCompHydrationToRecords,
   buildFestivalCompensationInputsByDate,
   mapCompensationRecordToSupabasePayload,
   mapSupabaseRowToCompensationRecord,
@@ -616,8 +617,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     useState<FestivalCompLoadErrorKind | null>(null);
   const [festivalCompensationLoadErrorMessage, setFestivalCompensationLoadErrorMessage] =
     useState<string | null>(null);
+  // Derived compatibility boolean: true ONLY after a confirmed successful query on the table.
+  // Never reports idle, loading, or load_failed as confirmed table availability.
   const festivalCompensationTableAvailable =
-    festivalCompensationLoadStatus !== 'migration_pending';
+    festivalCompensationLoadStatus === 'available';
   const festivalCompInputsRef = useRef<FestivalCompensationInputRecord[]>(festivalCompensationInputs);
   festivalCompInputsRef.current = festivalCompensationInputs;
 
@@ -726,6 +729,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 8000);
 
     const clearAuthenticatedState = (prevUid?: string | null) => {
+      // Invalidate any in-flight hydration or retry requests from the previous session
+      hydrationEpochRef.current += 1;
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
       lastHydratedUidRef.current = null;
@@ -757,11 +762,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const epoch = ++hydrationEpochRef.current;
       const startSeq = profileMutationSeqRef.current;
       const prevActiveUid = stateRef.current.user?.id;
+      const isAccountSwitch = Boolean(prevActiveUid && prevActiveUid !== uid);
 
       // Synchronously wipe any prior user's private data before async DB fetches begin
-      if (prevActiveUid && prevActiveUid !== uid) {
-        if (!isDemoUserId(prevActiveUid)) {
-          removeScopedUserCache(prevActiveUid);
+      if (isAccountSwitch) {
+        if (!isDemoUserId(prevActiveUid!)) {
+          removeScopedUserCache(prevActiveUid!);
         }
         setFestivalCompensationInputs([]);
         festivalCompInputsRef.current = [];
@@ -858,15 +864,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           data: festivalCompRes.data,
           error: festivalCompRes.error,
         });
-        setFestivalCompensationLoadStatus(compHydration.loadStatus);
-        setFestivalCompensationLoadErrorKind(compHydration.errorKind);
-        setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
-        setFestivalCompensationInputs(compHydration.records);
-        festivalCompInputsRef.current = compHydration.records;
-        if (compHydration.loadStatus === 'load_failed') {
-          toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
-            id: 'festival-comp-load-failed',
-          });
+        const compTransition = applyFestivalCompHydrationToRecords({
+          hydration: compHydration,
+          existingRecords: festivalCompInputsRef.current,
+          activeUserId: uid,
+          requestUserId: uid,
+          isCurrentEpoch: active && epoch === hydrationEpochRef.current,
+          isAccountSwitch,
+        });
+        if (compTransition.shouldApply) {
+          setFestivalCompensationLoadStatus(compHydration.loadStatus);
+          setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+          setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+          setFestivalCompensationInputs(compTransition.nextRecords);
+          festivalCompInputsRef.current = compTransition.nextRecords;
+          if (compHydration.loadStatus === 'load_failed') {
+            toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
+              id: 'festival-comp-load-failed',
+            });
+          }
         }
 
         const hasCoreQueryError = Boolean(
@@ -1097,9 +1113,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             data: null,
             error: err,
           });
-          setFestivalCompensationLoadStatus(compHydration.loadStatus);
-          setFestivalCompensationLoadErrorKind(compHydration.errorKind);
-          setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+          const compTransition = applyFestivalCompHydrationToRecords({
+            hydration: compHydration,
+            existingRecords: festivalCompInputsRef.current,
+            activeUserId: uid,
+            requestUserId: uid,
+            isCurrentEpoch: active && epoch === hydrationEpochRef.current,
+            isAccountSwitch,
+          });
+          if (compTransition.shouldApply) {
+            setFestivalCompensationLoadStatus(compHydration.loadStatus);
+            setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+            setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+            setFestivalCompensationInputs(compTransition.nextRecords);
+            festivalCompInputsRef.current = compTransition.nextRecords;
+          }
         }
         notifyNetworkFailure();
       }
@@ -1505,6 +1533,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearActiveSessionHint();
     setWorkplaceSettingsVersions([]);
     workplaceSettingsRef.current = [];
+    // Invalidate any in-flight hydration or retry requests from the signed-out session
+    hydrationEpochRef.current += 1;
     setFestivalCompensationInputs([]);
     festivalCompInputsRef.current = [];
     setFestivalCompensationLoadStatus('idle');
@@ -3264,17 +3294,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         data,
         error,
       });
+      const compTransition = applyFestivalCompHydrationToRecords({
+        hydration: compHydration,
+        existingRecords: festivalCompInputsRef.current,
+        activeUserId: stateRef.current.user?.id ?? '',
+        requestUserId: safeUserId,
+        isCurrentEpoch: epoch === hydrationEpochRef.current,
+      });
+      if (!compTransition.shouldApply) return;
+
       setFestivalCompensationLoadStatus(compHydration.loadStatus);
       setFestivalCompensationLoadErrorKind(compHydration.errorKind);
       setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
-      if (compHydration.loadStatus === 'available') {
-        setFestivalCompensationInputs(compHydration.records);
-        festivalCompInputsRef.current = compHydration.records;
-      } else if (compHydration.loadStatus === 'migration_pending') {
-        setFestivalCompensationInputs([]);
-        festivalCompInputsRef.current = [];
-      } else if (compHydration.loadStatus === 'load_failed') {
-        // Keep any existing in-memory records intact on transient failure; surface truthful error.
+      setFestivalCompensationInputs(compTransition.nextRecords);
+      festivalCompInputsRef.current = compTransition.nextRecords;
+      if (compHydration.loadStatus === 'load_failed') {
         toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
           id: 'festival-comp-load-failed',
         });
@@ -3288,9 +3322,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         data: null,
         error: err,
       });
+      const compTransition = applyFestivalCompHydrationToRecords({
+        hydration: compHydration,
+        existingRecords: festivalCompInputsRef.current,
+        activeUserId: stateRef.current.user?.id ?? '',
+        requestUserId: uid,
+        isCurrentEpoch: epoch === hydrationEpochRef.current,
+      });
+      if (!compTransition.shouldApply) return;
+
       setFestivalCompensationLoadStatus(compHydration.loadStatus);
       setFestivalCompensationLoadErrorKind(compHydration.errorKind);
       setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+      setFestivalCompensationInputs(compTransition.nextRecords);
+      festivalCompInputsRef.current = compTransition.nextRecords;
       toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
         id: 'festival-comp-load-failed',
       });
