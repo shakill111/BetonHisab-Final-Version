@@ -12,6 +12,7 @@ import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  type OtBreakdownWarning,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
   deduplicateAttendanceByDate,
@@ -385,7 +386,10 @@ export interface FinalSettlementInput {
   voluntaryCompanyLeaveBenefitAmount?: number;
   pendingWorkedDays: number;
   pendingOtHours: number;
+  /** Optional authoritative recognized pure OT pay from reconcileAppDataForSettlement(). When provided, avoids recalculating stored/historical OT using the current hourly rate. */
+  pendingOtAmount?: number;
   pendingAllowances?: number;
+  uncertainOtDates?: string[];
   festivalBonusDue?: number;
   providentFundDue?: number;
   advanceDeduction?: number;
@@ -421,7 +425,9 @@ export interface FinalSettlementResult {
   pendingWagesAmount: number;
   pendingOtHours: number;
   pendingOtAmount: number;
+  pendingOtAmountSource: 'authoritative_resolved' | 'estimated_from_hours';
   pendingAllowances: number;
+  uncertainOtDates: string[];
   festivalBonusDue: number;
   providentFundDue: number;
   advanceDeduction: number;
@@ -621,7 +627,18 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
   const leaveDailyRate = leaveEncashmentWageBase === 'basic_da' ? dailyBasic : dailyGross;
   const leaveEncashmentAmount = roundCurrency(leaveDailyRate * safeLeaveDays);
   const pendingWagesAmount = roundCurrency(dailyGross * safeWorkedDays);
-  const pendingOtAmount = roundCurrency(safeOtHours * safeOtRate);
+  const hasExplicitPendingOtAmount =
+    typeof input.pendingOtAmount === 'number' &&
+    Number.isFinite(input.pendingOtAmount) &&
+    input.pendingOtAmount >= 0;
+  const pendingOtAmount = hasExplicitPendingOtAmount
+    ? roundCurrency(input.pendingOtAmount as number)
+    : roundCurrency(safeOtHours * safeOtRate);
+  const pendingOtAmountSource: FinalSettlementResult['pendingOtAmountSource'] =
+    hasExplicitPendingOtAmount ? 'authoritative_resolved' : 'estimated_from_hours';
+  const uncertainOtDates = Array.isArray(input.uncertainOtDates)
+    ? Array.from(new Set(input.uncertainOtDates.filter((d) => typeof d === 'string' && d.trim()))).sort()
+    : [];
 
   const totalEarnings = roundCurrency(
     serviceBenefitAmount +
@@ -669,7 +686,9 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     pendingWagesAmount,
     pendingOtHours: safeOtHours,
     pendingOtAmount,
+    pendingOtAmountSource,
     pendingAllowances: roundCurrency(safeAllowances),
+    uncertainOtDates,
     festivalBonusDue: roundCurrency(safeFestivalDue),
     providentFundDue: roundCurrency(safeProvidentFund),
     advanceDeduction: roundCurrency(safeAdvance),
@@ -693,8 +712,15 @@ export interface UnpaidMonthReconciliation {
   paidWeeklyFridays: number;
   absentDays: number;
   payableDays: number;
+  rawOtHours: number;
   otHours: number;
+  otAmount: number;
+  snackAllowance: number;
+  nightAllowance: number;
   snackNightPay: number;
+  finalRecognizedOtAmount: number;
+  uncertainOtDates: string[];
+  otWarnings: OtBreakdownWarning[];
   holidayDutyBonus: number;
   attendanceBonus: number;
   targetBonus: number;
@@ -733,7 +759,15 @@ export interface AppSettlementReconciliation {
     separationMonthLocked: boolean;
     pendingWorkedDays: number;
     pendingPaidFridaysIncluded: number;
+    pendingRawOtHours: number;
     pendingOtHours: number;
+    pendingOtAmount: number;
+    pendingSnackAllowance: number;
+    pendingNightAllowance: number;
+    pendingSnackNightPay: number;
+    pendingFinalRecognizedOtAmount: number;
+    uncertainOtDates: string[];
+    otWarnings: OtBreakdownWarning[];
     pendingAllowances: number;
     pendingFestivalBonus: number;
     pendingAdvanceDeduction: number;
@@ -1107,9 +1141,16 @@ export function reconcileAppDataForSettlement(params: {
       payableDays = Math.min(30, Math.max(0, slip.present_days ?? 0));
     }
 
-    // Overtime hours + snack/night bills (aligned with shared OT breakdown)
+    // Overtime hours + authoritative recognized pure OT + snack/night bills (aligned with shared OT breakdown)
+    let mRawOtHours = 0;
     let mOtHours = 0;
+    let mOtAmount = 0;
+    let mSnackAllowance = 0;
+    let mNightAllowance = 0;
     let mSnackNightPay = 0;
+    let mFinalRecognizedOtAmount = 0;
+    const mUncertainOtDates: string[] = [];
+    const mOtWarnings: OtBreakdownWarning[] = [];
     if (mOt.length > 0) {
       for (const o of mOt) {
         const resolved = resolveOvertimeEntryBreakdown({
@@ -1120,12 +1161,28 @@ export function reconcileAppDataForSettlement(params: {
           mode: 'auto',
           hasGrade: hasVerifiedGrade,
         });
+        mRawOtHours += resolved.rawHours;
         mOtHours += resolved.payableHours;
+        mOtAmount += resolved.pureOtPay;
+        mSnackAllowance += resolved.snackAllowance;
+        mNightAllowance += resolved.nightAllowance;
         mSnackNightPay += resolved.allowancePay;
+        mFinalRecognizedOtAmount += resolved.finalRecognizedOtAmount;
+        if (resolved.storedAmountProvenance === 'unknown_legacy' && o.date) {
+          mUncertainOtDates.push(o.date);
+        }
+        for (const w of resolved.warnings) {
+          if (!mOtWarnings.includes(w)) {
+            mOtWarnings.push(w);
+          }
+        }
       }
     } else if (slip && slip.locked === false) {
+      mRawOtHours = Math.max(0, slip.ot_hours ?? 0);
       mOtHours = Math.max(0, slip.ot_hours ?? 0);
+      mOtAmount = Math.max(0, slip.ot_amount ?? 0);
       mSnackNightPay = Math.max(0, slip.allowances ?? 0);
+      mFinalRecognizedOtAmount = roundCurrency(mOtAmount + mSnackNightPay);
     }
 
     const unadjustedHolidayDays = uniqueMAtt.filter((a) => isExtraWageHolidayDutyRecord(a)).length;
@@ -1186,8 +1243,15 @@ export function reconcileAppDataForSettlement(params: {
       paidWeeklyFridays,
       absentDays,
       payableDays: roundCurrency(payableDays),
+      rawOtHours: roundCurrency(mRawOtHours),
       otHours: roundCurrency(mOtHours),
+      otAmount: roundCurrency(mOtAmount),
+      snackAllowance: roundCurrency(mSnackAllowance),
+      nightAllowance: roundCurrency(mNightAllowance),
       snackNightPay: roundCurrency(mSnackNightPay),
+      finalRecognizedOtAmount: roundCurrency(mFinalRecognizedOtAmount),
+      uncertainOtDates: mUncertainOtDates.sort(),
+      otWarnings: mOtWarnings,
       holidayDutyBonus,
       attendanceBonus: roundCurrency(attendanceBonus),
       targetBonus: roundCurrency(targetBonus),
@@ -1202,7 +1266,27 @@ export function reconcileAppDataForSettlement(params: {
     unpaidMonths.reduce((sum, u) => sum + u.payableDays, 0)
   );
   const pendingPaidFridaysIncluded = unpaidMonths.reduce((sum, u) => sum + u.paidWeeklyFridays, 0);
+  const pendingRawOtHours = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.rawOtHours, 0)
+  );
   const pendingOtHours = roundCurrency(unpaidMonths.reduce((sum, u) => sum + u.otHours, 0));
+  const pendingOtAmount = roundCurrency(unpaidMonths.reduce((sum, u) => sum + u.otAmount, 0));
+  const pendingSnackAllowance = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.snackAllowance, 0)
+  );
+  const pendingNightAllowance = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.nightAllowance, 0)
+  );
+  const pendingSnackNightPay = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.snackNightPay, 0)
+  );
+  const pendingFinalRecognizedOtAmount = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.finalRecognizedOtAmount, 0)
+  );
+  const unpaidUncertainOtDates = Array.from(
+    new Set(unpaidMonths.flatMap((u) => u.uncertainOtDates))
+  ).sort();
+  const unpaidOtWarnings = Array.from(new Set(unpaidMonths.flatMap((u) => u.otWarnings)));
   const attendanceBonusIncluded = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.attendanceBonus, 0)
   );
@@ -1247,7 +1331,15 @@ export function reconcileAppDataForSettlement(params: {
       separationMonthLocked,
       pendingWorkedDays,
       pendingPaidFridaysIncluded,
+      pendingRawOtHours,
       pendingOtHours,
+      pendingOtAmount,
+      pendingSnackAllowance,
+      pendingNightAllowance,
+      pendingSnackNightPay,
+      pendingFinalRecognizedOtAmount,
+      uncertainOtDates: unpaidUncertainOtDates,
+      otWarnings: unpaidOtWarnings,
       pendingAllowances,
       pendingFestivalBonus,
       pendingAdvanceDeduction,

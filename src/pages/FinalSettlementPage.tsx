@@ -573,6 +573,10 @@ export const FinalSettlementPage: React.FC = () => {
       ? parsedVoluntaryBenefit
       : 0;
 
+  const numericPendingOtHours = Math.max(0, Number(pendingOtInput) || 0);
+  const useReconciledPendingOtAmount =
+    Math.abs(numericPendingOtHours - appReconciliation.unpaid.pendingOtHours) < 1e-6;
+
   const result = useMemo(
     () =>
       calculateFinalSettlement({
@@ -594,7 +598,13 @@ export const FinalSettlementPage: React.FC = () => {
           : 0,
         voluntaryCompanyLeaveBenefitAmount: safeVoluntaryBenefitInput,
         pendingWorkedDays: Math.max(0, Number(pendingDaysInput) || 0),
-        pendingOtHours: Math.max(0, Number(pendingOtInput) || 0),
+        pendingOtHours: numericPendingOtHours,
+        pendingOtAmount: useReconciledPendingOtAmount
+          ? appReconciliation.unpaid.pendingOtAmount
+          : undefined,
+        uncertainOtDates: useReconciledPendingOtAmount
+          ? appReconciliation.unpaid.uncertainOtDates
+          : [],
         pendingAllowances: Math.max(0, Number(pendingBonusInput) || 0),
         festivalBonusDue: Math.max(0, Number(festivalBonusInput) || 0),
         providentFundDue: Math.max(0, Number(providentFundInput) || 0),
@@ -603,6 +613,8 @@ export const FinalSettlementPage: React.FC = () => {
       }),
     [
       advanceInput,
+      appReconciliation.unpaid.pendingOtAmount,
+      appReconciliation.unpaid.uncertainOtDates,
       earnedLeaveDaysInput,
       effectiveOtRate,
       festivalBonusInput,
@@ -616,14 +628,15 @@ export const FinalSettlementPage: React.FC = () => {
       numericBasic,
       numericDearness,
       numericGross,
+      numericPendingOtHours,
       otherDeductionInput,
       pendingBonusInput,
       pendingDaysInput,
-      pendingOtInput,
       providentFundInput,
       reason,
       safeVoluntaryBenefitInput,
       separationDate,
+      useReconciledPendingOtAmount,
       workerCategory,
     ]
   );
