@@ -18,6 +18,7 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   Company,
+  FestivalCompensationInputRecord,
   Gender,
   Helpline,
   HolidayEvent,
@@ -58,6 +59,14 @@ import {
   getLeaveRecordDayCount,
   getLeaveRecordYear,
 } from '../utils/leaveHolidayEngine';
+import type { FestivalSec119WageBasisInput } from '../utils/festivalHolidayEngine';
+import {
+  type FestivalCompensationDraftInput,
+  buildFestivalCompensationInputsByDate,
+  mapCompensationRecordToSupabasePayload,
+  mapSupabaseRowToCompensationRecord,
+  validateFestivalCompensationInput,
+} from '../utils/festivalCompensationHelpers';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -402,6 +411,9 @@ interface AppContextValue {
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
   holidayEvents: HolidayEvent[];
+  festivalCompensationInputs: FestivalCompensationInputRecord[];
+  festivalCompensationInputsByDate: Record<string, FestivalSec119WageBasisInput>;
+  festivalCompensationTableAvailable: boolean;
   leaveRules: LeaveCategoryRule[];
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
@@ -525,6 +537,10 @@ interface AppContextValue {
     event: Omit<HolidayEvent, 'id' | 'user_id'> & { id?: string }
   ) => Promise<HolidayEvent>;
   deleteHolidayEvent: (eventId: string) => Promise<void>;
+  upsertFestivalCompensationInput: (
+    draft: FestivalCompensationDraftInput
+  ) => Promise<FestivalCompensationInputRecord>;
+  deleteFestivalCompensationInput: (idOrDate: string) => Promise<void>;
   saveLeaveRule: (rule: LeaveCategoryRule) => Promise<LeaveCategoryRule>;
   deleteLeaveRule: (ruleId: string) => Promise<void>;
   addLeaveAdjustment: (
@@ -583,10 +599,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const workplaceSettingsRef = useRef<WorkplaceSettingsVersion[]>(workplaceSettingsVersions);
   workplaceSettingsRef.current = workplaceSettingsVersions;
 
+  // Kept strictly in React memory + Supabase RLS table — NEVER written to localStorage or shared browser cache.
+  const [festivalCompensationInputs, setFestivalCompensationInputs] = useState<
+    FestivalCompensationInputRecord[]
+  >([]);
+  const [festivalCompensationTableAvailable, setFestivalCompensationTableAvailable] =
+    useState<boolean>(true);
+  const festivalCompInputsRef = useRef<FestivalCompensationInputRecord[]>(festivalCompensationInputs);
+  festivalCompInputsRef.current = festivalCompensationInputs;
+
   useEffect(() => {
     if (!activeUserIdForSettings) {
       setWorkplaceSettingsVersions([]);
       workplaceSettingsRef.current = [];
+      setFestivalCompensationInputs([]);
+      festivalCompInputsRef.current = [];
       if (stateRef.current.profile.date_of_birth) {
         setState((prev) =>
           !prev.profile.date_of_birth
@@ -642,6 +669,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [workplaceSettingsVersions, state.profile, state.leavePolicy.weekly_off_day]
   );
 
+  const festivalCompensationInputsByDate = useMemo(
+    () =>
+      buildFestivalCompensationInputsByDate(
+        festivalCompensationInputs,
+        state.user?.id ?? state.profile.id ?? ''
+      ),
+    [festivalCompensationInputs, state.user?.id, state.profile.id]
+  );
+
   const language: LanguagePref = state.user?.language_pref ?? (i18n.language === 'en' ? 'en' : 'bn');
 
   useEffect(() => {
@@ -684,6 +720,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clearActiveSessionHint();
       setWorkplaceSettingsVersions([]);
       workplaceSettingsRef.current = [];
+      setFestivalCompensationInputs([]);
+      festivalCompInputsRef.current = [];
       setState((prev) => {
         const nextState = buildCleanSignedOutState(prev);
         stateRef.current = nextState;
@@ -706,6 +744,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!isDemoUserId(prevActiveUid)) {
           removeScopedUserCache(prevActiveUid);
         }
+        setFestivalCompensationInputs([]);
+        festivalCompInputsRef.current = [];
         setState((prev) => {
           const wiped = buildCleanSignedOutState(prev);
           stateRef.current = wiped;
@@ -761,6 +801,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           rulesRes,
           adjustmentsRes,
           policyRes,
+          festivalCompRes,
         ] = await Promise.all([
           sb.from('ads').select('*').eq('is_active', true),
           sb.from('attendance').select('*').eq('user_id', uid),
@@ -777,9 +818,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           sb.from('leave_category_rules').select('*').eq('user_id', uid),
           sb.from('leave_balance_adjustments').select('*').eq('user_id', uid).order('effective_date', { ascending: false }),
           sb.from('leave_policy_settings').select('*').eq('user_id', uid).maybeSingle(),
+          sb
+            .from('festival_compensation_inputs')
+            .select('*')
+            .eq('user_id', uid)
+            .order('festival_date', { ascending: false }),
         ]);
 
         if (!active || epoch !== hydrationEpochRef.current) return;
+
+        if (festivalCompRes.error) {
+          const errMsg = String(festivalCompRes.error.message || '').toLowerCase();
+          const errCode = String((festivalCompRes.error as { code?: string }).code || '');
+          const isMissingTable =
+            errCode === '42P01' ||
+            errCode === 'PGRST205' ||
+            errMsg.includes('does not exist') ||
+            errMsg.includes('could not find the table');
+          setFestivalCompensationTableAvailable(!isMissingTable);
+          setFestivalCompensationInputs([]);
+          festivalCompInputsRef.current = [];
+        } else {
+          setFestivalCompensationTableAvailable(true);
+          const hydratedComp = Array.isArray(festivalCompRes.data)
+            ? festivalCompRes.data
+                .map((row) => mapSupabaseRowToCompensationRecord(row as Record<string, unknown>))
+                .filter(
+                  (r): r is FestivalCompensationInputRecord => r !== null && r.user_id === uid
+                )
+            : [];
+          setFestivalCompensationInputs(hydratedComp);
+          festivalCompInputsRef.current = hydratedComp;
+        }
 
         const hasCoreQueryError = Boolean(
           profileRes.error ||
@@ -1407,6 +1477,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearActiveSessionHint();
     setWorkplaceSettingsVersions([]);
     workplaceSettingsRef.current = [];
+    setFestivalCompensationInputs([]);
+    festivalCompInputsRef.current = [];
 
     setState((prev) => {
       const nextState = buildCleanSignedOutState(prev);
@@ -2999,6 +3071,131 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const upsertFestivalCompensationInput = useCallback(
+    async (
+      draft: FestivalCompensationDraftInput
+    ): Promise<FestivalCompensationInputRecord> => {
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+      if (!userId) {
+        throw new Error('Authentication required to save festival compensation inputs.');
+      }
+
+      const validation = validateFestivalCompensationInput({
+        draft,
+        userId,
+        paySlips: stateRef.current.paySlips,
+      });
+      if (!validation.isValid) {
+        throw new Error(`INVALID_COMPENSATION_INPUT:${validation.errors.join(',')}`);
+      }
+
+      const payload = mapCompensationRecordToSupabasePayload({ userId, draft });
+      const nowIso = new Date().toISOString();
+
+      let savedRecord: FestivalCompensationInputRecord;
+
+      if (isSupabaseConfigured && supabase && !isDemoUserId(userId)) {
+        const { safeUserId } = assertAuthenticatedSupabaseMutation(
+          isSupabaseConfigured,
+          userId
+        );
+        const { data, error } = await supabase
+          .from('festival_compensation_inputs')
+          .upsert(
+            { ...payload, user_id: safeUserId },
+            { onConflict: 'user_id,festival_date' }
+          )
+          .select('*')
+          .single();
+        if (error) {
+          throw new Error(error.message || 'Failed to save festival compensation input.');
+        }
+        const mapped = data
+          ? mapSupabaseRowToCompensationRecord(data as Record<string, unknown>)
+          : null;
+        if (!mapped || mapped.user_id !== safeUserId) {
+          throw new Error('Invalid response received while saving festival compensation input.');
+        }
+        setFestivalCompensationTableAvailable(true);
+        savedRecord = mapped;
+      } else {
+        // Demo / offline-unconfigured preview mode: keep strictly in React memory (never shared localStorage).
+        const existing = festivalCompInputsRef.current.find(
+          (r) => r.user_id === userId && r.festival_date === draft.festival_date.trim()
+        );
+        savedRecord = {
+          id:
+            existing?.id ??
+            draft.id ??
+            `fci-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          user_id: userId,
+          festival_date: String(payload.festival_date),
+          preceding_month_year: String(payload.preceding_month_year),
+          full_time_wages_paid: payload.full_time_wages_paid as number | null,
+          dearness_allowance_paid: payload.dearness_allowance_paid as number | null,
+          adhoc_interim_wage_paid: payload.adhoc_interim_wage_paid as number | null,
+          food_grain_applicable: Boolean(payload.food_grain_applicable),
+          food_grain_cash_equivalent: payload.food_grain_cash_equivalent as number | null,
+          actual_worked_days_in_preceding_month: payload.actual_worked_days_in_preceding_month as number | null,
+          source_verified: Boolean(payload.source_verified),
+          verification_provenance: payload.source_verified
+            ? 'user_attested_payroll_record'
+            : 'unverified',
+          source_note: String(payload.source_note ?? ''),
+          manual_confirmed_amount: payload.manual_confirmed_amount as number | null,
+          manual_confirmation_note: String(payload.manual_confirmation_note ?? ''),
+          created_at: existing?.created_at ?? nowIso,
+          updated_at: nowIso,
+        };
+      }
+
+      setFestivalCompensationInputs((prev) => {
+        const filtered = prev.filter(
+          (r) => !(r.user_id === savedRecord.user_id && r.festival_date === savedRecord.festival_date)
+        );
+        const next = [...filtered, savedRecord].sort((a, b) =>
+          b.festival_date.localeCompare(a.festival_date)
+        );
+        festivalCompInputsRef.current = next;
+        return next;
+      });
+      return savedRecord;
+    },
+    []
+  );
+
+  const deleteFestivalCompensationInput = useCallback(async (idOrDate: string): Promise<void> => {
+    const userId = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+    if (!userId) {
+      throw new Error('Authentication required to delete festival compensation inputs.');
+    }
+    const target = festivalCompInputsRef.current.find(
+      (r) => r.user_id === userId && (r.id === idOrDate || r.festival_date === idOrDate)
+    );
+    if (!target) return;
+
+    if (isSupabaseConfigured && supabase && !isDemoUserId(userId) && isUuid(target.id)) {
+      const { safeUserId } = assertAuthenticatedSupabaseMutation(
+        isSupabaseConfigured,
+        userId
+      );
+      const { error } = await supabase
+        .from('festival_compensation_inputs')
+        .delete()
+        .eq('id', target.id)
+        .eq('user_id', safeUserId);
+      if (error) {
+        throw new Error(error.message || 'Failed to delete festival compensation input.');
+      }
+    }
+
+    setFestivalCompensationInputs((prev) => {
+      const next = prev.filter((r) => !(r.user_id === userId && r.id === target.id));
+      festivalCompInputsRef.current = next;
+      return next;
+    });
+  }, []);
+
   const saveLeaveRule = useCallback(async (rule: LeaveCategoryRule): Promise<LeaveCategoryRule> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
     const nowIso = new Date().toISOString();
@@ -3470,6 +3667,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       overtime: state.overtime,
       leaves: state.leaves,
       holidayEvents: state.holidayEvents,
+      festivalCompensationInputs,
+      festivalCompensationInputsByDate,
+      festivalCompensationTableAvailable,
       leaveRules: state.leaveRules,
       leaveAdjustments: state.leaveAdjustments,
       leavePolicy: state.leavePolicy,
@@ -3514,6 +3714,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateLeaveStatus,
       upsertHolidayEvent,
       deleteHolidayEvent,
+      upsertFestivalCompensationInput,
+      deleteFestivalCompensationInput,
       saveLeaveRule,
       deleteLeaveRule,
       addLeaveAdjustment,
@@ -3583,7 +3785,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateProfile,
       upsertAttendanceAndOt,
       upsertHolidayEvent,
+      upsertFestivalCompensationInput,
+      deleteFestivalCompensationInput,
       upsertOvertimeOnly,
+      festivalCompensationInputs,
+      festivalCompensationInputsByDate,
+      festivalCompensationTableAvailable,
       workplaceSettingsVersions,
       activeWorkplaceSettings,
       saveWorkplaceSettingsVersion,

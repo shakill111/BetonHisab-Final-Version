@@ -1,0 +1,765 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { BottomSheet } from './BottomSheet';
+import { InfoHintButton } from './InfoHintButton';
+import { SmartDateInput } from './SmartDateInput';
+import { useApp } from '../context/AppContext';
+import {
+  evaluateFestivalHolidayDutyMonth,
+  getPrecedingMonthYear,
+  resolveSec119TwoDayCompensatoryWage,
+} from '../utils/festivalHolidayEngine';
+import {
+  type FestivalCompensationDraftInput,
+  type FestivalCompensationValidationErrorCode,
+  hasPrecedingMonthPaySlipConflict,
+  validateFestivalCompensationInput,
+} from '../utils/festivalCompensationHelpers';
+import {
+  formatCurrencyBDT,
+  formatDateLocalized,
+  formatMonthYearLocalized,
+  formatNumberLocalized,
+  getTodayIsoDate,
+} from '../utils/dateHelpers';
+
+interface FestivalCompensationSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialFestivalDate?: string;
+  historyId?: string;
+  onRestore?: () => void;
+}
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps> = ({
+  isOpen,
+  onClose,
+  initialFestivalDate,
+  historyId = 'festival-compensation-sheet',
+  onRestore,
+}) => {
+  const { t } = useTranslation();
+  const {
+    user,
+    profile,
+    language,
+    attendance,
+    overtime,
+    holidayEvents,
+    paySlips,
+    festivalCompensationInputs,
+    festivalCompensationTableAvailable,
+    upsertFestivalCompensationInput,
+    deleteFestivalCompensationInput,
+  } = useApp();
+
+  const activeUserId = user?.id ?? profile.id ?? '';
+  const todayIso = getTodayIsoDate();
+
+  const activeFestivalDates = useMemo(() => {
+    const dates = new Set<string>();
+    for (const h of holidayEvents) {
+      if (h.status === 'cancelled' || h.event_type !== 'festival_holiday') continue;
+      if (activeUserId && h.user_id && h.user_id !== activeUserId) continue;
+      dates.add(h.date);
+    }
+    return Array.from(dates).sort((a, b) => b.localeCompare(a));
+  }, [activeUserId, holidayEvents]);
+
+  const [festivalDate, setFestivalDate] = useState<string>(initialFestivalDate || todayIso);
+  const [fullTimeWages, setFullTimeWages] = useState<string>('');
+  const [dearnessAllowance, setDearnessAllowance] = useState<string>('');
+  const [adhocWage, setAdhocWage] = useState<string>('');
+  const [actualWorkedDays, setActualWorkedDays] = useState<string>('');
+  const [foodGrainApplicable, setFoodGrainApplicable] = useState<boolean>(false);
+  const [foodGrainAmount, setFoodGrainAmount] = useState<string>('');
+  const [sourceVerified, setSourceVerified] = useState<boolean>(false);
+  const [sourceNote, setSourceNote] = useState<string>('');
+  const [manualAmount, setManualAmount] = useState<string>('');
+  const [manualNote, setManualNote] = useState<string>('');
+  const [saving, setSaving] = useState<boolean>(false);
+  const [formErrors, setFormErrors] = useState<FestivalCompensationValidationErrorCode[]>([]);
+
+  const existingRecord = useMemo(
+    () =>
+      festivalCompensationInputs.find(
+        (r) => r.user_id === activeUserId && r.festival_date === festivalDate
+      ) ?? null,
+    [activeUserId, festivalCompensationInputs, festivalDate]
+  );
+
+  // Sync date when sheet opens
+  useEffect(() => {
+    if (!isOpen) return;
+    const defaultDate = initialFestivalDate || activeFestivalDates[0] || todayIso;
+    setFestivalDate(defaultDate);
+    setFormErrors([]);
+  }, [isOpen, initialFestivalDate, activeFestivalDates, todayIso]);
+
+  // Populate form ONLY from existing persisted record (never estimate from base_salary or attendance!)
+  useEffect(() => {
+    if (!isOpen) return;
+    if (existingRecord) {
+      setFullTimeWages(
+        existingRecord.full_time_wages_paid !== null ? String(existingRecord.full_time_wages_paid) : ''
+      );
+      setDearnessAllowance(
+        existingRecord.dearness_allowance_paid !== null
+          ? String(existingRecord.dearness_allowance_paid)
+          : ''
+      );
+      setAdhocWage(
+        existingRecord.adhoc_interim_wage_paid !== null
+          ? String(existingRecord.adhoc_interim_wage_paid)
+          : ''
+      );
+      setActualWorkedDays(
+        existingRecord.actual_worked_days_in_preceding_month !== null
+          ? String(existingRecord.actual_worked_days_in_preceding_month)
+          : ''
+      );
+      setFoodGrainApplicable(existingRecord.food_grain_applicable);
+      setFoodGrainAmount(
+        existingRecord.food_grain_applicable && existingRecord.food_grain_cash_equivalent !== null
+          ? String(existingRecord.food_grain_cash_equivalent)
+          : ''
+      );
+      setSourceVerified(
+        existingRecord.source_verified &&
+          existingRecord.verification_provenance === 'user_attested_payroll_record'
+      );
+      setSourceNote(existingRecord.source_note ?? '');
+      setManualAmount(
+        existingRecord.manual_confirmed_amount !== null
+          ? String(existingRecord.manual_confirmed_amount)
+          : ''
+      );
+      setManualNote(existingRecord.manual_confirmation_note ?? '');
+    } else {
+      setFullTimeWages('');
+      setDearnessAllowance('');
+      setAdhocWage('');
+      setActualWorkedDays('');
+      setFoodGrainApplicable(false);
+      setFoodGrainAmount('');
+      setSourceVerified(false);
+      setSourceNote('');
+      setManualAmount('');
+      setManualNote('');
+    }
+    setFormErrors([]);
+  }, [isOpen, festivalDate, existingRecord]);
+
+  const precedingMonthYear = useMemo(() => getPrecedingMonthYear(festivalDate), [festivalDate]);
+
+  const prevMonthConflict = useMemo(
+    () => hasPrecedingMonthPaySlipConflict(paySlips, activeUserId, festivalDate),
+    [activeUserId, festivalDate, paySlips]
+  );
+
+  // Inspect live duty status (including conflicting attendance detection!) for selected festival date
+  const selectedDutyRecord = useMemo(() => {
+    const ym = festivalDate.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return null;
+    const evaluation = evaluateFestivalHolidayDutyMonth({
+      userId: activeUserId,
+      monthYear: ym,
+      attendance,
+      overtime,
+      holidayEvents,
+      paySlips,
+      todayIso,
+    });
+    return evaluation.records.find((r) => r.date === festivalDate) ?? null;
+  }, [activeUserId, attendance, festivalDate, holidayEvents, overtime, paySlips, todayIso]);
+
+  const draft = useMemo<FestivalCompensationDraftInput>(
+    () => ({
+      id: existingRecord?.id,
+      festival_date: festivalDate,
+      preceding_month_year: precedingMonthYear,
+      full_time_wages_paid: parseOptionalNumber(fullTimeWages),
+      dearness_allowance_paid: parseOptionalNumber(dearnessAllowance),
+      adhoc_interim_wage_paid: parseOptionalNumber(adhocWage),
+      food_grain_applicable: foodGrainApplicable,
+      food_grain_cash_equivalent: foodGrainApplicable ? parseOptionalNumber(foodGrainAmount) : null,
+      actual_worked_days_in_preceding_month: parseOptionalNumber(actualWorkedDays),
+      source_verified: sourceVerified && !prevMonthConflict,
+      verification_provenance:
+        sourceVerified && !prevMonthConflict ? 'user_attested_payroll_record' : 'unverified',
+      source_note: sourceNote,
+      manual_confirmed_amount: parseOptionalNumber(manualAmount),
+      manual_confirmation_note: manualNote,
+    }),
+    [
+      actualWorkedDays,
+      adhocWage,
+      dearnessAllowance,
+      existingRecord?.id,
+      festivalDate,
+      foodGrainAmount,
+      foodGrainApplicable,
+      fullTimeWages,
+      manualAmount,
+      manualNote,
+      precedingMonthYear,
+      prevMonthConflict,
+      sourceNote,
+      sourceVerified,
+    ]
+  );
+
+  const previewBreakdown = useMemo(() => {
+    return resolveSec119TwoDayCompensatoryWage({
+      festivalDate,
+      input: {
+        fullTimeWagesPaid:
+          draft.full_time_wages_paid !== null && Number.isFinite(draft.full_time_wages_paid)
+            ? draft.full_time_wages_paid
+            : undefined,
+        dearnessAllowancePaid:
+          draft.dearness_allowance_paid !== null && Number.isFinite(draft.dearness_allowance_paid)
+            ? draft.dearness_allowance_paid
+            : undefined,
+        adhocInterimWagePaid:
+          draft.adhoc_interim_wage_paid !== null && Number.isFinite(draft.adhoc_interim_wage_paid)
+            ? draft.adhoc_interim_wage_paid
+            : undefined,
+        foodGrainApplicable: draft.food_grain_applicable,
+        foodGrainCashEquivalent:
+          draft.food_grain_applicable &&
+          draft.food_grain_cash_equivalent !== null &&
+          Number.isFinite(draft.food_grain_cash_equivalent)
+            ? draft.food_grain_cash_equivalent
+            : undefined,
+        actualWorkedDaysInPrecedingMonth:
+          draft.actual_worked_days_in_preceding_month !== null &&
+          Number.isFinite(draft.actual_worked_days_in_preceding_month)
+            ? draft.actual_worked_days_in_preceding_month
+            : undefined,
+        sourceVerified: draft.source_verified,
+        manualConfirmedAmount:
+          draft.manual_confirmed_amount !== null && Number.isFinite(draft.manual_confirmed_amount)
+            ? draft.manual_confirmed_amount
+            : undefined,
+        note: draft.manual_confirmation_note || draft.source_note,
+      },
+      precedingMonthHasPaySlipConflict: prevMonthConflict,
+    });
+  }, [draft, festivalDate, prevMonthConflict]);
+
+  const hasAttendanceConflict = selectedDutyRecord?.dutyStatus === 'conflicting_attendance_needs_review';
+  const fmtMoney = (v: number) => formatCurrencyBDT(v, language, 2);
+
+  const handleToggleFoodGrain = (checked: boolean) => {
+    setFoodGrainApplicable(checked);
+    if (!checked) {
+      setFoodGrainAmount('');
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationDraft: FestivalCompensationDraftInput = {
+      ...draft,
+      source_verified: sourceVerified,
+      verification_provenance: sourceVerified ? 'user_attested_payroll_record' : 'unverified',
+    };
+    const validation = validateFestivalCompensationInput({
+      draft: validationDraft,
+      userId: activeUserId,
+      paySlips,
+    });
+    if (!validation.isValid) {
+      setFormErrors(validation.errors);
+      toast.error(t('festivalComp.validationFailedToast'));
+      return;
+    }
+
+    setFormErrors([]);
+    setSaving(true);
+    try {
+      await upsertFestivalCompensationInput(validationDraft);
+      toast.success(t('festivalComp.savedToast'));
+      onClose();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t('festivalComp.saveErrorToast');
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!existingRecord) return;
+    setSaving(true);
+    try {
+      await deleteFestivalCompensationInput(existingRecord.id);
+      toast.success(t('festivalComp.deletedToast'));
+      onClose();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t('festivalComp.deleteErrorToast');
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('festivalComp.sheetTitle')}
+      historyId={historyId}
+      onRestore={onRestore}
+    >
+      <form onSubmit={handleSave} className="space-y-4">
+        <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">
+          {t('festivalComp.sheetSubtitle')}
+        </p>
+
+        {!festivalCompensationTableAvailable && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+          >
+            <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-[var(--text-secondary)] leading-relaxed">
+              {t('festivalComp.migrationPendingNotice')}
+            </p>
+          </div>
+        )}
+
+        {/* Festival Duty Date & Derived Preceding Month */}
+        <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
+          {activeFestivalDates.length > 0 && (
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.loggedFestivalDatesLabel')}
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {activeFestivalDates.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setFestivalDate(d)}
+                    className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold tabular-nums border transition-all ${
+                      festivalDate === d
+                        ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {formatDateLocalized(d, language)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="fci-date" className="text-xs font-bold text-[var(--text-secondary)]">
+              {t('festivalComp.festivalDateLabel')}
+            </label>
+            <SmartDateInput
+              id="fci-date"
+              value={festivalDate}
+              onChange={setFestivalDate}
+              language={language}
+              minDate="2020-01-01"
+              maxDate="2030-12-31"
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--border-subtle)]">
+            <span className="font-semibold text-[var(--text-muted)]">
+              {t('festivalComp.precedingMonthLabel')}
+            </span>
+            <span className="font-extrabold text-[var(--text-primary)] tabular-nums">
+              {precedingMonthYear
+                ? formatMonthYearLocalized(precedingMonthYear, language)
+                : '—'}
+            </span>
+          </div>
+        </div>
+
+        {/* Attendance Conflict Warning */}
+        {hasAttendanceConflict && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="font-extrabold text-[#FF4545]">
+                {t('festivalComp.attendanceConflictTitle')}
+              </p>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                {t('festivalComp.attendanceConflictBody')}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Duplicate Preceding-Month PaySlip Conflict Warning */}
+        {prevMonthConflict && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+                {t('festivalComp.prevSlipConflictTitle')}
+              </p>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                {t('festivalComp.prevSlipConflictBody', {
+                  month: precedingMonthYear
+                    ? formatMonthYearLocalized(precedingMonthYear, language)
+                    : '',
+                })}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Section 119(1) Statutory Wage Inputs */}
+        <div className="rounded-2xl glossy-card p-3.5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
+              {t('festivalComp.statutorySectionTitle')}
+            </h3>
+            <InfoHintButton
+              title={t('festivalComp.formulaInfoTitle')}
+              body={t('festivalComp.formulaInfoBody')}
+              ariaLabel={t('festivalComp.formulaInfoTitle')}
+            />
+          </div>
+          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+            {t('festivalComp.noAutoEstimateNote')}
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="fci-full-wages" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.fullTimeWagesLabel')}
+              </label>
+              <input
+                id="fci-full-wages"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                value={fullTimeWages}
+                onChange={(e) => setFullTimeWages(e.target.value)}
+                className="app-input w-full text-sm font-bold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="fci-da" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.daLabel')}
+              </label>
+              <input
+                id="fci-da"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                placeholder="0"
+                value={dearnessAllowance}
+                onChange={(e) => setDearnessAllowance(e.target.value)}
+                className="app-input w-full text-sm font-bold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="fci-adhoc" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.adhocLabel')}
+              </label>
+              <input
+                id="fci-adhoc"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                placeholder="0"
+                value={adhocWage}
+                onChange={(e) => setAdhocWage(e.target.value)}
+                className="app-input w-full text-sm font-bold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="fci-days" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.actualWorkedDaysLabel')}
+              </label>
+              <input
+                id="fci-days"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0.5"
+                max="31"
+                placeholder={t('festivalComp.actualWorkedDaysPlaceholder')}
+                value={actualWorkedDays}
+                onChange={(e) => setActualWorkedDays(e.target.value)}
+                className="app-input w-full text-sm font-bold tabular-nums"
+              />
+            </div>
+          </div>
+
+          {/* Statutory Food-Grain Proviso */}
+          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                id="fci-grain-toggle"
+                type="checkbox"
+                checked={foodGrainApplicable}
+                onChange={(e) => handleToggleFoodGrain(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#75E900]"
+              />
+              <span className="text-xs font-bold text-[var(--text-primary)] leading-snug">
+                {t('festivalComp.foodGrainToggleLabel')}
+                <span className="block text-[10px] font-medium text-[var(--text-muted)] mt-0.5">
+                  {t('festivalComp.foodGrainToggleHint')}
+                </span>
+              </span>
+            </label>
+            {foodGrainApplicable && (
+              <div className="space-y-1 pt-1">
+                <label htmlFor="fci-grain-amount" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                  {t('festivalComp.foodGrainAmountLabel')}
+                </label>
+                <input
+                  id="fci-grain-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="0"
+                  value={foodGrainAmount}
+                  onChange={(e) => setFoodGrainAmount(e.target.value)}
+                  className="app-input w-full text-sm font-bold tabular-nums"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Explicit User Verification Attestation */}
+          <label className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] p-3 cursor-pointer">
+            <input
+              id="fci-attest-toggle"
+              type="checkbox"
+              disabled={prevMonthConflict}
+              checked={sourceVerified && !prevMonthConflict}
+              onChange={(e) => setSourceVerified(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#75E900] disabled:opacity-50"
+            />
+            <span className="text-[11px] font-bold text-[var(--text-primary)] leading-snug">
+              {t('festivalComp.attestationLabel')}
+              <span className="block text-[10px] font-medium text-[var(--text-muted)] mt-0.5">
+                {t('festivalComp.attestationDisclaimer')}
+              </span>
+            </span>
+          </label>
+
+          <div className="space-y-1">
+            <label htmlFor="fci-source-note" className="text-[11px] font-bold text-[var(--text-secondary)]">
+              {t('festivalComp.sourceNoteLabel')}
+            </label>
+            <input
+              id="fci-source-note"
+              type="text"
+              maxLength={240}
+              placeholder={t('festivalComp.sourceNotePlaceholder')}
+              value={sourceNote}
+              onChange={(e) => setSourceNote(e.target.value)}
+              className="app-input w-full text-xs font-medium"
+            />
+          </div>
+        </div>
+
+        {/* Separate Manual / Company-Confirmed Amount */}
+        <div className="rounded-2xl glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
+          <div>
+            <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
+              {t('festivalComp.manualSectionTitle')}
+            </h3>
+            <p className="text-[10px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+              {t('festivalComp.manualSectionHint')}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="space-y-1">
+              <label htmlFor="fci-manual-amount" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.manualAmountLabel')}
+              </label>
+              <input
+                id="fci-manual-amount"
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min="0"
+                placeholder="0"
+                value={manualAmount}
+                onChange={(e) => setManualAmount(e.target.value)}
+                className="app-input w-full text-sm font-bold tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="fci-manual-note" className="text-[11px] font-bold text-[var(--text-secondary)]">
+                {t('festivalComp.manualNoteLabel')}
+              </label>
+              <input
+                id="fci-manual-note"
+                type="text"
+                maxLength={240}
+                placeholder={t('festivalComp.manualNotePlaceholder')}
+                value={manualNote}
+                onChange={(e) => setManualNote(e.target.value)}
+                className="app-input w-full text-xs font-medium"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Transparent Live Calculation Preview */}
+        <div className="rounded-2xl glossy-hero p-4 space-y-2.5 text-white">
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+              {hasAttendanceConflict ? (
+                <AlertTriangle className="w-4 h-4 text-[#FF4545]" aria-hidden="true" />
+              ) : previewBreakdown.status === 'verified_statutory' ? (
+                <CheckCircle2 className="w-4 h-4 text-[#B8FF35]" aria-hidden="true" />
+              ) : (
+                <Clock className="w-4 h-4 text-[#FFB36B]" aria-hidden="true" />
+              )}
+              {t('festivalComp.previewTitle')}
+            </span>
+            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/10 text-[#B8FF35]">
+              {hasAttendanceConflict
+                ? t('festivalComp.statusConflictNeedsReview')
+                : previewBreakdown.status === 'verified_statutory'
+                  ? t('festivalComp.statusVerifiedUserAttested')
+                  : previewBreakdown.status === 'manual_company_confirmed'
+                    ? t('festivalComp.statusManualConfirmed')
+                    : t('festivalComp.statusPending')}
+            </span>
+          </div>
+
+          <div className="relative z-10 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-white/80 pt-1">
+            <span>{t('festivalComp.previewFullTime')}</span>
+            <span className="text-right font-bold text-white tabular-nums">
+              {previewBreakdown.numeratorFullTimeWages !== null
+                ? fmtMoney(previewBreakdown.numeratorFullTimeWages)
+                : '—'}
+            </span>
+            <span>{t('festivalComp.previewDa')}</span>
+            <span className="text-right font-bold text-white tabular-nums">
+              {previewBreakdown.numeratorDearnessAllowance !== null
+                ? fmtMoney(previewBreakdown.numeratorDearnessAllowance)
+                : '—'}
+            </span>
+            <span>{t('festivalComp.previewAdhoc')}</span>
+            <span className="text-right font-bold text-white tabular-nums">
+              {previewBreakdown.numeratorAdhocInterimWage !== null
+                ? fmtMoney(previewBreakdown.numeratorAdhocInterimWage)
+                : '—'}
+            </span>
+            <span>{t('festivalComp.previewFoodGrain')}</span>
+            <span className="text-right font-bold text-white tabular-nums">
+              {previewBreakdown.numeratorFoodGrainCashEquivalent !== null
+                ? fmtMoney(previewBreakdown.numeratorFoodGrainCashEquivalent)
+                : '—'}
+            </span>
+            <span className="font-bold text-white border-t border-white/15 pt-1">
+              {t('festivalComp.previewNumeratorTotal')}
+            </span>
+            <span className="text-right font-extrabold text-white border-t border-white/15 pt-1 tabular-nums">
+              {previewBreakdown.numeratorTotal !== null
+                ? fmtMoney(previewBreakdown.numeratorTotal)
+                : '—'}
+            </span>
+            <span>{t('festivalComp.previewDenominator')}</span>
+            <span className="text-right font-bold text-white tabular-nums">
+              {previewBreakdown.denominatorActualWorkedDays !== null
+                ? formatNumberLocalized(previewBreakdown.denominatorActualWorkedDays, language)
+                : '—'}
+            </span>
+            <span>{t('festivalComp.previewDailyAvg')}</span>
+            <span className="text-right font-bold text-[#B8FF35] tabular-nums">
+              {previewBreakdown.dailyAverageWage !== null
+                ? fmtMoney(previewBreakdown.dailyAverageWage)
+                : '—'}
+            </span>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
+            <span className="text-xs font-extrabold text-white">
+              {previewBreakdown.status === 'manual_company_confirmed'
+                ? t('festivalComp.previewManualConfirmedLabel')
+                : t('festivalComp.previewTwoDayTotalLabel')}
+            </span>
+            <span className="text-lg font-extrabold text-[#B8FF35] tabular-nums">
+              {fmtMoney(hasAttendanceConflict ? 0 : previewBreakdown.confirmedAmount)}
+            </span>
+          </div>
+        </div>
+
+        {/* Inline Validation Errors */}
+        {formErrors.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 space-y-1 text-xs"
+          >
+            {formErrors.map((code) => (
+              <p key={code} className="text-[#FF4545] font-semibold">
+                • {t(`festivalComp.errors.${code}`)}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex items-center gap-2.5 pt-1">
+          {existingRecord && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleDelete}
+              className="min-h-[48px] px-4 rounded-2xl border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-95 transition-all"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>{t('festivalComp.deleteBtn')}</span>
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+          >
+            {saving ? t('festivalComp.savingBtn') : t('festivalComp.saveBtn')}
+          </button>
+        </div>
+      </form>
+    </BottomSheet>
+  );
+};

@@ -38,6 +38,7 @@ export type FestivalHolidayDutyStatus =
   | 'absent_not_qualifying'
   | 'holiday_adjustment_excluded'
   | 'ambiguous_ot_only_needs_review'
+  | 'conflicting_attendance_needs_review'
   | 'qualified_duty';
 
 export type FestivalSubstituteHolidayStatus =
@@ -143,6 +144,7 @@ export interface FestivalHolidayMonthEvaluation {
   festivalCompensationConfirmed: number;
   festivalCompensationPendingDays: number;
   ambiguousOtOnlyDates: string[];
+  conflictingAttendanceDates: string[];
   suppressedLegacyHolidayDutyDates: string[];
   warnings: FestivalHolidayWarningCode[];
 }
@@ -382,6 +384,7 @@ export function evaluateFestivalHolidayDutyMonth(params: {
       festivalCompensationConfirmed: 0,
       festivalCompensationPendingDays: 0,
       ambiguousOtOnlyDates: [],
+      conflictingAttendanceDates: [],
       suppressedLegacyHolidayDutyDates: [],
       warnings: [],
     };
@@ -440,6 +443,10 @@ export function evaluateFestivalHolidayDutyMonth(params: {
   >();
 
   for (const [fDate] of festivalByDate.entries()) {
+    const fStatuses = attendanceStatusesByDate.get(fDate);
+    const fHasAttendanceConflict = Boolean(
+      fStatuses && fStatuses.has('absent') && fStatuses.size > 1
+    );
     const att = attByDate.get(fDate);
     const datesSet = new Set<string>();
     const sources = new Set<'holiday_event' | 'attendance_record'>();
@@ -448,35 +455,37 @@ export function evaluateFestivalHolidayDutyMonth(params: {
     let hasInvalidRawDate = false;
     let rawInvalidValue: string | null = null;
 
-    for (const h of scopedEvents) {
-      if (h.status === 'cancelled') continue;
-      if (h.linked_duty_date !== fDate) continue;
-      if (h.event_type === 'compensatory_weekly_holiday') {
-        hasSec104Link = true;
-        continue;
-      }
-      if (h.event_type === 'alternative_holiday') {
-        if (!isValidIsoDateString(h.date) || h.date === fDate) {
-          hasInvalidRawDate = true;
-          rawInvalidValue = h.date;
-        } else {
-          datesSet.add(h.date);
-          sources.add('holiday_event');
-          linkedEventStatuses.set(h.date, h.status);
-          registerReserve(h.date, fDate);
+    if (!fHasAttendanceConflict) {
+      for (const h of scopedEvents) {
+        if (h.status === 'cancelled') continue;
+        if (h.linked_duty_date !== fDate) continue;
+        if (h.event_type === 'compensatory_weekly_holiday') {
+          hasSec104Link = true;
+          continue;
+        }
+        if (h.event_type === 'alternative_holiday') {
+          if (!isValidIsoDateString(h.date) || h.date === fDate) {
+            hasInvalidRawDate = true;
+            rawInvalidValue = h.date;
+          } else {
+            datesSet.add(h.date);
+            sources.add('holiday_event');
+            linkedEventStatuses.set(h.date, h.status);
+            registerReserve(h.date, fDate);
+          }
         }
       }
-    }
 
-    if (att && att.alternative_holiday_date != null && String(att.alternative_holiday_date).trim() !== '') {
-      const rawAlt = String(att.alternative_holiday_date).trim();
-      if (!isValidIsoDateString(rawAlt) || rawAlt === fDate) {
-        hasInvalidRawDate = true;
-        rawInvalidValue = rawAlt;
-      } else {
-        datesSet.add(rawAlt);
-        sources.add('attendance_record');
-        registerReserve(rawAlt, fDate);
+      if (att && att.alternative_holiday_date != null && String(att.alternative_holiday_date).trim() !== '') {
+        const rawAlt = String(att.alternative_holiday_date).trim();
+        if (!isValidIsoDateString(rawAlt) || rawAlt === fDate) {
+          hasInvalidRawDate = true;
+          rawInvalidValue = rawAlt;
+        } else {
+          datesSet.add(rawAlt);
+          sources.add('attendance_record');
+          registerReserve(rawAlt, fDate);
+        }
       }
     }
 
@@ -492,6 +501,7 @@ export function evaluateFestivalHolidayDutyMonth(params: {
 
   const records: FestivalHolidayDutyRecord[] = [];
   const ambiguousOtOnlyDates: string[] = [];
+  const conflictingAttendanceDates: string[] = [];
   const suppressedLegacyHolidayDutyDates: string[] = [];
 
   let qualifiedDutyDays = 0;
@@ -527,8 +537,14 @@ export function evaluateFestivalHolidayDutyMonth(params: {
       warningsSet.add('conflicting_attendance_on_festival_date');
     }
 
+    // Contradictory attendance (e.g., absent + present / holiday_duty / friday_duty) must always
+    // halt qualification deterministically regardless of input row ordering.
+    // All source records remain preserved untouched; never silently rewrite or suppress legacy pay.
     let dutyStatus: FestivalHolidayDutyStatus;
-    if (!att) {
+    if (attendanceConflict) {
+      dutyStatus = 'conflicting_attendance_needs_review';
+      conflictingAttendanceDates.push(fDate);
+    } else if (!att) {
       if (ot && ot.hours > 0) {
         dutyStatus = 'ambiguous_ot_only_needs_review';
         ambiguousOtOnlyDates.push(fDate);
@@ -731,6 +747,7 @@ export function evaluateFestivalHolidayDutyMonth(params: {
     festivalCompensationConfirmed,
     festivalCompensationPendingDays,
     ambiguousOtOnlyDates: Array.from(new Set(ambiguousOtOnlyDates)).sort(),
+    conflictingAttendanceDates: Array.from(new Set(conflictingAttendanceDates)).sort(),
     suppressedLegacyHolidayDutyDates: Array.from(new Set(suppressedLegacyHolidayDutyDates)).sort(),
     warnings: Array.from(warningsSet),
   };

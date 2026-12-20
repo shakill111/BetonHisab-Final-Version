@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
+import { FestivalCompensationSheet } from '../components/FestivalCompensationSheet';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
@@ -36,11 +37,13 @@ import type {
 } from '../types/rmg';
 import {
   countInclusiveDays,
+  formatCurrencyBDT,
   formatDateLocalized,
   formatNumberLocalized,
   getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
+import { evaluateFestivalHolidayDutyMonth } from '../utils/festivalHolidayEngine';
 import { buildAlternativeHolidayLinks } from '../utils/fridayDutyEngine';
 import {
   buildEarnedLeaveWorkedDateWeights,
@@ -166,6 +169,7 @@ export const LeavesPage: React.FC = () => {
     overtime,
     leaves,
     holidayEvents,
+    festivalCompensationInputsByDate,
     leaveRules,
     leaveAdjustments,
     leavePolicy,
@@ -191,6 +195,38 @@ export const LeavesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('leaves');
   const [statusFilter, setStatusFilter] = useState<'all' | LeaveStatus>('all');
   const [busy, setBusy] = useState(false);
+  const [compSheetOpen, setCompSheetOpen] = useState(false);
+  const [compSheetDate, setCompSheetDate] = useState<string | undefined>(undefined);
+
+  const yearFestivalCompensationRecords = useMemo(() => {
+    const uid = user?.id ?? profile.id ?? '';
+    const allRecords = [];
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${selectedYear}-${String(m).padStart(2, '0')}`;
+      const evalRes = evaluateFestivalHolidayDutyMonth({
+        userId: uid,
+        monthYear: ym,
+        attendance,
+        overtime,
+        holidayEvents,
+        paySlips,
+        precedingMonthInputsByDate: festivalCompensationInputsByDate,
+        todayIso,
+      });
+      allRecords.push(...evalRes.records);
+    }
+    return allRecords.sort((a, b) => b.date.localeCompare(a.date));
+  }, [
+    attendance,
+    festivalCompensationInputsByDate,
+    holidayEvents,
+    overtime,
+    paySlips,
+    profile.id,
+    selectedYear,
+    todayIso,
+    user?.id,
+  ]);
 
   // Leave form sheet state
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -1424,6 +1460,113 @@ export const LeavesPage: React.FC = () => {
             )}
           </section>
 
+          {/* Section 118(3) & 119(1) Festival Duty Compensation Manager */}
+          <section className="rounded-3xl glossy-card p-5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <Scale className="w-4 h-4 text-[#75E900] dark:text-[#B8FF35]" aria-hidden="true" />
+                  {t('festivalComp.panelTitle')}
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                  {t('festivalComp.panelSubtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
+                  setCompSheetOpen(true);
+                }}
+                className="min-h-[36px] px-3 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+              >
+                {t('festivalComp.openEditorBtn')}
+              </button>
+            </div>
+
+            {yearFestivalCompensationRecords.length === 0 ? (
+              <p className="text-xs font-medium text-[var(--text-muted)] py-2">
+                {t('festivalComp.emptyPanelHint')}
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {yearFestivalCompensationRecords.map((rec) => {
+                  const isConflict = rec.dutyStatus === 'conflicting_attendance_needs_review';
+                  const isQualified = rec.dutyStatus === 'qualified_duty';
+                  const isVerifiedStat = rec.compensation.status === 'verified_statutory';
+                  const isManual = rec.compensation.status === 'manual_company_confirmed';
+                  return (
+                    <li
+                      key={rec.date}
+                      className={`rounded-2xl border p-3.5 space-y-2 ${
+                        isConflict
+                          ? 'border-[#FF4545]/45 bg-[#FF4545]/10'
+                          : isVerifiedStat
+                            ? 'border-[#75E900]/40 bg-[#75E900]/8'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
+                            {formatDateLocalized(rec.date, language)} ·{' '}
+                            {language === 'bn'
+                              ? rec.festivalEvent.name_bn || rec.festivalEvent.name_en
+                              : rec.festivalEvent.name_en || rec.festivalEvent.name_bn}
+                          </p>
+                          <p className="text-[11px] font-semibold text-[var(--text-muted)] mt-0.5">
+                            {t(`festivalComp.dutyStatus.${rec.dutyStatus}`)}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-xs font-extrabold tabular-nums shrink-0 ${
+                            isConflict
+                              ? 'text-[#FF4545]'
+                              : isVerifiedStat || isManual
+                                ? 'text-[#3E9600] dark:text-[#B8FF35]'
+                                : 'text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {formatCurrencyBDT(rec.compensation.confirmedAmount, language, 2)}
+                        </span>
+                      </div>
+
+                      {isConflict && (
+                        <p className="text-[11px] font-semibold text-[#FF4545] leading-relaxed">
+                          {t('festivalComp.attendanceConflictBody')}
+                        </p>
+                      )}
+
+                      {isQualified && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-[var(--border-subtle)]">
+                          <span className="font-semibold text-[var(--text-secondary)]">
+                            {isVerifiedStat
+                              ? t('festivalComp.statusVerifiedUserAttested')
+                              : isManual
+                                ? t('festivalComp.statusManualConfirmed')
+                                : t('festivalComp.statusPending')}
+                            {' · '}
+                            {t(`festivalComp.subStatus.${rec.substituteHoliday.status}`)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCompSheetDate(rec.date);
+                              setCompSheetOpen(true);
+                            }}
+                            className="text-[11px] font-extrabold text-[#3E9600] dark:text-[#B8FF35] hover:underline"
+                          >
+                            {t('festivalComp.reviewBasisLink')}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
           {/* Existing Friday General Duty Alternative Holiday Links (Read-only mirror) */}
           <section className="rounded-3xl glossy-card p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -2528,6 +2671,13 @@ export const LeavesPage: React.FC = () => {
           </button>
         </form>
       </BottomSheet>
+
+      <FestivalCompensationSheet
+        isOpen={compSheetOpen}
+        onClose={() => setCompSheetOpen(false)}
+        initialFestivalDate={compSheetDate}
+        historyId="leaves-festival-comp-sheet"
+      />
     </div>
   );
 };

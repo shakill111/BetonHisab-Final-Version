@@ -3,12 +3,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { AlertTriangle, CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Sparkles, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { FestivalCompensationSheet } from '../components/FestivalCompensationSheet';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
 import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
+import { evaluateFestivalHolidayDutyMonth } from '../utils/festivalHolidayEngine';
 import { matchesScopedUser, reconcileMonthlyPaySlips } from '../utils/salaryCore';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
 import {
@@ -33,6 +35,7 @@ export const SalaryPage: React.FC = () => {
     leaves,
     leaveRules,
     holidayEvents,
+    festivalCompensationInputsByDate,
     leavePolicy,
     workplaceSettingsVersions,
     paySlips,
@@ -86,6 +89,8 @@ export const SalaryPage: React.FC = () => {
   const [advanceInput, setAdvanceInput] = useState<string>('0');
   const [otherDeductionInput, setOtherDeductionInput] = useState<string>('0');
   const [includeFestivalBonus, setIncludeFestivalBonus] = useState<boolean>(false);
+  const [compSheetOpen, setCompSheetOpen] = useState<boolean>(false);
+  const [compSheetDate, setCompSheetDate] = useState<string | undefined>(undefined);
 
   const activeUserId = user?.id ?? profile.id;
 
@@ -165,12 +170,14 @@ export const SalaryPage: React.FC = () => {
       weeklyOffDay: leavePolicy.weekly_off_day,
       paySlips,
       workplaceSettingsVersions,
+      festivalCompensationInputsByDate,
     });
   }, [
     activeGrade,
     activeUserId,
     attendance,
     currentMonthYear,
+    festivalCompensationInputsByDate,
     holidayEvents,
     leavePolicy.weekly_off_day,
     leaveRules,
@@ -181,6 +188,19 @@ export const SalaryPage: React.FC = () => {
     selectedYear,
     workplaceSettingsVersions,
   ]);
+
+  const activeMonthFestivalEval = useMemo(() => {
+    if (!activeMonthYear) return null;
+    return evaluateFestivalHolidayDutyMonth({
+      userId: activeUserId,
+      monthYear: activeMonthYear,
+      attendance,
+      overtime,
+      holidayEvents,
+      paySlips,
+      precedingMonthInputsByDate: festivalCompensationInputsByDate,
+    });
+  }, [activeMonthYear, activeUserId, attendance, overtime, holidayEvents, paySlips, festivalCompensationInputsByDate]);
 
   // Build detailed data for <PaySlipView /> when a month is selected
   const activeSlipData = useMemo<PaySlipDisplayData | null>(() => {
@@ -256,6 +276,8 @@ export const SalaryPage: React.FC = () => {
       otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
       includeFestivalBonus,
       workplaceSettingsVersions,
+      paySlips,
+      festivalCompensationInputsByDate,
     });
 
     return {
@@ -313,6 +335,8 @@ export const SalaryPage: React.FC = () => {
     slipByMonth,
     targetBonusInput,
     workplaceSettingsVersions,
+    paySlips,
+    festivalCompensationInputsByDate,
   ]);
 
   const handleGenerateAndLock = async () => {
@@ -430,6 +454,43 @@ export const SalaryPage: React.FC = () => {
           </div>
         )}
 
+        {!activeSlipData.isLocked && activeMonthFestivalEval && activeMonthFestivalEval.records.length > 0 && (
+          <div className="rounded-2xl glossy-card border border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-xs font-extrabold text-[var(--text-primary)]">
+                {t('festivalComp.salaryBannerTitle')}
+              </p>
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                {activeMonthFestivalEval.conflictingAttendanceDates.length > 0
+                  ? t('festivalComp.attendanceConflictTitle')
+                  : activeMonthFestivalEval.festivalCompensationPendingDays > 0
+                    ? t('festivalComp.salaryBannerPending', {
+                        count: formatNumberLocalized(
+                          activeMonthFestivalEval.festivalCompensationPendingDays,
+                          language
+                        ),
+                      })
+                    : t('festivalComp.salaryBannerConfirmed', {
+                        amount: formatCurrencyBDT(
+                          activeMonthFestivalEval.festivalCompensationConfirmed,
+                          language
+                        ),
+                      })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
+                setCompSheetOpen(true);
+              }}
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+            >
+              {t('festivalComp.openEditorBtn')}
+            </button>
+          </div>
+        )}
+
         <PaySlipView
           data={activeSlipData}
           language={language}
@@ -447,6 +508,13 @@ export const SalaryPage: React.FC = () => {
           onIncludeFestivalChange={setIncludeFestivalBonus}
           onGenerateAndLock={handleGenerateAndLock}
           onBack={handleCloseMonth}
+        />
+
+        <FestivalCompensationSheet
+          isOpen={compSheetOpen}
+          onClose={() => setCompSheetOpen(false)}
+          initialFestivalDate={compSheetDate}
+          historyId="salary-festival-comp-sheet"
         />
       </div>
     );

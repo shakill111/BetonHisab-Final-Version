@@ -72,6 +72,7 @@ export type PayrollValidationWarning =
   | 'unknown_ot_amount_provenance'
   | 'ot_hours_exceeded_daily_limit'
   | 'festival_ot_only_needs_review'
+  | 'festival_attendance_conflict_needs_review'
   | 'festival_substitute_holiday_pending'
   | 'festival_compensation_unverified';
 
@@ -594,6 +595,12 @@ export function calculateMonthSalary(
     !warnings.includes('festival_ot_only_needs_review')
   ) {
     warnings.push('festival_ot_only_needs_review');
+  }
+  if (
+    festivalCompensationEvaluation.warnings.includes('conflicting_attendance_on_festival_date') &&
+    !warnings.includes('festival_attendance_conflict_needs_review')
+  ) {
+    warnings.push('festival_attendance_conflict_needs_review');
   }
   if (
     festivalCompensationEvaluation.substituteHolidaysPendingCount > 0 &&

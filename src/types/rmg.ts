@@ -416,6 +416,33 @@ export interface HolidayEvent {
   updated_at?: string;
 }
 
+export type FestivalCompensationVerificationProvenance =
+  | 'user_attested_payroll_record'
+  | 'unverified';
+
+export interface FestivalCompensationInputRecord {
+  id: string;
+  user_id: string;
+  festival_date: string; // YYYY-MM-DD
+  preceding_month_year: string; // YYYY-MM (immediately preceding calendar month)
+  full_time_wages_paid: number | null;
+  dearness_allowance_paid: number | null;
+  adhoc_interim_wage_paid: number | null;
+  food_grain_applicable: boolean;
+  food_grain_cash_equivalent: number | null;
+  actual_worked_days_in_preceding_month: number | null;
+  /** Explicit user attestation that preceding-month figures were checked against a reliable wage/payroll record. */
+  source_verified: boolean;
+  /** Explicit provenance marker: user-entered attestation, never independent legal verification by BetonHisab. */
+  verification_provenance: FestivalCompensationVerificationProvenance;
+  source_note: string;
+  /** Separate company-confirmed manual payout amount (kept strictly distinct from statutory calculation). */
+  manual_confirmed_amount: number | null;
+  manual_confirmation_note: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface LeavePolicySettings {
   establishment_type: EstablishmentType;
   weekly_off_day: number; // 0=Sun ... 5=Fri ... 6=Sat

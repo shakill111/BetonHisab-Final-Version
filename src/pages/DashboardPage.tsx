@@ -80,6 +80,7 @@ export const DashboardPage: React.FC = () => {
     overtime,
     leaves,
     holidayEvents,
+    festivalCompensationInputsByDate,
     leaveRules,
     leaveAdjustments,
     leavePolicy,
@@ -121,10 +122,12 @@ export const DashboardPage: React.FC = () => {
       leaves,
       leaveRules,
       holidayEvents,
+      paySlips,
+      festivalCompensationInputsByDate,
       weeklyOffDay: leavePolicy.weekly_off_day,
       workplaceSettingsVersions,
     });
-  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, leaveRules, holidayEvents, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
+  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, leaveRules, holidayEvents, paySlips, festivalCompensationInputsByDate, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
 
   const presentDays = payroll.presentDays;
 
