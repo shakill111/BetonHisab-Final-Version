@@ -5,6 +5,7 @@ import type {
   HolidayEventType,
   LeaveRequest,
   OvertimeRecord,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   countInclusiveDays,
@@ -12,6 +13,7 @@ import {
   isFridayIsoDate,
   parseIsoDateParts,
 } from './dateHelpers';
+import { resolveWeeklyOffDayForDate } from './workplaceSettingsResolver';
 
 export const STANDARD_NORMAL_SHIFT_HOURS = 8;
 export const DEFAULT_GENERAL_DUTY_BREAK_MINUTES = 60;
@@ -1078,6 +1080,7 @@ export function evaluateWorkingHoursSummary(params: {
   startDate: string;
   endDate: string;
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   /** Optional explicit recorded normal shift hours by ISO date (YYYY-MM-DD). */
   recordedNormalHoursByDate?: Readonly<Record<string, number>>;
   /** Optional explicit recorded break minutes by ISO date (YYYY-MM-DD). */
@@ -1090,6 +1093,7 @@ export function evaluateWorkingHoursSummary(params: {
     startDate,
     endDate,
     weeklyOffDay = 5,
+    workplaceSettingsVersions = [],
     recordedNormalHoursByDate = {},
     recordedBreakMinutesByDate = {},
   } = params;
@@ -1153,12 +1157,17 @@ export function evaluateWorkingHoursSummary(params: {
   for (const date of sortedDates) {
     const att = attByDate.get(date) ?? null;
     const ot = otByDate.get(date) ?? null;
+    const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
     const dayInfo = classifyDayDuty({
       date,
       attendance: att,
       overtime: ot,
       holidayEvents,
-      weeklyOffDay,
+      weeklyOffDay: dateWeeklyOffDay,
     });
 
     const isWorked =

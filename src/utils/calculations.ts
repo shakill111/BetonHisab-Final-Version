@@ -22,6 +22,7 @@ import {
   type OtHoursEvaluation,
   type OtStoredAmountProvenance,
   calculateGrossFromGrade,
+  calculateHolidayDutyBonus,
   calculateHourlyOtRate,
   resolveEffectiveHourlyOtRate,
   calculateDailyOtAmount,
@@ -33,6 +34,7 @@ import {
   deduplicateOvertimeByDate,
   scopeRecordsByOwner,
 } from './salaryCore';
+import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
 import { isWeeklyOffDate } from './fridayDutyEngine';
 import { calculateMonthSalary, type PayrollValidationWarning } from './salaryEngine';
 
@@ -142,6 +144,7 @@ export function calculateDailyEarningBreakdown(params: {
   overtimeDutyType?: OvertimeRecord['duty_type'];
   weeklyOffDay?: number;
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  dearnessAllowance?: number | null;
   otEarned?: number;
 }): DailyEarningBreakdown {
   const {
@@ -153,6 +156,7 @@ export function calculateDailyEarningBreakdown(params: {
     overtimeDutyType,
     weeklyOffDay = 5,
     grade,
+    dearnessAllowance = 0,
     otEarned = 0,
   } = params;
   const safeOt = roundCurrency(toNonNegativeFinite(otEarned));
@@ -237,7 +241,11 @@ export function calculateDailyEarningBreakdown(params: {
   }
 
   if (status === 'friday_duty' || status === 'holiday_duty') {
-    const fridayDailyWage = roundCurrency(toNonNegativeFinite(grade.basic_wage) / 30);
+    const fridayDailyWage = calculateHolidayDutyBonus(
+      grade.basic_wage,
+      toNonNegativeFinite(dearnessAllowance),
+      1
+    );
     return {
       formulaType: 'friday_or_holiday',
       baseWageComponent: fridayDailyWage,
@@ -265,6 +273,7 @@ export function calculateDailyTotalEarned(params: {
   overtimeDutyType?: OvertimeRecord['duty_type'];
   weeklyOffDay?: number;
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  dearnessAllowance?: number | null;
   otEarned?: number;
 }): number {
   return calculateDailyEarningBreakdown(params).total;
@@ -489,6 +498,7 @@ export function calculateLifetimeOtSummary(params: {
   hourlyOtRate: number;
   snackRate?: number;
   nightRate?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   otCalculationMode?: OtCalculationMode;
 }): LifetimeOtSummary {
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
@@ -500,6 +510,7 @@ export function calculateLifetimeOtSummary(params: {
     typeof params.nightRate === 'number' && Number.isFinite(params.nightRate) && params.nightRate >= 0
       ? params.nightRate
       : DEFAULT_NIGHT_BILL_BDT;
+  const versions = params.workplaceSettingsVersions ?? [];
 
   const scoped = scopeRecordsByOwner(params.overtime, params.userId, {
     allowUnscoped: params.allowUnscoped,
@@ -516,11 +527,22 @@ export function calculateLifetimeOtSummary(params: {
   const uncertainOtDates: string[] = [];
 
   for (const entry of uniqueOvertime) {
+    const entryRates =
+      versions.length > 0 && entry.date
+        ? resolveAllowanceRatesForDate({
+            versions,
+            referenceDate: entry.date,
+            profileSnackRate: safeSnackRate,
+            profileNightRate: safeNightRate,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : { snackRate: safeSnackRate, nightRate: safeNightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry,
       hourlyOtRate: safeRate,
-      snackRate: safeSnackRate,
-      nightRate: safeNightRate,
+      snackRate: entryRates.snackRate,
+      nightRate: entryRates.nightRate,
       mode: params.otCalculationMode ?? 'auto',
       hasGrade: safeRate > 0,
     });

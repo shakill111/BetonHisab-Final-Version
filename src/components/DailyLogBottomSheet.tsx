@@ -57,7 +57,10 @@ import {
   validateGeneralDutyInput,
 } from '../utils/fridayDutyEngine';
 import { resolveEffectiveHourlyOtRate, scopeRecordsByOwner } from '../utils/salaryCore';
-import { resolveAllowanceRatesForDate } from '../utils/workplaceSettingsResolver';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+} from '../utils/workplaceSettingsResolver';
 
 interface DailyLogBottomSheetProps {
   isOpen: boolean;
@@ -289,13 +292,18 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     (nextDate: string, modeStep: 1 | 2, wantInitialOt?: boolean) => {
       const existingAtt = attendance.find((a) => a.date === nextDate);
       const existingOt = overtime.find((o) => o.date === nextDate);
-      const weeklyOff = isWeeklyOffDate(nextDate, leavePolicy.weekly_off_day);
+      const nextWeeklyOffDay = resolveWeeklyOffDayForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: nextDate,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      });
+      const weeklyOff = isWeeklyOffDate(nextDate, nextWeeklyOffDay);
       const shouldExpandFriday = resolveInitialFridayMenuExpanded({
         isoDate: nextDate,
         entrySource,
         existingAttendance: existingAtt ?? null,
         existingOvertime: existingOt ?? null,
-        weeklyOffWeekday: leavePolicy.weekly_off_day,
+        weeklyOffWeekday: nextWeeklyOffDay,
       });
 
       setFridayMenuExpanded(shouldExpandFriday);
@@ -323,7 +331,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setAltHolidayDate(existingAtt.alternative_holiday_date ?? '');
         setHolidayReason(existingAtt.holiday_reason ?? '');
       } else if (
-        isOvertimeOnlyDutyRecord(existingOt, existingAtt, leavePolicy.weekly_off_day) ||
+        isOvertimeOnlyDutyRecord(existingOt, existingAtt, nextWeeklyOffDay) ||
         (weeklyOff && modeStep === 2)
       ) {
         setSelectedChoice('overtime_duty');
@@ -378,7 +386,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         }
       } else if (
         wantInitialOt ||
-        isOvertimeOnlyDutyRecord(existingOt, existingAtt, leavePolicy.weekly_off_day)
+        isOvertimeOnlyDutyRecord(existingOt, existingAtt, nextWeeklyOffDay)
       ) {
         setHasOt(true);
         setInputMethod('hours');
@@ -405,7 +413,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setNightBill(false);
       }
     },
-    [attendance, entrySource, leavePolicy.weekly_off_day, overtime]
+    [attendance, entrySource, leavePolicy.weekly_off_day, overtime, workplaceSettingsVersions]
   );
 
   // Sync modal state only on open transition or targetDate change while open
@@ -476,9 +484,18 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
+  const dateWeeklyOffDay = useMemo(
+    () =>
+      resolveWeeklyOffDayForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: date,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      }),
+    [date, leavePolicy.weekly_off_day, workplaceSettingsVersions]
+  );
   const isWeeklyOff = useMemo(
-    () => isWeeklyOffDate(date, leavePolicy.weekly_off_day),
-    [date, leavePolicy.weekly_off_day]
+    () => isWeeklyOffDate(date, dateWeeklyOffDay),
+    [date, dateWeeklyOffDay]
   );
   const activeUserId = user?.id ?? profile.id;
   const scopedAttendance = useMemo(
@@ -537,7 +554,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       isOvertimeOnlyDutyRecord(
         existingOtForDate,
         existingAttForDate,
-        leavePolicy.weekly_off_day
+        dateWeeklyOffDay
       ) ||
       selectedChoice === 'overtime_duty'
     ) {
@@ -550,9 +567,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     );
     return list;
   }, [
+    dateWeeklyOffDay,
     existingAttForDate,
     existingOtForDate,
-    leavePolicy.weekly_off_day,
     selectedChoice,
     showFridayClassificationMenu,
   ]);

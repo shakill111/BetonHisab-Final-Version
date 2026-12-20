@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   CalendarDays,
@@ -37,6 +38,7 @@ import { useTheme } from '../context/ThemeContext';
 import type { LanguagePref } from '../types/rmg';
 import {
   formatCurrencyBDT,
+  formatMonthYearLocalized,
   formatNumberLocalized,
   getCurrentMonthYear,
   toBengaliDigits,
@@ -350,6 +352,32 @@ export const ReportsPage: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {report.hasPaySlipConflict && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+        >
+          <AlertTriangle
+            className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+              {t('payslipConflict.bannerTitle', {
+                count: formatNumberLocalized(report.paySlipConflictMonths.length, language),
+              })}
+            </p>
+            <p className="text-[var(--text-secondary)]">
+              {t('payslipConflict.bannerDesc', {
+                months: report.paySlipConflictMonths
+                  .map((ym) => formatMonthYearLocalized(ym, language))
+                  .join(', '),
+              })}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 3 Animated Yearly Summary KPI Cards */}
       <section

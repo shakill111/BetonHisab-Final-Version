@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Sparkles, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Sparkles, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { NativeAdBanner } from '../components/NativeAdBanner';
@@ -9,6 +9,7 @@ import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView'
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
+import { reconcileMonthlyPaySlips } from '../utils/salaryCore';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
@@ -107,13 +108,15 @@ export const SalaryPage: React.FC = () => {
     [language, profile.designation, profile.grade_id]
   );
 
-  const slipByMonth = useMemo(() => {
-    const map = new Map<string, (typeof paySlips)[number]>();
-    for (const s of paySlips) {
-      map.set(s.month_year, s);
-    }
-    return map;
-  }, [paySlips]);
+  const slipRecon = useMemo(
+    () => reconcileMonthlyPaySlips(paySlips, activeUserId),
+    [paySlips, activeUserId]
+  );
+  const slipByMonth = slipRecon.resolvedByMonth;
+  const conflictMonthSet = useMemo(
+    () => new Set(slipRecon.conflictingMonths),
+    [slipRecon.conflictingMonths]
+  );
 
   const activeMonthHasLogs = useMemo(() => {
     if (!activeMonthYear) return false;
@@ -178,6 +181,7 @@ export const SalaryPage: React.FC = () => {
   // Build detailed data for <PaySlipView /> when a month is selected
   const activeSlipData = useMemo<PaySlipDisplayData | null>(() => {
     if (!activeMonthYear) return null;
+    if (conflictMonthSet.has(activeMonthYear)) return null;
     const [yr, mo] = activeMonthYear.split('-').map(Number);
     const saved = slipByMonth.get(activeMonthYear);
 
@@ -327,6 +331,50 @@ export const SalaryPage: React.FC = () => {
     return <SkeletonLoader variant="payslip" />;
   }
 
+  if (activeMonthYear && conflictMonthSet.has(activeMonthYear)) {
+    const monthLabelLocalized = formatMonthYearLocalized(activeMonthYear, language);
+    return (
+      <div className="space-y-4">
+        <div className="px-1">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+            {monthLabelLocalized}
+          </h1>
+          <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
+            {t('salary.subtitle')}
+          </p>
+        </div>
+
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-4 flex items-start gap-2.5 text-xs leading-relaxed"
+        >
+          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 space-y-1">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+              {t('payslipConflict.bannerTitle', {
+                count: formatNumberLocalized(1, language),
+              })}
+            </p>
+            <p className="text-[var(--text-secondary)]">
+              {t('payslipConflict.bannerDesc', {
+                months: monthLabelLocalized,
+              })}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCloseMonth}
+          className="min-h-[42px] px-4 rounded-xl glossy-card text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5"
+        >
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+          <span>{t('common.back')}</span>
+        </button>
+      </div>
+    );
+  }
+
   if (activeSlipData) {
     const isEmptyMonthPreview = !activeSlipData.isLocked && !activeMonthHasLogs;
     const monthLabelLocalized = formatMonthYearLocalized(activeSlipData.monthYear, language);
@@ -455,6 +503,29 @@ export const SalaryPage: React.FC = () => {
         </Link>
       </div>
 
+      {slipRecon.hasConflict && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+        >
+          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+              {t('payslipConflict.bannerTitle', {
+                count: formatNumberLocalized(slipRecon.conflictingMonths.length, language),
+              })}
+            </p>
+            <p className="text-[var(--text-secondary)]">
+              {t('payslipConflict.bannerDesc', {
+                months: slipRecon.conflictingMonths
+                  .map((ym) => formatMonthYearLocalized(ym, language))
+                  .join(', '),
+              })}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Annual Months Pay Slip Grid */}
       <motion.div
         initial="hidden"
@@ -481,19 +552,31 @@ export const SalaryPage: React.FC = () => {
                 >
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B8FF35]">
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                          row.hasConflict ? 'text-[#FFB36B]' : 'text-[#B8FF35]'
+                        }`}
+                      >
+                        {row.hasConflict ? (
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        )}
                         <span>
-                          {row.isLocked
-                            ? t('salary.lockedSlipBadge')
-                            : hasNet
-                              ? t('salary.estimatedSalaryBadge')
-                              : t('salary.noDataCurrentTitle')}
+                          {row.hasConflict
+                            ? t('payslipConflict.badge')
+                            : row.isLocked
+                              ? t('salary.lockedSlipBadge')
+                              : hasNet
+                                ? t('salary.estimatedSalaryBadge')
+                                : t('salary.noDataCurrentTitle')}
                         </span>
                       </span>
                       <h2 className="mt-1 text-lg font-extrabold text-white">{monthLabel}</h2>
                       <p className="mt-0.5 text-xs text-white/70 tabular-nums">
-                        {hasNet ? (
+                        {row.hasConflict ? (
+                          t('payslipConflict.bannerDesc', { months: monthLabel })
+                        ) : hasNet ? (
                           <>
                             {formatNumberLocalized(row.otHours, language, 1)}{' '}
                             {t('attendance.hoursSuffix')} {t('dashboard.otShort')}
@@ -505,7 +588,11 @@ export const SalaryPage: React.FC = () => {
                     </div>
 
                     <div className="text-right shrink-0">
-                      {hasNet ? (
+                      {row.hasConflict ? (
+                        <p className="text-base sm:text-lg font-extrabold text-[#FFB36B]">
+                          {t('payslipConflict.badge')}
+                        </p>
+                      ) : hasNet ? (
                         <p className="text-2xl font-extrabold text-[#B8FF35] tabular-nums">
                           {formatCurrencyBDT(row.estimatedNet!, language, 2)}
                         </p>
@@ -538,12 +625,16 @@ export const SalaryPage: React.FC = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                      row.isLocked || hasNet
-                        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
-                        : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                      row.hasConflict
+                        ? 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FFB36B] border border-[#FF8A24]/45'
+                        : row.isLocked || hasNet
+                          ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
+                          : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
                     }`}
                   >
-                    {row.isLocked ? (
+                    {row.hasConflict ? (
+                      <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                    ) : row.isLocked ? (
                       <Lock className="w-4 h-4" aria-hidden="true" />
                     ) : (
                       <FileText className="w-4 h-4" aria-hidden="true" />
@@ -552,17 +643,23 @@ export const SalaryPage: React.FC = () => {
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[var(--text-primary)] truncate">{monthLabel}</p>
                     <p className="text-xs text-[var(--text-muted)] truncate">
-                      {row.isLocked
-                        ? t('salary.lockedSlipBadge')
-                        : hasNet
-                          ? t('salary.notGeneratedBadge')
-                          : t('salary.noLogsHint')}
+                      {row.hasConflict
+                        ? t('payslipConflict.badge')
+                        : row.isLocked
+                          ? t('salary.lockedSlipBadge')
+                          : hasNet
+                            ? t('salary.notGeneratedBadge')
+                            : t('salary.noLogsHint')}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {hasNet ? (
+                  {row.hasConflict ? (
+                    <span className="text-xs font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+                      {t('payslipConflict.badge')}
+                    </span>
+                  ) : hasNet ? (
                     <span
                       className={`text-sm font-extrabold tabular-nums ${
                         row.isLocked ? 'text-accent-neon' : 'text-[var(--text-secondary)]'

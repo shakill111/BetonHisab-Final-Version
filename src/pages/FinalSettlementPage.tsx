@@ -1737,6 +1737,32 @@ export const FinalSettlementPage: React.FC = () => {
 
               {/* App Data & PaySlip Reconciliation Status Strip */}
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] leading-relaxed space-y-1.5">
+                {appReconciliation.hasPaySlipConflict && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-2.5 flex items-start gap-2 text-[11px] leading-relaxed"
+                  >
+                    <AlertTriangle
+                      className="w-3.5 h-3.5 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
+                        {t('payslipConflict.bannerTitle', {
+                          count: formatNumberLocalized(
+                            appReconciliation.paySlipConflictMonths.length,
+                            language
+                          ),
+                        })}
+                      </p>
+                      <p className="text-[var(--text-secondary)]">
+                        {t('payslipConflict.bannerDesc', {
+                          months: appReconciliation.paySlipConflictMonths.join(', '),
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                )}
                 {appReconciliation.unpaid.unpaidMonthCount > 0 ? (
                   <>
                     <p className="font-semibold text-[var(--text-secondary)] tabular-nums">

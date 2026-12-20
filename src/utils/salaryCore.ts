@@ -3,6 +3,7 @@ import type {
   EmploymentCategory,
   LeaveRequest,
   OvertimeRecord,
+  PaySlip,
   WageGrade,
   WageScheduleId,
 } from '../types/rmg';
@@ -709,5 +710,160 @@ export function reconcileMonthLeaveDays(params: {
   return {
     paidLeaveDays: roundCurrency(paidLeaveDays),
     unpaidLeaveDays: roundCurrency(unpaidLeaveDays),
+  };
+}
+
+export const PAYSLIP_COMPARED_FIELDS = [
+  'basic_salary',
+  'ot_amount',
+  'allowances',
+  'festival_bonus',
+  'attendance_bonus',
+  'deductions',
+  'net_salary',
+  'target_bonus',
+  'advance_deduction',
+  'other_deduction',
+  'ot_hours',
+  'present_days',
+  'absent_days',
+  'locked',
+] as const;
+
+export type PaySlipComparedField = (typeof PAYSLIP_COMPARED_FIELDS)[number];
+
+export interface MonthlyPaySlipConflictDetail {
+  monthYear: string;
+  recordCount: number;
+  slipIds: string[];
+  differingFields: PaySlipComparedField[];
+}
+
+export interface MonthlyPaySlipReconciliation {
+  /** Authoritative resolved PaySlip by YYYY-MM (conflicting months are strictly excluded). */
+  resolvedByMonth: Map<string, PaySlip>;
+  /** Locked months among resolved (non-conflicting) PaySlips only. */
+  lockedMonths: Set<string>;
+  /** Sorted YYYY-MM months containing conflicting duplicate PaySlips. */
+  conflictingMonths: string[];
+  /** Detailed conflict provenance per conflicting month. */
+  conflictDetails: MonthlyPaySlipConflictDetail[];
+  /** True when at least one month has conflicting duplicate PaySlips. */
+  hasConflict: boolean;
+  /** Count of exact identical duplicate PaySlip records safely collapsed. */
+  identicalDuplicatesCollapsed: number;
+}
+
+function normalizePaySlipFieldForComparison(
+  slip: PaySlip,
+  field: PaySlipComparedField
+): number | boolean | null {
+  if (field === 'locked') {
+    return slip.locked !== false;
+  }
+  const value = slip[field];
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return null;
+  }
+  return roundCurrency(value);
+}
+
+/**
+ * Deterministic monthly PaySlip reconciler (Phase 4.5.1 / D6).
+ * - Strictly scoped by owner userId.
+ * - Optional yearPrefix (e.g. "2026-") or month range [minMonthYear, maxMonthYear].
+ * - Identical duplicates (across ALL compared financial fields & lock state) collapse deterministically.
+ * - Conflicting duplicates are NEVER resolved by array order (first/last), NEVER summed/averaged,
+ *   NEVER mutated, and are excluded from `resolvedByMonth` / `lockedMonths`.
+ */
+export function reconcileMonthlyPaySlips(
+  paySlips: PaySlip[],
+  userId?: string,
+  options?: {
+    yearPrefix?: string;
+    minMonthYear?: string;
+    maxMonthYear?: string;
+  }
+): MonthlyPaySlipReconciliation {
+  const byMonth = new Map<string, PaySlip[]>();
+  const yearPrefix = options?.yearPrefix;
+  const minMonthYear = options?.minMonthYear;
+  const maxMonthYear = options?.maxMonthYear;
+
+  for (const slip of paySlips) {
+    if (!matchesScopedUser(slip.user_id, userId)) continue;
+    const ym = slip.month_year;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) continue;
+    if (yearPrefix && !ym.startsWith(yearPrefix)) continue;
+    if (minMonthYear && ym < minMonthYear) continue;
+    if (maxMonthYear && ym > maxMonthYear) continue;
+
+    const bucket = byMonth.get(ym) ?? [];
+    bucket.push(slip);
+    byMonth.set(ym, bucket);
+  }
+
+  const resolvedByMonth = new Map<string, PaySlip>();
+  const lockedMonths = new Set<string>();
+  const conflictingMonths: string[] = [];
+  const conflictDetails: MonthlyPaySlipConflictDetail[] = [];
+  let identicalDuplicatesCollapsed = 0;
+
+  const sortedMonths = Array.from(byMonth.keys()).sort();
+
+  for (const monthYear of sortedMonths) {
+    const group = byMonth.get(monthYear)!;
+    if (group.length === 1) {
+      const single = group[0];
+      resolvedByMonth.set(monthYear, single);
+      if (single.locked !== false) {
+        lockedMonths.add(monthYear);
+      }
+      continue;
+    }
+
+    const baseline = group[0];
+    const differingFieldSet = new Set<PaySlipComparedField>();
+
+    for (let i = 1; i < group.length; i++) {
+      const candidate = group[i];
+      for (const field of PAYSLIP_COMPARED_FIELDS) {
+        if (
+          normalizePaySlipFieldForComparison(baseline, field) !==
+          normalizePaySlipFieldForComparison(candidate, field)
+        ) {
+          differingFieldSet.add(field);
+        }
+      }
+    }
+
+    if (differingFieldSet.size === 0) {
+      // Order-independent deterministic pick when all financial fields & lock status match
+      const stablePick = [...group].sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''))[0];
+      resolvedByMonth.set(monthYear, stablePick);
+      if (stablePick.locked !== false) {
+        lockedMonths.add(monthYear);
+      }
+      identicalDuplicatesCollapsed += group.length - 1;
+    } else {
+      conflictingMonths.push(monthYear);
+      conflictDetails.push({
+        monthYear,
+        recordCount: group.length,
+        slipIds: Array.from(
+          new Set(group.map((s) => s.id).filter((id): id is string => Boolean(id)))
+        ).sort(),
+        differingFields: PAYSLIP_COMPARED_FIELDS.filter((f) => differingFieldSet.has(f)),
+      });
+    }
+  }
+
+  return {
+    resolvedByMonth,
+    lockedMonths,
+    conflictingMonths,
+    conflictDetails,
+    hasConflict: conflictingMonths.length > 0,
+    identicalDuplicatesCollapsed,
   };
 }

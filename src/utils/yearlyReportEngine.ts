@@ -9,7 +9,12 @@ import type {
   WorkerProfile,
   WorkplaceSettingsVersion,
 } from '../types/rmg';
-import { matchesScopedUser, roundCurrency } from './salaryCore';
+import {
+  type MonthlyPaySlipConflictDetail,
+  matchesScopedUser,
+  reconcileMonthlyPaySlips,
+  roundCurrency,
+} from './salaryCore';
 import { calculateMonthSalary } from './salaryEngine';
 import { formatMonthYearLocalized, toBengaliDigits } from './dateHelpers';
 import {
@@ -70,6 +75,7 @@ export interface YearlyMonthReportRow {
   deductions: number;
   netSalary: number;
   uncertainOtDates: string[];
+  hasConflict?: boolean;
 }
 
 export interface IncomeBreakdownSlice {
@@ -93,6 +99,9 @@ export interface YearlyReportSummary {
   months: YearlyMonthReportRow[];
   breakdown: IncomeBreakdownSlice[];
   workingHoursSummary: WorkingHoursEvaluationResult;
+  hasPaySlipConflict: boolean;
+  paySlipConflictMonths: string[];
+  paySlipConflictDetails: MonthlyPaySlipConflictDetail[];
 }
 
 export interface BuildYearlyReportParams {
@@ -140,12 +149,11 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     },
   } = params;
 
-  const slipMap = new Map<string, PaySlip>();
-  for (const slip of paySlips) {
-    if (matchesScopedUser(slip.user_id, userId) && slip.month_year.startsWith(`${year}-`)) {
-      slipMap.set(slip.month_year, slip);
-    }
-  }
+  const slipRecon = reconcileMonthlyPaySlips(paySlips, userId, {
+    yearPrefix: `${year}-`,
+  });
+  const slipMap = slipRecon.resolvedByMonth;
+  const conflictMonthSet = new Set(slipRecon.conflictingMonths);
 
   const months: YearlyMonthReportRow[] = [];
   let totalEarned = 0;
@@ -159,6 +167,35 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     const monthYear = `${year}-${String(m).padStart(2, '0')}`;
     const monthShort = language === 'bn' ? BN_SHORT_MONTHS[m - 1] : EN_SHORT_MONTHS[m - 1];
     const monthFull = formatMonthYearLocalized(monthYear, language);
+
+    if (conflictMonthSet.has(monthYear)) {
+      months.push({
+        month: m,
+        year,
+        monthYear,
+        monthShort,
+        monthFull,
+        hasData: true,
+        isLocked: false,
+        presentDays: 0,
+        absentDays: 0,
+        rawOtHours: 0,
+        otHours: 0,
+        baseSalary: 0,
+        otAmount: 0,
+        allowances: 0,
+        otAndAllowances: 0,
+        attendanceBonus: 0,
+        targetBonus: 0,
+        festivalBonus: 0,
+        totalBonuses: 0,
+        deductions: 0,
+        netSalary: 0,
+        uncertainOtDates: [],
+        hasConflict: true,
+      });
+      continue;
+    }
 
     const saved = slipMap.get(monthYear);
     const hasMonthAttOrOt =
@@ -318,12 +355,13 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     startDate: `${year}-01-01`,
     endDate: `${year}-12-31`,
     weeklyOffDay,
+    workplaceSettingsVersions,
   });
 
   return {
     year,
     activeMonthsCount,
-    hasAnyData: activeMonthsCount > 0,
+    hasAnyData: activeMonthsCount > 0 || slipRecon.hasConflict,
     hasOtData: totalOtHours > 0,
     totalEarned,
     totalOtHours,
@@ -333,6 +371,9 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     months,
     breakdown,
     workingHoursSummary,
+    hasPaySlipConflict: slipRecon.hasConflict,
+    paySlipConflictMonths: slipRecon.conflictingMonths,
+    paySlipConflictDetails: slipRecon.conflictDetails,
   };
 }
 
@@ -381,7 +422,13 @@ export function generateYearlyReportCsv(
   ];
 
   const rows = report.months.map((row) => {
-    const status = !row.hasData ? 'No Log' : row.isLocked ? 'Locked Pay Slip' : 'Estimated';
+    const status = row.hasConflict
+      ? 'PaySlip Conflict'
+      : !row.hasData
+        ? 'No Log'
+        : row.isLocked
+          ? 'Locked Pay Slip'
+          : 'Estimated';
     return [
       `${EN_SHORT_MONTHS[row.month - 1]} ${row.year}`,
       status,

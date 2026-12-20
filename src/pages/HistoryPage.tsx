@@ -71,10 +71,15 @@ import {
 } from '../utils/historyLockHelpers';
 import {
   classifyCalendarDay,
+  classifyFestivalHolidayDutyProvenance,
   getHolidayEventsByDateMap,
   getLeavesByDateMap,
   type CalendarDayClassification,
 } from '../utils/leaveHolidayEngine';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+} from '../utils/workplaceSettingsResolver';
 
 function shiftMonth(monthYear: string, delta: number): string {
   const [y, m] = monthYear.split('-').map(Number);
@@ -188,16 +193,6 @@ export const HistoryPage: React.FC = () => {
 
   const days = useMemo(() => getMonthCalendarDays(monthYear), [monthYear]);
 
-  const monthRecords = useMemo(() => {
-    const attMap = new Map(
-      attendance.filter((a) => a.date.startsWith(monthYear)).map((a) => [a.date, a])
-    );
-    const otMap = new Map(
-      overtime.filter((o) => o.date.startsWith(monthYear)).map((o) => [o.date, o])
-    );
-    return { attMap, otMap };
-  }, [attendance, overtime, monthYear]);
-
   const activeUserId = user?.id ?? profile.id;
 
   const payroll = useMemo(() => {
@@ -269,6 +264,8 @@ export const HistoryPage: React.FC = () => {
         grade: activeGrade,
         holidayEvents: scopedHolidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
+        workplaceSettingsVersions,
+        dearnessAllowance: profile.dearness_allowance,
         hourlyOtRate: payroll.hourlyOtRate,
         snackRate,
         nightRate,
@@ -278,10 +275,12 @@ export const HistoryPage: React.FC = () => {
       leavePolicy.weekly_off_day,
       nightRate,
       payroll.hourlyOtRate,
+      profile.dearness_allowance,
       scopedAttendance,
       scopedHolidayEvents,
       scopedOvertime,
       snackRate,
+      workplaceSettingsVersions,
     ]
   );
 
@@ -324,12 +323,28 @@ export const HistoryPage: React.FC = () => {
     if (!inspectedDate) return null;
     const att = deduplicatedAttendanceByDate.get(inspectedDate);
     const ot = deduplicatedOvertimeByDate.get(inspectedDate);
+    const inspectedWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: inspectedDate,
+      defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+    });
+    const inspectedRates =
+      workplaceSettingsVersions.length > 0
+        ? resolveAllowanceRatesForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: inspectedDate,
+            profileSnackRate: snackRate,
+            profileNightRate: nightRate,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : { snackRate, nightRate };
     const otBreakdown = ot
       ? resolveOvertimeEntryBreakdown({
           entry: ot,
           hourlyOtRate: payroll.hourlyOtRate,
-          snackRate,
-          nightRate,
+          snackRate: inspectedRates.snackRate,
+          nightRate: inspectedRates.nightRate,
           mode: 'auto',
           hasGrade: !activeGrade.is_contractual_unverified,
         })
@@ -340,9 +355,10 @@ export const HistoryPage: React.FC = () => {
       dutyType: att?.duty_type,
       alternativeHolidayDate: att?.alternative_holiday_date,
       overtimeDutyType: ot?.duty_type,
-      weeklyOffDay: leavePolicy.weekly_off_day,
+      weeklyOffDay: inspectedWeeklyOffDay,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
       grade: activeGrade,
+      dearnessAllowance: profile.dearness_allowance,
       otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
     const linkedHoliday = altHolidayLinks.byWorkDate.get(inspectedDate) ?? null;
@@ -357,7 +373,7 @@ export const HistoryPage: React.FC = () => {
       hasLinkedAltHoliday: Boolean(linkedWork),
       leavesForDate: dayLeaves,
       holidayEventsForDate: dayHolidays,
-      weeklyOffDay: leavePolicy.weekly_off_day,
+      weeklyOffDay: inspectedWeeklyOffDay,
     });
     return {
       date: inspectedDate,
@@ -371,6 +387,7 @@ export const HistoryPage: React.FC = () => {
       dayHolidays,
       isApprovedLeave,
       classification,
+      weeklyOffDay: inspectedWeeklyOffDay,
     };
   }, [
     activeGrade,
@@ -384,7 +401,9 @@ export const HistoryPage: React.FC = () => {
     leavesByDate,
     nightRate,
     payroll.hourlyOtRate,
+    profile.dearness_allowance,
     snackRate,
+    workplaceSettingsVersions,
   ]);
 
   const cancelHold = useCallback(() => {
@@ -851,7 +870,13 @@ export const HistoryPage: React.FC = () => {
 
   const getStatusDotClass = (att?: AttendanceRecord, ot?: OvertimeRecord) => {
     if (isGeneralDutyRecord(att)) return 'bg-[#0EA5E9] dark:bg-[#38BDF8]';
-    if (isOvertimeOnlyDutyRecord(ot, att, leavePolicy.weekly_off_day)) return 'bg-[#FF8A24]';
+    const refDate = att?.date ?? ot?.date ?? today;
+    const dateWeeklyOff = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: refDate,
+      defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+    });
+    if (isOvertimeOnlyDutyRecord(ot, att, dateWeeklyOff)) return 'bg-[#FF8A24]';
     if (att?.status === 'present') return 'bg-[#75E900] dark:bg-[#B8FF35]';
     if (att?.status === 'friday_duty') return 'bg-[#FF8A24]';
     if (att?.status === 'holiday_duty') return 'bg-[#090D0A] dark:bg-white';
@@ -1252,19 +1277,24 @@ export const HistoryPage: React.FC = () => {
 
           {days.map((isoDate) => {
             const dayNum = Number(isoDate.slice(-2));
-            const att = monthRecords.attMap.get(isoDate);
-            const ot = monthRecords.otMap.get(isoDate);
+            const att = deduplicatedAttendanceByDate.get(isoDate);
+            const ot = deduplicatedOvertimeByDate.get(isoDate);
             const otHours = ot?.hours ?? 0;
             const isIntenseFireOt = otHours > 5;
             const isFireOt = otHours === 5;
             const hasFireOt = isIntenseFireOt || isFireOt;
+            const dateWeeklyOff = resolveWeeklyOffDayForDate({
+              versions: workplaceSettingsVersions,
+              referenceDate: isoDate,
+              defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+            });
             const isGeneralDuty = isGeneralDutyRecord(att);
-            const isOtOnly = isOvertimeOnlyDutyRecord(ot, att, leavePolicy.weekly_off_day);
+            const isOtOnly = isOvertimeOnlyDutyRecord(ot, att, dateWeeklyOff);
             const linkedAltHoliday = altHolidayLinks.byHolidayDate.get(isoDate);
             const dayLeaves = leavesByDate.get(isoDate) ?? [];
             const dayHolidays = holidayEventsByDate.get(isoDate) ?? [];
             const isApprovedLeave = approvedLeaveDates.has(isoDate);
-            const isWeeklyOff = isWeeklyOffDate(isoDate, leavePolicy.weekly_off_day);
+            const isWeeklyOff = isWeeklyOffDate(isoDate, dateWeeklyOff);
             const dayClass = classifyCalendarDay({
               isoDate,
               att,
@@ -1272,7 +1302,7 @@ export const HistoryPage: React.FC = () => {
               hasLinkedAltHoliday: Boolean(linkedAltHoliday),
               leavesForDate: dayLeaves,
               holidayEventsForDate: dayHolidays,
-              weeklyOffDay: leavePolicy.weekly_off_day,
+              weeklyOffDay: dateWeeklyOff,
             });
             const isToday = isoDate === today;
             const isPastDate = isPreviousHistoryDate(isoDate, today);
@@ -1777,7 +1807,12 @@ export const HistoryPage: React.FC = () => {
                             const weekday = getWeekdayShort(item.date, language);
                             const dateText = formatDateLocalized(item.date, language);
                             const itemIsGeneralDuty = isGeneralDutyRecord(item.att);
-                            const itemIsOtOnly = isOvertimeOnlyDutyRecord(item.ot, item.att, leavePolicy.weekly_off_day);
+                            const itemWeeklyOff = resolveWeeklyOffDayForDate({
+                              versions: workplaceSettingsVersions,
+                              referenceDate: item.date,
+                              defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+                            });
+                            const itemIsOtOnly = isOvertimeOnlyDutyRecord(item.ot, item.att, itemWeeklyOff);
                             const itemLink = altHolidayLinks.byWorkDate.get(item.date);
                             const attStatus = item.att?.status;
                             const logOtHours = item.ot?.hours ?? 0;
@@ -2154,7 +2189,7 @@ export const HistoryPage: React.FC = () => {
             {!inspectedSummary.att && !inspectedSummary.ot ? (
               !inspectedSummary.linkedWork && inspectedSummary.dayHolidays.length === 0 && (
                 <p className="text-sm text-[var(--text-muted)]">
-                  {isWeeklyOffDate(inspectedSummary.date, leavePolicy.weekly_off_day)
+                  {isWeeklyOffDate(inspectedSummary.date, inspectedSummary.weeklyOffDay)
                     ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
                     : t('history.noLogForDay')}
                 </p>
@@ -2176,7 +2211,7 @@ export const HistoryPage: React.FC = () => {
                         : t(`attendance.${inspectedSummary.att.status}`)}
                     </span>
                   ) : (
-                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, leavePolicy.weekly_off_day) && (
+                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, inspectedSummary.weeklyOffDay) && (
                       <span className="inline-flex items-center gap-2 font-bold text-[#C85A00] dark:text-[#FFA754]">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#FF8A24]" aria-hidden="true" />
                         {t('fridayDuty.overtimeDutyShort')}
@@ -2241,7 +2276,7 @@ export const HistoryPage: React.FC = () => {
                     );
                     const breakMins = inspectedSummary.ot.overtime_break_duration ?? 0;
 
-                    if (isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, leavePolicy.weekly_off_day)) {
+                    if (isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, inspectedSummary.weeklyOffDay)) {
                       return (
                         <p className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
                           {t('fridayDuty.otOnlyRangeSummary', {
@@ -2305,12 +2340,19 @@ export const HistoryPage: React.FC = () => {
                   </div>
                 )}
 
-                {inspectedSummary.att &&
-                  !inspectedSummary.att.is_holiday_adjustment &&
-                  (inspectedSummary.att.status === 'holiday_duty' ||
-                    inspectedSummary.dayHolidays.some(
-                      (h) => h.status !== 'cancelled' && h.event_type === 'festival_holiday'
-                    )) && (
+                {(() => {
+                  const prov = classifyFestivalHolidayDutyProvenance({
+                    attendance: inspectedSummary.att,
+                    holidayEvents: inspectedSummary.dayHolidays,
+                  });
+                  if (!prov.isStatutorySec118ReviewRequired) return null;
+                  const titleKey = prov.hasLegacyOneDayBonus
+                    ? 'festivalDuty.legacyBonusDistinctTitle'
+                    : 'festivalDuty.unverifiedPayoutTitle';
+                  const bodyKey = prov.hasLegacyOneDayBonus
+                    ? 'festivalDuty.legacyBonusDistinctNotice'
+                    : 'festivalDuty.unverifiedPayoutNotice';
+                  return (
                     <div
                       role="note"
                       className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
@@ -2321,14 +2363,15 @@ export const HistoryPage: React.FC = () => {
                       />
                       <div className="min-w-0">
                         <p className="font-extrabold text-[var(--text-primary)]">
-                          {t('festivalDuty.unverifiedPayoutTitle')}
+                          {t(titleKey)}
                         </p>
                         <p className="text-[var(--text-secondary)] mt-0.5">
-                          {t('festivalDuty.unverifiedPayoutNotice')}
+                          {t(bodyKey)}
                         </p>
                       </div>
                     </div>
-                  )}
+                  );
+                })()}
 
                 {inspectedSummary.att?.note &&
                   inspectedSummary.att.note.trim() !==

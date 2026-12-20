@@ -1,4 +1,10 @@
-import type { AttendanceRecord, HolidayEvent, OvertimeRecord, WageGrade } from '../types/rmg';
+import type {
+  AttendanceRecord,
+  HolidayEvent,
+  OvertimeRecord,
+  WageGrade,
+  WorkplaceSettingsVersion,
+} from '../types/rmg';
 import {
   calculateDailyEarningBreakdown,
   type DailyEarningBreakdown,
@@ -20,6 +26,10 @@ import {
   resolveOvertimeEntryBreakdown,
   roundCurrency,
 } from './salaryCore';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+} from './workplaceSettingsResolver';
 
 export interface UnifiedDayLog {
   date: string;
@@ -50,6 +60,8 @@ export function buildMonthlyGroupedHistory(params: {
   grade: WageGrade;
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  dearnessAllowance?: number | null;
   hourlyOtRate?: number;
   snackRate?: number;
   nightRate?: number;
@@ -61,6 +73,8 @@ export function buildMonthlyGroupedHistory(params: {
     grade,
     holidayEvents = [],
     weeklyOffDay = 5,
+    workplaceSettingsVersions = [],
+    dearnessAllowance = 0,
     snackRate = DEFAULT_SNACK_BILL_BDT,
     nightRate = DEFAULT_NIGHT_BILL_BDT,
     otCalculationMode = 'auto',
@@ -87,12 +101,28 @@ export function buildMonthlyGroupedHistory(params: {
     const monthYear = date.slice(0, 7);
     const att = attMap.get(date);
     const ot = otMap.get(date);
+    const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
+    const entryRates =
+      workplaceSettingsVersions.length > 0
+        ? resolveAllowanceRatesForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: date,
+            profileSnackRate: snackRate,
+            profileNightRate: nightRate,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : { snackRate, nightRate };
     const otBreakdown = ot
       ? resolveOvertimeEntryBreakdown({
           entry: ot,
           hourlyOtRate: effectiveHourlyOtRate,
-          snackRate,
-          nightRate,
+          snackRate: entryRates.snackRate,
+          nightRate: entryRates.nightRate,
           mode: otCalculationMode,
           hasGrade: !grade.is_contractual_unverified,
         })
@@ -102,7 +132,7 @@ export function buildMonthlyGroupedHistory(params: {
       attendance: att ?? null,
       overtime: ot ?? null,
       holidayEvents,
-      weeklyOffDay,
+      weeklyOffDay: dateWeeklyOffDay,
     });
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
@@ -111,8 +141,9 @@ export function buildMonthlyGroupedHistory(params: {
       dutyType: att?.duty_type,
       alternativeHolidayDate: att?.alternative_holiday_date,
       overtimeDutyType: ot?.duty_type,
-      weeklyOffDay,
+      weeklyOffDay: dateWeeklyOffDay,
       grade,
+      dearnessAllowance,
       otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
 
@@ -150,7 +181,7 @@ export function buildMonthlyGroupedHistory(params: {
     if (isGeneralDutyRecord(att)) {
       group.generalDutyCount += 1;
     }
-    if (isOvertimeOnlyDutyRecord(ot, att, weeklyOffDay)) {
+    if (isOvertimeOnlyDutyRecord(ot, att, dateWeeklyOffDay)) {
       group.fridayOvertimeOnlyCount += 1;
     } else if (classification.isOrdinaryWeekdayOtOnly) {
       group.weekdayOtOnlyCount += 1;

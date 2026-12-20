@@ -9,7 +9,11 @@ import type {
   WorkerProfile,
   WorkplaceSettingsVersion,
 } from '../types/rmg';
-import { resolveAllowanceRatesForDate, resolveWorkplaceSettingsForDate } from './workplaceSettingsResolver';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+  resolveWorkplaceSettingsForDate,
+} from './workplaceSettingsResolver';
 import {
   classifyDayDuty,
   isExtraWageHolidayDutyRecord,
@@ -22,6 +26,7 @@ import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   type AuthoritativeOvertimeBreakdown,
+  type MonthlyPaySlipConflictDetail,
   type OtCalculationMode,
   calculateAbsenceDeduction,
   calculateGrossFromGrade,
@@ -32,6 +37,7 @@ import {
   getDaysInCalendarMonth,
   matchesScopedUser,
   reconcileMonthLeaveDays,
+  reconcileMonthlyPaySlips,
   resolveEffectiveWageGrade,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
@@ -348,7 +354,6 @@ export function calculateMonthSalary(
           defaultWeeklyOffDay: weeklyOffDay,
         })
       : null;
-  const effectiveWeeklyOffDay = monthWorkplaceSettings?.weeklyOffDay ?? weeklyOffDay;
   const monthRates = resolveAllowanceRatesForDate({
     versions: workplaceSettingsVersions,
     referenceDate: monthRefDate,
@@ -409,12 +414,17 @@ export function calculateMonthSalary(
   const otBreakdownsByDate: Record<string, AuthoritativeOvertimeBreakdown> = {};
 
   for (const att of uniqueAttendance) {
+    const attWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: att.date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
     const info = classifyDayDuty({
       date: att.date,
       attendance: att,
       overtime: otByDate.get(att.date) ?? null,
       holidayEvents: scopedHolidayEvents,
-      weeklyOffDay,
+      weeklyOffDay: attWeeklyOffDay,
     });
     if (info.needsReview) {
       needsReviewDateSet.add(att.date);
@@ -475,18 +485,23 @@ export function calculateMonthSalary(
       warnings.push('ot_hours_exceeded_daily_limit');
     }
 
+    const entryWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: entry.date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
     const dayInfo = classifyDayDuty({
       date: entry.date,
       attendance: attForDate ?? null,
       overtime: entry,
       holidayEvents: scopedHolidayEvents,
-      weeklyOffDay: effectiveWeeklyOffDay,
+      weeklyOffDay: entryWeeklyOffDay,
     });
     if (dayInfo.needsReview) {
       needsReviewDateSet.add(entry.date);
     }
 
-    if (isOvertimeOnlyDutyRecord(entry, attForDate, effectiveWeeklyOffDay)) {
+    if (isOvertimeOnlyDutyRecord(entry, attForDate, entryWeeklyOffDay)) {
       fridayOvertimeDays += 1;
       fridayOvertimeHours += resolved.payableHours;
     } else if (dayInfo.isOrdinaryWeekdayOtOnly) {
@@ -652,6 +667,8 @@ export interface PaySlipMonthSummary {
   savedSlip?: PaySlip;
   estimatedNet: number | null;
   otHours: number;
+  hasConflict?: boolean;
+  conflictDetail?: MonthlyPaySlipConflictDetail;
 }
 
 export function buildPaySlipMonthSummaries(params: {
@@ -692,12 +709,11 @@ export function buildPaySlipMonthSummaries(params: {
 
   const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
 
-  const slipByMonth = new Map<string, PaySlip>();
-  for (const slip of paySlips) {
-    if (matchesScopedUser(slip.user_id, userId)) {
-      slipByMonth.set(slip.month_year, slip);
-    }
-  }
+  const slipRecon = reconcileMonthlyPaySlips(paySlips, userId, {
+    yearPrefix: `${selectedYear}-`,
+  });
+  const slipByMonth = slipRecon.resolvedByMonth;
+  const conflictByMonth = new Map(slipRecon.conflictDetails.map((d) => [d.monthYear, d]));
 
   const months: PaySlipMonthSummary[] = [];
 
@@ -708,6 +724,33 @@ export function buildPaySlipMonthSummaries(params: {
       selectedYear < currentYearNum || (selectedYear === currentYearNum && m < currentMonthNum);
     const isFuture =
       selectedYear > currentYearNum || (selectedYear === currentYearNum && m > currentMonthNum);
+
+    const conflictDetail = conflictByMonth.get(monthYear);
+    if (conflictDetail) {
+      months.push({
+        monthYear,
+        monthNumber: m,
+        yearNumber: selectedYear,
+        isCurrent,
+        isPast,
+        isFuture,
+        hasLogs:
+          attendance.some(
+            (a) => matchesScopedUser(a.user_id, userId) && a.date.startsWith(monthYear)
+          ) ||
+          overtime.some(
+            (o) => matchesScopedUser(o.user_id, userId) && o.date.startsWith(monthYear)
+          ),
+        hasData: true,
+        isLocked: false,
+        savedSlip: undefined,
+        estimatedNet: null,
+        otHours: 0,
+        hasConflict: true,
+        conflictDetail,
+      });
+      continue;
+    }
 
     const savedSlip = slipByMonth.get(monthYear);
     const hasLogs =

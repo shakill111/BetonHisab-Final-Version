@@ -16,6 +16,7 @@ import type {
   OvertimeRecord,
   PaySlip,
   WorkerAgeClassification,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   calculateServiceTenure,
@@ -30,6 +31,7 @@ import {
   isValidIsoDateString,
   resolveDayHolidayPrecedence,
 } from './fridayDutyEngine';
+import { resolveWeeklyOffDayForDate } from './workplaceSettingsResolver';
 
 export const ACTIVE_LEAVE_STATUSES: ReadonlySet<LeaveStatus> = new Set([
   'approved',
@@ -1369,6 +1371,7 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
   joinDate?: string;
   asOfDate: string;
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): string[] {
   const {
     attendance,
@@ -1378,6 +1381,7 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     joinDate,
     asOfDate,
     weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
+    workplaceSettingsVersions = [],
   } = params;
 
   const otByDate = new Map<string, OvertimeRecord>();
@@ -1421,9 +1425,14 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     if (att.status === 'absent') continue;
     if (att.is_holiday_adjustment) continue;
     if (unpaidLeaveDates.has(att.date)) continue;
+    const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: att.date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
     // Skip pure OT-only records if mis-attached
     const ot = otByDate.get(att.date);
-    if (isOvertimeOnlyDutyRecord(ot, att, weeklyOffDay)) continue;
+    if (isOvertimeOnlyDutyRecord(ot, att, dateWeeklyOffDay)) continue;
 
     // General Duty counts as a normal eligible worked day
     if (isGeneralDutyRecord(att)) {
@@ -1441,7 +1450,7 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     if (att.status === 'present') {
       // An explicit 'present' log on a non-weekly-off / non-holiday date is eligible;
       // on a weekly off or holiday, it only counts if the worker explicitly worked (not marked as off).
-      if (!isConfiguredWeeklyOffDate(att.date, weeklyOffDay) || !nonWorkingHolidayDates.has(att.date)) {
+      if (!isConfiguredWeeklyOffDate(att.date, dateWeeklyOffDay) || !nonWorkingHolidayDates.has(att.date)) {
         eligibleDates.add(att.date);
       }
     }
@@ -1471,11 +1480,13 @@ export function findAmbiguousOffDayAttendanceDates(params: {
   attendance: AttendanceRecord[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): string[] {
   const {
     attendance,
     holidayEvents = [],
     weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
+    workplaceSettingsVersions = [],
   } = params;
 
   const nonWorkingHolidayDates = new Set<string>();
@@ -1501,7 +1512,12 @@ export function findAmbiguousOffDayAttendanceDates(params: {
     if (isGeneralDutyRecord(att)) continue;
     if (att.duty_type) continue;
     if (att.alternative_holiday_date) continue;
-    if (isConfiguredWeeklyOffDate(att.date, weeklyOffDay) || nonWorkingHolidayDates.has(att.date)) {
+    const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: att.date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
+    if (isConfiguredWeeklyOffDate(att.date, dateWeeklyOffDay) || nonWorkingHolidayDates.has(att.date)) {
       ambiguous.add(att.date);
     }
   }
@@ -2962,3 +2978,54 @@ export function countFestivalHolidayDutiesInMonth(
 export function getTodayYearSafe(): number {
   return Number(getTodayIsoDate().slice(0, 4)) || new Date().getFullYear();
 }
+
+export interface FestivalHolidayDutyClassification {
+  /** True when an active non-cancelled festival_holiday event exists on this date. */
+  isActiveFestivalHolidayEvent: boolean;
+  /** True when the attendance record uses legacy 1-day ((Basic+DA)/30) bonus formula (friday_duty / holiday_duty, non-adjustment, non-general-duty). */
+  hasLegacyOneDayBonus: boolean;
+  /** True when worked on a festival holiday event or marked holiday_duty (non-adjustment). Statutory Sec. 118(3) remains UNVERIFIED. */
+  isStatutorySec118ReviewRequired: boolean;
+  /** Always UNVERIFIED while official Sec. 118(3) wage basis delta remains unverified. */
+  statutoryCompensationStatus: 'UNVERIFIED' | 'NOT_APPLICABLE';
+}
+
+/**
+ * Classifies whether a day's worked attendance relates to a statutory festival holiday (BLA Sec. 118(3))
+ * versus a legacy unlinked 1-day ((Basic+DA)/30) duty bonus (Phase 4.5.1 / D5).
+ * Does NOT calculate or add any unverified 2-day statutory payout.
+ */
+export function classifyFestivalHolidayDutyProvenance(params: {
+  attendance?: AttendanceRecord | null;
+  holidayEvents?: HolidayEvent[];
+}): FestivalHolidayDutyClassification {
+  const { attendance, holidayEvents = [] } = params;
+  if (!attendance || attendance.status === 'absent' || attendance.is_holiday_adjustment) {
+    return {
+      isActiveFestivalHolidayEvent: false,
+      hasLegacyOneDayBonus: false,
+      isStatutorySec118ReviewRequired: false,
+      statutoryCompensationStatus: 'NOT_APPLICABLE',
+    };
+  }
+
+  const isActiveFestivalHolidayEvent = holidayEvents.some(
+    (h) =>
+      h.date === attendance.date &&
+      h.status !== 'cancelled' &&
+      h.event_type === 'festival_holiday'
+  );
+  const hasLegacyOneDayBonus =
+    !isGeneralDutyRecord(attendance) &&
+    (attendance.status === 'holiday_duty' || attendance.status === 'friday_duty');
+  const isStatutorySec118ReviewRequired =
+    isActiveFestivalHolidayEvent || attendance.status === 'holiday_duty';
+
+  return {
+    isActiveFestivalHolidayEvent,
+    hasLegacyOneDayBonus,
+    isStatutorySec118ReviewRequired,
+    statutoryCompensationStatus: isStatutorySec118ReviewRequired ? 'UNVERIFIED' : 'NOT_APPLICABLE',
+  };
+}
+

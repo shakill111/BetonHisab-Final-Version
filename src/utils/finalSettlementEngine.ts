@@ -16,12 +16,14 @@ import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  type MonthlyPaySlipConflictDetail,
   type OtBreakdownWarning,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
   matchesScopedUser,
+  reconcileMonthlyPaySlips,
   resolveEffectiveHourlyOtRate,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
@@ -57,7 +59,10 @@ import {
   type Section117RuleResolution,
   type SegmentedEarnedLeaveSegment,
 } from './leaveHolidayEngine';
-import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+} from './workplaceSettingsResolver';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
 export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
@@ -816,6 +821,9 @@ export interface AppSettlementReconciliation {
     attendanceBonusIncluded: number;
     holidayDutyBonusIncluded: number;
   };
+  hasPaySlipConflict: boolean;
+  paySlipConflictMonths: string[];
+  paySlipConflictDetails: MonthlyPaySlipConflictDetail[];
 }
 
 function isoMonthListBetween(startIso: string, endIso: string): string[] {
@@ -994,26 +1002,29 @@ export function reconcileAppDataForSettlement(params: {
     otMonthsSet.add(ym);
   }
 
-  const slipByMonth = new Map<string, PaySlip>();
-  const lockedMonths = new Set<string>();
   const joinYm = joinDate.slice(0, 7);
   const sepYm = separationDate.slice(0, 7);
-
-  for (const s of userSlips) {
-    if (isValidRange && (s.month_year < joinYm || s.month_year > sepYm)) continue;
-    slipByMonth.set(s.month_year, s);
-    if (s.locked !== false) {
-      lockedMonths.add(s.month_year);
-    }
-  }
+  const slipRecon = reconcileMonthlyPaySlips(
+    userSlips,
+    scopedUserId || undefined,
+    isValidRange ? { minMonthYear: joinYm, maxMonthYear: sepYm } : undefined
+  );
+  const slipByMonth = slipRecon.resolvedByMonth;
+  const lockedMonths = slipRecon.lockedMonths;
+  const paySlipConflictMonthSet = new Set(slipRecon.conflictingMonths);
 
   // 1. Lifetime stats strictly inside tenure [joinDate .. separationDate]
   const workingDateSet = new Set<string>();
   for (const a of userAtt) {
+    const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: a.date,
+      defaultWeeklyOffDay: weeklyOffDay,
+    });
     if (
       a.status !== 'absent' &&
       !a.is_holiday_adjustment &&
-      !isOvertimeOnlyDutyRecord(otByDateAll.get(a.date), a, weeklyOffDay)
+      !isOvertimeOnlyDutyRecord(otByDateAll.get(a.date), a, dateWeeklyOffDay)
     ) {
       workingDateSet.add(a.date);
     }
@@ -1141,6 +1152,10 @@ export function reconcileAppDataForSettlement(params: {
   const separationMonthLocked = isValidRange ? lockedMonths.has(sepYm) : false;
 
   for (const ym of monthsInTenure) {
+    if (paySlipConflictMonthSet.has(ym)) {
+      // Never treat conflicting duplicate monthly PaySlips as paid/locked or fabricate unpaid totals by picking/summing/averaging.
+      continue;
+    }
     const slip = slipByMonth.get(ym);
     if (lockedMonths.has(ym)) {
       paidMonthsExcludedCount += 1;
@@ -1190,7 +1205,12 @@ export function reconcileAppDataForSettlement(params: {
       for (let i = 0; i < totalRawDays; i++) {
         const dIso = shiftIsoDateByDays(spanStart, i);
         if (!dIso) continue;
-        if (!isConfiguredWeeklyOffDate(dIso, weeklyOffDay)) continue;
+        const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
+          versions: workplaceSettingsVersions,
+          referenceDate: dIso,
+          defaultWeeklyOffDay: weeklyOffDay,
+        });
+        if (!isConfiguredWeeklyOffDate(dIso, dateWeeklyOffDay)) continue;
         if (attByDate.has(dIso) || allActiveLeaveWeights.has(dIso)) continue;
         paidWeeklyFridays += 1;
       }
@@ -1398,6 +1418,7 @@ export function reconcileAppDataForSettlement(params: {
         joinDate,
         asOfDate: separationDate,
         weeklyOffDay,
+        workplaceSettingsVersions,
       })
     : [];
 
@@ -1562,6 +1583,9 @@ export function reconcileAppDataForSettlement(params: {
       attendanceBonusIncluded,
       holidayDutyBonusIncluded,
     },
+    hasPaySlipConflict: slipRecon.hasConflict,
+    paySlipConflictMonths: slipRecon.conflictingMonths,
+    paySlipConflictDetails: slipRecon.conflictDetails,
   };
 }
 

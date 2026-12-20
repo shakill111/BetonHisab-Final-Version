@@ -1368,6 +1368,13 @@
   },
   "festivalDuty": {
     "unverifiedPayoutTitle": "Festival Holiday Compensation (Sec. 118(3)) — Informational",
-    "unverifiedPayoutNotice": "Under BLA Sec. 118(3), work on a festival holiday triggers 1 substitute holiday plus 2 days of compensatory wages. Because the exact wage base and substitute timing depend on rules/policy verification, no automatic extra payout (৳0) is added to your salary."
+    "unverifiedPayoutNotice": "Under BLA Sec. 118(3), work on a festival holiday triggers 1 substitute holiday plus 2 days of compensatory wages. Because the exact wage base and substitute timing depend on rules/policy verification, no automatic extra payout (৳0) is added to your salary.",
+    "legacyBonusDistinctTitle": "Legacy 1-Day Duty Bonus Logged — Sec. 118(3) Unverified",
+    "legacyBonusDistinctNotice": "This record includes a legacy 1-day ((Basic+DA)/30) duty bonus. That bonus is separate and is NOT proof of full statutory BLA Sec. 118(3) compensation (1 substitute holiday + 2 days compensatory wages). No automatic 2-day statutory payout is added while the wage basis remains unverified."
+  },
+  "payslipConflict": {
+    "badge": "Pay Slip Conflict",
+    "bannerTitle": "Conflicting Duplicate Pay Slips Found ({{count}} month(s))",
+    "bannerDesc": "Multiple pay slips with differing figures exist for: {{months}}. These months are excluded from automatic totals and must NOT be averaged, summed, or overwritten until verified."
   }
 }

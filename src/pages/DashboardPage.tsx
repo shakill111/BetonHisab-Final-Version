@@ -38,6 +38,10 @@ import {
   roundCurrency,
 } from '../utils/calculations';
 import {
+  resolveAllowanceRatesForDate,
+  resolveWeeklyOffDayForDate,
+} from '../utils/workplaceSettingsResolver';
+import {
   formatCurrencyBDT,
   formatDateLocalized,
   formatNumberLocalized,
@@ -142,8 +146,9 @@ export const DashboardPage: React.FC = () => {
       hourlyOtRate: payroll.hourlyOtRate,
       snackRate,
       nightRate,
+      workplaceSettingsVersions,
     });
-  }, [activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate]);
+  }, [activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate, workplaceSettingsVersions]);
 
   const firstName = useMemo(() => {
     const raw = (profile.full_name || '').trim();
@@ -161,19 +166,35 @@ export const DashboardPage: React.FC = () => {
 
     for (const ot of overtime) {
       const matchingAtt = attendance.find((a) => a.date === ot.date);
-      const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt, leavePolicy.weekly_off_day);
+      const entryWeeklyOffDay = resolveWeeklyOffDayForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: ot.date,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      });
+      const entryRates =
+        workplaceSettingsVersions.length > 0
+          ? resolveAllowanceRatesForDate({
+              versions: workplaceSettingsVersions,
+              referenceDate: ot.date,
+              profileSnackRate: snackRate,
+              profileNightRate: nightRate,
+              defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+              defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+            })
+          : { snackRate, nightRate };
+      const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt, entryWeeklyOffDay);
       const dayInfo = classifyDayDuty({
         date: ot.date,
         attendance: matchingAtt ?? null,
         overtime: ot,
         holidayEvents,
-        weeklyOffDay: leavePolicy.weekly_off_day,
+        weeklyOffDay: entryWeeklyOffDay,
       });
       const otResolved = resolveOvertimeEntryBreakdown({
         entry: ot,
         hourlyOtRate: payroll.hourlyOtRate,
-        snackRate,
-        nightRate,
+        snackRate: entryRates.snackRate,
+        nightRate: entryRates.nightRate,
         mode: 'auto',
         hasGrade: !activeGrade.is_contractual_unverified,
       });
@@ -237,6 +258,7 @@ export const DashboardPage: React.FC = () => {
     snackRate,
     t,
     today,
+    workplaceSettingsVersions,
   ]);
 
   const monthSnackPay = payroll.snackAllowance;

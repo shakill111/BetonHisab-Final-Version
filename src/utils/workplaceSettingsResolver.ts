@@ -496,6 +496,48 @@ export function resolveAllowanceRatesForDate(params: {
 }
 
 /**
+ * Resolves the date-effective weekly off weekday (0=Sun..6=Sat) for an exact ISO date.
+ * - Uses a configured version only when its [effective_from, effective_to] covers referenceDate.
+ * - Validates integer range 0..6 for both versioned and fallback values.
+ * - Falls back to validated defaultWeeklyOffDay (or Friday=5 if default is invalid) without inventing history.
+ */
+export function resolveWeeklyOffDayForDate(params: {
+  versions?: WorkplaceSettingsVersion[];
+  referenceDate: string;
+  defaultWeeklyOffDay?: number | null;
+}): number {
+  const { versions = [], referenceDate, defaultWeeklyOffDay } = params;
+  const safeDefault =
+    typeof defaultWeeklyOffDay === 'number' &&
+    Number.isInteger(defaultWeeklyOffDay) &&
+    defaultWeeklyOffDay >= 0 &&
+    defaultWeeklyOffDay <= 6
+      ? defaultWeeklyOffDay
+      : 5;
+
+  if (!isValidIso(referenceDate) || versions.length === 0) {
+    return safeDefault;
+  }
+
+  const resolved = resolveWorkplaceSettingsForDate({
+    versions,
+    referenceDate,
+    defaultWeeklyOffDay: safeDefault,
+  });
+
+  if (
+    typeof resolved.weeklyOffDay === 'number' &&
+    Number.isInteger(resolved.weeklyOffDay) &&
+    resolved.weeklyOffDay >= 0 &&
+    resolved.weeklyOffDay <= 6
+  ) {
+    return resolved.weeklyOffDay;
+  }
+
+  return safeDefault;
+}
+
+/**
  * Ensures ad-hoc/interim or unverified compensation entries are NEVER merged into verified statutory Basic/DA.
  */
 export function separateStatutoryAndAdhocComponents(

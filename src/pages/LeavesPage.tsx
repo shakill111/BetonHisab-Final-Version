@@ -169,6 +169,7 @@ export const LeavesPage: React.FC = () => {
     leaveAdjustments,
     leavePolicy,
     paySlips,
+    workplaceSettingsVersions,
     submitLeaveRequest,
     updateLeaveRecord,
     cancelLeaveRequest,
@@ -356,8 +357,9 @@ export const LeavesPage: React.FC = () => {
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
         weeklyOffDay: leavePolicy.weekly_off_day,
+        workplaceSettingsVersions,
       }),
-    [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
+    [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day, workplaceSettingsVersions]
   );
   const elSourceRecon = useMemo(
     () =>
@@ -379,8 +381,9 @@ export const LeavesPage: React.FC = () => {
         attendance: scopedAttendance,
         holidayEvents: scopedHolidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
+        workplaceSettingsVersions,
       }),
-    [scopedAttendance, scopedHolidayEvents, leavePolicy.weekly_off_day]
+    [scopedAttendance, scopedHolidayEvents, leavePolicy.weekly_off_day, workplaceSettingsVersions]
   );
 
   const annualRule = useMemo(
