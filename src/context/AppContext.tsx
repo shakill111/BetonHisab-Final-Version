@@ -576,7 +576,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toast.error(i18nConfig.t('common.networkError'), { id: 'network-error-toast' });
   }, []);
 
-  const activeUserIdForSettings = state.user?.id ?? state.profile.id ?? '';
+  const activeUserIdForSettings = state.user?.id ?? '';
   const [workplaceSettingsVersions, setWorkplaceSettingsVersions] = useState<
     WorkplaceSettingsVersion[]
   >(() => (activeUserIdForSettings ? loadWorkplaceSettingsVersions(activeUserIdForSettings) : []));
@@ -586,11 +586,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!activeUserIdForSettings) {
       setWorkplaceSettingsVersions([]);
+      workplaceSettingsRef.current = [];
+      if (stateRef.current.profile.date_of_birth) {
+        setState((prev) =>
+          !prev.profile.date_of_birth
+            ? prev
+            : { ...prev, profile: { ...prev.profile, date_of_birth: null } }
+        );
+      }
       return;
     }
-    setWorkplaceSettingsVersions(loadWorkplaceSettingsVersions(activeUserIdForSettings));
+    const nextVersions = loadWorkplaceSettingsVersions(activeUserIdForSettings);
+    setWorkplaceSettingsVersions(nextVersions);
+    workplaceSettingsRef.current = nextVersions;
     const storedDob = loadUserDobFromStorage(activeUserIdForSettings);
-    if (storedDob && stateRef.current.profile.date_of_birth !== storedDob) {
+    if (stateRef.current.profile.date_of_birth !== storedDob) {
       setState((prev) =>
         prev.profile.date_of_birth === storedDob
           ? prev
@@ -672,6 +682,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         removeScopedUserCache(prevUid);
       }
       clearActiveSessionHint();
+      setWorkplaceSettingsVersions([]);
+      workplaceSettingsRef.current = [];
       setState((prev) => {
         const nextState = buildCleanSignedOutState(prev);
         stateRef.current = nextState;
@@ -850,13 +862,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const nextProfile =
             mutatedDuringFetch && isSameUser
               ? prev.profile
-              : mergeHydratedProfile({
-                  uid,
-                  dbProfile: (existingProfile as Record<string, unknown> | null) ?? null,
-                  meta,
-                  localProfile: fallbackUserState ? fallbackUserState.profile : null,
-                  preferLocalOrMeta,
-                });
+              : {
+                  ...mergeHydratedProfile({
+                    uid,
+                    dbProfile: (existingProfile as Record<string, unknown> | null) ?? null,
+                    meta,
+                    localProfile: fallbackUserState ? fallbackUserState.profile : null,
+                    preferLocalOrMeta,
+                  }),
+                  date_of_birth: loadUserDobFromStorage(uid),
+                };
 
           const baseCompanies = compData?.length
             ? [
@@ -1390,6 +1405,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeScopedUserCache(prevUid);
     }
     clearActiveSessionHint();
+    setWorkplaceSettingsVersions([]);
+    workplaceSettingsRef.current = [];
 
     setState((prev) => {
       const nextState = buildCleanSignedOutState(prev);
@@ -1722,8 +1739,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         base_salary: patch.base_salary ?? computedBase,
       };
 
+      const hasDobPatch = patch.date_of_birth !== undefined;
+      if (hasDobPatch && resolvedUid) {
+        saveUserDobToStorage(resolvedUid, patch.date_of_birth ?? null);
+      }
+      const isDobOnlyPatch =
+        hasDobPatch && Object.keys(patch).every((key) => key === 'date_of_birth');
+
       profileMutationSeqRef.current += 1;
-      pendingProfileSyncUidRef.current = resolvedUid;
+      if (!isDobOnlyPatch) {
+        pendingProfileSyncUidRef.current = resolvedUid;
+      }
 
       setState((prev) => {
         const nextState: PersistedState = {
@@ -1739,6 +1765,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         stateRef.current = nextState;
         return nextState;
       });
+
+      if (isDobOnlyPatch) {
+        return;
+      }
 
       if (isSupabaseConfigured && supabase && isUuid(nextProfileSnapshot.id)) {
         try {

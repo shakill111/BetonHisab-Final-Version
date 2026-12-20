@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import {
@@ -15,6 +15,7 @@ import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 import { useApp } from '../context/AppContext';
 import type { ConfigProvenance, WorkplaceSettingsVersion } from '../types/rmg';
 import { formatDateLocalized, getTodayIsoDate } from '../utils/dateHelpers';
+import { isValidIsoDateString } from '../utils/fridayDutyEngine';
 import {
   classifyWorkerAgeForDate,
   resolveSection117EarnedLeaveRule,
@@ -67,6 +68,9 @@ export const WorkplaceSettingsSection: React.FC = () => {
   const todayIso = getTodayIsoDate();
 
   const [dobInput, setDobInput] = useState(profile.date_of_birth ?? '');
+  useEffect(() => {
+    setDobInput(profile.date_of_birth ?? '');
+  }, [profile.date_of_birth]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [effectiveFrom, setEffectiveFrom] = useState(todayIso);
@@ -161,8 +165,20 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
   const handleSaveDob = async () => {
     const clean = dobInput.trim();
+    if (clean && !isValidIsoDateString(clean)) {
+      toast.error(bn ? 'সঠিক জন্মতারিখ লিখুন (YYYY-MM-DD)' : 'Enter a valid date of birth (YYYY-MM-DD)');
+      return;
+    }
     await updateProfile({ date_of_birth: clean || null });
-    toast.success(bn ? 'জন্মতারিখ সংরক্ষিত হয়েছে (স্থানীয়ভাবে)' : 'Date of birth saved locally');
+    toast.success(
+      clean
+        ? bn
+          ? 'জন্মতারিখ সংরক্ষিত হয়েছে (স্থানীয়ভাবে)'
+          : 'Date of birth saved locally'
+        : bn
+          ? 'জন্মতারিখ মুছে ফেলা হয়েছে (স্থানীয়ভাবে)'
+          : 'Date of birth cleared locally'
+    );
   };
 
   const handleSaveVersion = (e: React.FormEvent) => {

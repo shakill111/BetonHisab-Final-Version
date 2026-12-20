@@ -54,6 +54,7 @@ export const MATERNITY_CONTINUITY_DAYS_FROM_2026 = 120;
 export interface WorkerAgeClassificationResult {
   classification: WorkerAgeClassification;
   ageYears: number | null;
+  fourteenthBirthdayIso: string | null;
   eighteenthBirthdayIso: string | null;
   reason:
     | 'valid_adult'
@@ -70,12 +71,13 @@ function isLeapYear(year: number): boolean {
 }
 
 /**
- * Returns the ISO date of the worker's 18th birthday (handles Feb 29 -> Mar 1 in non-leap years).
+ * Returns the birthday ISO date in `targetYear`.
+ * Strictly follows the documented February 29 -> March 1 rule in non-leap years
+ * for EVERY age milestone (including 14th and 18th birthdays).
  */
-export function getEighteenthBirthdayIso(dateOfBirth: string): string | null {
+export function getBirthdayIsoInYear(dateOfBirth: string, targetYear: number): string | null {
   const dob = parseIsoDateParts(dateOfBirth);
-  if (!dob) return null;
-  const targetYear = dob.year + 18;
+  if (!dob || !isValidIsoDateString(dateOfBirth) || !Number.isInteger(targetYear)) return null;
   if (dob.month === 2 && dob.day === 29 && !isLeapYear(targetYear)) {
     return `${targetYear}-03-01`;
   }
@@ -83,10 +85,29 @@ export function getEighteenthBirthdayIso(dateOfBirth: string): string | null {
 }
 
 /**
+ * Returns the ISO date of a specific age milestone birthday (Feb 29 -> Mar 1 in non-leap years).
+ */
+export function getAgeMilestoneBirthdayIso(dateOfBirth: string, years: number): string | null {
+  const dob = parseIsoDateParts(dateOfBirth);
+  if (!dob || !isValidIsoDateString(dateOfBirth) || !Number.isInteger(years) || years < 0) {
+    return null;
+  }
+  return getBirthdayIsoInYear(dateOfBirth, dob.year + years);
+}
+
+/**
+ * Returns the ISO date of the worker's 18th birthday (handles Feb 29 -> Mar 1 in non-leap years).
+ */
+export function getEighteenthBirthdayIso(dateOfBirth: string): string | null {
+  return getAgeMilestoneBirthdayIso(dateOfBirth, 18);
+}
+
+/**
  * Computes legal age classification strictly from valid dateOfBirth evaluated at referenceDate.
  * - Adult: >= 18 completed years on referenceDate
  * - Adolescent: >= 14 and < 18 completed years on referenceDate
  * - Missing, invalid, future, or < 14 returns 'unverified' (NEVER assumes adult or adolescent).
+ * - Consistently applies February 29 -> March 1 in non-leap years across all age milestones.
  */
 export function classifyWorkerAgeForDate(params: {
   dateOfBirth?: string | null;
@@ -97,6 +118,7 @@ export function classifyWorkerAgeForDate(params: {
     return {
       classification: 'unverified',
       ageYears: null,
+      fourteenthBirthdayIso: null,
       eighteenthBirthdayIso: null,
       reason: 'missing_dob',
     };
@@ -106,6 +128,7 @@ export function classifyWorkerAgeForDate(params: {
     return {
       classification: 'unverified',
       ageYears: null,
+      fourteenthBirthdayIso: null,
       eighteenthBirthdayIso: null,
       reason: 'invalid_dob',
     };
@@ -115,6 +138,7 @@ export function classifyWorkerAgeForDate(params: {
     return {
       classification: 'unverified',
       ageYears: null,
+      fourteenthBirthdayIso: null,
       eighteenthBirthdayIso: null,
       reason: 'invalid_reference_date',
     };
@@ -123,39 +147,26 @@ export function classifyWorkerAgeForDate(params: {
     return {
       classification: 'unverified',
       ageYears: null,
+      fourteenthBirthdayIso: null,
       eighteenthBirthdayIso: null,
       reason: 'dob_after_reference_date',
     };
   }
 
+  const birthdayThisYearIso = getBirthdayIsoInYear(dobRaw, ref.year);
   let age = ref.year - dob.year;
-  const birthdayThisYearMonth = dob.month;
-  const birthdayThisYearDay =
-    dob.month === 2 && dob.day === 29 && !isLeapYear(ref.year) ? 28 : dob.day;
-  const hasNotHadBirthdayYet =
-    ref.month < birthdayThisYearMonth ||
-    (ref.month === birthdayThisYearMonth && ref.day < birthdayThisYearDay);
-  if (hasNotHadBirthdayYet) {
+  if (birthdayThisYearIso && compareIsoDates(params.referenceDate, birthdayThisYearIso) < 0) {
     age -= 1;
   }
 
-  // Exact leap-day edge check: born Feb 29 turns 18 on Mar 1 in non-leap year.
-  const eighteenthBirthdayIso = getEighteenthBirthdayIso(dobRaw);
-  if (
-    dob.month === 2 &&
-    dob.day === 29 &&
-    !isLeapYear(ref.year) &&
-    ref.month === 2 &&
-    ref.day === 28 &&
-    ref.year - dob.year === 18
-  ) {
-    age = 17;
-  }
+  const fourteenthBirthdayIso = getAgeMilestoneBirthdayIso(dobRaw, 14);
+  const eighteenthBirthdayIso = getAgeMilestoneBirthdayIso(dobRaw, 18);
 
   if (age >= 18) {
     return {
       classification: 'adult',
       ageYears: age,
+      fourteenthBirthdayIso,
       eighteenthBirthdayIso,
       reason: 'valid_adult',
     };
@@ -164,6 +175,7 @@ export function classifyWorkerAgeForDate(params: {
     return {
       classification: 'adolescent',
       ageYears: age,
+      fourteenthBirthdayIso,
       eighteenthBirthdayIso,
       reason: 'valid_adolescent',
     };
@@ -171,6 +183,7 @@ export function classifyWorkerAgeForDate(params: {
   return {
     classification: 'unverified',
     ageYears: age,
+    fourteenthBirthdayIso,
     eighteenthBirthdayIso,
     reason: 'under_adolescent_age',
   };
@@ -431,6 +444,20 @@ export function resolveSection117EarnedLeaveRule(params: {
   }
 }
 
+export type EarnedLeaveCalculationStatus =
+  | 'verified_statutory'
+  | 'explicit_override'
+  | 'UNVERIFIED_AGE'
+  | 'UNVERIFIED_CATEGORY'
+  | 'INSUFFICIENT_DATA';
+
+export interface EarnedLeaveOverrideConfig {
+  divisor: number;
+  normalCapDays?: number | null;
+  sourceLabel: string;
+  provenance: 'explicit_contractual' | 'company_policy' | 'manual_override';
+}
+
 export interface SegmentedEarnedLeaveSegment {
   startDate: string;
   endDate: string;
@@ -438,17 +465,30 @@ export interface SegmentedEarnedLeaveSegment {
   divisor: number | null;
   normalCapDays: number | null;
   workedDays: number;
+  /** Exact fractional accrual (`workedDays / divisor`) for this segment before cross-segment flooring. */
+  exactAccruedDays: number | null;
+  /** Per-segment floored value for informational display only; total accrual sums exact fractions first. */
+  flooredAccruedDays: number;
   accruedDays: number;
   legalSection: string;
   verificationStatus: 'verified' | 'UNVERIFIED';
 }
 
 export interface SegmentedEarnedLeaveResult {
+  calculationStatus: Exclude<EarnedLeaveCalculationStatus, 'explicit_override'>;
   segments: SegmentedEarnedLeaveSegment[];
   totalWorkedDays: number;
+  /** Exact sum of fractional accruals across all verified segments; null when any worked segment is unverified. */
+  totalExactAccruedDays: number | null;
+  /** Floored total using exact rational arithmetic so legitimate fractional accrual is never lost across segments. */
   totalAccruedDays: number;
   endAgeClassification: WorkerAgeClassification;
   endRule: Section117RuleResolution;
+  hasTransitionBoundary: boolean;
+  transitionDates: string[];
+  excludedInvalidDates: number;
+  duplicateDatesRemoved: number;
+  warnings: string[];
 }
 
 function shiftIsoDateByDaysLocal(isoDate: string, deltaDays: number): string | null {
@@ -460,11 +500,79 @@ function shiftIsoDateByDaysLocal(isoDate: string, deltaDays: number): string | n
   ).padStart(2, '0')}`;
 }
 
+function gcdBigInt(a: bigint, b: bigint): bigint {
+  let x = a < 0n ? -a : a;
+  let y = b < 0n ? -b : b;
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x === 0n ? 1n : x;
+}
+
+/**
+ * Checks whether `[joinDate .. asOfDate]` crosses a legally meaningful rule boundary:
+ * 1) Worker's 18th birthday (adolescent -> adult)
+ * 2) 2026-04-10 (ONLY when the worker is adolescent on 2026-04-09 in a factory)
+ */
+export function getRelevantEarnedLeaveTransitionDates(params: {
+  joinDate?: string;
+  asOfDate: string;
+  dateOfBirth?: string | null;
+  establishmentType: EstablishmentType;
+}): string[] {
+  const { joinDate, asOfDate, dateOfBirth, establishmentType } = params;
+  if (
+    !joinDate ||
+    !isValidIsoDateString(joinDate) ||
+    !isValidIsoDateString(asOfDate) ||
+    compareIsoDates(joinDate, asOfDate) >= 0
+  ) {
+    return [];
+  }
+
+  const transitions = new Set<string>();
+  const eighteenth =
+    dateOfBirth && isValidIsoDateString(dateOfBirth)
+      ? getEighteenthBirthdayIso(dateOfBirth)
+      : null;
+
+  if (
+    eighteenth &&
+    compareIsoDates(eighteenth, joinDate) > 0 &&
+    compareIsoDates(eighteenth, asOfDate) <= 0
+  ) {
+    transitions.add(eighteenth);
+  }
+
+  if (
+    establishmentType === 'factory' &&
+    compareIsoDates(SECTION_117_EFFECTIVE_DATE_2026, joinDate) > 0 &&
+    compareIsoDates(SECTION_117_EFFECTIVE_DATE_2026, asOfDate) <= 0
+  ) {
+    const ageBefore2026 = classifyWorkerAgeForDate({
+      dateOfBirth,
+      referenceDate: '2026-04-09',
+    });
+    if (ageBefore2026.classification === 'adolescent') {
+      transitions.add(SECTION_117_EFFECTIVE_DATE_2026);
+    }
+  }
+
+  return Array.from(transitions).sort(compareIsoDates);
+}
+
 /**
  * Splits a multi-year employment span across:
  * 1) The worker's 18th birthday (adolescent -> adult transition)
  * 2) 2026-04-10 (Act No. 43 of 2026 adolescent factory 1:15 -> 1:14 transition)
- * Never applies the adolescent 1:14 rate to adult periods or post-2026 rates to pre-2026 periods.
+ *
+ * Phase 4.4.1 guarantees:
+ * - Never applies the adolescent 1:14 rate to adult periods or post-2026 rates to pre-2026 periods.
+ * - Never assumes a fallback divisor (e.g., 18) when age or establishment rule is unverified.
+ * - Deduplicates and strictly excludes invalid or out-of-range worked dates.
+ * - Uses exact BigInt rational addition across segments so legitimate fractional accrual is never lost.
  */
 export function calculateSegmentedEarnedLeaveAccrual(params: {
   joinDate: string;
@@ -472,16 +580,8 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
   dateOfBirth?: string | null;
   establishmentType: EstablishmentType;
   workedDates?: string[] | ReadonlySet<string>;
-  fallbackDivisor?: number;
 }): SegmentedEarnedLeaveResult {
-  const {
-    joinDate,
-    asOfDate,
-    dateOfBirth,
-    establishmentType,
-    workedDates,
-    fallbackDivisor = 18,
-  } = params;
+  const { joinDate, asOfDate, dateOfBirth, establishmentType, workedDates } = params;
 
   const endAge = classifyWorkerAgeForDate({ dateOfBirth, referenceDate: asOfDate });
   const endRule = resolveSection117EarnedLeaveRule({
@@ -496,30 +596,43 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
     compareIsoDates(joinDate, asOfDate) > 0
   ) {
     return {
+      calculationStatus: 'INSUFFICIENT_DATA',
       segments: [],
       totalWorkedDays: 0,
+      totalExactAccruedDays: null,
       totalAccruedDays: 0,
       endAgeClassification: endAge.classification,
       endRule,
+      hasTransitionBoundary: false,
+      transitionDates: [],
+      excludedInvalidDates: 0,
+      duplicateDatesRemoved: 0,
+      warnings: ['invalid_service_date_range'],
     };
   }
 
-  const splitBoundaries = new Set<string>();
-  const eighteenth =
-    dateOfBirth && isValidIsoDateString(dateOfBirth)
-      ? getEighteenthBirthdayIso(dateOfBirth)
-      : null;
+  const transitionDates = getRelevantEarnedLeaveTransitionDates({
+    joinDate,
+    asOfDate,
+    dateOfBirth,
+    establishmentType,
+  });
 
-  for (const b of [eighteenth, SECTION_117_EFFECTIVE_DATE_2026]) {
-    if (b && compareIsoDates(b, joinDate) > 0 && compareIsoDates(b, asOfDate) <= 0) {
-      splitBoundaries.add(b);
+  // Always split at 14th birthday, 18th birthday, and 2026-04-10 when inside (joinDate..asOfDate] and age is valid
+  const splitBoundaries = new Set<string>(transitionDates);
+  if (dateOfBirth && isValidIsoDateString(dateOfBirth)) {
+    const fourteenth = getAgeMilestoneBirthdayIso(dateOfBirth, 14);
+    if (
+      fourteenth &&
+      compareIsoDates(fourteenth, joinDate) > 0 &&
+      compareIsoDates(fourteenth, asOfDate) <= 0
+    ) {
+      splitBoundaries.add(fourteenth);
     }
   }
-
-  const sortedBounds = Array.from(splitBoundaries).sort(compareIsoDates);
   const ranges: Array<{ startDate: string; endDate: string }> = [];
   let cursor = joinDate;
-  for (const b of sortedBounds) {
+  for (const b of Array.from(splitBoundaries).sort(compareIsoDates)) {
     const dayBefore = shiftIsoDateByDaysLocal(b, -1);
     if (dayBefore && compareIsoDates(dayBefore, cursor) >= 0) {
       ranges.push({ startDate: cursor, endDate: dayBefore });
@@ -528,10 +641,44 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
   }
   ranges.push({ startDate: cursor, endDate: asOfDate });
 
-  const dateArray = workedDates ? Array.from(new Set(workedDates)) : [];
+  // Validate, range-filter, and deduplicate workedDates
+  const rawInput = workedDates ? Array.from(workedDates) : [];
+  const seen = new Set<string>();
+  let excludedInvalidDates = 0;
+  let duplicateDatesRemoved = 0;
+  for (const raw of rawInput) {
+    const d = typeof raw === 'string' ? raw.trim() : '';
+    if (
+      !d ||
+      !isValidIsoDateString(d) ||
+      compareIsoDates(d, joinDate) < 0 ||
+      compareIsoDates(d, asOfDate) > 0
+    ) {
+      excludedInvalidDates += 1;
+      continue;
+    }
+    if (seen.has(d)) {
+      duplicateDatesRemoved += 1;
+      continue;
+    }
+    seen.add(d);
+  }
+  const uniqueValidDates = Array.from(seen).sort(compareIsoDates);
+
+  const warnings: string[] = [];
+  if (excludedInvalidDates > 0) {
+    warnings.push(`excluded_invalid_or_out_of_range_dates:${excludedInvalidDates}`);
+  }
+  if (duplicateDatesRemoved > 0) {
+    warnings.push(`removed_duplicate_worked_dates:${duplicateDatesRemoved}`);
+  }
+
   const segments: SegmentedEarnedLeaveSegment[] = [];
   let totalWorkedDays = 0;
-  let totalAccruedDays = 0;
+  let exactNum = 0n;
+  let exactDen = 1n;
+  let hasUnverifiedAgeSegment = false;
+  let hasUnverifiedCategorySegment = false;
 
   for (const r of ranges) {
     const ageAtStart = classifyWorkerAgeForDate({
@@ -543,16 +690,33 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
       ageClassification: ageAtStart.classification,
       referenceDate: r.startDate,
     });
-    const count = dateArray.filter(
-      (d) =>
-        isValidIsoDateString(d) &&
-        compareIsoDates(d, r.startDate) >= 0 &&
-        compareIsoDates(d, r.endDate) <= 0
+    const count = uniqueValidDates.filter(
+      (d) => compareIsoDates(d, r.startDate) >= 0 && compareIsoDates(d, r.endDate) <= 0
     ).length;
-    const effectiveDivisor = rule.divisor ?? fallbackDivisor;
-    const accrued = effectiveDivisor > 0 ? Math.floor(count / effectiveDivisor) : 0;
+
+    const isVerified = rule.divisor !== null && rule.divisorVerificationStatus === 'verified';
+    let exactSeg: number | null = null;
+    let flooredSeg = 0;
+
+    if (isVerified && rule.divisor !== null && rule.divisor > 0) {
+      exactSeg = Math.round((count / rule.divisor) * 10000) / 10000;
+      flooredSeg = Math.floor(count / rule.divisor);
+      const numB = BigInt(count);
+      const denB = BigInt(Math.round(rule.divisor));
+      const newNum = exactNum * denB + numB * exactDen;
+      const newDen = exactDen * denB;
+      const g = gcdBigInt(newNum, newDen);
+      exactNum = newNum / g;
+      exactDen = newDen / g;
+    } else if (count > 0 || ranges.length === 1) {
+      if (ageAtStart.classification === 'unverified') {
+        hasUnverifiedAgeSegment = true;
+      } else {
+        hasUnverifiedCategorySegment = true;
+      }
+    }
+
     totalWorkedDays += count;
-    totalAccruedDays += accrued;
     segments.push({
       startDate: r.startDate,
       endDate: r.endDate,
@@ -560,19 +724,57 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
       divisor: rule.divisor,
       normalCapDays: rule.normalCapDays,
       workedDays: count,
-      accruedDays: accrued,
+      exactAccruedDays: exactSeg,
+      flooredAccruedDays: flooredSeg,
+      accruedDays: flooredSeg,
       legalSection: rule.legalSection,
-      verificationStatus:
-        rule.divisorVerificationStatus === 'verified' ? 'verified' : 'UNVERIFIED',
+      verificationStatus: isVerified ? 'verified' : 'UNVERIFIED',
     });
   }
 
+  let calculationStatus: Exclude<EarnedLeaveCalculationStatus, 'explicit_override'> =
+    'verified_statutory';
+  let totalExactAccruedDays: number | null =
+    Math.round((Number(exactNum) / Number(exactDen)) * 10000) / 10000;
+  let totalAccruedDays = Number(exactNum / exactDen);
+
+  if (endAge.classification === 'unverified' || hasUnverifiedAgeSegment) {
+    calculationStatus = 'UNVERIFIED_AGE';
+    totalExactAccruedDays = null;
+    totalAccruedDays = 0;
+    warnings.push('age_unverified_no_statutory_divisor_applied');
+  } else if (endRule.divisorVerificationStatus !== 'verified' || hasUnverifiedCategorySegment) {
+    calculationStatus = 'UNVERIFIED_CATEGORY';
+    totalExactAccruedDays = null;
+    totalAccruedDays = 0;
+    warnings.push('establishment_category_unverified_no_statutory_divisor_applied');
+  } else if (!workedDates) {
+    calculationStatus = 'INSUFFICIENT_DATA';
+    totalExactAccruedDays = null;
+    totalAccruedDays = 0;
+    warnings.push('worked_dates_missing_for_segmented_accrual');
+  }
+
+  if (
+    calculationStatus === 'verified_statutory' &&
+    endRule.capVerificationStatus === 'UNVERIFIED'
+  ) {
+    warnings.push('accumulation_cap_unverified');
+  }
+
   return {
+    calculationStatus,
     segments,
     totalWorkedDays,
+    totalExactAccruedDays,
     totalAccruedDays,
     endAgeClassification: endAge.classification,
     endRule,
+    hasTransitionBoundary: transitionDates.length > 0,
+    transitionDates,
+    excludedInvalidDates,
+    duplicateDatesRemoved,
+    warnings,
   };
 }
 
@@ -1158,7 +1360,7 @@ export function countLeaveDaysInRange(
  * - OT-only duty (not present in `attendance`)
  * - Approved unpaid leave dates
  */
-export function countEligibleWorkedDaysForEarnedLeave(params: {
+export function getEligibleWorkedDatesForEarnedLeave(params: {
   attendance: AttendanceRecord[];
   overtime?: OvertimeRecord[];
   leaves?: LeaveRequest[];
@@ -1166,7 +1368,7 @@ export function countEligibleWorkedDaysForEarnedLeave(params: {
   joinDate?: string;
   asOfDate: string;
   weeklyOffDay?: number;
-}): number {
+}): string[] {
   const {
     attendance,
     overtime = [],
@@ -1244,7 +1446,19 @@ export function countEligibleWorkedDaysForEarnedLeave(params: {
     }
   }
 
-  return eligibleDates.size;
+  return Array.from(eligibleDates).sort(compareIsoDates);
+}
+
+export function countEligibleWorkedDaysForEarnedLeave(params: {
+  attendance: AttendanceRecord[];
+  overtime?: OvertimeRecord[];
+  leaves?: LeaveRequest[];
+  holidayEvents?: HolidayEvent[];
+  joinDate?: string;
+  asOfDate: string;
+  weeklyOffDay?: number;
+}): number {
+  return getEligibleWorkedDatesForEarnedLeave(params).length;
 }
 
 /**
@@ -1297,11 +1511,15 @@ export function findAmbiguousOffDayAttendanceDates(params: {
 export type ServiceEligibilityStatus = 'eligible' | 'under_tenure' | 'unverified_join_date';
 
 export interface AuthoritativeEarnedLeaveResult {
+  calculationStatus: EarnedLeaveCalculationStatus;
+  hasUnverifiedCalculation: boolean;
   eligibleServiceCompleted: boolean;
   serviceEligibilityStatus: ServiceEligibilityStatus;
   serviceMonths: number;
   eligibleWorkedDays: number;
-  divisor: number;
+  /** Effective statutory or override divisor; null when unverified (never silently defaulted to 18). */
+  divisor: number | null;
+  exactAccruedDays: number | null;
   grossAccruedDays: number;
   openingBalance: number;
   carryForwardDays: number;
@@ -1312,29 +1530,38 @@ export interface AuthoritativeEarnedLeaveResult {
   usedDays: number;
   encashedDays: number;
   uncappedBalance: number;
-  /** Normal statutory accumulation cap (e.g., 40/60/80) — never silently absorbs refused leave. */
-  normalCapDays: number;
+  /** Normal statutory accumulation cap (e.g., 40/60/80) or null when unverified — never silently absorbs refused leave. */
+  normalCapDays: number | null;
   normalRemainingDays: number;
-  maxAccumulationCap: number;
+  maxAccumulationCap: number | null;
   cappedAtLimit: boolean;
   remainingDays: number;
-  /** Total available days including normal capped balance + separately preserved refused leave. */
+  /** Total available days including normal balance + separately preserved refused leave. */
   totalAvailableWithRefusedDays: number;
   encashableDays: number;
   ageClassification: WorkerAgeClassification;
   appliedRuleSource: string;
   appliedLegalSection: string;
   ruleVerificationStatus: 'verified' | 'UNVERIFIED' | 'override';
+  isOverrideApplied: boolean;
+  overrideSourceLabel: string | null;
+  overrideProvenance: EarnedLeaveOverrideConfig['provenance'] | null;
+  usedSegmentedAccrual: boolean;
+  segments: SegmentedEarnedLeaveSegment[];
+  warnings: string[];
 }
 
 /**
  * Single authoritative Earned Leave (EL) calculation engine shared across
- * LeavesPage, FinalSettlementPage, and Balance Ledger.
+ * LeavesPage, Dashboard LeaveSummaryHeroCard, FinalSettlementPage, and Balance Ledger.
  *
- * Phase 4.4:
- * - Optionally accepts `dateOfBirth` and `establishmentType` to resolve date-effective Sec. 117 rules.
- * - Enforces Sec. 117(5)/(6) normal accumulation caps ONLY on normal accrued/carried leave.
- * - Preserves Sec. 117(7) refused leave separately beyond the normal cap without silent discarding.
+ * Phase 4.4.1 guarantees:
+ * 1) Unverified age with a known establishmentType NEVER silently falls back to adult/adolescent divisor/cap.
+ *    Returns `calculationStatus: 'UNVERIFIED_AGE'` while preserving opening/carry-forward/manual/refused/used balances.
+ * 2) Verified statutory Section 117 rules ALWAYS take precedence over legacy default policy divisor/cap.
+ * 3) Explicit contractual/company overrides must be passed via `explicitOverride` and stay distinctly traceable.
+ * 4) When `workedDates` are supplied, segmented accrual runs in the real production path with exact rational math.
+ * 5) Preserves Phase 4.1.1 tenure eligibility (>= 12 months) and Section 117(7) refused leave beyond normal cap.
  */
 export function calculateAuthoritativeEarnedLeave(params: {
   joinDate?: string;
@@ -1342,8 +1569,10 @@ export function calculateAuthoritativeEarnedLeave(params: {
   dateOfBirth?: string | null;
   establishmentType?: EstablishmentType;
   eligibleWorkedDays: number;
-  divisor: number;
-  maxAccumulationCap: number;
+  workedDates?: string[] | ReadonlySet<string>;
+  divisor?: number | null;
+  maxAccumulationCap?: number | null;
+  explicitOverride?: EarnedLeaveOverrideConfig | null;
   minServiceMonths?: number;
   openingBalance?: number;
   carryForwardDays?: number;
@@ -1353,7 +1582,10 @@ export function calculateAuthoritativeEarnedLeave(params: {
   encashedDays?: number;
   encashmentEligible?: boolean;
 }): AuthoritativeEarnedLeaveResult {
-  const safeWorked = Math.max(0, Math.floor(Number.isFinite(params.eligibleWorkedDays) ? params.eligibleWorkedDays : 0));
+  const safeWorkedFallback = Math.max(
+    0,
+    Math.floor(Number.isFinite(params.eligibleWorkedDays) ? params.eligibleWorkedDays : 0)
+  );
   const ageRes = classifyWorkerAgeForDate({
     dateOfBirth: params.dateOfBirth,
     referenceDate: params.asOfDate,
@@ -1365,26 +1597,10 @@ export function calculateAuthoritativeEarnedLeave(params: {
         referenceDate: params.asOfDate,
       })
     : null;
-
-  const safeDivisor = Math.max(
-    1,
-    Math.floor(
-      Number.isFinite(params.divisor) && params.divisor > 0
-        ? params.divisor
-        : sec117Rule?.divisor ?? 18
-    )
-  );
-  const safeCap = Math.max(
-    1,
-    Number.isFinite(params.maxAccumulationCap) && params.maxAccumulationCap > 0
-      ? params.maxAccumulationCap
-      : sec117Rule?.normalCapDays ?? 40
-  );
   const minServiceMonths = Math.max(0, params.minServiceMonths ?? 12);
 
   let serviceMonths = 0;
   let serviceEligibilityStatus: ServiceEligibilityStatus = 'unverified_join_date';
-
   if (
     params.joinDate &&
     isValidIsoDateString(params.joinDate) &&
@@ -1396,10 +1612,8 @@ export function calculateAuthoritativeEarnedLeave(params: {
       serviceEligibilityStatus = serviceMonths >= minServiceMonths ? 'eligible' : 'under_tenure';
     }
   }
-
   const eligibleServiceCompleted =
     minServiceMonths === 0 ? true : serviceEligibilityStatus === 'eligible';
-  const grossAccruedDays = eligibleServiceCompleted ? Math.floor(safeWorked / safeDivisor) : 0;
 
   const openingBalance = Number(params.openingBalance ?? 0) || 0;
   const carryForwardDays = Math.max(0, Number(params.carryForwardDays ?? 0) || 0);
@@ -1408,7 +1622,184 @@ export function calculateAuthoritativeEarnedLeave(params: {
   const usedDays = Math.max(0, Number(params.usedDays ?? 0) || 0);
   const encashedDays = Math.max(0, Number(params.encashedDays ?? 0) || 0);
 
+  const hasValidExplicitOverride = Boolean(
+    params.explicitOverride &&
+      Number.isFinite(params.explicitOverride.divisor) &&
+      params.explicitOverride.divisor > 0 &&
+      params.explicitOverride.sourceLabel.trim()
+  );
+
+  let calculationStatus: EarnedLeaveCalculationStatus = 'verified_statutory';
+  let ruleVerificationStatus: AuthoritativeEarnedLeaveResult['ruleVerificationStatus'] = 'verified';
+  let resolvedDivisor: number | null = null;
+  let resolvedNormalCap: number | null = null;
+  let grossAccruedDays = 0;
+  let exactAccruedDays: number | null = null;
+  let eligibleWorkedDays = safeWorkedFallback;
+  let usedSegmentedAccrual = false;
+  let segments: SegmentedEarnedLeaveSegment[] = [];
+  let appliedRuleSource = sec117Rule?.source ?? 'Configured leave policy / override';
+  let appliedLegalSection = sec117Rule?.legalSection ?? 'Sec. 117';
+  let isOverrideApplied = false;
+  let overrideSourceLabel: string | null = null;
+  let overrideProvenance: EarnedLeaveOverrideConfig['provenance'] | null = null;
+  const warnings: string[] = [];
+
+  if (hasValidExplicitOverride && params.explicitOverride) {
+    // 1. Explicit, traceable contractual/company policy override
+    isOverrideApplied = true;
+    overrideSourceLabel = params.explicitOverride.sourceLabel.trim();
+    overrideProvenance = params.explicitOverride.provenance;
+    resolvedDivisor = Math.max(1, Math.floor(params.explicitOverride.divisor));
+    resolvedNormalCap =
+      typeof params.explicitOverride.normalCapDays === 'number' &&
+      Number.isFinite(params.explicitOverride.normalCapDays) &&
+      params.explicitOverride.normalCapDays > 0
+        ? params.explicitOverride.normalCapDays
+        : null;
+    calculationStatus = 'explicit_override';
+    ruleVerificationStatus = 'override';
+    appliedRuleSource = overrideSourceLabel;
+    appliedLegalSection = `Override (${overrideProvenance})`;
+
+    if (params.workedDates) {
+      const seen = new Set<string>();
+      for (const raw of params.workedDates) {
+        const d = typeof raw === 'string' ? raw.trim() : '';
+        if (!d || !isValidIsoDateString(d)) continue;
+        if (params.joinDate && isValidIsoDateString(params.joinDate) && compareIsoDates(d, params.joinDate) < 0) continue;
+        if (isValidIsoDateString(params.asOfDate) && compareIsoDates(d, params.asOfDate) > 0) continue;
+        seen.add(d);
+      }
+      eligibleWorkedDays = seen.size;
+    }
+
+    if (eligibleServiceCompleted) {
+      exactAccruedDays = Math.round((eligibleWorkedDays / resolvedDivisor) * 10000) / 10000;
+      grossAccruedDays = Math.floor(eligibleWorkedDays / resolvedDivisor);
+    }
+  } else if (params.establishmentType && sec117Rule) {
+    // 2. Statutory resolution mode — Section 117 takes strict precedence over legacy defaults
+    if (ageRes.classification === 'unverified') {
+      calculationStatus = 'UNVERIFIED_AGE';
+      ruleVerificationStatus = 'UNVERIFIED';
+      resolvedDivisor = null;
+      resolvedNormalCap = null;
+      grossAccruedDays = 0;
+      exactAccruedDays = null;
+      warnings.push('age_unverified_dob_missing_or_invalid');
+    } else if (params.workedDates) {
+      // Real production segmented accrual path
+      const segResult = calculateSegmentedEarnedLeaveAccrual({
+        joinDate: params.joinDate ?? '',
+        asOfDate: params.asOfDate,
+        dateOfBirth: params.dateOfBirth,
+        establishmentType: params.establishmentType,
+        workedDates: params.workedDates,
+      });
+      usedSegmentedAccrual = segResult.segments.length > 0;
+      segments = segResult.segments;
+      warnings.push(...segResult.warnings);
+
+      if (params.joinDate && isValidIsoDateString(params.joinDate) && isValidIsoDateString(params.asOfDate)) {
+        eligibleWorkedDays = segResult.totalWorkedDays;
+      }
+
+      if (segResult.calculationStatus === 'UNVERIFIED_AGE') {
+        calculationStatus = 'UNVERIFIED_AGE';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = null;
+        resolvedNormalCap = null;
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+      } else if (segResult.calculationStatus === 'UNVERIFIED_CATEGORY') {
+        calculationStatus = 'UNVERIFIED_CATEGORY';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = sec117Rule.divisor;
+        resolvedNormalCap = sec117Rule.normalCapDays;
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+      } else if (segResult.calculationStatus === 'INSUFFICIENT_DATA') {
+        calculationStatus = 'verified_statutory';
+        ruleVerificationStatus = 'verified';
+        resolvedDivisor = sec117Rule.divisor;
+        resolvedNormalCap = sec117Rule.normalCapDays;
+        // Missing/invalid join date -> Phase 4.1.1 ensures grossAccruedDays = 0
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+      } else {
+        calculationStatus = 'verified_statutory';
+        ruleVerificationStatus =
+          sec117Rule.capVerificationStatus === 'verified' ? 'verified' : 'UNVERIFIED';
+        resolvedDivisor = sec117Rule.divisor;
+        resolvedNormalCap = sec117Rule.normalCapDays;
+        if (eligibleServiceCompleted) {
+          exactAccruedDays = segResult.totalExactAccruedDays;
+          grossAccruedDays = segResult.totalAccruedDays;
+        }
+      }
+    } else {
+      // No workedDates supplied: check whether tenure crosses a legal transition boundary
+      const transitions = getRelevantEarnedLeaveTransitionDates({
+        joinDate: params.joinDate,
+        asOfDate: params.asOfDate,
+        dateOfBirth: params.dateOfBirth,
+        establishmentType: params.establishmentType,
+      });
+      if (sec117Rule.divisorVerificationStatus !== 'verified' || sec117Rule.divisor === null) {
+        calculationStatus = 'UNVERIFIED_CATEGORY';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = null;
+        resolvedNormalCap = null;
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+        warnings.push('establishment_category_unverified');
+      } else if (transitions.length > 0 && eligibleWorkedDays > 0 && eligibleServiceCompleted) {
+        // Cannot fabricate dated records across a transition boundary
+        calculationStatus = 'INSUFFICIENT_DATA';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = sec117Rule.divisor;
+        resolvedNormalCap = sec117Rule.normalCapDays;
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+        warnings.push('worked_dates_required_for_segmented_accrual');
+      } else {
+        calculationStatus = 'verified_statutory';
+        ruleVerificationStatus =
+          sec117Rule.capVerificationStatus === 'verified' ? 'verified' : 'UNVERIFIED';
+        resolvedDivisor = sec117Rule.divisor;
+        resolvedNormalCap = sec117Rule.normalCapDays;
+        if (eligibleServiceCompleted && resolvedDivisor > 0) {
+          exactAccruedDays = Math.round((eligibleWorkedDays / resolvedDivisor) * 10000) / 10000;
+          grossAccruedDays = Math.floor(eligibleWorkedDays / resolvedDivisor);
+        }
+        if (sec117Rule.capVerificationStatus === 'UNVERIFIED') {
+          warnings.push('accumulation_cap_unverified');
+        }
+      }
+    }
+  } else {
+    // 3. Backward-compatible explicit-input mode when establishmentType is omitted
+    resolvedDivisor =
+      typeof params.divisor === 'number' && Number.isFinite(params.divisor) && params.divisor > 0
+        ? Math.floor(params.divisor)
+        : 18;
+    resolvedNormalCap =
+      typeof params.maxAccumulationCap === 'number' &&
+      Number.isFinite(params.maxAccumulationCap) &&
+      params.maxAccumulationCap > 0
+        ? params.maxAccumulationCap
+        : 40;
+    calculationStatus = 'explicit_override';
+    ruleVerificationStatus = 'override';
+    if (eligibleServiceCompleted) {
+      exactAccruedDays = Math.round((eligibleWorkedDays / resolvedDivisor) * 10000) / 10000;
+      grossAccruedDays = Math.floor(eligibleWorkedDays / resolvedDivisor);
+    }
+  }
+
   // Separate normal leave pool from Sec. 117(7) refused leave so refused leave is NEVER silently capped/discarded.
+  // Historical balances (opening, carry-forward, manual adjustments, refused leave, used, encashed) are ALWAYS preserved.
   const rawNormalPool =
     openingBalance +
     grossAccruedDays +
@@ -1418,21 +1809,33 @@ export function calculateAuthoritativeEarnedLeave(params: {
     encashedDays;
   const normalDeficit = rawNormalPool < 0 ? Math.abs(rawNormalPool) : 0;
   const normalUncappedPositive = Math.max(0, round2(rawNormalPool));
-  const normalCappedAtLimit = normalUncappedPositive > safeCap;
-  const normalRemainingDays = Math.min(safeCap, normalUncappedPositive);
+  const normalCappedAtLimit =
+    resolvedNormalCap !== null && normalUncappedPositive > resolvedNormalCap;
+  const normalRemainingDays =
+    resolvedNormalCap !== null
+      ? Math.min(resolvedNormalCap, normalUncappedPositive)
+      : normalUncappedPositive;
 
   // Refused leave stays intact beyond the normal cap; only consumed if usage exceeds the entire normal pool.
   const refusedLeavePreservedDays = Math.max(0, round2(refusedLeaveAdjustments - normalDeficit));
   const totalAvailableWithRefusedDays = round2(normalRemainingDays + refusedLeavePreservedDays);
   const uncappedBalance = Math.max(0, round2(rawNormalPool + refusedLeaveAdjustments));
   const encashableDays = params.encashmentEligible === false ? 0 : totalAvailableWithRefusedDays;
+  const hasUnverifiedCalculation =
+    calculationStatus === 'UNVERIFIED_AGE' ||
+    calculationStatus === 'UNVERIFIED_CATEGORY' ||
+    calculationStatus === 'INSUFFICIENT_DATA' ||
+    ruleVerificationStatus === 'UNVERIFIED';
 
   return {
+    calculationStatus,
+    hasUnverifiedCalculation,
     eligibleServiceCompleted,
     serviceEligibilityStatus,
     serviceMonths,
-    eligibleWorkedDays: safeWorked,
-    divisor: safeDivisor,
+    eligibleWorkedDays,
+    divisor: resolvedDivisor,
+    exactAccruedDays,
     grossAccruedDays,
     openingBalance,
     carryForwardDays,
@@ -1442,21 +1845,23 @@ export function calculateAuthoritativeEarnedLeave(params: {
     usedDays,
     encashedDays,
     uncappedBalance,
-    normalCapDays: safeCap,
+    normalCapDays: resolvedNormalCap,
     normalRemainingDays,
-    maxAccumulationCap: safeCap,
+    maxAccumulationCap: resolvedNormalCap,
     cappedAtLimit: normalCappedAtLimit,
     remainingDays: totalAvailableWithRefusedDays,
     totalAvailableWithRefusedDays,
     encashableDays,
     ageClassification: ageRes.classification,
-    appliedRuleSource: sec117Rule?.source ?? 'Configured leave policy / override',
-    appliedLegalSection: sec117Rule?.legalSection ?? 'Sec. 117',
-    ruleVerificationStatus: sec117Rule
-      ? sec117Rule.divisorVerificationStatus === 'verified'
-        ? 'verified'
-        : 'UNVERIFIED'
-      : 'override',
+    appliedRuleSource,
+    appliedLegalSection,
+    ruleVerificationStatus,
+    isOverrideApplied,
+    overrideSourceLabel,
+    overrideProvenance,
+    usedSegmentedAccrual,
+    segments,
+    warnings,
   };
 }
 
@@ -1511,6 +1916,7 @@ export function computeLeaveBalanceForRule(params: {
   adjustments: LeaveBalanceAdjustment[];
   reservePendingBalance?: boolean;
   eligibleWorkedDaysForYear?: number;
+  workedDatesForYear?: string[] | ReadonlySet<string>;
   joinDate?: string;
   asOfDate?: string;
   dateOfBirth?: string | null;
@@ -1523,6 +1929,7 @@ export function computeLeaveBalanceForRule(params: {
     adjustments,
     reservePendingBalance = false,
     eligibleWorkedDaysForYear = 0,
+    workedDatesForYear,
     joinDate,
     asOfDate = `${year}-12-31`,
     dateOfBirth,
@@ -1620,14 +2027,27 @@ export function computeLeaveBalanceForRule(params: {
   let ageClassification: WorkerAgeClassification | undefined;
 
   if (rule.accrual_method === 'per_workday') {
+    const isExplicitCompanyOverride =
+      rule.source_type === 'company_policy' && rule.id !== 'rule-annual-2006' && rule.accrual_rate > 0;
+    const explicitOverride: EarnedLeaveOverrideConfig | null = isExplicitCompanyOverride
+      ? {
+          divisor: rule.accrual_rate,
+          normalCapDays: rule.max_accumulation > 0 ? rule.max_accumulation : null,
+          sourceLabel: rule.legal_source || rule.label_en || 'Company Policy',
+          provenance: 'company_policy',
+        }
+      : null;
+
     const el = calculateAuthoritativeEarnedLeave({
       joinDate,
       asOfDate,
       dateOfBirth,
       establishmentType,
       eligibleWorkedDays: eligibleWorkedDaysForYear,
-      divisor: rule.accrual_rate > 0 ? rule.accrual_rate : 18,
-      maxAccumulationCap: rule.max_accumulation > 0 ? rule.max_accumulation : 40,
+      workedDates: workedDatesForYear,
+      divisor: isExplicitCompanyOverride ? rule.accrual_rate : undefined,
+      maxAccumulationCap: isExplicitCompanyOverride ? rule.max_accumulation : undefined,
+      explicitOverride,
       minServiceMonths: rule.min_service_months,
       openingBalance,
       carryForwardDays: carryForward,
@@ -1642,7 +2062,7 @@ export function computeLeaveBalanceForRule(params: {
     cappedAtLimit = el.cappedAtLimit;
     remainingBalance = el.remainingDays;
     refusedLeavePreserved = el.refusedLeavePreservedDays;
-    normalCapDays = el.normalCapDays;
+    normalCapDays = el.normalCapDays ?? undefined;
     ageClassification = el.ageClassification;
   } else if (rule.accrual_method === 'per_service_period') {
     let completedMonths = 0;
@@ -1747,7 +2167,7 @@ export function computeAllLeaveBalances(params: {
     dateOfBirth,
   } = params;
 
-  const eligibleWorkedDaysForYear = countEligibleWorkedDaysForEarnedLeave({
+  const workedDatesForYear = getEligibleWorkedDatesForEarnedLeave({
     attendance,
     overtime,
     leaves,
@@ -1764,7 +2184,8 @@ export function computeAllLeaveBalances(params: {
       leaves,
       adjustments,
       reservePendingBalance: policy.reserve_pending_balance,
-      eligibleWorkedDaysForYear,
+      eligibleWorkedDaysForYear: workedDatesForYear.length,
+      workedDatesForYear,
       joinDate,
       asOfDate,
       dateOfBirth,

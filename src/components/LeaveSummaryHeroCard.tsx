@@ -342,6 +342,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
       holidayEvents: scopedHolidayEvents,
       policy: leavePolicy,
       joinDate: profile.join_date,
+      dateOfBirth: profile.date_of_birth,
       asOfDate: today,
     });
 
@@ -384,6 +385,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     leaves,
     overtime,
     profile.join_date,
+    profile.date_of_birth,
     today,
   ]);
 

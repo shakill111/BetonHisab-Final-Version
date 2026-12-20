@@ -3,6 +3,7 @@ import type {
   EstablishmentType,
   HolidayEvent,
   LanguagePref,
+  LeaveBalanceAdjustment,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
@@ -41,10 +42,15 @@ import { isExtraWageHolidayDutyRecord, isOvertimeOnlyDutyRecord } from './friday
 import {
   ACTIVE_LEAVE_STATUSES,
   DEFAULT_WEEKLY_OFF_DAY,
+  calculateAuthoritativeEarnedLeave,
   classifyWorkerAgeForDate,
+  getEligibleWorkedDatesForEarnedLeave,
   isConfiguredWeeklyOffDate,
   resolveSection117EarnedLeaveRule,
+  type AuthoritativeEarnedLeaveResult,
+  type EarnedLeaveCalculationStatus,
   type Section117RuleResolution,
+  type SegmentedEarnedLeaveSegment,
 } from './leaveHolidayEngine';
 import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
@@ -760,6 +766,15 @@ export interface AppSettlementReconciliation {
     firstLoggedDate: string | null;
     ageClassification?: WorkerAgeClassification;
     section117Rule?: Section117RuleResolution;
+    eligibleWorkedDates?: string[];
+    calculationStatus?: EarnedLeaveCalculationStatus;
+    divisor?: number | null;
+    normalCapDays?: number | null;
+    grossAccruedDays?: number;
+    remainingDays?: number;
+    usedSegmentedAccrual?: boolean;
+    segments?: SegmentedEarnedLeaveSegment[];
+    authoritativeResult?: AuthoritativeEarnedLeaveResult;
   };
   unpaid: {
     unpaidMonths: UnpaidMonthReconciliation[];
@@ -875,6 +890,7 @@ export function reconcileAppDataForSettlement(params: {
   leaves: LeaveRequest[];
   paySlips: PaySlip[];
   holidayEvents?: HolidayEvent[];
+  leaveAdjustments?: LeaveBalanceAdjustment[];
   weeklyOffDay?: number;
   establishmentType?: EstablishmentType;
   dateOfBirth?: string | null;
@@ -890,6 +906,8 @@ export function reconcileAppDataForSettlement(params: {
     overtime,
     leaves,
     paySlips,
+    holidayEvents = [],
+    leaveAdjustments = [],
     weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
     establishmentType = 'factory',
     dateOfBirth = profile.date_of_birth ?? null,
@@ -1347,6 +1365,48 @@ export function reconcileAppDataForSettlement(params: {
   );
   const pendingDeductions = roundCurrency(pendingAdvanceDeduction + pendingOtherDeduction);
 
+  const eligibleWorkedDates = isValidRange
+    ? getEligibleWorkedDatesForEarnedLeave({
+        attendance: userAtt,
+        overtime: userOt,
+        leaves: leaves.filter((l) => matchesScopedUser(l.user_id, scopedUserId)),
+        holidayEvents: holidayEvents.filter((h) => matchesScopedUser(h.user_id, scopedUserId)),
+        joinDate,
+        asOfDate: separationDate,
+        weeklyOffDay,
+      })
+    : [];
+
+  const annualAdjustments = leaveAdjustments.filter(
+    (a) => matchesScopedUser(a.user_id, scopedUserId) && a.leave_type === 'annual'
+  );
+  const openingBalance = annualAdjustments
+    .filter((a) => a.adjustment_type === 'opening_balance')
+    .reduce((sum, a) => sum + a.days, 0);
+  const carryForwardDays = annualAdjustments
+    .filter((a) => a.adjustment_type === 'carry_forward')
+    .reduce((sum, a) => sum + a.days, 0);
+  const manualAdjustments = annualAdjustments
+    .filter((a) => a.adjustment_type === 'manual_adjustment')
+    .reduce((sum, a) => sum + a.days, 0);
+  const refusedLeaveAdjustments = annualAdjustments
+    .filter((a) => a.adjustment_type === 'refused_leave_adjustment')
+    .reduce((sum, a) => sum + Math.max(0, a.days), 0);
+
+  const authoritativeEl = calculateAuthoritativeEarnedLeave({
+    joinDate,
+    asOfDate: separationDate,
+    dateOfBirth,
+    establishmentType,
+    eligibleWorkedDays: eligibleWorkedDates.length + extraSlipPresentDays,
+    workedDates: eligibleWorkedDates,
+    openingBalance,
+    carryForwardDays,
+    manualAdjustments,
+    refusedLeaveAdjustments,
+    usedDays: approvedAnnualLeaveTakenDays,
+  });
+
   const ageRes = classifyWorkerAgeForDate({
     dateOfBirth,
     referenceDate: separationDate,
@@ -1372,6 +1432,15 @@ export function reconcileAppDataForSettlement(params: {
       firstLoggedDate,
       ageClassification: ageRes.classification,
       section117Rule,
+      eligibleWorkedDates,
+      calculationStatus: authoritativeEl.calculationStatus,
+      divisor: authoritativeEl.divisor,
+      normalCapDays: authoritativeEl.normalCapDays,
+      grossAccruedDays: authoritativeEl.grossAccruedDays,
+      remainingDays: authoritativeEl.remainingDays,
+      usedSegmentedAccrual: authoritativeEl.usedSegmentedAccrual,
+      segments: authoritativeEl.segments,
+      authoritativeResult: authoritativeEl,
     },
     unpaid: {
       unpaidMonths,

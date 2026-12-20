@@ -254,7 +254,14 @@ export function isValidIsoDateString(value: string | null | undefined): value is
   if (!value || typeof value !== 'string') return false;
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
-  return parseIsoDateParts(trimmed) !== null;
+  const parts = parseIsoDateParts(trimmed);
+  if (!parts) return false;
+  const check = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  return (
+    check.getUTCFullYear() === parts.year &&
+    check.getUTCMonth() + 1 === parts.month &&
+    check.getUTCDate() === parts.day
+  );
 }
 
 function parseComparableTimestampLocal(value: unknown): number | null {

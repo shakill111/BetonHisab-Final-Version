@@ -132,6 +132,7 @@ export const FinalSettlementPage: React.FC = () => {
     attendance,
     overtime,
     leaves,
+    leaveAdjustments,
     holidayEvents,
     leavePolicy,
     workplaceSettingsVersions,
@@ -262,6 +263,7 @@ export const FinalSettlementPage: React.FC = () => {
         leaves,
         paySlips,
         holidayEvents,
+        leaveAdjustments,
         weeklyOffDay: leavePolicy.weekly_off_day,
         establishmentType: leavePolicy.establishment_type,
         dateOfBirth: profile.date_of_birth,
@@ -273,6 +275,7 @@ export const FinalSettlementPage: React.FC = () => {
       attendance,
       holidayEvents,
       joinDate,
+      leaveAdjustments,
       leavePolicy.weekly_off_day,
       leavePolicy.establishment_type,
       leaves,
@@ -321,6 +324,16 @@ export const FinalSettlementPage: React.FC = () => {
       separationDate: today,
     });
     if (!initEligibility.isEligible) {
+      return '0';
+    }
+    const authRes = appReconciliation.earnedLeave.authoritativeResult;
+    if (
+      resolvedInitialPrefs.leaveDivisorSource === 'default' &&
+      authRes &&
+      (authRes.calculationStatus === 'UNVERIFIED_AGE' ||
+        authRes.calculationStatus === 'UNVERIFIED_CATEGORY' ||
+        authRes.calculationStatus === 'INSUFFICIENT_DATA')
+    ) {
       return '0';
     }
     const initCalc = calculateEarnedLeaveFromAttendance({
@@ -451,6 +464,27 @@ export const FinalSettlementPage: React.FC = () => {
       setEarnedLeaveDaysInput('0');
       return;
     }
+    const authRes = appReconciliation.earnedLeave.authoritativeResult;
+    const hasExplicitOverride =
+      leaveDivisorSource === 'explicit' || leaveMaxCapSource === 'explicit';
+    if (!hasExplicitOverride && authRes) {
+      if (
+        authRes.calculationStatus === 'UNVERIFIED_AGE' ||
+        authRes.calculationStatus === 'UNVERIFIED_CATEGORY' ||
+        authRes.calculationStatus === 'INSUFFICIENT_DATA'
+      ) {
+        setEarnedLeaveDaysInput('0');
+        return;
+      }
+      if (
+        leaveSourceMode === 'logs' &&
+        authRes.calculationStatus === 'verified_statutory' &&
+        !hasManualTakenLeaveEditRef.current
+      ) {
+        setEarnedLeaveDaysInput(String(authRes.remainingDays));
+        return;
+      }
+    }
     const calc = calculateEarnedLeaveFromAttendance({
       presentDays: worked,
       takenAnnualLeaveDays: Math.max(0, Number(takenAnnualLeaveInput) || 0),
@@ -460,12 +494,15 @@ export const FinalSettlementPage: React.FC = () => {
     setEarnedLeaveDaysInput(String(calc.remainingDays));
   }, [
     appReconciliation.earnedLeave.appLoggedWorkedDays,
+    appReconciliation.earnedLeave.authoritativeResult,
     appReconciliation.earnedLeave.hybridWorkedDays,
     appReconciliation.earnedLeave.tenureEstimatedWorkedDays,
     autoSyncLeaveFromTenure,
     isStatutoryElEligible,
     leaveDivisor,
+    leaveDivisorSource,
     leaveMaxCap,
+    leaveMaxCapSource,
     leaveSourceMode,
     takenAnnualLeaveInput,
   ]);
@@ -1968,10 +2005,57 @@ export const FinalSettlementPage: React.FC = () => {
                 </div>
               )}
 
+              {(() => {
+                const status = appReconciliation.earnedLeave.calculationStatus;
+                const hasOverride =
+                  leaveDivisorSource === 'explicit' || leaveMaxCapSource === 'explicit';
+                if (
+                  hasOverride ||
+                  (status !== 'UNVERIFIED_AGE' &&
+                    status !== 'UNVERIFIED_CATEGORY' &&
+                    status !== 'INSUFFICIENT_DATA')
+                ) {
+                  return null;
+                }
+                return (
+                  <div
+                    role="note"
+                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]"
+                  >
+                    <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {status === 'UNVERIFIED_AGE'
+                          ? language === 'bn'
+                            ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
+                            : 'DOB missing — statutory rate not assumed'
+                          : status === 'INSUFFICIENT_DATA'
+                            ? language === 'bn'
+                              ? 'রূপান্তর তারিখের মধ্যে কাজের তারিখ অসম্পূর্ণ'
+                              : 'Missing worked dates across transition'
+                            : language === 'bn'
+                              ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
+                              : 'Unverified establishment/age category'}
+                      </span>
+                    </p>
+                    <p className="mt-1">
+                      {language === 'bn'
+                        ? 'প্রোফাইলে জন্মতারিখ যোগ করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড (ডিভাইজর/সীমা) নির্বাচন করুন।'
+                        : 'Add your date of birth in settings, or explicitly select a divisor/cap override below.'}
+                    </p>
+                  </div>
+                );
+              })()}
+
               {/* Accrual Rate (14 vs 18 days) */}
               <div className="space-y-1.5">
                 <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
                   {t('settlement.leaveDivisorLabel')}
+                  {leaveDivisorSource === 'explicit'
+                    ? language === 'bn'
+                      ? ' (ওভাররাইড)'
+                      : ' (override)'
+                    : ''}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {([14, 18] as EarnedLeaveDivisor[]).map((div) => {
@@ -2012,6 +2096,11 @@ export const FinalSettlementPage: React.FC = () => {
               <div className="space-y-1.5">
                 <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
                   {t('settlement.leaveCapLabel')}
+                  {leaveMaxCapSource === 'explicit'
+                    ? language === 'bn'
+                      ? ' (ওভাররাইড)'
+                      : ' (override)'
+                    : ''}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {([40, 60] as EarnedLeaveMaxCap[]).map((cap) => {

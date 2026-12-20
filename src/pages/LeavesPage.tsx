@@ -45,8 +45,8 @@ import { buildAlternativeHolidayLinks } from '../utils/fridayDutyEngine';
 import {
   calculateAuthoritativeEarnedLeave,
   computeAllLeaveBalances,
-  countEligibleWorkedDaysForEarnedLeave,
   evaluateMaternityEligibility,
+  getEligibleWorkedDatesForEarnedLeave,
   findAmbiguousOffDayAttendanceDates,
   getDefaultAccrualDivisorForEstablishment,
   getDefaultEarnedLeaveCapForEstablishment,
@@ -336,9 +336,9 @@ export const LeavesPage: React.FC = () => {
     ]
   );
 
-  const eligibleWorkedDays = useMemo(
+  const eligibleWorkedDates = useMemo(
     () =>
-      countEligibleWorkedDaysForEarnedLeave({
+      getEligibleWorkedDatesForEarnedLeave({
         attendance: scopedAttendance,
         overtime: scopedOvertime,
         leaves: scopedLeaves,
@@ -349,6 +349,7 @@ export const LeavesPage: React.FC = () => {
       }),
     [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
   );
+  const eligibleWorkedDays = eligibleWorkedDates.length;
 
   const ambiguousOffDayDates = useMemo(
     () =>
@@ -374,14 +375,30 @@ export const LeavesPage: React.FC = () => {
     const annualAdjs = scopedLeaveAdjustments.filter(
       (a) => a.leave_year === selectedYear && a.leave_type === 'annual'
     );
+    const isExplicitCompanyRule = Boolean(
+      annualRule &&
+        annualRule.source_type === 'company_policy' &&
+        annualRule.id !== 'rule-annual-2006' &&
+        annualRule.accrual_rate > 0
+    );
     return calculateAuthoritativeEarnedLeave({
       joinDate: profile.join_date,
       asOfDate: asOfDateForYear,
       dateOfBirth: profile.date_of_birth,
       establishmentType: leavePolicy.establishment_type,
       eligibleWorkedDays,
-      divisor: annualRule?.accrual_rate || leavePolicy.earned_leave_divisor || 18,
-      maxAccumulationCap: annualRule?.max_accumulation || leavePolicy.earned_leave_max_cap || 40,
+      workedDates: eligibleWorkedDates,
+      explicitOverride: isExplicitCompanyRule
+        ? {
+            divisor: annualRule!.accrual_rate,
+            normalCapDays:
+              annualRule!.max_accumulation > 0 ? annualRule!.max_accumulation : null,
+            sourceLabel:
+              (language === 'bn' ? annualRule!.label_bn : annualRule!.label_en) ||
+              'Company policy override',
+            provenance: 'company_policy',
+          }
+        : null,
       minServiceMonths: annualRule?.min_service_months ?? 12,
       openingBalance: annualAdjs
         .filter((a) => a.adjustment_type === 'opening_balance')
@@ -407,10 +424,10 @@ export const LeavesPage: React.FC = () => {
     leavePolicy.establishment_type,
     asOfDateForYear,
     eligibleWorkedDays,
+    eligibleWorkedDates,
     annualRule,
-    leavePolicy.earned_leave_divisor,
-    leavePolicy.earned_leave_max_cap,
     annualBalance,
+    language,
   ]);
 
   const maternityCheck = useMemo(
@@ -1390,8 +1407,32 @@ export const LeavesPage: React.FC = () => {
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">{t('leaves.elEngineSubtitle')}</p>
               </div>
-              <span className="text-[10px] font-extrabold text-[#C85A00] dark:text-[#FCD34D]">
-                {t('leaves.verifyBadge_unverified')}
+              <span
+                className={`text-[10px] font-extrabold ${
+                  authoritativeEl.calculationStatus === 'verified_statutory'
+                    ? 'text-[#047857] dark:text-[#6EE7B7]'
+                    : authoritativeEl.calculationStatus === 'explicit_override'
+                      ? 'text-[#0369A1] dark:text-[#7DD3FC]'
+                      : 'text-[#C85A00] dark:text-[#FCD34D]'
+                }`}
+              >
+                {authoritativeEl.calculationStatus === 'verified_statutory'
+                  ? language === 'bn'
+                    ? 'যাচাইকৃত (ধারা ১১৭)'
+                    : 'Verified (Sec. 117)'
+                  : authoritativeEl.calculationStatus === 'explicit_override'
+                    ? language === 'bn'
+                      ? 'কোম্পানি ওভাররাইড'
+                      : 'Explicit override'
+                    : authoritativeEl.calculationStatus === 'UNVERIFIED_AGE'
+                      ? language === 'bn'
+                        ? 'অযাচাইকৃত বয়স'
+                        : 'Unverified age'
+                      : authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA'
+                        ? language === 'bn'
+                          ? 'অপর্যাপ্ত তারিখ তথ্য'
+                          : 'Insufficient date data'
+                        : t('leaves.verifyBadge_unverified')}
               </span>
             </div>
 
@@ -1405,7 +1446,9 @@ export const LeavesPage: React.FC = () => {
               <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elDivisor')}</p>
                 <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
-                  1:{formatNumberLocalized(authoritativeEl.divisor, language)}
+                  {authoritativeEl.divisor !== null
+                    ? `1:${formatNumberLocalized(authoritativeEl.divisor, language)}`
+                    : '—'}
                 </p>
               </div>
               <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3">
@@ -1418,7 +1461,9 @@ export const LeavesPage: React.FC = () => {
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elRemainingCap')}</p>
                 <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
                   {formatNumberLocalized(authoritativeEl.normalRemainingDays, language)} /{' '}
-                  {formatNumberLocalized(authoritativeEl.normalCapDays, language)}
+                  {authoritativeEl.normalCapDays !== null
+                    ? formatNumberLocalized(authoritativeEl.normalCapDays, language)
+                    : '—'}
                 </p>
                 {authoritativeEl.refusedLeavePreservedDays > 0 && (
                   <p className="text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC] mt-0.5">
@@ -1448,7 +1493,51 @@ export const LeavesPage: React.FC = () => {
               </span>
               <span className="text-[var(--text-muted)]">·</span>
               <span className="text-[var(--text-muted)]">{authoritativeEl.appliedLegalSection}</span>
+              {authoritativeEl.usedSegmentedAccrual && authoritativeEl.segments.length > 1 && (
+                <>
+                  <span className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[#0369A1] dark:text-[#7DD3FC]">
+                    {language === 'bn'
+                      ? `${formatNumberLocalized(authoritativeEl.segments.length, language)} ধাপে হিসাবকৃত`
+                      : `${formatNumberLocalized(authoritativeEl.segments.length, language)} segments`}
+                  </span>
+                </>
+              )}
+              {authoritativeEl.isOverrideApplied && authoritativeEl.overrideSourceLabel && (
+                <>
+                  <span className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[#0369A1] dark:text-[#7DD3FC]">
+                    {authoritativeEl.overrideSourceLabel}
+                  </span>
+                </>
+              )}
             </div>
+            {authoritativeEl.calculationStatus === 'UNVERIFIED_AGE' && (
+              <p
+                role="note"
+                className="text-xs font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-start gap-1.5"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {language === 'bn'
+                    ? 'জন্মতারিখ না থাকায় ধারা ১১৭-এর বিধিবদ্ধ ডিভাইজর ও সীমা অনুমান করা হয়নি। বর্তমান ব্যালেন্স সংরক্ষিত আছে — প্রোফাইল সেটিংসে জন্মতারিখ যোগ করুন।'
+                    : 'Date of birth is missing, so no statutory Sec. 117 divisor or cap has been assumed. Existing balances are preserved — add your date of birth in settings.'}
+                </span>
+              </p>
+            )}
+            {authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA' && (
+              <p
+                role="note"
+                className="text-xs font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-start gap-1.5"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {language === 'bn'
+                    ? 'বয়স বা আইন পরিবর্তনের তারিখের আগে-পরে কাজের সঠিক তারিখ নেই। নির্ভুল হিসাবের জন্য তারিখভিত্তিক হাজিরা তথ্য প্রয়োজন।'
+                    : 'Exact worked dates across a rule or age transition boundary are missing. Date-level attendance logs are required for verified accrual.'}
+                </span>
+              </p>
+            )}
             {!authoritativeEl.eligibleServiceCompleted && (
               <p className="text-xs font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
