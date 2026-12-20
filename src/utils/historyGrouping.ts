@@ -1,9 +1,14 @@
-import type { AttendanceRecord, OvertimeRecord, WageGrade } from '../types/rmg';
+import type { AttendanceRecord, HolidayEvent, OvertimeRecord, WageGrade } from '../types/rmg';
 import {
   calculateDailyEarningBreakdown,
   type DailyEarningBreakdown,
 } from './calculations';
-import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
+import {
+  classifyDayDuty,
+  type DayDutyClassificationResult,
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+} from './fridayDutyEngine';
 import { deduplicateAttendanceByDate, deduplicateOvertimeByDate } from './salaryCore';
 
 export interface UnifiedDayLog {
@@ -11,6 +16,7 @@ export interface UnifiedDayLog {
   att?: AttendanceRecord;
   ot?: OvertimeRecord;
   breakdown: DailyEarningBreakdown;
+  classification: DayDutyClassificationResult;
 }
 
 export interface MonthLogGroup {
@@ -21,14 +27,18 @@ export interface MonthLogGroup {
   presentCount: number;
   generalDutyCount: number;
   fridayOvertimeOnlyCount: number;
+  weekdayOtOnlyCount: number;
+  needsReviewCount: number;
 }
 
 export function buildMonthlyGroupedHistory(params: {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   grade: WageGrade;
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
 }): MonthLogGroup[] {
-  const { attendance, overtime, grade } = params;
+  const { attendance, overtime, grade, holidayEvents = [], weeklyOffDay = 5 } = params;
 
   const attMap = deduplicateAttendanceByDate(attendance);
   const otMap = deduplicateOvertimeByDate(overtime);
@@ -43,12 +53,21 @@ export function buildMonthlyGroupedHistory(params: {
     const monthYear = date.slice(0, 7);
     const att = attMap.get(date);
     const ot = otMap.get(date);
+    const classification = classifyDayDuty({
+      date,
+      attendance: att ?? null,
+      overtime: ot ?? null,
+      holidayEvents,
+      weeklyOffDay,
+    });
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
+      date,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
       dutyType: att?.duty_type,
       alternativeHolidayDate: att?.alternative_holiday_date,
       overtimeDutyType: ot?.duty_type,
+      weeklyOffDay,
       grade,
       otEarned: ot?.calculated_amount ?? 0,
     });
@@ -63,11 +82,13 @@ export function buildMonthlyGroupedHistory(params: {
         presentCount: 0,
         generalDutyCount: 0,
         fridayOvertimeOnlyCount: 0,
+        weekdayOtOnlyCount: 0,
+        needsReviewCount: 0,
       };
       groupMap.set(monthYear, group);
     }
 
-    group.logs.push({ date, att, ot, breakdown });
+    group.logs.push({ date, att, ot, breakdown, classification });
     group.totalOtHours = Number((group.totalOtHours + (ot?.hours ?? 0)).toFixed(2));
     group.totalEarned = Number((group.totalEarned + breakdown.total).toFixed(2));
     if (
@@ -84,6 +105,11 @@ export function buildMonthlyGroupedHistory(params: {
     }
     if (isOvertimeOnlyDutyRecord(ot, att)) {
       group.fridayOvertimeOnlyCount += 1;
+    } else if (classification.isOrdinaryWeekdayOtOnly) {
+      group.weekdayOtOnlyCount += 1;
+    }
+    if (classification.needsReview) {
+      group.needsReviewCount += 1;
     }
   }
 

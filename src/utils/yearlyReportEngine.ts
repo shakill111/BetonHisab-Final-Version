@@ -11,6 +11,10 @@ import type {
 import { matchesScopedUser, roundCurrency } from './salaryCore';
 import { calculateMonthSalary } from './salaryEngine';
 import { formatMonthYearLocalized, toBengaliDigits } from './dateHelpers';
+import {
+  evaluateWorkingHoursSummary,
+  type WorkingHoursEvaluationResult,
+} from './fridayDutyEngine';
 
 const EN_SHORT_MONTHS = [
   'Jan',
@@ -85,6 +89,7 @@ export interface YearlyReportSummary {
   totalOtAndAllowances: number;
   months: YearlyMonthReportRow[];
   breakdown: IncomeBreakdownSlice[];
+  workingHoursSummary: WorkingHoursEvaluationResult;
 }
 
 export interface BuildYearlyReportParams {
@@ -96,6 +101,7 @@ export interface BuildYearlyReportParams {
   overtime: OvertimeRecord[];
   leaves?: LeaveRequest[];
   holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
   paySlips: PaySlip[];
   language: LanguagePref;
   labels?: {
@@ -119,6 +125,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     overtime,
     leaves = [],
     holidayEvents = [],
+    weeklyOffDay = 5,
     paySlips,
     language,
     labels = {
@@ -203,6 +210,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         overtime,
         leaves,
         holidayEvents,
+        weeklyOffDay,
         manualTargetBonus: profile.target_bonus ?? 0,
       });
       const bonuses = round2(calc.attendanceBonus + calc.targetBonus + calc.festivalBonus);
@@ -291,6 +299,15 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     },
   ];
 
+  const workingHoursSummary = evaluateWorkingHoursSummary({
+    attendance: attendance.filter((a) => matchesScopedUser(a.user_id, userId)),
+    overtime: overtime.filter((o) => matchesScopedUser(o.user_id, userId)),
+    holidayEvents: holidayEvents.filter((h) => matchesScopedUser(h.user_id, userId)),
+    startDate: `${year}-01-01`,
+    endDate: `${year}-12-31`,
+    weeklyOffDay,
+  });
+
   return {
     year,
     activeMonthsCount,
@@ -303,6 +320,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     totalOtAndAllowances,
     months,
     breakdown,
+    workingHoursSummary,
   };
 }
 

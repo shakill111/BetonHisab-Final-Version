@@ -178,7 +178,7 @@ export interface NotificationPreferences {
 }
 
 export type AttendanceDutyType = 'normal' | 'general_duty' | 'holiday_duty';
-export type AlternativeHolidayStatus = 'scheduled' | 'taken';
+export type AlternativeHolidayStatus = 'scheduled' | 'pending_confirmation' | 'taken';
 export type OvertimeDutyType = 'regular_ot' | 'general_duty_ot' | 'overtime_duty';
 export type OvertimeEntryMethod = 'hours' | 'time_range' | 'end_time';
 

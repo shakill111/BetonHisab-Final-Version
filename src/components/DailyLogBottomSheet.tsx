@@ -1101,7 +1101,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <span className="text-[#9333EA] dark:text-[#C084FC]">
                               {linkedFromGeneralDuty.status === 'scheduled'
                                 ? t('fridayDuty.statusScheduled')
-                                : t('fridayDuty.statusTaken')}
+                                : linkedFromGeneralDuty.status === 'taken'
+                                  ? t('fridayDuty.statusTaken')
+                                  : t('fridayDuty.statusPendingConfirmation')}
                             </span>
                           </p>
                           <p className="text-[var(--text-secondary)] mt-0.5">
@@ -1370,7 +1372,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               {altHolidayStatusPreview === 'scheduled'
                                 ? t('fridayDuty.statusScheduled')
-                                : t('fridayDuty.statusTaken')}
+                                : altHolidayStatusPreview === 'taken'
+                                  ? t('fridayDuty.statusTaken')
+                                  : t('fridayDuty.statusPendingConfirmation')}
                             </span>
                           )}
                         </div>

@@ -420,7 +420,8 @@ test('TEST K, L, M: General Duty Alt Holiday, OT-Only Duty, and General Duty + A
   ];
 
   const links = buildAlternativeHolidayLinks(attendance, '2026-12-15');
-  assert.equal(links.takenCount, 1);
+  assert.equal(links.takenCount, 0);
+  assert.equal(links.pendingConfirmationCount, 1);
   assert.equal(links.scheduledCount, 1);
 
   assert.equal(

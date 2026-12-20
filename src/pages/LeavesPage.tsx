@@ -1360,7 +1360,9 @@ export const LeavesPage: React.FC = () => {
                     <span className="text-[10px] font-extrabold text-[#7E22CE] dark:text-[#D8B4FE]">
                       {lk.status === 'scheduled'
                         ? t('fridayDuty.statusScheduled')
-                        : t('fridayDuty.statusTaken')}
+                        : lk.status === 'taken'
+                          ? t('fridayDuty.statusTaken')
+                          : t('fridayDuty.statusPendingConfirmation')}
                     </span>
                   </li>
                 ))}

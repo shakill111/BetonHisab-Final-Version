@@ -45,6 +45,7 @@ import {
   getTodayIsoDate,
 } from '../utils/dateHelpers';
 import {
+  classifyDayDuty,
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
 } from '../utils/fridayDutyEngine';
@@ -157,6 +158,13 @@ export const DashboardPage: React.FC = () => {
     for (const ot of overtime) {
       const matchingAtt = attendance.find((a) => a.date === ot.date);
       const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt);
+      const dayInfo = classifyDayDuty({
+        date: ot.date,
+        attendance: matchingAtt ?? null,
+        overtime: ot,
+        holidayEvents,
+        weeklyOffDay: leavePolicy.weekly_off_day,
+      });
       const dayLabel = getRelativeDayLabel(ot.date, language, today);
       const hrsText = `${formatNumberLocalized(ot.hours, language, 1)} ${t('attendance.hoursSuffix')}`;
       items.push({
@@ -165,8 +173,14 @@ export const DashboardPage: React.FC = () => {
         date: ot.date,
         title: isOtOnly
           ? `${dayLabel}: ${t('fridayDuty.overtimeDutyShort')} · ${hrsText}`
-          : `${dayLabel}: ${hrsText} ${t('dashboard.otShort')}`,
-        subtitle: isOtOnly ? t('fridayDuty.otOnlyZeroBaseNote') : t('dashboard.thisMonthOt'),
+          : dayInfo.isOrdinaryWeekdayOtOnly
+            ? `${dayLabel}: ${t('fridayDuty.weekdayOtOnlyShort')} · ${hrsText}`
+            : dayInfo.needsReview
+              ? `${dayLabel}: ${t('fridayDuty.needsReviewBadge')} · ${hrsText}`
+              : `${dayLabel}: ${hrsText} ${t('dashboard.otShort')}`,
+        subtitle: isOtOnly
+          ? t('fridayDuty.otOnlyZeroBaseNote')
+          : t('dashboard.thisMonthOt'),
         valueLabel: formatCurrencyBDT(ot.calculated_amount, language),
       });
     }
@@ -199,7 +213,7 @@ export const DashboardPage: React.FC = () => {
         return a.type === 'ot' ? -1 : 1;
       })
       .slice(0, 3);
-  }, [attendance, language, overtime, t, today]);
+  }, [attendance, holidayEvents, language, leavePolicy.weekly_off_day, overtime, t, today]);
 
   const monthSnackPay = payroll.snackAllowance;
   const monthNightPay = payroll.nightAllowance;

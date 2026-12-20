@@ -118,7 +118,7 @@ test('Test 1: General Duty with future Alternative Holiday saves cleanly without
   assert.equal(payroll.holidayDutyBonus, 0); // No automatic extra holiday bonus
 });
 
-test('Test 2: General Duty with past Alternative Holiday records status as taken and links bidirectionally', () => {
+test('Test 2: General Duty with past Alternative Holiday stays pending_confirmation without explicit evidence, and taken only when explicitly confirmed', () => {
   const workDate = '2026-12-18'; // Friday
   const pastHoliday = '2026-12-10'; // Past Thursday
   const todayIso = '2026-12-18';
@@ -144,13 +144,26 @@ test('Test 2: General Duty with past Alternative Holiday records status as taken
     is_holiday_adjustment: false,
   };
 
-  assert.equal(record.alternative_holiday_status, 'taken');
-  const links = buildAlternativeHolidayLinks([record], todayIso);
-  assert.equal(links.takenCount, 1);
-  assert.equal(links.scheduledCount, 0);
-  assert.equal(links.byWorkDate.get(workDate)?.holidayDate, pastHoliday);
-  assert.equal(links.byHolidayDate.get(pastHoliday)?.workDate, workDate);
-  assert.equal(links.byHolidayDate.get(pastHoliday)?.status, 'taken');
+  assert.equal(record.alternative_holiday_status, 'pending_confirmation');
+  assert.equal(
+    resolveAlternativeHolidayStatus(pastHoliday, todayIso, { explicitlyTaken: true }),
+    'taken'
+  );
+
+  const linksUnconfirmed = buildAlternativeHolidayLinks([record], todayIso);
+  assert.equal(linksUnconfirmed.takenCount, 0);
+  assert.equal(linksUnconfirmed.pendingConfirmationCount, 1);
+  assert.equal(linksUnconfirmed.scheduledCount, 0);
+  assert.equal(linksUnconfirmed.byWorkDate.get(workDate)?.holidayDate, pastHoliday);
+  assert.equal(linksUnconfirmed.byHolidayDate.get(pastHoliday)?.workDate, workDate);
+  assert.equal(linksUnconfirmed.byHolidayDate.get(pastHoliday)?.status, 'pending_confirmation');
+
+  const linksConfirmed = buildAlternativeHolidayLinks([record], todayIso, {
+    confirmedTakenDates: new Set([pastHoliday]),
+  });
+  assert.equal(linksConfirmed.takenCount, 1);
+  assert.equal(linksConfirmed.pendingConfirmationCount, 0);
+  assert.equal(linksConfirmed.byHolidayDate.get(pastHoliday)?.status, 'taken');
 });
 
 test('Test 3: Friday Overtime Duty (08:00-14:00 = 6h) updates ONLY overtime — zero Present days, zero base wage, zero bonus boost', () => {

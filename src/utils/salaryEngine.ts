@@ -9,6 +9,7 @@ import type {
   WorkerProfile,
 } from '../types/rmg';
 import {
+  classifyDayDuty,
   isExtraWageHolidayDutyRecord,
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
@@ -47,7 +48,8 @@ export type PayrollValidationWarning =
   | 'employee_category_no_statutory_grade'
   | 'employee_contract_compensation_unverified'
   | 'employee_contract_basic_missing'
-  | 'employee_ot_requires_contract_info';
+  | 'employee_ot_requires_contract_info'
+  | 'ambiguous_duty_classification_needs_review';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -108,7 +110,10 @@ export interface CalculatedMonthSalary {
   unadjustedHolidayDutyDays: number;
   fridayOvertimeDays: number;
   fridayOvertimeHours: number;
+  weekdayOtOnlyDays: number;
+  weekdayOtOnlyHours: number;
   generalDutyOtHours: number;
+  needsReviewDates: string[];
   absentDays: number;
   attendanceBonusMinPresentDays: number;
   attendanceBonusEligible: boolean;
@@ -161,6 +166,7 @@ export function calculateMonthSalary(
     overtime,
     leaves = [],
     holidayEvents = [],
+    weeklyOffDay = 5,
     manualTargetBonus = 0,
     advanceDeduction = 0,
     otherDeduction = 0,
@@ -352,7 +358,24 @@ export function calculateMonthSalary(
   let nightBillCount = 0;
   let fridayOvertimeDays = 0;
   let fridayOvertimeHours = 0;
+  let weekdayOtOnlyDays = 0;
+  let weekdayOtOnlyHours = 0;
   let generalDutyOtHours = 0;
+  const scopedHolidayEvents = holidayEvents.filter((h) => matchesScopedUser(h.user_id, userId));
+  const needsReviewDateSet = new Set<string>();
+
+  for (const att of uniqueAttendance) {
+    const info = classifyDayDuty({
+      date: att.date,
+      attendance: att,
+      overtime: otByDate.get(att.date) ?? null,
+      holidayEvents: scopedHolidayEvents,
+      weeklyOffDay,
+    });
+    if (info.needsReview) {
+      needsReviewDateSet.add(att.date);
+    }
+  }
 
   for (const entry of uniqueOvertime) {
     const attForDate = attByDate.get(entry.date);
@@ -370,9 +393,23 @@ export function calculateMonthSalary(
     if (entry.snack_bill) snackBillCount += 1;
     if (entry.night_bill) nightBillCount += 1;
 
+    const dayInfo = classifyDayDuty({
+      date: entry.date,
+      attendance: attForDate ?? null,
+      overtime: entry,
+      holidayEvents: scopedHolidayEvents,
+      weeklyOffDay,
+    });
+    if (dayInfo.needsReview) {
+      needsReviewDateSet.add(entry.date);
+    }
+
     if (isOvertimeOnlyDutyRecord(entry, attForDate)) {
       fridayOvertimeDays += 1;
       fridayOvertimeHours += resolved.hours;
+    } else if (dayInfo.isOrdinaryWeekdayOtOnly) {
+      weekdayOtOnlyDays += 1;
+      weekdayOtOnlyHours += resolved.hours;
     } else if (isGeneralDutyRecord(attForDate)) {
       generalDutyOtHours += resolved.hours;
     }
@@ -380,6 +417,7 @@ export function calculateMonthSalary(
 
   otHours = roundCurrency(otHours);
   fridayOvertimeHours = roundCurrency(fridayOvertimeHours);
+  weekdayOtOnlyHours = roundCurrency(weekdayOtOnlyHours);
   generalDutyOtHours = roundCurrency(generalDutyOtHours);
   otAmount = roundCurrency(otAmount);
 
@@ -442,7 +480,6 @@ export function calculateMonthSalary(
 
   const absenceDeduction = calculateAbsenceDeduction(basicWage, absentDays);
   const unpaidLeaveDeduction = calculateAbsenceDeduction(basicWage, unpaidLeaveDays);
-  const scopedHolidayEvents = holidayEvents.filter((h) => matchesScopedUser(h.user_id, userId));
   const festivalHolidayDutyDays = countFestivalHolidayDutiesInMonth(
     uniqueAttendance,
     scopedHolidayEvents,
@@ -491,7 +528,10 @@ export function calculateMonthSalary(
     unadjustedHolidayDutyDays,
     fridayOvertimeDays,
     fridayOvertimeHours,
+    weekdayOtOnlyDays,
+    weekdayOtOnlyHours,
     generalDutyOtHours,
+    needsReviewDates: Array.from(needsReviewDateSet).sort(),
     absentDays,
     attendanceBonusMinPresentDays: safeMinPresent,
     attendanceBonusEligible,

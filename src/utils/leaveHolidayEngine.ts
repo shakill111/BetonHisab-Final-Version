@@ -22,7 +22,12 @@ import {
   getTodayIsoDate,
   parseIsoDateParts,
 } from './dateHelpers';
-import { isGeneralDutyRecord, isOvertimeOnlyDutyRecord, isValidIsoDateString } from './fridayDutyEngine';
+import {
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+  isValidIsoDateString,
+  resolveDayHolidayPrecedence,
+} from './fridayDutyEngine';
 
 export const ACTIVE_LEAVE_STATUSES: ReadonlySet<LeaveStatus> = new Set([
   'approved',
@@ -1361,20 +1366,27 @@ export function classifyCalendarDay(params: {
 
   if (hasLinkedAltHoliday) return 'alternative_holiday';
 
-  const compHoliday = activeHolidays.find((h) => h.event_type === 'compensatory_weekly_holiday');
-  if (compHoliday) return 'compensatory_weekly_holiday';
+  const precedence = resolveDayHolidayPrecedence({
+    date: isoDate,
+    holidayEvents: activeHolidays,
+    weeklyOffDay,
+  });
 
-  const altHolidayEvent = activeHolidays.find((h) => h.event_type === 'alternative_holiday');
-  if (altHolidayEvent) return 'alternative_holiday';
-
-  const govtHoliday = activeHolidays.find((h) => h.event_type === 'government_holiday');
-  if (govtHoliday) return 'government_holiday';
-
-  const festivalHoliday = activeHolidays.find((h) => h.event_type === 'festival_holiday');
-  if (festivalHoliday) return 'festival_holiday';
-
-  const factoryHoliday = activeHolidays.find((h) => h.event_type === 'factory_declared_holiday');
-  if (factoryHoliday) return 'factory_declared_holiday';
+  if (precedence.primaryType === 'compensatory_weekly_holiday') {
+    return 'compensatory_weekly_holiday';
+  }
+  if (precedence.primaryType === 'alternative_holiday') {
+    return 'alternative_holiday';
+  }
+  if (precedence.primaryType === 'government_holiday') {
+    return 'government_holiday';
+  }
+  if (precedence.primaryType === 'festival_holiday') {
+    return 'festival_holiday';
+  }
+  if (precedence.primaryType === 'factory_declared_holiday') {
+    return 'factory_declared_holiday';
+  }
 
   if (activeLeaves.length > 0) {
     const lv = activeLeaves[0];
@@ -1399,10 +1411,9 @@ export function classifyCalendarDay(params: {
     }
   }
 
-  const weeklyOffOverride = activeHolidays.find((h) => h.event_type === 'weekly_off_override');
-  if (weeklyOffOverride) return 'weekly_off';
-
-  if (isConfiguredWeeklyOffDate(isoDate, weeklyOffDay)) return 'weekly_off';
+  if (precedence.primaryType === 'weekly_off_override' || precedence.isWeeklyOff) {
+    return 'weekly_off';
+  }
 
   return 'none';
 }

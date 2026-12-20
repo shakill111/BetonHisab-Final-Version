@@ -24,6 +24,7 @@ import {
   deduplicateOvertimeByDate,
   scopeRecordsByOwner,
 } from './salaryCore';
+import { isWeeklyOffDate } from './fridayDutyEngine';
 import { calculateMonthSalary, type PayrollValidationWarning } from './salaryEngine';
 
 export {
@@ -102,7 +103,14 @@ export function getSmartAllowancesForOt(params: {
 }
 
 export interface DailyEarningBreakdown {
-  formulaType: 'present' | 'friday_or_holiday' | 'holiday_adjustment' | 'overtime_only' | 'absent';
+  formulaType:
+    | 'present'
+    | 'friday_or_holiday'
+    | 'holiday_adjustment'
+    | 'overtime_only'
+    | 'weekday_ot_only'
+    | 'needs_review'
+    | 'absent';
   baseWageComponent: number;
   otComponent: number;
   total: number;
@@ -110,28 +118,56 @@ export interface DailyEarningBreakdown {
 
 export function calculateDailyEarningBreakdown(params: {
   status?: AttendanceRecord['status'];
+  date?: string;
   isHolidayAdjustment?: boolean;
   dutyType?: AttendanceRecord['duty_type'];
   alternativeHolidayDate?: string | null;
   overtimeDutyType?: OvertimeRecord['duty_type'];
+  weeklyOffDay?: number;
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   otEarned?: number;
 }): DailyEarningBreakdown {
   const {
     status,
+    date,
     isHolidayAdjustment = false,
     dutyType,
     alternativeHolidayDate,
     overtimeDutyType,
+    weeklyOffDay = 5,
     grade,
     otEarned = 0,
   } = params;
   const safeOt = roundCurrency(toNonNegativeFinite(otEarned));
 
   if (!status) {
-    if (safeOt > 0 || overtimeDutyType === 'overtime_duty') {
+    if (overtimeDutyType === 'overtime_duty') {
       return {
         formulaType: 'overtime_only',
+        baseWageComponent: 0,
+        otComponent: safeOt,
+        total: safeOt,
+      };
+    }
+    if (safeOt > 0) {
+      if (overtimeDutyType === 'general_duty_ot') {
+        return {
+          formulaType: 'needs_review',
+          baseWageComponent: 0,
+          otComponent: safeOt,
+          total: safeOt,
+        };
+      }
+      if (date && isWeeklyOffDate(date, weeklyOffDay)) {
+        return {
+          formulaType: 'needs_review',
+          baseWageComponent: 0,
+          otComponent: safeOt,
+          total: safeOt,
+        };
+      }
+      return {
+        formulaType: 'weekday_ot_only',
         baseWageComponent: 0,
         otComponent: safeOt,
         total: safeOt,
@@ -197,10 +233,12 @@ export function calculateDailyEarningBreakdown(params: {
 
 export function calculateDailyTotalEarned(params: {
   status?: AttendanceRecord['status'];
+  date?: string;
   isHolidayAdjustment?: boolean;
   dutyType?: AttendanceRecord['duty_type'];
   alternativeHolidayDate?: string | null;
   overtimeDutyType?: OvertimeRecord['duty_type'];
+  weeklyOffDay?: number;
   grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
   otEarned?: number;
 }): number {
@@ -245,7 +283,10 @@ export interface MonthlyPayrollSummary {
   generalDutyDays: number;
   fridayOvertimeDutyDays: number;
   fridayOvertimeHours: number;
+  weekdayOtOnlyDays: number;
+  weekdayOtOnlyHours: number;
   generalDutyOtHours: number;
+  needsReviewDates: string[];
   absentDays: number;
   fridayDutyDays: number;
   holidayDutyDays: number;
@@ -354,7 +395,10 @@ export function calculateMonthlyPayroll(params: {
     generalDutyDays: calc.generalDutyDays,
     fridayOvertimeDutyDays: calc.fridayOvertimeDays,
     fridayOvertimeHours: calc.fridayOvertimeHours,
+    weekdayOtOnlyDays: calc.weekdayOtOnlyDays,
+    weekdayOtOnlyHours: calc.weekdayOtOnlyHours,
     generalDutyOtHours: calc.generalDutyOtHours,
+    needsReviewDates: calc.needsReviewDates,
     absentDays: calc.absentDays,
     fridayDutyDays: calc.fridayDutyDays,
     holidayDutyDays: calc.holidayDutyDays,

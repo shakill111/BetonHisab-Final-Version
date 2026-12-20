@@ -881,7 +881,9 @@ export function reconcileAppDataForSettlement(params: {
   };
 
   const scopedUserId = userId || profile.id || '';
-  const userAtt = attendance.filter((a) => matchesScopedUser(a.user_id, scopedUserId) && inRange(a.date));
+  const userAttRaw = attendance.filter((a) => matchesScopedUser(a.user_id, scopedUserId) && inRange(a.date));
+  const attByDateAll = deduplicateAttendanceByDate(userAttRaw);
+  const userAtt = Array.from(attByDateAll.values());
   const userOtRaw = overtime.filter((o) => matchesScopedUser(o.user_id, scopedUserId) && inRange(o.date));
   const otByDateAll = deduplicateOvertimeByDate(userOtRaw);
   const userOt = Array.from(otByDateAll.values());

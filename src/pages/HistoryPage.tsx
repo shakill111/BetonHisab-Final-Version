@@ -248,8 +248,10 @@ export const HistoryPage: React.FC = () => {
         attendance: scopedAttendance,
         overtime: scopedOvertime,
         grade: activeGrade,
+        holidayEvents: scopedHolidayEvents,
+        weeklyOffDay: leavePolicy.weekly_off_day,
       }),
-    [activeGrade, scopedAttendance, scopedOvertime]
+    [activeGrade, leavePolicy.weekly_off_day, scopedAttendance, scopedHolidayEvents, scopedOvertime]
   );
 
   const totalLoggedDaysCount = useMemo(
@@ -293,9 +295,11 @@ export const HistoryPage: React.FC = () => {
     const ot = deduplicatedOvertimeByDate.get(inspectedDate);
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
+      date: inspectedDate,
       dutyType: att?.duty_type,
       alternativeHolidayDate: att?.alternative_holiday_date,
       overtimeDutyType: ot?.duty_type,
+      weeklyOffDay: leavePolicy.weekly_off_day,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
       grade: activeGrade,
       otEarned: ot?.calculated_amount ?? 0,
@@ -1747,9 +1751,13 @@ export const HistoryPage: React.FC = () => {
                               ? t('fridayDuty.generalDutyShort')
                               : itemIsOtOnly
                                 ? t('fridayDuty.overtimeDutyShort')
-                                : attStatus
-                                  ? t(`attendance.${attStatus}`)
-                                  : t('fridayDuty.overtimeDutyShort');
+                                : item.classification.isOrdinaryWeekdayOtOnly
+                                  ? t('fridayDuty.weekdayOtOnlyShort')
+                                  : item.classification.needsReview
+                                    ? t('fridayDuty.needsReviewBadge')
+                                    : attStatus
+                                      ? t(`attendance.${attStatus}`)
+                                      : t('fridayDuty.weekdayOtOnlyShort');
 
                             return (
                               <button
@@ -1885,7 +1893,9 @@ export const HistoryPage: React.FC = () => {
                                         {formatDateLocalized(itemLink.holidayDate, language)} ·{' '}
                                         {itemLink.status === 'scheduled'
                                           ? t('fridayDuty.statusScheduled')
-                                          : t('fridayDuty.statusTaken')}
+                                          : itemLink.status === 'taken'
+                                            ? t('fridayDuty.statusTaken')
+                                            : t('fridayDuty.statusPendingConfirmation')}
                                       </span>
                                     </p>
                                   )}
@@ -2005,7 +2015,9 @@ export const HistoryPage: React.FC = () => {
                   <span className="px-2 py-0.5 rounded-full bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#E9D5FF] text-[10px] font-extrabold">
                     {inspectedSummary.linkedWork.status === 'scheduled'
                       ? t('fridayDuty.statusScheduled')
-                      : t('fridayDuty.statusTaken')}
+                      : inspectedSummary.linkedWork.status === 'taken'
+                        ? t('fridayDuty.statusTaken')
+                        : t('fridayDuty.statusPendingConfirmation')}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)]">
@@ -2154,7 +2166,9 @@ export const HistoryPage: React.FC = () => {
                       <span className="px-2 py-0.5 rounded-full bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#7DD3FC] text-[10px] font-extrabold">
                         {inspectedSummary.linkedHoliday.status === 'scheduled'
                           ? t('fridayDuty.statusScheduled')
-                          : t('fridayDuty.statusTaken')}
+                          : inspectedSummary.linkedHoliday.status === 'taken'
+                            ? t('fridayDuty.statusTaken')
+                            : t('fridayDuty.statusPendingConfirmation')}
                       </span>
                     </div>
                     {inspectedSummary.linkedHoliday.reason && (
