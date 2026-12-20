@@ -16,17 +16,23 @@ import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  type AttendanceBonusEligibilityStatus,
   type MonthlyPaySlipConflictDetail,
   type OtBreakdownWarning,
+  type TargetBonusEligibilityStatus,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
+  evaluateAttendanceBonus,
+  evaluateTargetBonus,
   matchesScopedUser,
   reconcileMonthlyPaySlips,
+  resolveAttendanceBonusMinPresentDays,
   resolveEffectiveHourlyOtRate,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
+  toNonNegativeFinite,
 } from './salaryCore';
 import {
   calculateServiceTenure,
@@ -40,7 +46,11 @@ import {
   parseIsoDateParts,
   type ServiceTenure,
 } from './dateHelpers';
-import { isExtraWageHolidayDutyRecord, isOvertimeOnlyDutyRecord } from './fridayDutyEngine';
+import {
+  isExtraWageHolidayDutyRecord,
+  isGeneralDutyRecord,
+  isOvertimeOnlyDutyRecord,
+} from './fridayDutyEngine';
 import {
   ACTIVE_LEAVE_STATUSES,
   DEFAULT_WEEKLY_OFF_DAY,
@@ -745,7 +755,11 @@ export interface UnpaidMonthReconciliation {
   uncertainOtDates: string[];
   otWarnings: OtBreakdownWarning[];
   holidayDutyBonus: number;
+  attendanceBonusMinPresentDays: number;
+  attendanceBonusStatus: AttendanceBonusEligibilityStatus;
   attendanceBonus: number;
+  targetBonusStatus: TargetBonusEligibilityStatus;
+  targetBonusPolicyVerified: boolean;
   targetBonus: number;
   festivalBonus: number;
   advanceDeduction: number;
@@ -819,6 +833,9 @@ export interface AppSettlementReconciliation {
     pendingOtherDeduction: number;
     pendingDeductions: number;
     attendanceBonusIncluded: number;
+    targetBonusIncluded: number;
+    hasUnverifiedTargetBonusPolicy: boolean;
+    unverifiedTargetBonusMonths: string[];
     holidayDutyBonusIncluded: number;
   };
   hasPaySlipConflict: boolean;
@@ -919,6 +936,16 @@ export function reconcileAppDataForSettlement(params: {
   establishmentType?: EstablishmentType;
   dateOfBirth?: string | null;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  /** Optional configurable minimum present days for Attendance Bonus (default: 26). */
+  attendanceBonusMinPresentDays?: number;
+  /** Optional per-month override for Attendance Bonus threshold keyed by YYYY-MM. */
+  attendanceBonusMinPresentDaysByMonth?: Record<string, number>;
+  /** Optional per-month override for configured Attendance Bonus amount keyed by YYYY-MM. */
+  attendanceBonusAmountByMonth?: Record<string, number>;
+  /** Optional explicit per-month Target Bonus eligibility keyed by YYYY-MM (decoupled from attendance). */
+  targetBonusEligibleByMonth?: Record<string, boolean>;
+  /** Optional per-month override for configured Target Bonus amount keyed by YYYY-MM. */
+  targetBonusAmountByMonth?: Record<string, number>;
 }): AppSettlementReconciliation {
   const {
     userId = '',
@@ -936,6 +963,11 @@ export function reconcileAppDataForSettlement(params: {
     establishmentType = 'factory',
     dateOfBirth = profile.date_of_birth ?? null,
     workplaceSettingsVersions = [],
+    attendanceBonusMinPresentDays = DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
+    attendanceBonusMinPresentDaysByMonth,
+    attendanceBonusAmountByMonth,
+    targetBonusEligibleByMonth,
+    targetBonusAmountByMonth,
   } = params;
 
   const tenure = calculateServiceTenure(joinDate, separationDate);
@@ -1291,30 +1323,69 @@ export function reconcileAppDataForSettlement(params: {
       unadjustedHolidayDays
     );
 
-    const presentForBonus =
-      uniqueMAtt.filter(
-        (a) =>
-          !a.is_holiday_adjustment &&
-          (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
-      ).length || (slip && slip.locked === false ? (slip.present_days ?? 0) : 0);
-    const attendanceBonusCount = Math.max(presentForBonus, loggedWorkingDays);
-
-    const attendanceBonus =
-      slip && slip.locked === false && typeof slip.attendance_bonus === 'number'
-        ? Math.max(0, slip.attendance_bonus)
-        : absentDays === 0 && attendanceBonusCount >= DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS
-          ? Math.max(0, profile.attendance_bonus)
+    const loggedPresentForBonus = uniqueMAtt.filter(
+      (a) =>
+        !a.is_holiday_adjustment &&
+        (isGeneralDutyRecord(a) ||
+          a.status === 'present' ||
+          a.status === 'friday_duty' ||
+          a.status === 'holiday_duty')
+    ).length;
+    const attendanceBonusCount =
+      loggedPresentForBonus > 0
+        ? loggedPresentForBonus
+        : uniqueMAtt.length === 0 && slip && slip.locked === false
+          ? Math.round(toNonNegativeFinite(slip.present_days))
           : 0;
 
-    const targetBonus =
+    const monthMinPresentDays = resolveAttendanceBonusMinPresentDays(
+      attendanceBonusMinPresentDaysByMonth && ym in attendanceBonusMinPresentDaysByMonth
+        ? attendanceBonusMinPresentDaysByMonth[ym]
+        : attendanceBonusMinPresentDays
+    );
+    const monthAttendanceBonusConfigured =
+      attendanceBonusAmountByMonth && ym in attendanceBonusAmountByMonth
+        ? attendanceBonusAmountByMonth[ym]
+        : profile.attendance_bonus;
+    const savedUnlockedAttendanceBonus =
+      slip &&
+      slip.locked === false &&
+      typeof slip.attendance_bonus === 'number' &&
+      Number.isFinite(slip.attendance_bonus)
+        ? slip.attendance_bonus
+        : undefined;
+    const attendanceBonusEval = evaluateAttendanceBonus({
+      configuredAmount: monthAttendanceBonusConfigured,
+      qualifyingPresentDays: attendanceBonusCount,
+      absentDays,
+      minPresentDays: monthMinPresentDays,
+      savedUnlockedSlipAmount: savedUnlockedAttendanceBonus,
+    });
+    const attendanceBonus = attendanceBonusEval.amount;
+
+    const monthTargetBonusConfigured =
+      targetBonusAmountByMonth && ym in targetBonusAmountByMonth
+        ? targetBonusAmountByMonth[ym]
+        : profile.target_bonus;
+    const savedUnlockedTargetBonus =
       slip && slip.locked === false
-        ? Math.max(0, slip.target_bonus ?? 0)
-        : absentDays === 0 && attendanceBonusCount >= DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS
-          ? Math.max(0, profile.target_bonus ?? 0)
-          : 0;
+        ? typeof slip.target_bonus === 'number' && Number.isFinite(slip.target_bonus)
+          ? slip.target_bonus
+          : 0
+        : undefined;
+    const monthTargetBonusExplicitEligible =
+      targetBonusEligibleByMonth && ym in targetBonusEligibleByMonth
+        ? targetBonusEligibleByMonth[ym]
+        : undefined;
+    const targetBonusEval = evaluateTargetBonus({
+      configuredAmount: monthTargetBonusConfigured,
+      explicitEligible: monthTargetBonusExplicitEligible,
+      savedUnlockedSlipAmount: savedUnlockedTargetBonus,
+    });
+    const targetBonus = targetBonusEval.amount;
 
     const festivalBonus =
-      slip && slip.locked === false ? Math.max(0, slip.festival_bonus ?? 0) : 0;
+      slip && slip.locked === false ? roundCurrency(toNonNegativeFinite(slip.festival_bonus)) : 0;
 
     let advanceDeduction = 0;
     let otherDeduction = 0;
@@ -1322,12 +1393,15 @@ export function reconcileAppDataForSettlement(params: {
       const hasSplit =
         typeof slip.advance_deduction === 'number' || typeof slip.other_deduction === 'number';
       if (hasSplit) {
-        advanceDeduction = Math.max(0, slip.advance_deduction ?? 0);
-        otherDeduction = Math.max(0, slip.other_deduction ?? 0);
-        const remainder = Math.max(0, (slip.deductions ?? 0) - (advanceDeduction + otherDeduction));
+        advanceDeduction = roundCurrency(toNonNegativeFinite(slip.advance_deduction));
+        otherDeduction = roundCurrency(toNonNegativeFinite(slip.other_deduction));
+        const remainder = Math.max(
+          0,
+          roundCurrency(toNonNegativeFinite(slip.deductions)) - (advanceDeduction + otherDeduction)
+        );
         otherDeduction = roundCurrency(otherDeduction + remainder);
       } else {
-        otherDeduction = Math.max(0, slip.deductions ?? 0);
+        otherDeduction = roundCurrency(toNonNegativeFinite(slip.deductions));
       }
     }
     const deductions = roundCurrency(advanceDeduction + otherDeduction);
@@ -1352,9 +1426,13 @@ export function reconcileAppDataForSettlement(params: {
       uncertainOtDates: mUncertainOtDates.sort(),
       otWarnings: mOtWarnings,
       holidayDutyBonus,
-      attendanceBonus: roundCurrency(attendanceBonus),
-      targetBonus: roundCurrency(targetBonus),
-      festivalBonus: roundCurrency(festivalBonus),
+      attendanceBonusMinPresentDays: attendanceBonusEval.minPresentDays,
+      attendanceBonusStatus: attendanceBonusEval.status,
+      attendanceBonus,
+      targetBonusStatus: targetBonusEval.status,
+      targetBonusPolicyVerified: targetBonusEval.policyVerified,
+      targetBonus,
+      festivalBonus,
       advanceDeduction: roundCurrency(advanceDeduction),
       otherDeduction: roundCurrency(otherDeduction),
       deductions,
@@ -1389,14 +1467,21 @@ export function reconcileAppDataForSettlement(params: {
   const attendanceBonusIncluded = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.attendanceBonus, 0)
   );
+  const targetBonusIncluded = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.targetBonus, 0)
+  );
+  const unverifiedTargetBonusMonths = unpaidMonths
+    .filter((u) => !u.targetBonusPolicyVerified && u.targetBonus > 0)
+    .map((u) => u.monthYear);
+  const hasUnverifiedTargetBonusPolicy = unverifiedTargetBonusMonths.length > 0;
   const holidayDutyBonusIncluded = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.holidayDutyBonus, 0)
   );
   const pendingAllowances = roundCurrency(
-    unpaidMonths.reduce(
-      (sum, u) => sum + u.snackNightPay + u.holidayDutyBonus + u.attendanceBonus + u.targetBonus,
-      0
-    )
+    pendingSnackNightPay +
+      holidayDutyBonusIncluded +
+      attendanceBonusIncluded +
+      targetBonusIncluded
   );
   const pendingFestivalBonus = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.festivalBonus, 0)
@@ -1581,6 +1666,9 @@ export function reconcileAppDataForSettlement(params: {
       pendingOtherDeduction,
       pendingDeductions,
       attendanceBonusIncluded,
+      targetBonusIncluded,
+      hasUnverifiedTargetBonusPolicy,
+      unverifiedTargetBonusMonths,
       holidayDutyBonusIncluded,
     },
     hasPaySlipConflict: slipRecon.hasConflict,

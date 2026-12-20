@@ -16,17 +16,24 @@ import {
   OT_PROVENANCE_MATCH_TOLERANCE,
   RMG_MONTHLY_OT_DIVISOR,
   STANDARD_SHIFT_END_MINUTES,
+  type AttendanceBonusEligibilityStatus,
+  type AttendanceBonusEvaluation,
   type AuthoritativeOvertimeBreakdown,
   type OtBreakdownWarning,
   type OtCalculationMode,
   type OtHoursEvaluation,
   type OtStoredAmountProvenance,
+  type TargetBonusEligibilityStatus,
+  type TargetBonusEvaluation,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
   calculateHourlyOtRate,
+  resolveAttendanceBonusMinPresentDays,
   resolveEffectiveHourlyOtRate,
   calculateDailyOtAmount,
+  evaluateAttendanceBonus,
   evaluateOtHours,
+  evaluateTargetBonus,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
   toNonNegativeFinite,
@@ -46,15 +53,22 @@ export {
   OT_PROVENANCE_MATCH_TOLERANCE,
   RMG_MONTHLY_OT_DIVISOR,
   STANDARD_SHIFT_END_MINUTES,
+  type AttendanceBonusEligibilityStatus,
+  type AttendanceBonusEvaluation,
   type AuthoritativeOvertimeBreakdown,
   type OtBreakdownWarning,
   type OtCalculationMode,
   type OtHoursEvaluation,
   type OtStoredAmountProvenance,
+  type TargetBonusEligibilityStatus,
+  type TargetBonusEvaluation,
   calculateDailyOtAmount,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
+  evaluateAttendanceBonus,
   evaluateOtHours,
+  evaluateTargetBonus,
+  resolveAttendanceBonusMinPresentDays,
   resolveEffectiveHourlyOtRate,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
@@ -368,9 +382,13 @@ export interface MonthlyPayrollSummary {
   holidayDutyDays: number;
   unadjustedHolidayDutyDays: number;
   holidayDutyBonus: number;
+  attendanceBonusMinPresentDays: number;
   attendanceBonusEligible: boolean;
+  attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonusEarned: number;
   targetBonus: number;
+  targetBonusStatus?: TargetBonusEligibilityStatus;
+  targetBonusPolicyVerified?: boolean;
   festivalBonus: number;
   absenceDeduction: number;
   paidLeaveDays: number;
@@ -402,6 +420,7 @@ export function calculateMonthlyPayroll(params: {
   advanceDeduction?: number;
   otherDeduction?: number;
   attendanceBonusMinPresentDays?: number;
+  targetBonusEligible?: boolean;
   otCalculationMode?: 'auto' | 'live';
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): MonthlyPayrollSummary {
@@ -420,6 +439,7 @@ export function calculateMonthlyPayroll(params: {
     advanceDeduction = 0,
     otherDeduction = 0,
     attendanceBonusMinPresentDays,
+    targetBonusEligible,
     otCalculationMode = 'auto',
     workplaceSettingsVersions,
   } = params;
@@ -443,6 +463,7 @@ export function calculateMonthlyPayroll(params: {
     otherDeduction,
     includeFestivalBonus,
     attendanceBonusMinPresentDays,
+    targetBonusEligible,
     otCalculationMode,
     workplaceSettingsVersions,
   });
@@ -485,9 +506,13 @@ export function calculateMonthlyPayroll(params: {
     holidayDutyDays: calc.holidayDutyDays,
     unadjustedHolidayDutyDays: calc.unadjustedHolidayDutyDays,
     holidayDutyBonus: calc.holidayDutyBonus,
+    attendanceBonusMinPresentDays: calc.attendanceBonusMinPresentDays,
     attendanceBonusEligible: calc.attendanceBonusEligible,
+    attendanceBonusStatus: calc.attendanceBonusStatus,
     attendanceBonusEarned: calc.attendanceBonus,
     targetBonus: calc.targetBonus,
+    targetBonusStatus: calc.targetBonusStatus,
+    targetBonusPolicyVerified: calc.targetBonusPolicyVerified,
     festivalBonus: calc.festivalBonus,
     absenceDeduction: calc.absenceDeduction,
     paidLeaveDays: calc.paidLeaveDays,

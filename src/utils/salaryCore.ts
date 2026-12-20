@@ -867,3 +867,177 @@ export function reconcileMonthlyPaySlips(
     identicalDuplicatesCollapsed,
   };
 }
+
+export type AttendanceBonusEligibilityStatus =
+  | 'saved_payslip'
+  | 'not_configured'
+  | 'eligible'
+  | 'ineligible_absent'
+  | 'ineligible_days';
+
+export type TargetBonusEligibilityStatus =
+  | 'saved_payslip'
+  | 'not_configured'
+  | 'verified_eligible'
+  | 'verified_ineligible'
+  | 'unverified_policy';
+
+export interface AttendanceBonusEvaluation {
+  minPresentDays: number;
+  qualifyingPresentDays: number;
+  absentDays: number;
+  configuredAmount: number;
+  eligible: boolean;
+  amount: number;
+  status: AttendanceBonusEligibilityStatus;
+}
+
+export interface TargetBonusEvaluation {
+  configuredAmount: number;
+  eligible: boolean;
+  amount: number;
+  status: TargetBonusEligibilityStatus;
+  policyVerified: boolean;
+}
+
+/**
+ * Resolves a configurable minimum present-day threshold for Attendance Bonus.
+ * Clamps invalid/negative values safely and defaults to DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS (26).
+ */
+export function resolveAttendanceBonusMinPresentDays(value: unknown): number {
+  return Math.max(
+    0,
+    Math.round(toNonNegativeFinite(value, DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS))
+  );
+}
+
+/**
+ * Single authoritative Attendance Bonus eligibility evaluator shared across
+ * monthly payroll, Dashboard, Pay Slip summaries, Yearly Reports, and Final Settlement.
+ *
+ * Preserves unlocked saved PaySlip values (including explicit 0) when provided.
+ * Note: When configuredAmount is 0 and attendance conditions are met, `eligible` remains
+ * true with `amount: 0` and `status: 'not_configured'` for backward compatibility.
+ */
+export function evaluateAttendanceBonus(params: {
+  configuredAmount: unknown;
+  qualifyingPresentDays: number;
+  absentDays: number;
+  minPresentDays?: number;
+  savedUnlockedSlipAmount?: number;
+}): AttendanceBonusEvaluation {
+  const minPresentDays = resolveAttendanceBonusMinPresentDays(params.minPresentDays);
+  const qualifyingPresentDays = Math.max(
+    0,
+    Math.round(toNonNegativeFinite(params.qualifyingPresentDays))
+  );
+  const absentDays = Math.max(0, Math.round(toNonNegativeFinite(params.absentDays)));
+  const configuredAmount = roundCurrency(toNonNegativeFinite(params.configuredAmount));
+
+  if (
+    typeof params.savedUnlockedSlipAmount === 'number' &&
+    Number.isFinite(params.savedUnlockedSlipAmount)
+  ) {
+    const savedAmount = roundCurrency(toNonNegativeFinite(params.savedUnlockedSlipAmount));
+    return {
+      minPresentDays,
+      qualifyingPresentDays,
+      absentDays,
+      configuredAmount,
+      eligible: savedAmount > 0,
+      amount: savedAmount,
+      status: 'saved_payslip',
+    };
+  }
+
+  const eligible = absentDays === 0 && qualifyingPresentDays >= minPresentDays;
+  let status: AttendanceBonusEligibilityStatus;
+  if (configuredAmount === 0) {
+    status = 'not_configured';
+  } else if (absentDays > 0) {
+    status = 'ineligible_absent';
+  } else if (qualifyingPresentDays < minPresentDays) {
+    status = 'ineligible_days';
+  } else {
+    status = 'eligible';
+  }
+
+  return {
+    minPresentDays,
+    qualifyingPresentDays,
+    absentDays,
+    configuredAmount,
+    eligible,
+    amount: eligible ? configuredAmount : 0,
+    status,
+  };
+}
+
+/**
+ * Single authoritative Target Bonus evaluator strictly decoupled from Attendance Bonus rules.
+ *
+ * Never gates Target Bonus on zero absences or attendance-bonus present-day thresholds.
+ * When no unlocked PaySlip value and no explicit `explicitEligible` boolean exist, preserves
+ * the user-entered amount with `status: 'unverified_policy'` and `policyVerified: false` so
+ * UIs can warn without fabricating target achievement rules.
+ */
+export function evaluateTargetBonus(params: {
+  configuredAmount: unknown;
+  explicitEligible?: boolean;
+  savedUnlockedSlipAmount?: number;
+}): TargetBonusEvaluation {
+  const configuredAmount = roundCurrency(toNonNegativeFinite(params.configuredAmount));
+
+  if (
+    typeof params.savedUnlockedSlipAmount === 'number' &&
+    Number.isFinite(params.savedUnlockedSlipAmount)
+  ) {
+    const savedAmount = roundCurrency(toNonNegativeFinite(params.savedUnlockedSlipAmount));
+    return {
+      configuredAmount,
+      eligible: savedAmount > 0,
+      amount: savedAmount,
+      status: 'saved_payslip',
+      policyVerified: true,
+    };
+  }
+
+  if (configuredAmount === 0) {
+    return {
+      configuredAmount: 0,
+      eligible: false,
+      amount: 0,
+      status: 'not_configured',
+      policyVerified: true,
+    };
+  }
+
+  if (params.explicitEligible === false) {
+    return {
+      configuredAmount,
+      eligible: false,
+      amount: 0,
+      status: 'verified_ineligible',
+      policyVerified: true,
+    };
+  }
+
+  if (params.explicitEligible === true) {
+    return {
+      configuredAmount,
+      eligible: true,
+      amount: configuredAmount,
+      status: 'verified_eligible',
+      policyVerified: true,
+    };
+  }
+
+  return {
+    configuredAmount,
+    eligible: true,
+    amount: configuredAmount,
+    status: 'unverified_policy',
+    policyVerified: false,
+  };
+}
+

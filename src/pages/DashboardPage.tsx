@@ -30,7 +30,6 @@ import { NotificationsSheet } from '../components/NotificationsSheet';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import {
-  DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   calculateLifetimeOtSummary,
@@ -605,7 +604,7 @@ export const DashboardPage: React.FC = () => {
                         ? t('dashboard.bonusProgressDesc', {
                             present: formatNumberLocalized(presentDays, language),
                             target: formatNumberLocalized(
-                              DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
+                              payroll.attendanceBonusMinPresentDays,
                               language
                             ),
                           })

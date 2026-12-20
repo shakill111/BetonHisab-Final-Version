@@ -25,15 +25,19 @@ import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  type AttendanceBonusEligibilityStatus,
   type AuthoritativeOvertimeBreakdown,
   type MonthlyPaySlipConflictDetail,
   type OtCalculationMode,
+  type TargetBonusEligibilityStatus,
   calculateAbsenceDeduction,
   calculateGrossFromGrade,
   calculateHolidayDutyBonus,
   calculateHourlyOtRate,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
+  evaluateAttendanceBonus,
+  evaluateTargetBonus,
   getDaysInCalendarMonth,
   matchesScopedUser,
   reconcileMonthLeaveDays,
@@ -81,6 +85,8 @@ export interface SalaryEngineDataSources {
   includeFestivalBonus?: boolean;
   /** Configurable threshold for attendance bonus eligibility (default: 26 days). */
   attendanceBonusMinPresentDays?: number;
+  /** Optional explicit Target Bonus eligibility decision (strictly separate from Attendance Bonus). */
+  targetBonusEligible?: boolean;
   /**
    * 'auto' (default): preserves historical stored OT calculated_amount when present and strips embedded allowances.
    * 'live': always computes OT fresh from hours * hourlyOtRate.
@@ -135,8 +141,11 @@ export interface CalculatedMonthSalary {
   absentDays: number;
   attendanceBonusMinPresentDays: number;
   attendanceBonusEligible: boolean;
+  attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonus: number;
   targetBonus: number;
+  targetBonusStatus?: TargetBonusEligibilityStatus;
+  targetBonusPolicyVerified?: boolean;
   festivalBonus: number;
   absenceDeduction: number;
   paidLeaveDays: number;
@@ -190,6 +199,7 @@ export function calculateMonthSalary(
     otherDeduction = 0,
     includeFestivalBonus = false,
     attendanceBonusMinPresentDays = DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
+    targetBonusEligible,
     otCalculationMode = 'auto',
     workplaceSettingsVersions = [],
   } = sources;
@@ -550,18 +560,21 @@ export function calculateMonthSalary(
 
   const allowances = roundCurrency(snackAndNightAllowances + holidayDutyBonus);
 
-  const safeMinPresent = Math.max(
-    0,
-    Math.round(toNonNegativeFinite(attendanceBonusMinPresentDays, DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS))
-  );
-  const attendanceBonusEligible = absentDays === 0 && presentDays >= safeMinPresent;
-  const configuredBonus =
-    typeof profile.attendance_bonus === 'number' && Number.isFinite(profile.attendance_bonus)
-      ? Math.max(0, profile.attendance_bonus)
-      : 0;
-  const attendanceBonus = attendanceBonusEligible ? roundCurrency(configuredBonus) : 0;
+  const attendanceBonusEval = evaluateAttendanceBonus({
+    configuredAmount: profile.attendance_bonus,
+    qualifyingPresentDays: presentDays,
+    absentDays,
+    minPresentDays: attendanceBonusMinPresentDays,
+  });
+  const safeMinPresent = attendanceBonusEval.minPresentDays;
+  const attendanceBonusEligible = attendanceBonusEval.eligible;
+  const attendanceBonus = attendanceBonusEval.amount;
 
-  const targetBonus = roundCurrency(toNonNegativeFinite(manualTargetBonus));
+  const targetBonusEval = evaluateTargetBonus({
+    configuredAmount: manualTargetBonus,
+    explicitEligible: targetBonusEligible,
+  });
+  const targetBonus = targetBonusEval.amount;
   const festivalBonus = includeFestivalBonus
     ? roundCurrency(toNonNegativeFinite(profile.festival_bonus))
     : 0;
@@ -637,8 +650,11 @@ export function calculateMonthSalary(
     absentDays,
     attendanceBonusMinPresentDays: safeMinPresent,
     attendanceBonusEligible,
+    attendanceBonusStatus: attendanceBonusEval.status,
     attendanceBonus,
     targetBonus,
+    targetBonusStatus: targetBonusEval.status,
+    targetBonusPolicyVerified: targetBonusEval.policyVerified,
     festivalBonus,
     absenceDeduction,
     paidLeaveDays,

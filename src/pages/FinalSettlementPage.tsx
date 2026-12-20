@@ -1842,6 +1842,20 @@ export const FinalSettlementPage: React.FC = () => {
                                   ? ` · -${formatCurrencyBDT(u.deductions, language, 0)}`
                                   : ''}
                               </span>
+                              {(u.attendanceBonus > 0 || u.targetBonus > 0) && (
+                                <span className="w-full text-[9.5px] font-semibold text-[var(--text-muted)]">
+                                  {[
+                                    u.attendanceBonus > 0
+                                      ? `${t('settlement.attendanceBonusShortLabel')}: +${formatCurrencyBDT(u.attendanceBonus, language, 0)}`
+                                      : null,
+                                    u.targetBonus > 0
+                                      ? `${t('settlement.targetBonusShortLabel')}: +${formatCurrencyBDT(u.targetBonus, language, 0)}${!u.targetBonusPolicyVerified ? ` (${t('settlement.unverifiedTag')})` : ''}`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </span>
+                              )}
                             </div>
                           );
                         })}
@@ -1855,6 +1869,19 @@ export const FinalSettlementPage: React.FC = () => {
                         appReconciliation.unpaid.paidMonthsExcludedCount,
                         language
                       ),
+                    })}
+                  </p>
+                )}
+
+                {appReconciliation.unpaid.hasUnverifiedTargetBonusPolicy && (
+                  <p
+                    role="note"
+                    className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-300"
+                  >
+                    {t('settlement.targetBonusUnverifiedPolicyNote', {
+                      months: appReconciliation.unpaid.unverifiedTargetBonusMonths
+                        .map((ym) => formatMonthYearLocalized(ym, language))
+                        .join(', '),
                     })}
                   </p>
                 )}
