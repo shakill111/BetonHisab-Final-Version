@@ -274,6 +274,7 @@ export const DashboardPage: React.FC = () => {
   const monthOtTotalTaka = roundCurrency(payroll.otAmount + payroll.snackAndNightAllowances);
   const salaryNetAdjustments = roundCurrency(
     payroll.holidayDutyBonus +
+      payroll.festivalCompensationConfirmed +
       payroll.attendanceBonusEarned +
       payroll.targetBonus +
       payroll.festivalBonus -

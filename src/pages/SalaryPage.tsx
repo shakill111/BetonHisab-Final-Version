@@ -273,6 +273,7 @@ export const SalaryPage: React.FC = () => {
       otAmount: calc.otAmount,
       allowances: calc.snackAndNightAllowances,
       holidayDutyBonus: calc.holidayDutyBonus,
+      festivalCompensationConfirmed: calc.festivalCompensationConfirmed,
       attendanceBonus: calc.attendanceBonus,
       targetBonus: calc.targetBonus,
       festivalBonus: calc.festivalBonus,
@@ -320,7 +321,10 @@ export const SalaryPage: React.FC = () => {
       month_year: activeSlipData.monthYear,
       basic_salary: activeSlipData.baseSalary,
       ot_amount: activeSlipData.otAmount,
-      allowances: activeSlipData.allowances + (activeSlipData.holidayDutyBonus ?? 0),
+      allowances:
+        activeSlipData.allowances +
+        (activeSlipData.holidayDutyBonus ?? 0) +
+        (activeSlipData.festivalCompensationConfirmed ?? 0),
       festival_bonus: activeSlipData.festivalBonus,
       attendance_bonus: activeSlipData.attendanceBonus,
       target_bonus: activeSlipData.targetBonus,

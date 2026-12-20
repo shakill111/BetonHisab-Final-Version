@@ -3251,13 +3251,18 @@ export function countFestivalHolidayDutiesInMonth(
       .map((h) => h.date)
   );
   if (festivalDates.size === 0) return 0;
-  return attendance.filter(
-    (a) =>
-      a.date.startsWith(monthYear) &&
-      a.status !== 'absent' &&
-      !a.is_holiday_adjustment &&
-      festivalDates.has(a.date)
-  ).length;
+  const workedFestivalDates = new Set(
+    attendance
+      .filter(
+        (a) =>
+          a.date.startsWith(monthYear) &&
+          a.status !== 'absent' &&
+          !a.is_holiday_adjustment &&
+          festivalDates.has(a.date)
+      )
+      .map((a) => a.date)
+  );
+  return workedFestivalDates.size;
 }
 
 export function getTodayYearSafe(): number {

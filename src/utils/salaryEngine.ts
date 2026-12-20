@@ -23,6 +23,11 @@ import {
 } from './fridayDutyEngine';
 import { countFestivalHolidayDutiesInMonth } from './leaveHolidayEngine';
 import {
+  type FestivalHolidayMonthEvaluation,
+  type FestivalSec119WageBasisInput,
+  evaluateFestivalHolidayDutyMonth,
+} from './festivalHolidayEngine';
+import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -65,7 +70,10 @@ export type PayrollValidationWarning =
   | 'employee_ot_requires_contract_info'
   | 'ambiguous_duty_classification_needs_review'
   | 'unknown_ot_amount_provenance'
-  | 'ot_hours_exceeded_daily_limit';
+  | 'ot_hours_exceeded_daily_limit'
+  | 'festival_ot_only_needs_review'
+  | 'festival_substitute_holiday_pending'
+  | 'festival_compensation_unverified';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -96,6 +104,12 @@ export interface SalaryEngineDataSources {
   otCalculationMode?: OtCalculationMode;
   /** Optional date-effective personal workplace settings versions (Phase 4.4). */
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  /** Optional saved PaySlips for preceding-month Sec. 119(1) conflict detection (never mutates locked slips). */
+  paySlips?: PaySlip[];
+  /** Optional verified preceding-month Sec. 119(1) wage inputs keyed by festival duty date (YYYY-MM-DD). */
+  festivalCompensationInputsByDate?: Record<string, FestivalSec119WageBasisInput>;
+  /** Optional ISO reference date for substitute-holiday scheduled vs. pending_confirmation status. */
+  todayIso?: string;
 }
 
 export interface CalculatedMonthSalary {
@@ -158,6 +172,12 @@ export interface CalculatedMonthSalary {
   advanceDeduction: number;
   otherDeduction: number;
   festivalHolidayDutyDays: number;
+  festivalCompensationStatutoryConfirmed: number;
+  festivalCompensationManualConfirmed: number;
+  festivalCompensationConfirmed: number;
+  festivalCompensationPendingDays: number;
+  festivalSubstituteHolidaysPending: number;
+  festivalCompensationEvaluation: FestivalHolidayMonthEvaluation;
   deductions: number;
   grossEarnings: number;
   netPay: number;
@@ -207,6 +227,9 @@ export function calculateMonthSalary(
     targetBonusEligible,
     otCalculationMode = 'auto',
     workplaceSettingsVersions = [],
+    paySlips = [],
+    festivalCompensationInputsByDate,
+    todayIso,
   } = sources;
 
   const warnings: PayrollValidationWarning[] = [];
@@ -553,9 +576,42 @@ export function calculateMonthSalary(
   const presentDays = normalPresentDays + generalDutyDays + fridayDutyDays + holidayDutyDays;
   const absentDays = uniqueAttendance.filter((a) => a.status === 'absent').length;
 
+  const festivalCompensationEvaluation = evaluateFestivalHolidayDutyMonth({
+    userId,
+    monthYear,
+    attendance: rawMonthAttendance,
+    overtime: rawMonthOvertime,
+    holidayEvents: scopedHolidayEvents,
+    paySlips,
+    precedingMonthInputsByDate: festivalCompensationInputsByDate,
+    todayIso,
+  });
+  const suppressedFestivalDates = new Set(
+    festivalCompensationEvaluation.suppressedLegacyHolidayDutyDates
+  );
+  if (
+    festivalCompensationEvaluation.warnings.includes('festival_ot_only_needs_review') &&
+    !warnings.includes('festival_ot_only_needs_review')
+  ) {
+    warnings.push('festival_ot_only_needs_review');
+  }
+  if (
+    festivalCompensationEvaluation.substituteHolidaysPendingCount > 0 &&
+    !warnings.includes('festival_substitute_holiday_pending')
+  ) {
+    warnings.push('festival_substitute_holiday_pending');
+  }
+  if (
+    festivalCompensationEvaluation.festivalCompensationPendingDays > 0 &&
+    !warnings.includes('festival_compensation_unverified')
+  ) {
+    warnings.push('festival_compensation_unverified');
+  }
+
   // Legacy unlinked Friday Duty or Govt Holiday Duty (without adjustment) earns (Basic + DA)/30
-  const unadjustedHolidayDutyDays = uniqueAttendance.filter((a) =>
-    isExtraWageHolidayDutyRecord(a)
+  // Suppress legacy 1-day bonus on dates where confirmed Sec. 118(3) / manual festival compensation applies (zero double-counting).
+  const unadjustedHolidayDutyDays = uniqueAttendance.filter(
+    (a) => isExtraWageHolidayDutyRecord(a) && !suppressedFestivalDates.has(a.date)
   ).length;
   const holidayDutyBonus = calculateHolidayDutyBonus(
     basicWage,
@@ -563,7 +619,16 @@ export function calculateMonthSalary(
     unadjustedHolidayDutyDays
   );
 
-  const allowances = roundCurrency(snackAndNightAllowances + holidayDutyBonus);
+  const festivalCompensationStatutoryConfirmed =
+    festivalCompensationEvaluation.festivalCompensationStatutoryConfirmed;
+  const festivalCompensationManualConfirmed =
+    festivalCompensationEvaluation.festivalCompensationManualConfirmed;
+  const festivalCompensationConfirmed =
+    festivalCompensationEvaluation.festivalCompensationConfirmed;
+
+  const allowances = roundCurrency(
+    snackAndNightAllowances + holidayDutyBonus + festivalCompensationConfirmed
+  );
 
   const attendanceBonusEval = evaluateAttendanceBonus({
     configuredAmount: profile.attendance_bonus,
@@ -671,6 +736,14 @@ export function calculateMonthSalary(
     advanceDeduction: cleanAdvance,
     otherDeduction: cleanOther,
     festivalHolidayDutyDays,
+    festivalCompensationStatutoryConfirmed,
+    festivalCompensationManualConfirmed,
+    festivalCompensationConfirmed,
+    festivalCompensationPendingDays:
+      festivalCompensationEvaluation.festivalCompensationPendingDays,
+    festivalSubstituteHolidaysPending:
+      festivalCompensationEvaluation.substituteHolidaysPendingCount,
+    festivalCompensationEvaluation,
     deductions,
     grossEarnings,
     netPay,
@@ -692,6 +765,9 @@ export interface PaySlipMonthSummary {
   estimatedNet: number | null;
   otHours: number;
   targetBonusUnverifiedAmount?: number;
+  festivalCompensationConfirmed?: number;
+  festivalCompensationPendingDays?: number;
+  festivalSubstituteHolidaysPending?: number;
   hasConflict?: boolean;
   conflictDetail?: MonthlyPaySlipConflictDetail;
 }
@@ -715,6 +791,8 @@ export function buildPaySlipMonthSummaries(params: {
   paySlips: PaySlip[];
   attendanceBonusMinPresentDays?: number;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  festivalCompensationInputsByDate?: Record<string, FestivalSec119WageBasisInput>;
+  todayIso?: string;
 }): PaySlipMonthSummary[] {
   const {
     userId,
@@ -732,6 +810,8 @@ export function buildPaySlipMonthSummaries(params: {
     paySlips,
     attendanceBonusMinPresentDays,
     workplaceSettingsVersions,
+    festivalCompensationInputsByDate,
+    todayIso,
   } = params;
 
   const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
@@ -840,6 +920,9 @@ export function buildPaySlipMonthSummaries(params: {
       manualTargetBonus: profile.target_bonus ?? 0,
       attendanceBonusMinPresentDays,
       workplaceSettingsVersions,
+      paySlips,
+      festivalCompensationInputsByDate,
+      todayIso,
     });
 
     months.push({
@@ -856,6 +939,9 @@ export function buildPaySlipMonthSummaries(params: {
       estimatedNet: liveCalc.netPay,
       otHours: liveCalc.otHours,
       targetBonusUnverifiedAmount: liveCalc.targetBonusUnverifiedAmount ?? 0,
+      festivalCompensationConfirmed: liveCalc.festivalCompensationConfirmed,
+      festivalCompensationPendingDays: liveCalc.festivalCompensationPendingDays,
+      festivalSubstituteHolidaysPending: liveCalc.festivalSubstituteHolidaysPending,
     });
   }
 

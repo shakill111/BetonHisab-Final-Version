@@ -22,6 +22,7 @@ import {
   evaluateWorkingHoursSummary,
   type WorkingHoursEvaluationResult,
 } from './fridayDutyEngine';
+import type { FestivalSec119WageBasisInput } from './festivalHolidayEngine';
 
 const EN_SHORT_MONTHS = [
   'Jan',
@@ -74,6 +75,8 @@ export interface YearlyMonthReportRow {
   targetBonusConfigured?: number;
   targetBonusUnverifiedAmount?: number;
   festivalBonus: number;
+  festivalCompensationConfirmed?: number;
+  festivalCompensationPendingDays?: number;
   totalBonuses: number;
   deductions: number;
   netSalary: number;
@@ -121,6 +124,8 @@ export interface BuildYearlyReportParams {
   weeklyOffDay?: number;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   paySlips: PaySlip[];
+  festivalCompensationInputsByDate?: Record<string, FestivalSec119WageBasisInput>;
+  todayIso?: string;
   language: LanguagePref;
   labels?: {
     basic: string;
@@ -147,6 +152,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     weeklyOffDay = 5,
     workplaceSettingsVersions,
     paySlips,
+    festivalCompensationInputsByDate,
+    todayIso,
     language,
     labels = {
       basic: language === 'bn' ? 'মূল বেতন' : 'Basic Salary',
@@ -264,6 +271,9 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         weeklyOffDay,
         manualTargetBonus: profile.target_bonus ?? 0,
         workplaceSettingsVersions,
+        paySlips,
+        festivalCompensationInputsByDate,
+        todayIso,
       });
       const bonuses = round2(calc.attendanceBonus + calc.targetBonus + calc.festivalBonus);
       const otCombined = round2(calc.otAmount + calc.allowances);
@@ -296,6 +306,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         targetBonusConfigured: calc.targetBonusConfigured,
         targetBonusUnverifiedAmount: calc.targetBonusUnverifiedAmount,
         festivalBonus: calc.festivalBonus,
+        festivalCompensationConfirmed: calc.festivalCompensationConfirmed,
+        festivalCompensationPendingDays: calc.festivalCompensationPendingDays,
         totalBonuses: bonuses,
         deductions: calc.deductions,
         netSalary: calc.netPay,

@@ -53,6 +53,11 @@ import {
   isOvertimeOnlyDutyRecord,
 } from './fridayDutyEngine';
 import {
+  type FestivalHolidayWarningCode,
+  type FestivalSec119WageBasisInput,
+  evaluateFestivalHolidayDutyMonth,
+} from './festivalHolidayEngine';
+import {
   ACTIVE_LEAVE_STATUSES,
   DEFAULT_WEEKLY_OFF_DAY,
   buildEarnedLeaveWorkedDateWeights,
@@ -758,6 +763,10 @@ export interface UnpaidMonthReconciliation {
   uncertainOtDates: string[];
   otWarnings: OtBreakdownWarning[];
   holidayDutyBonus: number;
+  festivalCompensationConfirmed: number;
+  festivalCompensationPendingDays: number;
+  festivalSubstituteHolidaysPending: number;
+  festivalCompensationWarnings: FestivalHolidayWarningCode[];
   attendanceBonusMinPresentDays: number;
   attendanceBonusStatus: AttendanceBonusEligibilityStatus;
   attendanceBonus: number;
@@ -848,6 +857,9 @@ export interface AppSettlementReconciliation {
     hasUnverifiedTargetBonusPolicy: boolean;
     unverifiedTargetBonusMonths: string[];
     holidayDutyBonusIncluded: number;
+    festivalCompensationConfirmedIncluded: number;
+    festivalCompensationPendingDays: number;
+    festivalSubstituteHolidaysPending: number;
   };
   hasPaySlipConflict: boolean;
   paySlipConflictMonths: string[];
@@ -925,6 +937,10 @@ export function reconcileAppDataForSettlement(params: {
   targetBonusEligibleByMonth?: Record<string, boolean>;
   /** Optional per-month override for configured Target Bonus amount keyed by YYYY-MM. */
   targetBonusAmountByMonth?: Record<string, number>;
+  /** Optional verified preceding-month Sec. 119(1) wage inputs keyed by festival duty date (YYYY-MM-DD). */
+  festivalCompensationInputsByDate?: Record<string, FestivalSec119WageBasisInput>;
+  /** Optional ISO reference date for substitute-holiday scheduled vs. pending_confirmation status. */
+  todayIso?: string;
 }): AppSettlementReconciliation {
   const {
     userId = '',
@@ -948,6 +964,8 @@ export function reconcileAppDataForSettlement(params: {
     attendanceBonusAmountByMonth,
     targetBonusEligibleByMonth,
     targetBonusAmountByMonth,
+    festivalCompensationInputsByDate,
+    todayIso,
   } = params;
 
   const tenure = calculateServiceTenure(joinDate, separationDate);
@@ -1308,7 +1326,35 @@ export function reconcileAppDataForSettlement(params: {
       mFinalRecognizedOtAmount = roundCurrency(mOtAmount + mSnackNightPay);
     }
 
-    const unadjustedHolidayDays = uniqueMAtt.filter((a) => isExtraWageHolidayDutyRecord(a)).length;
+    const festivalEval = evaluateFestivalHolidayDutyMonth({
+      userId: scopedUserId,
+      monthYear: ym,
+      attendance: userAtt,
+      overtime: userOt,
+      holidayEvents,
+      paySlips: userSlips,
+      precedingMonthInputsByDate: festivalCompensationInputsByDate,
+      todayIso,
+    });
+    const suppressedFestivalDates = new Set(festivalEval.suppressedLegacyHolidayDutyDates);
+    const mFestivalWarnings: FestivalHolidayWarningCode[] = [...festivalEval.warnings];
+    let festivalCompensationConfirmed = festivalEval.festivalCompensationConfirmed;
+    // Prevent double-counting when a saved unlocked PaySlip already bundles allowances.
+    if (
+      slip &&
+      slip.locked === false &&
+      toNonNegativeFinite(slip.allowances) > 0 &&
+      festivalCompensationConfirmed > 0
+    ) {
+      festivalCompensationConfirmed = 0;
+      if (!mFestivalWarnings.includes('saved_unlocked_payslip_festival_review')) {
+        mFestivalWarnings.push('saved_unlocked_payslip_festival_review');
+      }
+    }
+
+    const unadjustedHolidayDays = uniqueMAtt.filter(
+      (a) => isExtraWageHolidayDutyRecord(a) && !suppressedFestivalDates.has(a.date)
+    ).length;
     const holidayDutyBonus = calculateHolidayDutyBonus(
       basicWage,
       dearnessAllowance,
@@ -1418,6 +1464,10 @@ export function reconcileAppDataForSettlement(params: {
       uncertainOtDates: mUncertainOtDates.sort(),
       otWarnings: mOtWarnings,
       holidayDutyBonus,
+      festivalCompensationConfirmed,
+      festivalCompensationPendingDays: festivalEval.festivalCompensationPendingDays,
+      festivalSubstituteHolidaysPending: festivalEval.substituteHolidaysPendingCount,
+      festivalCompensationWarnings: mFestivalWarnings,
       attendanceBonusMinPresentDays: attendanceBonusEval.minPresentDays,
       attendanceBonusStatus: attendanceBonusEval.status,
       attendanceBonus,
@@ -1474,9 +1524,21 @@ export function reconcileAppDataForSettlement(params: {
   const holidayDutyBonusIncluded = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.holidayDutyBonus, 0)
   );
+  const festivalCompensationConfirmedIncluded = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.festivalCompensationConfirmed, 0)
+  );
+  const festivalCompensationPendingDays = unpaidMonths.reduce(
+    (sum, u) => sum + u.festivalCompensationPendingDays,
+    0
+  );
+  const festivalSubstituteHolidaysPending = unpaidMonths.reduce(
+    (sum, u) => sum + u.festivalSubstituteHolidaysPending,
+    0
+  );
   const pendingAllowances = roundCurrency(
     pendingSnackNightPay +
       holidayDutyBonusIncluded +
+      festivalCompensationConfirmedIncluded +
       attendanceBonusIncluded +
       targetBonusIncluded
   );
@@ -1691,6 +1753,9 @@ export function reconcileAppDataForSettlement(params: {
       hasUnverifiedTargetBonusPolicy,
       unverifiedTargetBonusMonths,
       holidayDutyBonusIncluded,
+      festivalCompensationConfirmedIncluded,
+      festivalCompensationPendingDays,
+      festivalSubstituteHolidaysPending,
     },
     hasPaySlipConflict: slipRecon.hasConflict,
     paySlipConflictMonths: slipRecon.conflictingMonths,

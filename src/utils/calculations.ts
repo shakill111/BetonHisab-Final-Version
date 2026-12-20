@@ -403,6 +403,11 @@ export interface MonthlyPayrollSummary {
   unpaidLeaveDays: number;
   unpaidLeaveDeduction: number;
   festivalHolidayDutyDays: number;
+  festivalCompensationStatutoryConfirmed: number;
+  festivalCompensationManualConfirmed: number;
+  festivalCompensationConfirmed: number;
+  festivalCompensationPendingDays: number;
+  festivalSubstituteHolidaysPending: number;
   grossEarnings: number;
   totalDeductions: number;
   netSalary: number;
@@ -432,6 +437,9 @@ export function calculateMonthlyPayroll(params: {
   targetBonusEligible?: boolean;
   otCalculationMode?: 'auto' | 'live';
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  paySlips?: import('../types/rmg').PaySlip[];
+  festivalCompensationInputsByDate?: Record<string, import('./festivalHolidayEngine').FestivalSec119WageBasisInput>;
+  todayIso?: string;
 }): MonthlyPayrollSummary {
   const {
     monthYear,
@@ -452,6 +460,9 @@ export function calculateMonthlyPayroll(params: {
     targetBonusEligible,
     otCalculationMode = 'auto',
     workplaceSettingsVersions,
+    paySlips,
+    festivalCompensationInputsByDate,
+    todayIso,
   } = params;
 
   const [yrRaw, moRaw] = monthYear.split('-').map(Number);
@@ -477,6 +488,9 @@ export function calculateMonthlyPayroll(params: {
     targetBonusEligible,
     otCalculationMode,
     workplaceSettingsVersions,
+    paySlips,
+    festivalCompensationInputsByDate,
+    todayIso,
   });
 
   const nonBasicAllowances = roundCurrency(
@@ -532,6 +546,11 @@ export function calculateMonthlyPayroll(params: {
     unpaidLeaveDays: calc.unpaidLeaveDays,
     unpaidLeaveDeduction: calc.unpaidLeaveDeduction,
     festivalHolidayDutyDays: calc.festivalHolidayDutyDays,
+    festivalCompensationStatutoryConfirmed: calc.festivalCompensationStatutoryConfirmed,
+    festivalCompensationManualConfirmed: calc.festivalCompensationManualConfirmed,
+    festivalCompensationConfirmed: calc.festivalCompensationConfirmed,
+    festivalCompensationPendingDays: calc.festivalCompensationPendingDays,
+    festivalSubstituteHolidaysPending: calc.festivalSubstituteHolidaysPending,
     grossEarnings: calc.grossEarnings,
     totalDeductions: calc.deductions,
     netSalary: calc.netPay,

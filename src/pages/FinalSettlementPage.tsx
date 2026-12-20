@@ -1817,6 +1817,7 @@ export const FinalSettlementPage: React.FC = () => {
                           const extras = Math.round(
                             u.snackNightPay +
                               u.holidayDutyBonus +
+                              u.festivalCompensationConfirmed +
                               u.attendanceBonus +
                               u.targetBonus
                           );
