@@ -1,5 +1,7 @@
 import type {
   AttendanceRecord,
+  FestivalFoodGrainStatus,
+  FestivalWageComponentStatus,
   HolidayEvent,
   OvertimeRecord,
   PaySlip,
@@ -76,11 +78,26 @@ export interface FestivalSec119WageBasisInput {
   fullTimeWagesPaid?: number;
   /** Applicable dearness allowance paid for those days in the immediately preceding month. */
   dearnessAllowancePaid?: number;
+  /**
+   * Explicit confirmation status for dearness allowance.
+   * Omitted or 'unknown' is NEVER treated as verified zero.
+   */
+  daStatus?: FestivalWageComponentStatus;
   /** Applicable ad-hoc or interim wage paid for those days in the immediately preceding month. */
   adhocInterimWagePaid?: number;
+  /**
+   * Explicit confirmation status for ad-hoc/interim wage.
+   * Omitted or 'unknown' is NEVER treated as verified zero.
+   */
+  adhocStatus?: FestivalWageComponentStatus;
   /** True ONLY when the statutory Sec. 119(1) proviso (food-grain supply advantage cash equivalent) applies. */
   foodGrainApplicable?: boolean;
-  /** Cash equivalent of food-grain supply advantage; ignored unless `foodGrainApplicable === true`. */
+  /**
+   * Explicit tri-state decision for the statutory food-grain proviso.
+   * Omitted or 'unknown' is NEVER treated as verified non-applicable.
+   */
+  foodGrainApplicabilityStatus?: FestivalFoodGrainStatus;
+  /** Cash equivalent of food-grain supply advantage; included ONLY when food-grain proviso is explicitly 'applicable'. */
   foodGrainCashEquivalent?: number;
   /** Actual number of days worked in the immediately preceding calendar month (denominator per Sec. 119(1)). */
   actualWorkedDaysInPrecedingMonth?: number;
@@ -165,14 +182,58 @@ export function getPrecedingMonthYear(dateOrMonth: string): string {
 }
 
 /**
+ * Evaluates a single explicitly-confirmed non-negative wage component (DA or ad-hoc/interim wage).
+ * Blank/missing/omitted status is NEVER converted to verified zero.
+ */
+function resolveExplicitWageComponent(params: {
+  status: FestivalWageComponentStatus | undefined;
+  rawValue: number | undefined;
+  unconfirmedCode: string;
+  amountMissingCode: string;
+  invalidCode: string;
+  contradictsZeroCode: string;
+}): { ok: boolean; value: number; issue: string | null } {
+  const { status, rawValue, unconfirmedCode, amountMissingCode, invalidCode, contradictsZeroCode } =
+    params;
+
+  const hasDefinedValue = rawValue !== undefined;
+  const isValidNonNeg =
+    typeof rawValue === 'number' && Number.isFinite(rawValue) && rawValue >= 0;
+
+  if (hasDefinedValue && !isValidNonNeg) {
+    return { ok: false, value: 0, issue: invalidCode };
+  }
+
+  if (status === 'confirmed_zero') {
+    if (hasDefinedValue && rawValue! > 0) {
+      return { ok: false, value: 0, issue: contradictsZeroCode };
+    }
+    return { ok: true, value: 0, issue: null };
+  }
+
+  if (status === 'amount_entered') {
+    if (!hasDefinedValue || !isValidNonNeg) {
+      return { ok: false, value: 0, issue: amountMissingCode };
+    }
+    return { ok: true, value: roundCurrency(rawValue!), issue: null };
+  }
+
+  // Omitted or 'unknown' — NEVER silently treat as verified zero.
+  return { ok: false, value: 0, issue: unconfirmedCode };
+}
+
+/**
  * Pure BLA Section 119(1) calculator for two days' statutory compensatory wages under Section 118(3).
  *
  * Strictly enforces:
  * - Denominator = actual days worked in the immediately preceding month (NEVER defaults to /26 or /30).
- * - Numerator = full-time wages + dearness allowance + ad-hoc/interim wage (+ food-grain cash equivalent
- *   ONLY when `foodGrainApplicable === true`).
+ * - Numerator = full-time wages + explicitly confirmed DA + explicitly confirmed ad-hoc/interim wage
+ *   (+ food-grain cash equivalent ONLY when `foodGrainApplicabilityStatus === 'applicable'`).
+ * - Blank or missing DA, ad-hoc, or food-grain applicability decision is NEVER treated as verified zero
+ *   or verified non-applicable.
  * - Excludes overtime allowance and bonuses.
- * - Unknown / unverified / incomplete inputs return `pending_unverified_wage_basis` with `confirmedAmount: 0`.
+ * - Unknown / unverified / incomplete / contradictory inputs return `pending_unverified_wage_basis`
+ *   with `confirmedAmount: 0`.
  * - Explicit manual/company-confirmed payout is preserved separately with `manual_company_confirmed` provenance.
  */
 export function resolveSec119TwoDayCompensatoryWage(params: {
@@ -207,6 +268,9 @@ export function resolveSec119TwoDayCompensatoryWage(params: {
   if (!input) {
     missingInputs.push('preceding_month_verified_wage_basis');
     missingInputs.push('preceding_month_actual_worked_days');
+    missingInputs.push('preceding_month_da_unconfirmed');
+    missingInputs.push('preceding_month_adhoc_unconfirmed');
+    missingInputs.push('preceding_month_food_grain_status_unconfirmed');
     return {
       status: 'pending_unverified_wage_basis',
       precedingMonthYear,
@@ -227,27 +291,112 @@ export function resolveSec119TwoDayCompensatoryWage(params: {
     };
   }
 
-  const isSourceVerified = input.sourceVerified === true && !precedingMonthHasPaySlipConflict;
-  const actualWorkedDays =
+  const actualWorkedDaysValid =
     typeof input.actualWorkedDaysInPrecedingMonth === 'number' &&
     Number.isFinite(input.actualWorkedDaysInPrecedingMonth) &&
-    input.actualWorkedDaysInPrecedingMonth > 0
-      ? input.actualWorkedDaysInPrecedingMonth
-      : 0;
-  const fullTimeWages = toNonNegativeFinite(input.fullTimeWagesPaid);
-  const da = toNonNegativeFinite(input.dearnessAllowancePaid);
-  const adhoc = toNonNegativeFinite(input.adhocInterimWagePaid);
-  const foodGrainIncluded =
-    input.foodGrainApplicable === true
-      ? toNonNegativeFinite(input.foodGrainCashEquivalent)
-      : 0;
+    input.actualWorkedDaysInPrecedingMonth > 0;
+  const actualWorkedDays = actualWorkedDaysValid ? input.actualWorkedDaysInPrecedingMonth! : 0;
 
-  if (input.foodGrainApplicable !== true && toNonNegativeFinite(input.foodGrainCashEquivalent) > 0) {
-    excludedComponents.push('food_grain_unverified_or_not_applicable');
+  const fullTimeWagesInvalid =
+    input.fullTimeWagesPaid !== undefined &&
+    (typeof input.fullTimeWagesPaid !== 'number' ||
+      !Number.isFinite(input.fullTimeWagesPaid) ||
+      input.fullTimeWagesPaid < 0);
+  const fullTimeWagesValid =
+    typeof input.fullTimeWagesPaid === 'number' &&
+    Number.isFinite(input.fullTimeWagesPaid) &&
+    input.fullTimeWagesPaid > 0;
+  const fullTimeWages = fullTimeWagesValid ? input.fullTimeWagesPaid! : 0;
+
+  const daCheck = resolveExplicitWageComponent({
+    status: input.daStatus,
+    rawValue: input.dearnessAllowancePaid,
+    unconfirmedCode: 'preceding_month_da_unconfirmed',
+    amountMissingCode: 'preceding_month_da_amount_missing',
+    invalidCode: 'invalid_da_value',
+    contradictsZeroCode: 'contradictory_da_value',
+  });
+
+  const adhocCheck = resolveExplicitWageComponent({
+    status: input.adhocStatus,
+    rawValue: input.adhocInterimWagePaid,
+    unconfirmedCode: 'preceding_month_adhoc_unconfirmed',
+    amountMissingCode: 'preceding_month_adhoc_amount_missing',
+    invalidCode: 'invalid_adhoc_value',
+    contradictsZeroCode: 'contradictory_adhoc_value',
+  });
+
+  const fgStatus: FestivalFoodGrainStatus =
+    input.foodGrainApplicabilityStatus === 'applicable' ||
+    input.foodGrainApplicabilityStatus === 'not_applicable'
+      ? input.foodGrainApplicabilityStatus
+      : 'unknown';
+
+  const fgRaw = input.foodGrainCashEquivalent;
+  const fgHasDefinedValue = fgRaw !== undefined;
+  const fgIsValidNonNeg =
+    typeof fgRaw === 'number' && Number.isFinite(fgRaw) && fgRaw >= 0;
+
+  let fgOk = false;
+  let foodGrainIncluded = 0;
+  let fgIssue: string | null = null;
+
+  if (fgStatus === 'not_applicable') {
+    if (
+      input.foodGrainApplicable === true ||
+      (fgHasDefinedValue && (!fgIsValidNonNeg || fgRaw! > 0))
+    ) {
+      fgOk = false;
+      fgIssue = 'contradictory_food_grain_status';
+      if (toNonNegativeFinite(fgRaw) > 0) {
+        excludedComponents.push('food_grain_unverified_or_not_applicable');
+      }
+    } else {
+      fgOk = true;
+      foodGrainIncluded = 0;
+    }
+  } else if (fgStatus === 'applicable') {
+    if (input.foodGrainApplicable === false) {
+      fgOk = false;
+      fgIssue = 'contradictory_food_grain_status';
+    } else if (!fgHasDefinedValue || !fgIsValidNonNeg || fgRaw! <= 0) {
+      fgOk = false;
+      fgIssue = 'preceding_month_food_grain_amount_missing';
+    } else {
+      fgOk = true;
+      foodGrainIncluded = roundCurrency(fgRaw!);
+    }
+  } else {
+    // 'unknown' or omitted: NEVER treat default false as verified not-applicable!
+    fgOk = false;
+    fgIssue = 'preceding_month_food_grain_status_unconfirmed';
+    if (toNonNegativeFinite(fgRaw) > 0) {
+      excludedComponents.push('food_grain_unverified_or_not_applicable');
+    }
   }
 
-  if (isSourceVerified && actualWorkedDays > 0 && fullTimeWages > 0) {
-    const numeratorTotal = roundCurrency(fullTimeWages + da + adhoc + foodGrainIncluded);
+  if (input.sourceVerified !== true) missingInputs.push('preceding_month_verified_wage_basis');
+  if (fullTimeWagesInvalid) missingInputs.push('invalid_full_time_wages');
+  else if (!fullTimeWagesValid) missingInputs.push('preceding_month_full_time_wages');
+  if (!actualWorkedDaysValid) missingInputs.push('preceding_month_actual_worked_days');
+  if (daCheck.issue) missingInputs.push(daCheck.issue);
+  if (adhocCheck.issue) missingInputs.push(adhocCheck.issue);
+  if (fgIssue) missingInputs.push(fgIssue);
+
+  const canVerifyStatutory =
+    input.sourceVerified === true &&
+    !precedingMonthHasPaySlipConflict &&
+    !fullTimeWagesInvalid &&
+    fullTimeWagesValid &&
+    actualWorkedDaysValid &&
+    daCheck.ok &&
+    adhocCheck.ok &&
+    fgOk;
+
+  if (canVerifyStatutory) {
+    const numeratorTotal = roundCurrency(
+      fullTimeWages + daCheck.value + adhocCheck.value + foodGrainIncluded
+    );
     const dailyAverageWage = roundCurrency(numeratorTotal / actualWorkedDays);
     const twoDayAmount = roundCurrency(dailyAverageWage * 2);
     return {
@@ -258,9 +407,9 @@ export function resolveSec119TwoDayCompensatoryWage(params: {
       manualConfirmedAmount: 0,
       dailyAverageWage,
       numeratorFullTimeWages: roundCurrency(fullTimeWages),
-      numeratorDearnessAllowance: roundCurrency(da),
-      numeratorAdhocInterimWage: roundCurrency(adhoc),
-      numeratorFoodGrainCashEquivalent: roundCurrency(foodGrainIncluded),
+      numeratorDearnessAllowance: daCheck.value,
+      numeratorAdhocInterimWage: adhocCheck.value,
+      numeratorFoodGrainCashEquivalent: foodGrainIncluded,
       numeratorTotal,
       denominatorActualWorkedDays: actualWorkedDays,
       excludedComponents,
@@ -290,10 +439,6 @@ export function resolveSec119TwoDayCompensatoryWage(params: {
       legalSection: 'Company / Manual Confirmation (distinct from verified BLA Sec. 119(1))',
     };
   }
-
-  if (!input.sourceVerified) missingInputs.push('preceding_month_verified_wage_basis');
-  if (actualWorkedDays <= 0) missingInputs.push('preceding_month_actual_worked_days');
-  if (fullTimeWages <= 0) missingInputs.push('preceding_month_full_time_wages');
 
   return {
     status: 'pending_unverified_wage_basis',

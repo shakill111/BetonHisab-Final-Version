@@ -36,6 +36,9 @@ export const SalaryPage: React.FC = () => {
     leaveRules,
     holidayEvents,
     festivalCompensationInputsByDate,
+    festivalCompensationLoadStatus,
+    festivalCompensationLoadErrorKind,
+    retryLoadFestivalCompensationInputs,
     leavePolicy,
     workplaceSettingsVersions,
     paySlips,
@@ -455,39 +458,70 @@ export const SalaryPage: React.FC = () => {
         )}
 
         {!activeSlipData.isLocked && activeMonthFestivalEval && activeMonthFestivalEval.records.length > 0 && (
-          <div className="rounded-2xl glossy-card border border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div
+            className={`rounded-2xl glossy-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+              festivalCompensationLoadStatus === 'load_failed'
+                ? 'border border-[#FF4545]/45'
+                : 'border border-[#B8FF35]/30'
+            }`}
+          >
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-extrabold text-[var(--text-primary)]">
-                {t('festivalComp.salaryBannerTitle')}
+                {festivalCompensationLoadStatus === 'load_failed'
+                  ? t('festivalComp.loadFailedTitle')
+                  : t('festivalComp.salaryBannerTitle')}
               </p>
               <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                {activeMonthFestivalEval.conflictingAttendanceDates.length > 0
-                  ? t('festivalComp.attendanceConflictTitle')
-                  : activeMonthFestivalEval.festivalCompensationPendingDays > 0
-                    ? t('festivalComp.salaryBannerPending', {
-                        count: formatNumberLocalized(
-                          activeMonthFestivalEval.festivalCompensationPendingDays,
-                          language
-                        ),
-                      })
-                    : t('festivalComp.salaryBannerConfirmed', {
-                        amount: formatCurrencyBDT(
-                          activeMonthFestivalEval.festivalCompensationConfirmed,
-                          language
-                        ),
-                      })}
+                {festivalCompensationLoadStatus === 'load_failed'
+                  ? t(
+                      festivalCompensationLoadErrorKind === 'permission_rls'
+                        ? 'festivalComp.loadFailedPermission'
+                        : festivalCompensationLoadErrorKind === 'auth_expired'
+                          ? 'festivalComp.loadFailedAuth'
+                          : festivalCompensationLoadErrorKind === 'network'
+                            ? 'festivalComp.loadFailedNetwork'
+                            : 'festivalComp.loadFailedGeneric'
+                    )
+                  : festivalCompensationLoadStatus === 'migration_pending'
+                    ? t('festivalComp.migrationPendingNotice')
+                    : activeMonthFestivalEval.conflictingAttendanceDates.length > 0
+                      ? t('festivalComp.attendanceConflictTitle')
+                      : activeMonthFestivalEval.festivalCompensationPendingDays > 0
+                        ? t('festivalComp.salaryBannerPending', {
+                            count: formatNumberLocalized(
+                              activeMonthFestivalEval.festivalCompensationPendingDays,
+                              language
+                            ),
+                          })
+                        : t('festivalComp.salaryBannerConfirmed', {
+                            amount: formatCurrencyBDT(
+                              activeMonthFestivalEval.festivalCompensationConfirmed,
+                              language
+                            ),
+                          })}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
-                setCompSheetOpen(true);
-              }}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
-            >
-              {t('festivalComp.openEditorBtn')}
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {festivalCompensationLoadStatus === 'load_failed' && (
+                <button
+                  type="button"
+                  onClick={() => void retryLoadFestivalCompensationInputs()}
+                  className="min-h-[38px] px-3 rounded-xl border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold shrink-0"
+                >
+                  {t('festivalComp.retryLoadBtn')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
+                  setCompSheetOpen(true);
+                }}
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+              >
+                {t('festivalComp.openEditorBtn')}
+              </button>
+            </div>
           </div>
         )}
 

@@ -170,6 +170,9 @@ export const LeavesPage: React.FC = () => {
     leaves,
     holidayEvents,
     festivalCompensationInputsByDate,
+    festivalCompensationLoadStatus,
+    festivalCompensationLoadErrorKind,
+    retryLoadFestivalCompensationInputs,
     leaveRules,
     leaveAdjustments,
     leavePolicy,
@@ -1483,6 +1486,46 @@ export const LeavesPage: React.FC = () => {
                 {t('festivalComp.openEditorBtn')}
               </button>
             </div>
+
+            {festivalCompensationLoadStatus === 'migration_pending' && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs text-[var(--text-secondary)] leading-relaxed"
+              >
+                {t('festivalComp.migrationPendingNotice')}
+              </div>
+            )}
+
+            {festivalCompensationLoadStatus === 'load_failed' && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-extrabold text-[#FF4545]">
+                    {t('festivalComp.loadFailedTitle')}
+                  </p>
+                  <p className="text-[var(--text-secondary)] leading-relaxed">
+                    {t(
+                      festivalCompensationLoadErrorKind === 'permission_rls'
+                        ? 'festivalComp.loadFailedPermission'
+                        : festivalCompensationLoadErrorKind === 'auth_expired'
+                          ? 'festivalComp.loadFailedAuth'
+                          : festivalCompensationLoadErrorKind === 'network'
+                            ? 'festivalComp.loadFailedNetwork'
+                            : 'festivalComp.loadFailedGeneric'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void retryLoadFestivalCompensationInputs()}
+                  className="min-h-[34px] px-3 rounded-xl border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold shrink-0"
+                >
+                  {t('festivalComp.retryLoadBtn')}
+                </button>
+              </div>
+            )}
 
             {yearFestivalCompensationRecords.length === 0 ? (
               <p className="text-xs font-medium text-[var(--text-muted)] py-2">

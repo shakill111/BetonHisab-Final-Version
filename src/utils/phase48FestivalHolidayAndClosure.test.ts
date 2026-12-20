@@ -357,23 +357,44 @@ test('14-20. Sec. 119(1) two-day wage basis, exclusions, DA/ad-hoc, food-grain p
     input: {
       fullTimeWagesPaid: 10000,
       dearnessAllowancePaid: 1000,
+      daStatus: 'amount_entered',
       adhocInterimWagePaid: 500,
+      adhocStatus: 'amount_entered',
       foodGrainApplicable: false,
-      foodGrainCashEquivalent: 400, // MUST be excluded because foodGrainApplicable !== true!
+      foodGrainApplicabilityStatus: 'not_applicable',
+      foodGrainCashEquivalent: 400, // Contradictory positive grain while not_applicable MUST be blocked & excluded!
+      actualWorkedDaysInPrecedingMonth: 20,
+      sourceVerified: true,
+    },
+  });
+  assert.equal(res.status, 'pending_unverified_wage_basis');
+  assert.equal(res.confirmedAmount, 0);
+  assert.ok(res.missingInputs.includes('contradictory_food_grain_status'));
+  assert.ok(res.excludedComponents.includes('food_grain_unverified_or_not_applicable'));
+
+  const resClean = resolveSec119TwoDayCompensatoryWage({
+    festivalDate: '2026-06-15',
+    input: {
+      fullTimeWagesPaid: 10000,
+      dearnessAllowancePaid: 1000,
+      daStatus: 'amount_entered',
+      adhocInterimWagePaid: 500,
+      adhocStatus: 'amount_entered',
+      foodGrainApplicable: false,
+      foodGrainApplicabilityStatus: 'not_applicable',
       actualWorkedDaysInPrecedingMonth: 20,
       sourceVerified: true,
     },
   });
   // (10000 + 1000 + 500) / 20 = 575 -> * 2 = 1150
-  assert.equal(res.status, 'verified_statutory');
-  assert.equal(res.precedingMonthYear, '2026-05');
-  assert.equal(res.dailyAverageWage, 575);
-  assert.equal(res.statutoryTwoDayAmount, 1150);
-  assert.equal(res.confirmedAmount, 1150);
-  assert.equal(res.numeratorFoodGrainCashEquivalent, 0);
-  assert.ok(res.excludedComponents.includes('overtime_allowance'));
-  assert.ok(res.excludedComponents.includes('attendance_bonus'));
-  assert.ok(res.excludedComponents.includes('food_grain_unverified_or_not_applicable'));
+  assert.equal(resClean.status, 'verified_statutory');
+  assert.equal(resClean.precedingMonthYear, '2026-05');
+  assert.equal(resClean.dailyAverageWage, 575);
+  assert.equal(resClean.statutoryTwoDayAmount, 1150);
+  assert.equal(resClean.confirmedAmount, 1150);
+  assert.equal(resClean.numeratorFoodGrainCashEquivalent, 0);
+  assert.ok(resClean.excludedComponents.includes('overtime_allowance'));
+  assert.ok(resClean.excludedComponents.includes('attendance_bonus'));
 
   // 18: Food-grain cash equivalent included ONLY when applicable & verified
   const withGrain = resolveSec119TwoDayCompensatoryWage({
@@ -381,8 +402,11 @@ test('14-20. Sec. 119(1) two-day wage basis, exclusions, DA/ad-hoc, food-grain p
     input: {
       fullTimeWagesPaid: 10000,
       dearnessAllowancePaid: 1000,
+      daStatus: 'amount_entered',
       adhocInterimWagePaid: 500,
+      adhocStatus: 'amount_entered',
       foodGrainApplicable: true,
+      foodGrainApplicabilityStatus: 'applicable',
       foodGrainCashEquivalent: 500,
       actualWorkedDaysInPrecedingMonth: 20,
       sourceVerified: true,
@@ -424,6 +448,11 @@ test('21-27. Anti-double-counting (legacy bonus, unlocked PaySlip, locked PaySli
     '2026-06-15': {
       fullTimeWagesPaid: 11000,
       dearnessAllowancePaid: 1000,
+      daStatus: 'amount_entered' as const,
+      adhocInterimWagePaid: 0,
+      adhocStatus: 'confirmed_zero' as const,
+      foodGrainApplicable: false,
+      foodGrainApplicabilityStatus: 'not_applicable' as const,
       actualWorkedDaysInPrecedingMonth: 20,
       sourceVerified: true,
     },
@@ -744,6 +773,9 @@ test('28-35. Owner isolation, date-effective settings, Phase 4.7.1 custom unpaid
     precedingMonthInputsByDate: {
       '2026-06-15': {
         fullTimeWagesPaid: 15950,
+        daStatus: 'confirmed_zero',
+        adhocStatus: 'confirmed_zero',
+        foodGrainApplicabilityStatus: 'not_applicable',
         actualWorkedDaysInPrecedingMonth: 22,
         sourceVerified: true,
       },

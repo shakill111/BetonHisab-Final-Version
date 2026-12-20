@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  RefreshCw,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import { BottomSheet } from './BottomSheet';
 import { InfoHintButton } from './InfoHintButton';
 import { SmartDateInput } from './SmartDateInput';
 import { useApp } from '../context/AppContext';
+import type { FestivalFoodGrainStatus, FestivalWageComponentStatus } from '../types/rmg';
 import {
   evaluateFestivalHolidayDutyMonth,
   getPrecedingMonthYear,
@@ -46,6 +48,24 @@ function parseOptionalNumber(raw: string): number | null {
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
+function getWageStatusBadgeKey(status: FestivalWageComponentStatus): string {
+  if (status === 'confirmed_zero') return 'festivalComp.badgeConfirmedZero';
+  if (status === 'amount_entered') return 'festivalComp.badgeAmountEntered';
+  return 'festivalComp.badgeNotVerified';
+}
+
+function getFoodGrainBadgeKey(status: FestivalFoodGrainStatus): string {
+  if (status === 'applicable') return 'festivalComp.badgeFoodGrainApplicable';
+  if (status === 'not_applicable') return 'festivalComp.badgeFoodGrainNotApplicable';
+  return 'festivalComp.badgeNotVerified';
+}
+
+function getStatusBadgeClass(isConfirmed: boolean): string {
+  return isConfirmed
+    ? 'bg-[#75E900]/15 text-[#2F7500] dark:text-[#B8FF35] border-[#75E900]/35'
+    : 'bg-[#FF8A24]/15 text-[#A44A00] dark:text-[#FFB36B] border-[#FF8A24]/35';
+}
+
 export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps> = ({
   isOpen,
   onClose,
@@ -63,7 +83,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     holidayEvents,
     paySlips,
     festivalCompensationInputs,
-    festivalCompensationTableAvailable,
+    festivalCompensationLoadStatus,
+    festivalCompensationLoadErrorKind,
+    retryLoadFestivalCompensationInputs,
     upsertFestivalCompensationInput,
     deleteFestivalCompensationInput,
   } = useApp();
@@ -84,15 +106,18 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
   const [festivalDate, setFestivalDate] = useState<string>(initialFestivalDate || todayIso);
   const [fullTimeWages, setFullTimeWages] = useState<string>('');
   const [dearnessAllowance, setDearnessAllowance] = useState<string>('');
+  const [daStatus, setDaStatus] = useState<FestivalWageComponentStatus>('unknown');
   const [adhocWage, setAdhocWage] = useState<string>('');
+  const [adhocStatus, setAdhocStatus] = useState<FestivalWageComponentStatus>('unknown');
   const [actualWorkedDays, setActualWorkedDays] = useState<string>('');
-  const [foodGrainApplicable, setFoodGrainApplicable] = useState<boolean>(false);
+  const [foodGrainStatus, setFoodGrainStatus] = useState<FestivalFoodGrainStatus>('unknown');
   const [foodGrainAmount, setFoodGrainAmount] = useState<string>('');
   const [sourceVerified, setSourceVerified] = useState<boolean>(false);
   const [sourceNote, setSourceNote] = useState<string>('');
   const [manualAmount, setManualAmount] = useState<string>('');
   const [manualNote, setManualNote] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
+  const [retrying, setRetrying] = useState<boolean>(false);
   const [formErrors, setFormErrors] = useState<FestivalCompensationValidationErrorCode[]>([]);
 
   const existingRecord = useMemo(
@@ -111,31 +136,50 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     setFormErrors([]);
   }, [isOpen, initialFestivalDate, activeFestivalDates, todayIso]);
 
-  // Populate form ONLY from existing persisted record (never estimate from base_salary or attendance!)
+  // Populate form ONLY from existing persisted record (never estimate from base_salary or infer confirmed zero!)
   useEffect(() => {
     if (!isOpen) return;
     if (existingRecord) {
       setFullTimeWages(
         existingRecord.full_time_wages_paid !== null ? String(existingRecord.full_time_wages_paid) : ''
       );
+      setDaStatus(
+        existingRecord.da_status === 'confirmed_zero' || existingRecord.da_status === 'amount_entered'
+          ? existingRecord.da_status
+          : 'unknown'
+      );
       setDearnessAllowance(
-        existingRecord.dearness_allowance_paid !== null
-          ? String(existingRecord.dearness_allowance_paid)
-          : ''
+        existingRecord.da_status === 'confirmed_zero'
+          ? ''
+          : existingRecord.dearness_allowance_paid !== null
+            ? String(existingRecord.dearness_allowance_paid)
+            : ''
+      );
+      setAdhocStatus(
+        existingRecord.adhoc_status === 'confirmed_zero' || existingRecord.adhoc_status === 'amount_entered'
+          ? existingRecord.adhoc_status
+          : 'unknown'
       );
       setAdhocWage(
-        existingRecord.adhoc_interim_wage_paid !== null
-          ? String(existingRecord.adhoc_interim_wage_paid)
-          : ''
+        existingRecord.adhoc_status === 'confirmed_zero'
+          ? ''
+          : existingRecord.adhoc_interim_wage_paid !== null
+            ? String(existingRecord.adhoc_interim_wage_paid)
+            : ''
       );
       setActualWorkedDays(
         existingRecord.actual_worked_days_in_preceding_month !== null
           ? String(existingRecord.actual_worked_days_in_preceding_month)
           : ''
       );
-      setFoodGrainApplicable(existingRecord.food_grain_applicable);
+      const nextFgStatus: FestivalFoodGrainStatus =
+        existingRecord.food_grain_status === 'applicable' ||
+        existingRecord.food_grain_status === 'not_applicable'
+          ? existingRecord.food_grain_status
+          : 'unknown';
+      setFoodGrainStatus(nextFgStatus);
       setFoodGrainAmount(
-        existingRecord.food_grain_applicable && existingRecord.food_grain_cash_equivalent !== null
+        nextFgStatus === 'applicable' && existingRecord.food_grain_cash_equivalent !== null
           ? String(existingRecord.food_grain_cash_equivalent)
           : ''
       );
@@ -153,9 +197,11 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     } else {
       setFullTimeWages('');
       setDearnessAllowance('');
+      setDaStatus('unknown');
       setAdhocWage('');
+      setAdhocStatus('unknown');
       setActualWorkedDays('');
-      setFoodGrainApplicable(false);
+      setFoodGrainStatus('unknown');
       setFoodGrainAmount('');
       setSourceVerified(false);
       setSourceNote('');
@@ -188,16 +234,29 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     return evaluation.records.find((r) => r.date === festivalDate) ?? null;
   }, [activeUserId, attendance, festivalDate, holidayEvents, overtime, paySlips, todayIso]);
 
+  const legacyNeedsConfirmation = Boolean(
+    existingRecord &&
+      ((existingRecord.da_status ?? 'unknown') === 'unknown' ||
+        (existingRecord.adhoc_status ?? 'unknown') === 'unknown' ||
+        (existingRecord.food_grain_status ?? 'unknown') === 'unknown')
+  );
+
   const draft = useMemo<FestivalCompensationDraftInput>(
     () => ({
       id: existingRecord?.id,
       festival_date: festivalDate,
       preceding_month_year: precedingMonthYear,
       full_time_wages_paid: parseOptionalNumber(fullTimeWages),
-      dearness_allowance_paid: parseOptionalNumber(dearnessAllowance),
-      adhoc_interim_wage_paid: parseOptionalNumber(adhocWage),
-      food_grain_applicable: foodGrainApplicable,
-      food_grain_cash_equivalent: foodGrainApplicable ? parseOptionalNumber(foodGrainAmount) : null,
+      dearness_allowance_paid:
+        daStatus === 'confirmed_zero' ? 0 : parseOptionalNumber(dearnessAllowance),
+      da_status: daStatus,
+      adhoc_interim_wage_paid:
+        adhocStatus === 'confirmed_zero' ? 0 : parseOptionalNumber(adhocWage),
+      adhoc_status: adhocStatus,
+      food_grain_applicable: foodGrainStatus === 'applicable',
+      food_grain_status: foodGrainStatus,
+      food_grain_cash_equivalent:
+        foodGrainStatus === 'applicable' ? parseOptionalNumber(foodGrainAmount) : null,
       actual_worked_days_in_preceding_month: parseOptionalNumber(actualWorkedDays),
       source_verified: sourceVerified && !prevMonthConflict,
       verification_provenance:
@@ -208,12 +267,14 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     }),
     [
       actualWorkedDays,
+      adhocStatus,
       adhocWage,
+      daStatus,
       dearnessAllowance,
       existingRecord?.id,
       festivalDate,
       foodGrainAmount,
-      foodGrainApplicable,
+      foodGrainStatus,
       fullTimeWages,
       manualAmount,
       manualNote,
@@ -233,16 +294,28 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             ? draft.full_time_wages_paid
             : undefined,
         dearnessAllowancePaid:
-          draft.dearness_allowance_paid !== null && Number.isFinite(draft.dearness_allowance_paid)
-            ? draft.dearness_allowance_paid
-            : undefined,
+          draft.da_status === 'confirmed_zero'
+            ? 0
+            : draft.dearness_allowance_paid !== null && Number.isFinite(draft.dearness_allowance_paid)
+              ? draft.dearness_allowance_paid
+              : undefined,
+        daStatus: draft.da_status,
         adhocInterimWagePaid:
-          draft.adhoc_interim_wage_paid !== null && Number.isFinite(draft.adhoc_interim_wage_paid)
-            ? draft.adhoc_interim_wage_paid
-            : undefined,
-        foodGrainApplicable: draft.food_grain_applicable,
+          draft.adhoc_status === 'confirmed_zero'
+            ? 0
+            : draft.adhoc_interim_wage_paid !== null && Number.isFinite(draft.adhoc_interim_wage_paid)
+              ? draft.adhoc_interim_wage_paid
+              : undefined,
+        adhocStatus: draft.adhoc_status,
+        foodGrainApplicable:
+          draft.food_grain_status === 'applicable'
+            ? true
+            : draft.food_grain_status === 'not_applicable'
+              ? false
+              : undefined,
+        foodGrainApplicabilityStatus: draft.food_grain_status,
         foodGrainCashEquivalent:
-          draft.food_grain_applicable &&
+          draft.food_grain_status === 'applicable' &&
           draft.food_grain_cash_equivalent !== null &&
           Number.isFinite(draft.food_grain_cash_equivalent)
             ? draft.food_grain_cash_equivalent
@@ -266,10 +339,33 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
   const hasAttendanceConflict = selectedDutyRecord?.dutyStatus === 'conflicting_attendance_needs_review';
   const fmtMoney = (v: number) => formatCurrencyBDT(v, language, 2);
 
-  const handleToggleFoodGrain = (checked: boolean) => {
-    setFoodGrainApplicable(checked);
-    if (!checked) {
+  const handleDaStatusChange = (next: FestivalWageComponentStatus) => {
+    setDaStatus(next);
+    if (next === 'confirmed_zero' || next === 'unknown') {
+      setDearnessAllowance('');
+    }
+  };
+
+  const handleAdhocStatusChange = (next: FestivalWageComponentStatus) => {
+    setAdhocStatus(next);
+    if (next === 'confirmed_zero' || next === 'unknown') {
+      setAdhocWage('');
+    }
+  };
+
+  const handleFoodGrainStatusChange = (next: FestivalFoodGrainStatus) => {
+    setFoodGrainStatus(next);
+    if (next !== 'applicable') {
       setFoodGrainAmount('');
+    }
+  };
+
+  const handleRetryLoad = async () => {
+    setRetrying(true);
+    try {
+      await retryLoadFestivalCompensationInputs();
+    } finally {
+      setRetrying(false);
     }
   };
 
@@ -320,6 +416,15 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
     }
   };
 
+  const loadFailedDetailKey =
+    festivalCompensationLoadErrorKind === 'permission_rls'
+      ? 'festivalComp.loadFailedPermission'
+      : festivalCompensationLoadErrorKind === 'auth_expired'
+        ? 'festivalComp.loadFailedAuth'
+        : festivalCompensationLoadErrorKind === 'network'
+          ? 'festivalComp.loadFailedNetwork'
+          : 'festivalComp.loadFailedGeneric';
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -333,7 +438,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           {t('festivalComp.sheetSubtitle')}
         </p>
 
-        {!festivalCompensationTableAvailable && (
+        {festivalCompensationLoadStatus === 'migration_pending' && (
           <div
             role="alert"
             className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
@@ -341,6 +446,46 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
               {t('festivalComp.migrationPendingNotice')}
+            </p>
+          </div>
+        )}
+
+        {festivalCompensationLoadStatus === 'load_failed' && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs space-y-2"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="font-extrabold text-[#FF4545]">
+                  {t('festivalComp.loadFailedTitle')}
+                </p>
+                <p className="text-[var(--text-secondary)] leading-relaxed">
+                  {t(loadFailedDetailKey)}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={handleRetryLoad}
+              className="min-h-[34px] px-3 rounded-xl border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{t('festivalComp.retryLoadBtn')}</span>
+            </button>
+          </div>
+        )}
+
+        {legacyNeedsConfirmation && (
+          <div
+            role="status"
+            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+          >
+            <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-[var(--text-secondary)] leading-relaxed">
+              {t('festivalComp.legacyConfirmationNotice')}
             </p>
           </div>
         )}
@@ -472,40 +617,6 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="fci-da" className="text-[11px] font-bold text-[var(--text-secondary)]">
-                {t('festivalComp.daLabel')}
-              </label>
-              <input
-                id="fci-da"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                placeholder="0"
-                value={dearnessAllowance}
-                onChange={(e) => setDearnessAllowance(e.target.value)}
-                className="app-input w-full text-sm font-bold tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="fci-adhoc" className="text-[11px] font-bold text-[var(--text-secondary)]">
-                {t('festivalComp.adhocLabel')}
-              </label>
-              <input
-                id="fci-adhoc"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                placeholder="0"
-                value={adhocWage}
-                onChange={(e) => setAdhocWage(e.target.value)}
-                className="app-input w-full text-sm font-bold tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1">
               <label htmlFor="fci-days" className="text-[11px] font-bold text-[var(--text-secondary)]">
                 {t('festivalComp.actualWorkedDaysLabel')}
               </label>
@@ -524,25 +635,166 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             </div>
           </div>
 
-          {/* Statutory Food-Grain Proviso */}
-          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2">
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                id="fci-grain-toggle"
-                type="checkbox"
-                checked={foodGrainApplicable}
-                onChange={(e) => handleToggleFoodGrain(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#75E900]"
-              />
-              <span className="text-xs font-bold text-[var(--text-primary)] leading-snug">
-                {t('festivalComp.foodGrainToggleLabel')}
-                <span className="block text-[10px] font-medium text-[var(--text-muted)] mt-0.5">
+          {/* Explicit Tri-State: Dearness Allowance (DA) */}
+          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[var(--text-primary)]">
+                {t('festivalComp.daLabel')}
+              </span>
+              <span
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
+              >
+                {t(getWageStatusBadgeKey(daStatus))}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t('festivalComp.daLabel')}>
+              {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => handleDaStatusChange(option)}
+                  aria-pressed={daStatus === option}
+                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                    daStatus === option
+                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                  }`}
+                >
+                  {option === 'unknown'
+                    ? t('festivalComp.optionUnknown')
+                    : option === 'confirmed_zero'
+                      ? t('festivalComp.optionConfirmedZero')
+                      : t('festivalComp.optionEnterAmount')}
+                </button>
+              ))}
+            </div>
+            {daStatus === 'amount_entered' && (
+              <div className="space-y-1 pt-0.5">
+                <label htmlFor="fci-da" className="text-[10px] font-bold text-[var(--text-muted)]">
+                  {t('festivalComp.daAmountHint')}
+                </label>
+                <input
+                  id="fci-da"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                  value={dearnessAllowance}
+                  onChange={(e) => setDearnessAllowance(e.target.value)}
+                  className="app-input w-full text-sm font-bold tabular-nums"
+                />
+              </div>
+            )}
+            {daStatus === 'confirmed_zero' && (
+              <p className="text-[10px] font-medium text-[var(--text-muted)]">
+                {t('festivalComp.daConfirmedZeroNote')}
+              </p>
+            )}
+          </div>
+
+          {/* Explicit Tri-State: Ad-hoc / Interim Wage */}
+          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[var(--text-primary)]">
+                {t('festivalComp.adhocLabel')}
+              </span>
+              <span
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
+              >
+                {t(getWageStatusBadgeKey(adhocStatus))}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t('festivalComp.adhocLabel')}>
+              {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => handleAdhocStatusChange(option)}
+                  aria-pressed={adhocStatus === option}
+                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                    adhocStatus === option
+                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                  }`}
+                >
+                  {option === 'unknown'
+                    ? t('festivalComp.optionUnknown')
+                    : option === 'confirmed_zero'
+                      ? t('festivalComp.optionConfirmedZero')
+                      : t('festivalComp.optionEnterAmount')}
+                </button>
+              ))}
+            </div>
+            {adhocStatus === 'amount_entered' && (
+              <div className="space-y-1 pt-0.5">
+                <label htmlFor="fci-adhoc" className="text-[10px] font-bold text-[var(--text-muted)]">
+                  {t('festivalComp.adhocAmountHint')}
+                </label>
+                <input
+                  id="fci-adhoc"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                  value={adhocWage}
+                  onChange={(e) => setAdhocWage(e.target.value)}
+                  className="app-input w-full text-sm font-bold tabular-nums"
+                />
+              </div>
+            )}
+            {adhocStatus === 'confirmed_zero' && (
+              <p className="text-[10px] font-medium text-[var(--text-muted)]">
+                {t('festivalComp.adhocConfirmedZeroNote')}
+              </p>
+            )}
+          </div>
+
+          {/* Explicit Tri-State: Statutory Food-Grain Proviso */}
+          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold text-[var(--text-primary)] block leading-snug">
+                  {t('festivalComp.foodGrainToggleLabel')}
+                </span>
+                <span className="text-[10px] font-medium text-[var(--text-muted)] block mt-0.5">
                   {t('festivalComp.foodGrainToggleHint')}
                 </span>
+              </div>
+              <span
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
+              >
+                {t(getFoodGrainBadgeKey(foodGrainStatus))}
               </span>
-            </label>
-            {foodGrainApplicable && (
-              <div className="space-y-1 pt-1">
+            </div>
+            <div
+              className="grid grid-cols-3 gap-1.5"
+              role="radiogroup"
+              aria-label={t('festivalComp.foodGrainToggleLabel')}
+            >
+              {(['unknown', 'not_applicable', 'applicable'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => handleFoodGrainStatusChange(option)}
+                  aria-pressed={foodGrainStatus === option}
+                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                    foodGrainStatus === option
+                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                  }`}
+                >
+                  {option === 'unknown'
+                    ? t('festivalComp.optionNotConfirmed')
+                    : option === 'not_applicable'
+                      ? t('festivalComp.optionNotApplicable')
+                      : t('festivalComp.optionApplies')}
+                </button>
+              ))}
+            </div>
+            {foodGrainStatus === 'applicable' && (
+              <div className="space-y-1 pt-0.5">
                 <label htmlFor="fci-grain-amount" className="text-[11px] font-bold text-[var(--text-secondary)]">
                   {t('festivalComp.foodGrainAmountLabel')}
                 </label>
@@ -552,7 +804,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   inputMode="decimal"
                   step="any"
                   min="0"
-                  placeholder="0"
+                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
                   value={foodGrainAmount}
                   onChange={(e) => setFoodGrainAmount(e.target.value)}
                   className="app-input w-full text-sm font-bold tabular-nums"
@@ -617,7 +869,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 inputMode="decimal"
                 step="any"
                 min="0"
-                placeholder="0"
+                placeholder={t('festivalComp.enterOptionalAmountPlaceholder')}
                 value={manualAmount}
                 onChange={(e) => setManualAmount(e.target.value)}
                 className="app-input w-full text-sm font-bold tabular-nums"

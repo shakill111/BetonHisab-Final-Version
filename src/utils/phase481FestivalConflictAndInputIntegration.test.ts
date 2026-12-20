@@ -114,8 +114,11 @@ function makeCompRecord(
     preceding_month_year: '2026-05',
     full_time_wages_paid: 11000,
     dearness_allowance_paid: 1000,
+    da_status: 'amount_entered',
     adhoc_interim_wage_paid: 0,
+    adhoc_status: 'confirmed_zero',
     food_grain_applicable: false,
+    food_grain_status: 'not_applicable',
     food_grain_cash_equivalent: null,
     actual_worked_days_in_preceding_month: 20,
     source_verified: true,
@@ -338,8 +341,11 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
       preceding_month_year: '2026-04',
       full_time_wages_paid: -100,
       dearness_allowance_paid: 0,
+      da_status: 'unknown',
       adhoc_interim_wage_paid: 0,
+      adhoc_status: 'unknown',
       food_grain_applicable: false,
+      food_grain_status: 'not_applicable',
       food_grain_cash_equivalent: 300,
       actual_worked_days_in_preceding_month: 35,
       source_verified: true,
@@ -364,8 +370,11 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
       festival_date: '2026-06-15',
       full_time_wages_paid: 11000,
       dearness_allowance_paid: null,
+      da_status: 'unknown',
       adhoc_interim_wage_paid: null,
+      adhoc_status: 'unknown',
       food_grain_applicable: false,
+      food_grain_status: 'unknown',
       food_grain_cash_equivalent: null,
       actual_worked_days_in_preceding_month: null,
       source_verified: true,
@@ -375,6 +384,9 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
   });
   assert.equal(missingDenom.isValid, false);
   assert.ok(missingDenom.errors.includes('actual_worked_days_required_for_verification'));
+  assert.ok(missingDenom.errors.includes('da_confirmation_required_for_verification'));
+  assert.ok(missingDenom.errors.includes('adhoc_confirmation_required_for_verification'));
+  assert.ok(missingDenom.errors.includes('food_grain_status_required_for_verification'));
 
   // Valid unverified input stays pending (confirmedAmount: 0)
   const unverifiedMap = buildFestivalCompensationInputsByDate(
@@ -420,6 +432,10 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
   assert.ok(mappedRow);
   assert.equal(mappedRow.full_time_wages_paid, 11500.5);
   assert.equal(mappedRow.food_grain_cash_equivalent, null);
+  // Legacy row missing explicit confirmation columns MUST map strictly to 'unknown'
+  assert.equal(mappedRow.da_status, 'unknown');
+  assert.equal(mappedRow.adhoc_status, 'unknown');
+  assert.equal(mappedRow.food_grain_status, 'unknown');
 
   const payload = mapCompensationRecordToSupabasePayload({
     userId: USER_A,
@@ -427,8 +443,11 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
       festival_date: '2026-06-15',
       full_time_wages_paid: 11000,
       dearness_allowance_paid: 1000,
+      da_status: 'amount_entered',
       adhoc_interim_wage_paid: null,
+      adhoc_status: 'unknown',
       food_grain_applicable: false,
+      food_grain_status: 'not_applicable',
       food_grain_cash_equivalent: 500,
       actual_worked_days_in_preceding_month: 20,
       source_verified: false,
@@ -437,6 +456,9 @@ test('Validation, provenance, owner isolation, and Supabase row mapping safeguar
   });
   assert.equal(payload.food_grain_cash_equivalent, null);
   assert.equal(payload.verification_provenance, 'unverified');
+  assert.equal(payload.da_status, 'amount_entered');
+  assert.equal(payload.adhoc_status, 'unknown');
+  assert.equal(payload.food_grain_status, 'not_applicable');
 });
 
 test('End-to-end persisted input record parity across Salary, Dashboard, PaySlip summary, Yearly Report, Final Settlement, and locked PaySlip immutability', () => {

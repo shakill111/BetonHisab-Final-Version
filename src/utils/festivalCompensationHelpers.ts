@@ -1,6 +1,10 @@
 import type {
+  FestivalCompLoadErrorKind,
   FestivalCompensationInputRecord,
+  FestivalCompensationLoadStatus,
   FestivalCompensationVerificationProvenance,
+  FestivalFoodGrainStatus,
+  FestivalWageComponentStatus,
   PaySlip,
 } from '../types/rmg';
 import {
@@ -19,9 +23,18 @@ export type FestivalCompensationValidationErrorCode =
   | 'invalid_preceding_month'
   | 'negative_or_invalid_full_time_wages'
   | 'negative_or_invalid_da'
+  | 'da_confirmation_required_for_verification'
+  | 'da_amount_required_for_status'
+  | 'da_contradicts_confirmed_zero'
   | 'negative_or_invalid_adhoc'
+  | 'adhoc_confirmation_required_for_verification'
+  | 'adhoc_amount_required_for_status'
+  | 'adhoc_contradicts_confirmed_zero'
   | 'negative_or_invalid_food_grain'
   | 'food_grain_not_applicable'
+  | 'food_grain_status_required_for_verification'
+  | 'food_grain_amount_required_when_applicable'
+  | 'contradictory_food_grain_status'
   | 'invalid_actual_worked_days'
   | 'actual_worked_days_exceeds_month'
   | 'full_time_wages_required_for_verification'
@@ -36,8 +49,11 @@ export interface FestivalCompensationDraftInput {
   preceding_month_year?: string;
   full_time_wages_paid: number | null;
   dearness_allowance_paid: number | null;
+  da_status: FestivalWageComponentStatus;
   adhoc_interim_wage_paid: number | null;
+  adhoc_status: FestivalWageComponentStatus;
   food_grain_applicable: boolean;
+  food_grain_status: FestivalFoodGrainStatus;
   food_grain_cash_equivalent: number | null;
   actual_worked_days_in_preceding_month: number | null;
   source_verified: boolean;
@@ -54,6 +70,19 @@ export interface FestivalCompensationValidationResult {
   hasPrecedingMonthPaySlipConflict: boolean;
 }
 
+export interface ClassifiedFestivalCompLoadError {
+  loadStatus: 'migration_pending' | 'load_failed';
+  errorKind: FestivalCompLoadErrorKind;
+  message: string;
+}
+
+export interface FestivalCompHydrationResult {
+  records: FestivalCompensationInputRecord[];
+  loadStatus: FestivalCompensationLoadStatus;
+  errorKind: FestivalCompLoadErrorKind | null;
+  errorMessage: string | null;
+}
+
 function isInvalidOptionalNonNegative(val: number | null | undefined): boolean {
   if (val === null || val === undefined) return false;
   return typeof val !== 'number' || !Number.isFinite(val) || val < 0;
@@ -64,6 +93,166 @@ function toNullableNonNegative(val: unknown): number | null {
   const n = typeof val === 'number' ? val : Number(val);
   if (!Number.isFinite(n) || n < 0) return null;
   return n;
+}
+
+function normalizeWageComponentStatus(val: unknown): FestivalWageComponentStatus {
+  if (val === 'confirmed_zero' || val === 'amount_entered') return val;
+  return 'unknown';
+}
+
+function normalizeFoodGrainStatus(val: unknown): FestivalFoodGrainStatus {
+  if (val === 'applicable' || val === 'not_applicable') return val;
+  return 'unknown';
+}
+
+/**
+ * Classifies a Supabase query error on `public.festival_compensation_inputs`.
+ * Distinguishes a genuinely missing table (migration not applied yet) from
+ * permission/RLS errors, expired auth/JWT sessions, network failures, and
+ * generic query errors so non-missing-table errors are NEVER disguised as empty success.
+ */
+export function classifyFestivalCompLoadError(error: unknown): ClassifiedFestivalCompLoadError {
+  const errObj = (error && typeof error === 'object' ? error : {}) as {
+    code?: unknown;
+    status?: unknown;
+    statusCode?: unknown;
+    message?: unknown;
+    details?: unknown;
+    name?: unknown;
+  };
+  const errCode = String(errObj.code ?? '').trim().toUpperCase();
+  const statusRaw = Number(errObj.status ?? errObj.statusCode ?? NaN);
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : String(errObj.message ?? errObj.details ?? '').trim();
+  const msgLower = rawMessage.toLowerCase();
+  const errName = String(errObj.name ?? '').toLowerCase();
+
+  // 1. Missing table / migration pending
+  if (
+    errCode === '42P01' ||
+    errCode === 'PGRST205' ||
+    msgLower.includes('does not exist') ||
+    msgLower.includes('could not find the table') ||
+    (msgLower.includes('relation') && msgLower.includes('festival_compensation_inputs'))
+  ) {
+    return {
+      loadStatus: 'migration_pending',
+      errorKind: 'missing_table',
+      message: rawMessage || 'Table festival_compensation_inputs does not exist.',
+    };
+  }
+
+  // 2. Expired or invalid JWT / session
+  if (
+    errCode === 'PGRST301' ||
+    errCode === 'PGRST302' ||
+    errCode === 'PGRST303' ||
+    statusRaw === 401 ||
+    msgLower.includes('jwt') ||
+    msgLower.includes('token expired') ||
+    msgLower.includes('session expired') ||
+    msgLower.includes('invalid token') ||
+    msgLower.includes('not authenticated')
+  ) {
+    return {
+      loadStatus: 'load_failed',
+      errorKind: 'auth_expired',
+      message: rawMessage || 'Authentication session expired.',
+    };
+  }
+
+  // 3. Permission / RLS denied
+  if (
+    errCode === '42501' ||
+    statusRaw === 403 ||
+    msgLower.includes('permission denied') ||
+    msgLower.includes('row-level security') ||
+    msgLower.includes('not authorized') ||
+    msgLower.includes('forbidden')
+  ) {
+    return {
+      loadStatus: 'load_failed',
+      errorKind: 'permission_rls',
+      message: rawMessage || 'Permission denied while reading festival compensation inputs.',
+    };
+  }
+
+  // 4. Network / connectivity failure
+  if (
+    errName === 'typeerror' ||
+    msgLower.includes('failed to fetch') ||
+    msgLower.includes('networkerror') ||
+    msgLower.includes('network request failed') ||
+    msgLower.includes('offline') ||
+    msgLower.includes('timed out') ||
+    msgLower.includes('timeout') ||
+    msgLower.includes('econn') ||
+    msgLower.includes('enotfound')
+  ) {
+    return {
+      loadStatus: 'load_failed',
+      errorKind: 'network',
+      message: rawMessage || 'Network error while loading festival compensation inputs.',
+    };
+  }
+
+  // 5. Generic database / query error
+  return {
+    loadStatus: 'load_failed',
+    errorKind: 'query_error',
+    message: rawMessage || 'Failed to load festival compensation inputs.',
+  };
+}
+
+/**
+ * Pure hydration state resolver for `public.festival_compensation_inputs`.
+ * Guarantees:
+ * - Missing table -> `migration_pending` (empty in-memory list, no crash).
+ * - Any other error -> `load_failed` with classified `errorKind` & `errorMessage`,
+ *   NEVER falsely marked as `available` empty success.
+ * - Success -> strictly filters rows to `userId` (`r.user_id === userId`).
+ */
+export function resolveFestivalCompHydrationResult(params: {
+  userId: string;
+  data: unknown;
+  error: unknown;
+}): FestivalCompHydrationResult {
+  const { userId, data, error } = params;
+  if (!userId) {
+    return {
+      records: [],
+      loadStatus: 'idle',
+      errorKind: null,
+      errorMessage: null,
+    };
+  }
+
+  if (error) {
+    const classified = classifyFestivalCompLoadError(error);
+    return {
+      records: [],
+      loadStatus: classified.loadStatus,
+      errorKind: classified.errorKind,
+      errorMessage: classified.message,
+    };
+  }
+
+  const hydratedComp = Array.isArray(data)
+    ? data
+        .map((row) => mapSupabaseRowToCompensationRecord(row as Record<string, unknown>))
+        .filter(
+          (r): r is FestivalCompensationInputRecord => r !== null && r.user_id === userId
+        )
+    : [];
+
+  return {
+    records: hydratedComp,
+    loadStatus: 'available',
+    errorKind: null,
+    errorMessage: null,
+  };
 }
 
 /**
@@ -84,9 +273,9 @@ export function hasPrecedingMonthPaySlipConflict(
 
 /**
  * Validates a Section 119(1) festival-duty compensation input record BEFORE saving.
- * Never estimates missing values, never assumes /26 or /30, and blocks statutory
- * verification whenever required values are missing, invalid, or contradicted by
- * duplicate preceding-month PaySlips.
+ * Never estimates missing values, never assumes /26 or /30, never treats blank DA/ad-hoc
+ * or default unchecked food-grain status as verified zero/non-applicable, and blocks
+ * statutory verification whenever required confirmations are missing or contradicted.
  */
 export function validateFestivalCompensationInput(params: {
   draft: FestivalCompensationDraftInput;
@@ -121,16 +310,82 @@ export function validateFestivalCompensationInput(params: {
   if (isInvalidOptionalNonNegative(draft.food_grain_cash_equivalent)) {
     errors.push('negative_or_invalid_food_grain');
   }
+  if (isInvalidOptionalNonNegative(draft.manual_confirmed_amount)) {
+    errors.push('negative_or_invalid_manual_amount');
+  }
+
+  const daStatus = normalizeWageComponentStatus(draft.da_status);
   if (
-    !draft.food_grain_applicable &&
-    typeof draft.food_grain_cash_equivalent === 'number' &&
-    Number.isFinite(draft.food_grain_cash_equivalent) &&
-    draft.food_grain_cash_equivalent > 0
+    daStatus === 'confirmed_zero' &&
+    typeof draft.dearness_allowance_paid === 'number' &&
+    Number.isFinite(draft.dearness_allowance_paid) &&
+    draft.dearness_allowance_paid > 0
+  ) {
+    errors.push('da_contradicts_confirmed_zero');
+  }
+  if (
+    daStatus === 'amount_entered' &&
+    (draft.dearness_allowance_paid === null ||
+      draft.dearness_allowance_paid === undefined ||
+      typeof draft.dearness_allowance_paid !== 'number' ||
+      !Number.isFinite(draft.dearness_allowance_paid) ||
+      draft.dearness_allowance_paid < 0)
+  ) {
+    errors.push('da_amount_required_for_status');
+  }
+
+  const adhocStatus = normalizeWageComponentStatus(draft.adhoc_status);
+  if (
+    adhocStatus === 'confirmed_zero' &&
+    typeof draft.adhoc_interim_wage_paid === 'number' &&
+    Number.isFinite(draft.adhoc_interim_wage_paid) &&
+    draft.adhoc_interim_wage_paid > 0
+  ) {
+    errors.push('adhoc_contradicts_confirmed_zero');
+  }
+  if (
+    adhocStatus === 'amount_entered' &&
+    (draft.adhoc_interim_wage_paid === null ||
+      draft.adhoc_interim_wage_paid === undefined ||
+      typeof draft.adhoc_interim_wage_paid !== 'number' ||
+      !Number.isFinite(draft.adhoc_interim_wage_paid) ||
+      draft.adhoc_interim_wage_paid < 0)
+  ) {
+    errors.push('adhoc_amount_required_for_status');
+  }
+
+  const foodGrainStatus = normalizeFoodGrainStatus(draft.food_grain_status);
+  if (
+    foodGrainStatus === 'not_applicable' &&
+    (draft.food_grain_applicable === true ||
+      (typeof draft.food_grain_cash_equivalent === 'number' &&
+        Number.isFinite(draft.food_grain_cash_equivalent) &&
+        draft.food_grain_cash_equivalent > 0))
   ) {
     errors.push('food_grain_not_applicable');
   }
-  if (isInvalidOptionalNonNegative(draft.manual_confirmed_amount)) {
-    errors.push('negative_or_invalid_manual_amount');
+  if (
+    foodGrainStatus === 'unknown' &&
+    typeof draft.food_grain_cash_equivalent === 'number' &&
+    Number.isFinite(draft.food_grain_cash_equivalent) &&
+    draft.food_grain_cash_equivalent > 0 &&
+    !draft.food_grain_applicable
+  ) {
+    errors.push('food_grain_not_applicable');
+  }
+  if (foodGrainStatus === 'applicable') {
+    if (draft.food_grain_applicable === false) {
+      errors.push('contradictory_food_grain_status');
+    }
+    if (
+      draft.food_grain_cash_equivalent === null ||
+      draft.food_grain_cash_equivalent === undefined ||
+      typeof draft.food_grain_cash_equivalent !== 'number' ||
+      !Number.isFinite(draft.food_grain_cash_equivalent) ||
+      draft.food_grain_cash_equivalent <= 0
+    ) {
+      errors.push('food_grain_amount_required_when_applicable');
+    }
   }
 
   if (draft.actual_worked_days_in_preceding_month !== null && draft.actual_worked_days_in_preceding_month !== undefined) {
@@ -173,6 +428,15 @@ export function validateFestivalCompensationInput(params: {
     ) {
       errors.push('actual_worked_days_required_for_verification');
     }
+    if (daStatus === 'unknown') {
+      errors.push('da_confirmation_required_for_verification');
+    }
+    if (adhocStatus === 'unknown') {
+      errors.push('adhoc_confirmation_required_for_verification');
+    }
+    if (foodGrainStatus === 'unknown') {
+      errors.push('food_grain_status_required_for_verification');
+    }
     if (prevConflict) {
       errors.push('conflicting_preceding_month_payslip');
     }
@@ -189,6 +453,7 @@ export function validateFestivalCompensationInput(params: {
 /**
  * Converts a persisted `FestivalCompensationInputRecord` into the calculation engine's
  * `FestivalSec119WageBasisInput` format without altering or estimating unknown values.
+ * Missing legacy confirmation flags are mapped strictly to `'unknown'`.
  */
 export function mapCompensationRecordToEngineInput(
   record: FestivalCompensationInputRecord
@@ -196,6 +461,10 @@ export function mapCompensationRecordToEngineInput(
   const isUserAttested =
     record.source_verified === true &&
     record.verification_provenance === 'user_attested_payroll_record';
+
+  const daStatus = normalizeWageComponentStatus(record.da_status);
+  const adhocStatus = normalizeWageComponentStatus(record.adhoc_status);
+  const foodGrainStatus = normalizeFoodGrainStatus(record.food_grain_status);
 
   const manualAmount =
     typeof record.manual_confirmed_amount === 'number' &&
@@ -218,13 +487,21 @@ export function mapCompensationRecordToEngineInput(
       typeof record.dearness_allowance_paid === 'number' && Number.isFinite(record.dearness_allowance_paid)
         ? record.dearness_allowance_paid
         : undefined,
+    daStatus,
     adhocInterimWagePaid:
       typeof record.adhoc_interim_wage_paid === 'number' && Number.isFinite(record.adhoc_interim_wage_paid)
         ? record.adhoc_interim_wage_paid
         : undefined,
-    foodGrainApplicable: record.food_grain_applicable === true,
+    adhocStatus,
+    foodGrainApplicable:
+      foodGrainStatus === 'applicable'
+        ? true
+        : foodGrainStatus === 'not_applicable'
+          ? false
+          : undefined,
+    foodGrainApplicabilityStatus: foodGrainStatus,
     foodGrainCashEquivalent:
-      record.food_grain_applicable === true &&
+      foodGrainStatus === 'applicable' &&
       typeof record.food_grain_cash_equivalent === 'number' &&
       Number.isFinite(record.food_grain_cash_equivalent)
         ? record.food_grain_cash_equivalent
@@ -261,6 +538,8 @@ export function buildFestivalCompensationInputsByDate(
 
 /**
  * Maps a raw Supabase row from `public.festival_compensation_inputs` into the typed client record.
+ * BACKWARD COMPATIBILITY: Missing or legacy `da_status`, `adhoc_status`, or `food_grain_status`
+ * columns ALWAYS default to `'unknown'` — never silently upgraded to confirmed zero or not-applicable.
  */
 export function mapSupabaseRowToCompensationRecord(
   row: Record<string, unknown>
@@ -270,7 +549,10 @@ export function mapSupabaseRowToCompensationRecord(
   const festivalDate = typeof row.festival_date === 'string' ? row.festival_date.slice(0, 10) : '';
   if (!id || !userId || !isValidIsoDateString(festivalDate)) return null;
 
-  const foodGrainApplicable = row.food_grain_applicable === true;
+  const daStatus = normalizeWageComponentStatus(row.da_status);
+  const adhocStatus = normalizeWageComponentStatus(row.adhoc_status);
+  const foodGrainStatus = normalizeFoodGrainStatus(row.food_grain_status);
+  const foodGrainApplicable = foodGrainStatus === 'applicable' || row.food_grain_applicable === true;
   const sourceVerified = row.source_verified === true;
   const rawProv = typeof row.verification_provenance === 'string' ? row.verification_provenance : 'unverified';
   const verificationProvenance: FestivalCompensationVerificationProvenance =
@@ -290,8 +572,11 @@ export function mapSupabaseRowToCompensationRecord(
       : expectedPrevMonth,
     full_time_wages_paid: toNullableNonNegative(row.full_time_wages_paid),
     dearness_allowance_paid: toNullableNonNegative(row.dearness_allowance_paid),
+    da_status: daStatus,
     adhoc_interim_wage_paid: toNullableNonNegative(row.adhoc_interim_wage_paid),
+    adhoc_status: adhocStatus,
     food_grain_applicable: foodGrainApplicable,
+    food_grain_status: foodGrainStatus,
     food_grain_cash_equivalent: foodGrainApplicable
       ? toNullableNonNegative(row.food_grain_cash_equivalent)
       : null,
@@ -320,7 +605,10 @@ export function mapCompensationRecordToSupabasePayload(params: {
   const { userId, draft } = params;
   const festivalDate = draft.festival_date.trim();
   const precedingMonthYear = getPrecedingMonthYear(festivalDate);
-  const foodGrainApplicable = draft.food_grain_applicable === true;
+  const daStatus = normalizeWageComponentStatus(draft.da_status);
+  const adhocStatus = normalizeWageComponentStatus(draft.adhoc_status);
+  const foodGrainStatus = normalizeFoodGrainStatus(draft.food_grain_status);
+  const foodGrainApplicable = foodGrainStatus === 'applicable';
   const sourceVerified = draft.source_verified === true;
   const verificationProvenance: FestivalCompensationVerificationProvenance = sourceVerified
     ? 'user_attested_payroll_record'
@@ -331,9 +619,22 @@ export function mapCompensationRecordToSupabasePayload(params: {
     festival_date: festivalDate,
     preceding_month_year: precedingMonthYear,
     full_time_wages_paid: draft.full_time_wages_paid,
-    dearness_allowance_paid: draft.dearness_allowance_paid,
-    adhoc_interim_wage_paid: draft.adhoc_interim_wage_paid,
+    dearness_allowance_paid:
+      daStatus === 'confirmed_zero'
+        ? 0
+        : daStatus === 'amount_entered'
+          ? draft.dearness_allowance_paid
+          : draft.dearness_allowance_paid,
+    da_status: daStatus,
+    adhoc_interim_wage_paid:
+      adhocStatus === 'confirmed_zero'
+        ? 0
+        : adhocStatus === 'amount_entered'
+          ? draft.adhoc_interim_wage_paid
+          : draft.adhoc_interim_wage_paid,
+    adhoc_status: adhocStatus,
     food_grain_applicable: foodGrainApplicable,
+    food_grain_status: foodGrainStatus,
     food_grain_cash_equivalent: foodGrainApplicable ? draft.food_grain_cash_equivalent : null,
     actual_worked_days_in_preceding_month: draft.actual_worked_days_in_preceding_month,
     source_verified: sourceVerified,

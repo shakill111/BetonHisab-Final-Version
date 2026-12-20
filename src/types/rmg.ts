@@ -420,6 +420,30 @@ export type FestivalCompensationVerificationProvenance =
   | 'user_attested_payroll_record'
   | 'unverified';
 
+export type FestivalWageComponentStatus =
+  | 'unknown'
+  | 'confirmed_zero'
+  | 'amount_entered';
+
+export type FestivalFoodGrainStatus =
+  | 'unknown'
+  | 'not_applicable'
+  | 'applicable';
+
+export type FestivalCompensationLoadStatus =
+  | 'idle'
+  | 'loading'
+  | 'available'
+  | 'migration_pending'
+  | 'load_failed';
+
+export type FestivalCompLoadErrorKind =
+  | 'missing_table'
+  | 'permission_rls'
+  | 'auth_expired'
+  | 'network'
+  | 'query_error';
+
 export interface FestivalCompensationInputRecord {
   id: string;
   user_id: string;
@@ -427,8 +451,14 @@ export interface FestivalCompensationInputRecord {
   preceding_month_year: string; // YYYY-MM (immediately preceding calendar month)
   full_time_wages_paid: number | null;
   dearness_allowance_paid: number | null;
+  /** Explicit confirmation state for DA. Missing/omitted legacy rows are treated strictly as 'unknown'. */
+  da_status?: FestivalWageComponentStatus;
   adhoc_interim_wage_paid: number | null;
+  /** Explicit confirmation state for ad-hoc/interim wage. Missing/omitted legacy rows are treated strictly as 'unknown'. */
+  adhoc_status?: FestivalWageComponentStatus;
   food_grain_applicable: boolean;
+  /** Explicit tri-state decision for statutory food-grain proviso. Missing/omitted legacy rows are treated strictly as 'unknown'. */
+  food_grain_status?: FestivalFoodGrainStatus;
   food_grain_cash_equivalent: number | null;
   actual_worked_days_in_preceding_month: number | null;
   /** Explicit user attestation that preceding-month figures were checked against a reliable wage/payroll record. */

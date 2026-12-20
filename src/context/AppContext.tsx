@@ -18,7 +18,9 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   Company,
+  FestivalCompLoadErrorKind,
   FestivalCompensationInputRecord,
+  FestivalCompensationLoadStatus,
   Gender,
   Helpline,
   HolidayEvent,
@@ -65,6 +67,7 @@ import {
   buildFestivalCompensationInputsByDate,
   mapCompensationRecordToSupabasePayload,
   mapSupabaseRowToCompensationRecord,
+  resolveFestivalCompHydrationResult,
   validateFestivalCompensationInput,
 } from '../utils/festivalCompensationHelpers';
 import {
@@ -413,7 +416,11 @@ interface AppContextValue {
   holidayEvents: HolidayEvent[];
   festivalCompensationInputs: FestivalCompensationInputRecord[];
   festivalCompensationInputsByDate: Record<string, FestivalSec119WageBasisInput>;
+  festivalCompensationLoadStatus: FestivalCompensationLoadStatus;
+  festivalCompensationLoadErrorKind: FestivalCompLoadErrorKind | null;
+  festivalCompensationLoadErrorMessage: string | null;
   festivalCompensationTableAvailable: boolean;
+  retryLoadFestivalCompensationInputs: () => Promise<void>;
   leaveRules: LeaveCategoryRule[];
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
@@ -603,8 +610,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [festivalCompensationInputs, setFestivalCompensationInputs] = useState<
     FestivalCompensationInputRecord[]
   >([]);
-  const [festivalCompensationTableAvailable, setFestivalCompensationTableAvailable] =
-    useState<boolean>(true);
+  const [festivalCompensationLoadStatus, setFestivalCompensationLoadStatus] =
+    useState<FestivalCompensationLoadStatus>('idle');
+  const [festivalCompensationLoadErrorKind, setFestivalCompensationLoadErrorKind] =
+    useState<FestivalCompLoadErrorKind | null>(null);
+  const [festivalCompensationLoadErrorMessage, setFestivalCompensationLoadErrorMessage] =
+    useState<string | null>(null);
+  const festivalCompensationTableAvailable =
+    festivalCompensationLoadStatus !== 'migration_pending';
   const festivalCompInputsRef = useRef<FestivalCompensationInputRecord[]>(festivalCompensationInputs);
   festivalCompInputsRef.current = festivalCompensationInputs;
 
@@ -614,6 +627,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       workplaceSettingsRef.current = [];
       setFestivalCompensationInputs([]);
       festivalCompInputsRef.current = [];
+      setFestivalCompensationLoadStatus('idle');
+      setFestivalCompensationLoadErrorKind(null);
+      setFestivalCompensationLoadErrorMessage(null);
       if (stateRef.current.profile.date_of_birth) {
         setState((prev) =>
           !prev.profile.date_of_birth
@@ -722,6 +738,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       workplaceSettingsRef.current = [];
       setFestivalCompensationInputs([]);
       festivalCompInputsRef.current = [];
+      setFestivalCompensationLoadStatus('idle');
+      setFestivalCompensationLoadErrorKind(null);
+      setFestivalCompensationLoadErrorMessage(null);
       setState((prev) => {
         const nextState = buildCleanSignedOutState(prev);
         stateRef.current = nextState;
@@ -746,11 +765,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         setFestivalCompensationInputs([]);
         festivalCompInputsRef.current = [];
+        setFestivalCompensationLoadStatus('loading');
+        setFestivalCompensationLoadErrorKind(null);
+        setFestivalCompensationLoadErrorMessage(null);
         setState((prev) => {
           const wiped = buildCleanSignedOutState(prev);
           stateRef.current = wiped;
           return wiped;
         });
+      } else {
+        setFestivalCompensationLoadStatus('loading');
+        setFestivalCompensationLoadErrorKind(null);
+        setFestivalCompensationLoadErrorMessage(null);
       }
 
       setHasEmailIdentity(hasEmailPasswordIdentity(identities));
@@ -827,28 +853,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (!active || epoch !== hydrationEpochRef.current) return;
 
-        if (festivalCompRes.error) {
-          const errMsg = String(festivalCompRes.error.message || '').toLowerCase();
-          const errCode = String((festivalCompRes.error as { code?: string }).code || '');
-          const isMissingTable =
-            errCode === '42P01' ||
-            errCode === 'PGRST205' ||
-            errMsg.includes('does not exist') ||
-            errMsg.includes('could not find the table');
-          setFestivalCompensationTableAvailable(!isMissingTable);
-          setFestivalCompensationInputs([]);
-          festivalCompInputsRef.current = [];
-        } else {
-          setFestivalCompensationTableAvailable(true);
-          const hydratedComp = Array.isArray(festivalCompRes.data)
-            ? festivalCompRes.data
-                .map((row) => mapSupabaseRowToCompensationRecord(row as Record<string, unknown>))
-                .filter(
-                  (r): r is FestivalCompensationInputRecord => r !== null && r.user_id === uid
-                )
-            : [];
-          setFestivalCompensationInputs(hydratedComp);
-          festivalCompInputsRef.current = hydratedComp;
+        const compHydration = resolveFestivalCompHydrationResult({
+          userId: uid,
+          data: festivalCompRes.data,
+          error: festivalCompRes.error,
+        });
+        setFestivalCompensationLoadStatus(compHydration.loadStatus);
+        setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+        setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+        setFestivalCompensationInputs(compHydration.records);
+        festivalCompInputsRef.current = compHydration.records;
+        if (compHydration.loadStatus === 'load_failed') {
+          toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
+            id: 'festival-comp-load-failed',
+          });
         }
 
         const hasCoreQueryError = Boolean(
@@ -1072,7 +1090,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 },
           };
         });
-      } catch {
+      } catch (err) {
+        if (active && epoch === hydrationEpochRef.current) {
+          const compHydration = resolveFestivalCompHydrationResult({
+            userId: uid,
+            data: null,
+            error: err,
+          });
+          setFestivalCompensationLoadStatus(compHydration.loadStatus);
+          setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+          setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+        }
         notifyNetworkFailure();
       }
     };
@@ -1479,6 +1507,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     workplaceSettingsRef.current = [];
     setFestivalCompensationInputs([]);
     festivalCompInputsRef.current = [];
+    setFestivalCompensationLoadStatus('idle');
+    setFestivalCompensationLoadErrorKind(null);
+    setFestivalCompensationLoadErrorMessage(null);
 
     setState((prev) => {
       const nextState = buildCleanSignedOutState(prev);
@@ -3116,7 +3147,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!mapped || mapped.user_id !== safeUserId) {
           throw new Error('Invalid response received while saving festival compensation input.');
         }
-        setFestivalCompensationTableAvailable(true);
+        setFestivalCompensationLoadStatus('available');
+        setFestivalCompensationLoadErrorKind(null);
+        setFestivalCompensationLoadErrorMessage(null);
         savedRecord = mapped;
       } else {
         // Demo / offline-unconfigured preview mode: keep strictly in React memory (never shared localStorage).
@@ -3133,8 +3166,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           preceding_month_year: String(payload.preceding_month_year),
           full_time_wages_paid: payload.full_time_wages_paid as number | null,
           dearness_allowance_paid: payload.dearness_allowance_paid as number | null,
+          da_status: payload.da_status as FestivalCompensationInputRecord['da_status'],
           adhoc_interim_wage_paid: payload.adhoc_interim_wage_paid as number | null,
+          adhoc_status: payload.adhoc_status as FestivalCompensationInputRecord['adhoc_status'],
           food_grain_applicable: Boolean(payload.food_grain_applicable),
+          food_grain_status: payload.food_grain_status as FestivalCompensationInputRecord['food_grain_status'],
           food_grain_cash_equivalent: payload.food_grain_cash_equivalent as number | null,
           actual_worked_days_in_preceding_month: payload.actual_worked_days_in_preceding_month as number | null,
           source_verified: Boolean(payload.source_verified),
@@ -3194,6 +3230,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       festivalCompInputsRef.current = next;
       return next;
     });
+  }, []);
+
+  const retryLoadFestivalCompensationInputs = useCallback(async (): Promise<void> => {
+    const uid = stateRef.current.user?.id ?? '';
+    if (!uid || isDemoUserId(uid) || !isSupabaseConfigured || !supabase) {
+      setFestivalCompensationLoadStatus(uid ? 'available' : 'idle');
+      setFestivalCompensationLoadErrorKind(null);
+      setFestivalCompensationLoadErrorMessage(null);
+      return;
+    }
+
+    const epoch = hydrationEpochRef.current;
+    setFestivalCompensationLoadStatus('loading');
+    setFestivalCompensationLoadErrorKind(null);
+    setFestivalCompensationLoadErrorMessage(null);
+
+    try {
+      const { safeUserId } = assertAuthenticatedSupabaseMutation(isSupabaseConfigured, uid);
+      const { data, error } = await supabase
+        .from('festival_compensation_inputs')
+        .select('*')
+        .eq('user_id', safeUserId)
+        .order('festival_date', { ascending: false });
+
+      // Discard stale response if user signed out or switched accounts mid-request
+      if (epoch !== hydrationEpochRef.current || stateRef.current.user?.id !== safeUserId) {
+        return;
+      }
+
+      const compHydration = resolveFestivalCompHydrationResult({
+        userId: safeUserId,
+        data,
+        error,
+      });
+      setFestivalCompensationLoadStatus(compHydration.loadStatus);
+      setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+      setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+      if (compHydration.loadStatus === 'available') {
+        setFestivalCompensationInputs(compHydration.records);
+        festivalCompInputsRef.current = compHydration.records;
+      } else if (compHydration.loadStatus === 'migration_pending') {
+        setFestivalCompensationInputs([]);
+        festivalCompInputsRef.current = [];
+      } else if (compHydration.loadStatus === 'load_failed') {
+        // Keep any existing in-memory records intact on transient failure; surface truthful error.
+        toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
+          id: 'festival-comp-load-failed',
+        });
+      }
+    } catch (err) {
+      if (epoch !== hydrationEpochRef.current || stateRef.current.user?.id !== uid) {
+        return;
+      }
+      const compHydration = resolveFestivalCompHydrationResult({
+        userId: uid,
+        data: null,
+        error: err,
+      });
+      setFestivalCompensationLoadStatus(compHydration.loadStatus);
+      setFestivalCompensationLoadErrorKind(compHydration.errorKind);
+      setFestivalCompensationLoadErrorMessage(compHydration.errorMessage);
+      toast.error(i18nConfig.t('festivalComp.loadFailedToast'), {
+        id: 'festival-comp-load-failed',
+      });
+    }
   }, []);
 
   const saveLeaveRule = useCallback(async (rule: LeaveCategoryRule): Promise<LeaveCategoryRule> => {
@@ -3669,7 +3770,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       holidayEvents: state.holidayEvents,
       festivalCompensationInputs,
       festivalCompensationInputsByDate,
+      festivalCompensationLoadStatus,
+      festivalCompensationLoadErrorKind,
+      festivalCompensationLoadErrorMessage,
       festivalCompensationTableAvailable,
+      retryLoadFestivalCompensationInputs,
       leaveRules: state.leaveRules,
       leaveAdjustments: state.leaveAdjustments,
       leavePolicy: state.leavePolicy,
@@ -3790,7 +3895,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       upsertOvertimeOnly,
       festivalCompensationInputs,
       festivalCompensationInputsByDate,
+      festivalCompensationLoadStatus,
+      festivalCompensationLoadErrorKind,
+      festivalCompensationLoadErrorMessage,
       festivalCompensationTableAvailable,
+      retryLoadFestivalCompensationInputs,
       workplaceSettingsVersions,
       activeWorkplaceSettings,
       saveWorkplaceSettingsVersion,
