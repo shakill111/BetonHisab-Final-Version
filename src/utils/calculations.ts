@@ -12,12 +12,20 @@ import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   MAX_DAILY_OT_HOURS,
+  OT_PROVENANCE_MATCH_TOLERANCE,
   RMG_MONTHLY_OT_DIVISOR,
   STANDARD_SHIFT_END_MINUTES,
+  type AuthoritativeOvertimeBreakdown,
+  type OtBreakdownWarning,
+  type OtCalculationMode,
+  type OtHoursEvaluation,
+  type OtStoredAmountProvenance,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
   resolveEffectiveHourlyOtRate,
   calculateDailyOtAmount,
+  evaluateOtHours,
+  resolveOvertimeEntryBreakdown,
   roundCurrency,
   toNonNegativeFinite,
   deduplicateAttendanceByDate,
@@ -32,12 +40,20 @@ export {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   MAX_DAILY_OT_HOURS,
+  OT_PROVENANCE_MATCH_TOLERANCE,
   RMG_MONTHLY_OT_DIVISOR,
   STANDARD_SHIFT_END_MINUTES,
+  type AuthoritativeOvertimeBreakdown,
+  type OtBreakdownWarning,
+  type OtCalculationMode,
+  type OtHoursEvaluation,
+  type OtStoredAmountProvenance,
   calculateDailyOtAmount,
   calculateGrossFromGrade,
   calculateHourlyOtRate,
+  evaluateOtHours,
   resolveEffectiveHourlyOtRate,
+  resolveOvertimeEntryBreakdown,
   roundCurrency,
 };
 
@@ -276,6 +292,7 @@ export interface MonthlyPayrollSummary {
   food: number;
   grossBaseSalary: number;
   hourlyOtRate: number;
+  rawTotalOtHours: number;
   totalOtHours: number;
   otAmount: number;
   snackBillCount: number;
@@ -295,6 +312,7 @@ export interface MonthlyPayrollSummary {
   weekdayOtOnlyHours: number;
   generalDutyOtHours: number;
   needsReviewDates: string[];
+  uncertainOtDates: string[];
   absentDays: number;
   fridayDutyDays: number;
   holidayDutyDays: number;
@@ -390,6 +408,7 @@ export function calculateMonthlyPayroll(params: {
     food: calc.food,
     grossBaseSalary: calc.baseSalary,
     hourlyOtRate: calc.hourlyOtRate,
+    rawTotalOtHours: calc.rawOtHours,
     totalOtHours: calc.otHours,
     otAmount: calc.otAmount,
     snackBillCount: calc.snackBillCount,
@@ -407,6 +426,7 @@ export function calculateMonthlyPayroll(params: {
     weekdayOtOnlyHours: calc.weekdayOtOnlyHours,
     generalDutyOtHours: calc.generalDutyOtHours,
     needsReviewDates: calc.needsReviewDates,
+    uncertainOtDates: calc.uncertainOtDates,
     absentDays: calc.absentDays,
     fridayDutyDays: calc.fridayDutyDays,
     holidayDutyDays: calc.holidayDutyDays,
@@ -436,13 +456,14 @@ export function calculateLifetimeOtHours(
   const scoped = scopeRecordsByOwner(overtime, userId, options);
   const unique = Array.from(deduplicateOvertimeByDate(scoped).values());
   const total = unique.reduce(
-    (sum, entry) => sum + Math.min(MAX_DAILY_OT_HOURS, toNonNegativeFinite(entry.hours)),
+    (sum, entry) => sum + evaluateOtHours(entry.hours).payableHours,
     0
   );
   return roundCurrency(total);
 }
 
 export interface LifetimeOtSummary {
+  rawTotalHours: number;
   totalHours: number;
   hourlyOtRate: number;
   otPayOnly: number;
@@ -453,6 +474,7 @@ export interface LifetimeOtSummary {
   nightRate: number;
   nightPay: number;
   totalCombinedPay: number;
+  uncertainOtDates: string[];
 }
 
 export function calculateLifetimeOtSummary(params: {
@@ -463,6 +485,7 @@ export function calculateLifetimeOtSummary(params: {
   hourlyOtRate: number;
   snackRate?: number;
   nightRate?: number;
+  otCalculationMode?: OtCalculationMode;
 }): LifetimeOtSummary {
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
   const safeSnackRate =
@@ -479,26 +502,46 @@ export function calculateLifetimeOtSummary(params: {
   });
   const uniqueOvertime = Array.from(deduplicateOvertimeByDate(scoped).values());
 
+  let rawTotalHours = 0;
   let totalHours = 0;
   let otPayOnly = 0;
+  let snackPay = 0;
+  let nightPay = 0;
   let snackCount = 0;
   let nightCount = 0;
+  const uncertainOtDates: string[] = [];
 
   for (const entry of uniqueOvertime) {
-    const hrs = Math.min(MAX_DAILY_OT_HOURS, toNonNegativeFinite(entry.hours));
-    totalHours += hrs;
-    if (entry.snack_bill) snackCount += 1;
-    if (entry.night_bill) nightCount += 1;
-    otPayOnly += roundCurrency(hrs * safeRate);
+    const resolved = resolveOvertimeEntryBreakdown({
+      entry,
+      hourlyOtRate: safeRate,
+      snackRate: safeSnackRate,
+      nightRate: safeNightRate,
+      mode: params.otCalculationMode ?? 'auto',
+      hasGrade: safeRate > 0,
+    });
+    rawTotalHours += resolved.rawHours;
+    totalHours += resolved.payableHours;
+    otPayOnly += resolved.pureOtPay;
+    snackPay += resolved.snackAllowance;
+    nightPay += resolved.nightAllowance;
+    if (resolved.storedAmountProvenance !== 'unknown_legacy') {
+      if (entry.snack_bill) snackCount += 1;
+      if (entry.night_bill) nightCount += 1;
+    } else if (entry.date) {
+      uncertainOtDates.push(entry.date);
+    }
   }
 
+  rawTotalHours = roundCurrency(rawTotalHours);
   totalHours = roundCurrency(totalHours);
   otPayOnly = roundCurrency(otPayOnly);
-  const snackPay = roundCurrency(snackCount * safeSnackRate);
-  const nightPay = roundCurrency(nightCount * safeNightRate);
+  snackPay = roundCurrency(snackPay);
+  nightPay = roundCurrency(nightPay);
   const totalCombinedPay = roundCurrency(otPayOnly + snackPay + nightPay);
 
   return {
+    rawTotalHours,
     totalHours,
     hourlyOtRate: safeRate,
     otPayOnly,
@@ -509,6 +552,7 @@ export function calculateLifetimeOtSummary(params: {
     nightRate: safeNightRate,
     nightPay,
     totalCombinedPay,
+    uncertainOtDates: uncertainOtDates.sort(),
   };
 }
 

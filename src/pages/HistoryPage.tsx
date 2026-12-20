@@ -52,8 +52,11 @@ import {
 } from '../utils/fridayDutyEngine';
 import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
 import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
   deduplicateAttendanceByDate,
   deduplicateOvertimeByDate,
+  resolveOvertimeEntryBreakdown,
   scopeRecordsByOwner,
 } from '../utils/salaryCore';
 import {
@@ -241,6 +244,20 @@ export const HistoryPage: React.FC = () => {
     [holidayEvents, activeUserId]
   );
 
+  const snackRate =
+    typeof profile.snack_bill_rate === 'number' &&
+    Number.isFinite(profile.snack_bill_rate) &&
+    profile.snack_bill_rate >= 0
+      ? profile.snack_bill_rate
+      : DEFAULT_SNACK_BILL_BDT;
+
+  const nightRate =
+    typeof profile.night_bill_rate === 'number' &&
+    Number.isFinite(profile.night_bill_rate) &&
+    profile.night_bill_rate >= 0
+      ? profile.night_bill_rate
+      : DEFAULT_NIGHT_BILL_BDT;
+
   // Monthly grouped chronological daily logs (newest month first)
   const monthlyGroups = useMemo(
     () =>
@@ -250,8 +267,20 @@ export const HistoryPage: React.FC = () => {
         grade: activeGrade,
         holidayEvents: scopedHolidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
+        hourlyOtRate: payroll.hourlyOtRate,
+        snackRate,
+        nightRate,
       }),
-    [activeGrade, leavePolicy.weekly_off_day, scopedAttendance, scopedHolidayEvents, scopedOvertime]
+    [
+      activeGrade,
+      leavePolicy.weekly_off_day,
+      nightRate,
+      payroll.hourlyOtRate,
+      scopedAttendance,
+      scopedHolidayEvents,
+      scopedOvertime,
+      snackRate,
+    ]
   );
 
   const totalLoggedDaysCount = useMemo(
@@ -293,6 +322,16 @@ export const HistoryPage: React.FC = () => {
     if (!inspectedDate) return null;
     const att = deduplicatedAttendanceByDate.get(inspectedDate);
     const ot = deduplicatedOvertimeByDate.get(inspectedDate);
+    const otBreakdown = ot
+      ? resolveOvertimeEntryBreakdown({
+          entry: ot,
+          hourlyOtRate: payroll.hourlyOtRate,
+          snackRate,
+          nightRate,
+          mode: 'auto',
+          hasGrade: !activeGrade.is_contractual_unverified,
+        })
+      : undefined;
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
       date: inspectedDate,
@@ -302,7 +341,7 @@ export const HistoryPage: React.FC = () => {
       weeklyOffDay: leavePolicy.weekly_off_day,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
       grade: activeGrade,
-      otEarned: ot?.calculated_amount ?? 0,
+      otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
     const linkedHoliday = altHolidayLinks.byWorkDate.get(inspectedDate) ?? null;
     const linkedWork = altHolidayLinks.byHolidayDate.get(inspectedDate) ?? null;
@@ -322,6 +361,7 @@ export const HistoryPage: React.FC = () => {
       date: inspectedDate,
       att,
       ot,
+      otBreakdown,
       breakdown,
       linkedHoliday,
       linkedWork,
@@ -340,6 +380,9 @@ export const HistoryPage: React.FC = () => {
     inspectedDate,
     leavePolicy.weekly_off_day,
     leavesByDate,
+    nightRate,
+    payroll.hourlyOtRate,
+    snackRate,
   ]);
 
   const cancelHold = useCallback(() => {

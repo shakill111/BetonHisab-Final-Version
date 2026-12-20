@@ -532,7 +532,8 @@ test('reconcileAppDataForSettlement separates advance vs other deductions and pr
       { id: 'a1', user_id: 'u2', date: '2026-11-02', status: 'present', note: '', is_holiday_adjustment: false },
     ],
     overtime: [
-      // Historical OT saved at older rate: 2h * 75 = 150 pure OT (lower than current ~100.96/h * 2 = 201.92)
+      // Unknown legacy OT amount: 150 matches neither pure OT (201.92) nor OT+snack (241.92)
+      // Under Phase 4.3 strict provenance, preserve 150 verbatim without guessing or adding unverified snack 40.
       { id: 'o1', user_id: 'u2', date: '2026-11-02', hours: 2, snack_bill: true, night_bill: false, calculated_amount: 150 },
     ],
     leaves: [],
@@ -557,8 +558,10 @@ test('reconcileAppDataForSettlement separates advance vs other deductions and pr
     ],
   });
 
-  // Historical pure OT 150 + snack bill 40 = 190 (NOT recalculated at higher current rate)
-  assert.equal(recon.lifetimeStats.totalOtAndBillPay, 190);
+  // Unknown legacy stored amount 150 is preserved verbatim (NOT recalculated to 241.92 and NOT guessed to 190)
+  assert.equal(recon.lifetimeStats.totalOtAndBillPay, 150);
+  assert.deepEqual(recon.lifetimeStats.uncertainOtDates, ['2026-11-02']);
+  assert.equal(recon.lifetimeStats.snackCount, 0);
   // Advance and Other Deductions stay cleanly separated
   assert.equal(recon.unpaid.pendingAdvanceDeduction, 1200);
   assert.equal(recon.unpaid.pendingOtherDeduction, 300);

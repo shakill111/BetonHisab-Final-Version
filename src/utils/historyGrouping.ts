@@ -9,12 +9,23 @@ import {
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
 } from './fridayDutyEngine';
-import { deduplicateAttendanceByDate, deduplicateOvertimeByDate } from './salaryCore';
+import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
+  type AuthoritativeOvertimeBreakdown,
+  type OtCalculationMode,
+  deduplicateAttendanceByDate,
+  deduplicateOvertimeByDate,
+  resolveEffectiveHourlyOtRate,
+  resolveOvertimeEntryBreakdown,
+  roundCurrency,
+} from './salaryCore';
 
 export interface UnifiedDayLog {
   date: string;
   att?: AttendanceRecord;
   ot?: OvertimeRecord;
+  otBreakdown?: AuthoritativeOvertimeBreakdown;
   breakdown: DailyEarningBreakdown;
   classification: DayDutyClassificationResult;
 }
@@ -22,6 +33,7 @@ export interface UnifiedDayLog {
 export interface MonthLogGroup {
   monthYear: string;
   logs: UnifiedDayLog[];
+  rawTotalOtHours: number;
   totalOtHours: number;
   totalEarned: number;
   presentCount: number;
@@ -29,6 +41,7 @@ export interface MonthLogGroup {
   fridayOvertimeOnlyCount: number;
   weekdayOtOnlyCount: number;
   needsReviewCount: number;
+  uncertainOtCount: number;
 }
 
 export function buildMonthlyGroupedHistory(params: {
@@ -37,8 +50,29 @@ export function buildMonthlyGroupedHistory(params: {
   grade: WageGrade;
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
+  hourlyOtRate?: number;
+  snackRate?: number;
+  nightRate?: number;
+  otCalculationMode?: OtCalculationMode;
 }): MonthLogGroup[] {
-  const { attendance, overtime, grade, holidayEvents = [], weeklyOffDay = 5 } = params;
+  const {
+    attendance,
+    overtime,
+    grade,
+    holidayEvents = [],
+    weeklyOffDay = 5,
+    snackRate = DEFAULT_SNACK_BILL_BDT,
+    nightRate = DEFAULT_NIGHT_BILL_BDT,
+    otCalculationMode = 'auto',
+  } = params;
+
+  const effectiveHourlyOtRate =
+    typeof params.hourlyOtRate === 'number' && Number.isFinite(params.hourlyOtRate) && params.hourlyOtRate >= 0
+      ? params.hourlyOtRate
+      : resolveEffectiveHourlyOtRate({
+          basicWage: grade.basic_wage,
+          isContractualUnverified: grade.is_contractual_unverified,
+        });
 
   const attMap = deduplicateAttendanceByDate(attendance);
   const otMap = deduplicateOvertimeByDate(overtime);
@@ -53,6 +87,16 @@ export function buildMonthlyGroupedHistory(params: {
     const monthYear = date.slice(0, 7);
     const att = attMap.get(date);
     const ot = otMap.get(date);
+    const otBreakdown = ot
+      ? resolveOvertimeEntryBreakdown({
+          entry: ot,
+          hourlyOtRate: effectiveHourlyOtRate,
+          snackRate,
+          nightRate,
+          mode: otCalculationMode,
+          hasGrade: !grade.is_contractual_unverified,
+        })
+      : undefined;
     const classification = classifyDayDuty({
       date,
       attendance: att ?? null,
@@ -69,7 +113,7 @@ export function buildMonthlyGroupedHistory(params: {
       overtimeDutyType: ot?.duty_type,
       weeklyOffDay,
       grade,
-      otEarned: ot?.calculated_amount ?? 0,
+      otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
 
     let group = groupMap.get(monthYear);
@@ -77,6 +121,7 @@ export function buildMonthlyGroupedHistory(params: {
       group = {
         monthYear,
         logs: [],
+        rawTotalOtHours: 0,
         totalOtHours: 0,
         totalEarned: 0,
         presentCount: 0,
@@ -84,13 +129,15 @@ export function buildMonthlyGroupedHistory(params: {
         fridayOvertimeOnlyCount: 0,
         weekdayOtOnlyCount: 0,
         needsReviewCount: 0,
+        uncertainOtCount: 0,
       };
       groupMap.set(monthYear, group);
     }
 
-    group.logs.push({ date, att, ot, breakdown, classification });
-    group.totalOtHours = Number((group.totalOtHours + (ot?.hours ?? 0)).toFixed(2));
-    group.totalEarned = Number((group.totalEarned + breakdown.total).toFixed(2));
+    group.logs.push({ date, att, ot, otBreakdown, breakdown, classification });
+    group.rawTotalOtHours = roundCurrency(group.rawTotalOtHours + (otBreakdown?.rawHours ?? 0));
+    group.totalOtHours = roundCurrency(group.totalOtHours + (otBreakdown?.payableHours ?? 0));
+    group.totalEarned = roundCurrency(group.totalEarned + breakdown.total);
     if (
       att &&
       !att.is_holiday_adjustment &&
@@ -110,6 +157,9 @@ export function buildMonthlyGroupedHistory(params: {
     }
     if (classification.needsReview) {
       group.needsReviewCount += 1;
+    }
+    if (otBreakdown?.storedAmountProvenance === 'unknown_legacy') {
+      group.uncertainOtCount += 1;
     }
   }
 

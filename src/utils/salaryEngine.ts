@@ -19,6 +19,7 @@ import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  type AuthoritativeOvertimeBreakdown,
   type OtCalculationMode,
   calculateAbsenceDeduction,
   calculateGrossFromGrade,
@@ -49,7 +50,9 @@ export type PayrollValidationWarning =
   | 'employee_contract_compensation_unverified'
   | 'employee_contract_basic_missing'
   | 'employee_ot_requires_contract_info'
-  | 'ambiguous_duty_classification_needs_review';
+  | 'ambiguous_duty_classification_needs_review'
+  | 'unknown_ot_amount_provenance'
+  | 'ot_hours_exceeded_daily_limit';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -90,6 +93,7 @@ export interface CalculatedMonthSalary {
   conveyance: number;
   food: number;
   dearnessAllowance: number;
+  rawOtHours: number;
   otHours: number;
   hourlyOtRate: number;
   otAmount: number;
@@ -114,6 +118,8 @@ export interface CalculatedMonthSalary {
   weekdayOtOnlyHours: number;
   generalDutyOtHours: number;
   needsReviewDates: string[];
+  uncertainOtDates: string[];
+  otBreakdownsByDate: Record<string, AuthoritativeOvertimeBreakdown>;
   absentDays: number;
   attendanceBonusMinPresentDays: number;
   attendanceBonusEligible: boolean;
@@ -352,10 +358,13 @@ export function calculateMonthSalary(
   const uniqueAttendance = Array.from(attByDate.values());
   const uniqueOvertime = Array.from(otByDate.values());
 
+  let rawOtHours = 0;
   let otHours = 0;
   let otAmount = 0;
   let snackBillCount = 0;
   let nightBillCount = 0;
+  let snackAllowance = 0;
+  let nightAllowance = 0;
   let fridayOvertimeDays = 0;
   let fridayOvertimeHours = 0;
   let weekdayOtOnlyDays = 0;
@@ -363,6 +372,8 @@ export function calculateMonthSalary(
   let generalDutyOtHours = 0;
   const scopedHolidayEvents = holidayEvents.filter((h) => matchesScopedUser(h.user_id, userId));
   const needsReviewDateSet = new Set<string>();
+  const uncertainOtDateSet = new Set<string>();
+  const otBreakdownsByDate: Record<string, AuthoritativeOvertimeBreakdown> = {};
 
   for (const att of uniqueAttendance) {
     const info = classifyDayDuty({
@@ -387,11 +398,38 @@ export function calculateMonthSalary(
       mode: otCalculationMode,
       hasGrade: Boolean(effectiveGrade),
     });
+    otBreakdownsByDate[entry.date] = resolved;
 
-    otHours += resolved.hours;
+    rawOtHours += resolved.rawHours;
+    otHours += resolved.payableHours;
     otAmount += resolved.pureOtPay;
-    if (entry.snack_bill) snackBillCount += 1;
-    if (entry.night_bill) nightBillCount += 1;
+    snackAllowance += resolved.snackAllowance;
+    nightAllowance += resolved.nightAllowance;
+
+    // Only count snack/night bills when provenance does NOT hide an unknown legacy composite amount
+    if (resolved.storedAmountProvenance !== 'unknown_legacy') {
+      if (entry.snack_bill) snackBillCount += 1;
+      if (entry.night_bill) nightBillCount += 1;
+    } else {
+      uncertainOtDateSet.add(entry.date);
+      if (!warnings.includes('unknown_ot_amount_provenance')) {
+        warnings.push('unknown_ot_amount_provenance');
+      }
+    }
+
+    if (
+      (resolved.warnings.includes('negative_hours_clamped') ||
+        resolved.warnings.includes('negative_stored_amount_clamped')) &&
+      !warnings.includes('negative_input_clamped')
+    ) {
+      warnings.push('negative_input_clamped');
+    }
+    if (
+      resolved.warnings.includes('exceeds_daily_limit_clamped') &&
+      !warnings.includes('ot_hours_exceeded_daily_limit')
+    ) {
+      warnings.push('ot_hours_exceeded_daily_limit');
+    }
 
     const dayInfo = classifyDayDuty({
       date: entry.date,
@@ -406,23 +444,24 @@ export function calculateMonthSalary(
 
     if (isOvertimeOnlyDutyRecord(entry, attForDate, weeklyOffDay)) {
       fridayOvertimeDays += 1;
-      fridayOvertimeHours += resolved.hours;
+      fridayOvertimeHours += resolved.payableHours;
     } else if (dayInfo.isOrdinaryWeekdayOtOnly) {
       weekdayOtOnlyDays += 1;
-      weekdayOtOnlyHours += resolved.hours;
+      weekdayOtOnlyHours += resolved.payableHours;
     } else if (isGeneralDutyRecord(attForDate)) {
-      generalDutyOtHours += resolved.hours;
+      generalDutyOtHours += resolved.payableHours;
     }
   }
 
+  rawOtHours = roundCurrency(rawOtHours);
   otHours = roundCurrency(otHours);
   fridayOvertimeHours = roundCurrency(fridayOvertimeHours);
   weekdayOtOnlyHours = roundCurrency(weekdayOtOnlyHours);
   generalDutyOtHours = roundCurrency(generalDutyOtHours);
   otAmount = roundCurrency(otAmount);
 
-  const snackAllowance = roundCurrency(snackBillCount * snackRate);
-  const nightAllowance = roundCurrency(nightBillCount * nightRate);
+  snackAllowance = roundCurrency(snackAllowance);
+  nightAllowance = roundCurrency(nightAllowance);
   const snackAndNightAllowances = roundCurrency(snackAllowance + nightAllowance);
 
   const generalDutyDays = uniqueAttendance.filter(
@@ -510,6 +549,7 @@ export function calculateMonthSalary(
     conveyance,
     food,
     dearnessAllowance,
+    rawOtHours,
     otHours,
     hourlyOtRate,
     otAmount,
@@ -532,6 +572,8 @@ export function calculateMonthSalary(
     weekdayOtOnlyHours,
     generalDutyOtHours,
     needsReviewDates: Array.from(needsReviewDateSet).sort(),
+    uncertainOtDates: Array.from(uncertainOtDateSet).sort(),
+    otBreakdownsByDate,
     absentDays,
     attendanceBonusMinPresentDays: safeMinPresent,
     attendanceBonusEligible,

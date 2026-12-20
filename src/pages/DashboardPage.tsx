@@ -34,6 +34,7 @@ import {
   DEFAULT_SNACK_BILL_BDT,
   calculateLifetimeOtSummary,
   calculateMonthlyPayroll,
+  resolveOvertimeEntryBreakdown,
   roundCurrency,
 } from '../utils/calculations';
 import {
@@ -165,8 +166,16 @@ export const DashboardPage: React.FC = () => {
         holidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
       });
+      const otResolved = resolveOvertimeEntryBreakdown({
+        entry: ot,
+        hourlyOtRate: payroll.hourlyOtRate,
+        snackRate,
+        nightRate,
+        mode: 'auto',
+        hasGrade: !activeGrade.is_contractual_unverified,
+      });
       const dayLabel = getRelativeDayLabel(ot.date, language, today);
-      const hrsText = `${formatNumberLocalized(ot.hours, language, 1)} ${t('attendance.hoursSuffix')}`;
+      const hrsText = `${formatNumberLocalized(otResolved.payableHours, language, 1)} ${t('attendance.hoursSuffix')}`;
       items.push({
         id: `log-ot-${ot.id}`,
         type: 'ot',
@@ -181,7 +190,7 @@ export const DashboardPage: React.FC = () => {
         subtitle: isOtOnly
           ? t('fridayDuty.otOnlyZeroBaseNote')
           : t('dashboard.thisMonthOt'),
-        valueLabel: formatCurrencyBDT(ot.calculated_amount, language),
+        valueLabel: formatCurrencyBDT(otResolved.finalRecognizedOtAmount, language),
       });
     }
 
@@ -213,7 +222,19 @@ export const DashboardPage: React.FC = () => {
         return a.type === 'ot' ? -1 : 1;
       })
       .slice(0, 3);
-  }, [attendance, holidayEvents, language, leavePolicy.weekly_off_day, overtime, t, today]);
+  }, [
+    activeGrade.is_contractual_unverified,
+    attendance,
+    holidayEvents,
+    language,
+    leavePolicy.weekly_off_day,
+    nightRate,
+    overtime,
+    payroll.hourlyOtRate,
+    snackRate,
+    t,
+    today,
+  ]);
 
   const monthSnackPay = payroll.snackAllowance;
   const monthNightPay = payroll.nightAllowance;

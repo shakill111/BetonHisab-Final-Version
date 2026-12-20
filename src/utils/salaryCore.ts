@@ -19,8 +19,62 @@ export const DEFAULT_NIGHT_BILL_BDT = 100;
 export const DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS = 26;
 export const STANDARD_SHIFT_END_MINUTES = 17 * 60; // 5:00 PM standard RMG off-time
 export const MAX_DAILY_OT_HOURS = 16;
+/**
+ * Narrow tolerance for matching stored `calculated_amount` against expected OT formulas
+ * to absorb 2-dp rounding / unrounded intermediate rate differences without ever
+ * confusing a different historical wage rate or an embedded allowance (40/100 BDT).
+ */
+export const OT_PROVENANCE_MATCH_TOLERANCE = 0.1;
 
 export type OtCalculationMode = 'auto' | 'live';
+
+export type OtStoredAmountProvenance =
+  | 'live_computed'
+  | 'pure_ot_only'
+  | 'ot_plus_snack'
+  | 'ot_plus_night'
+  | 'ot_plus_both_allowances'
+  | 'unknown_legacy';
+
+export type OtBreakdownWarning =
+  | 'negative_hours_clamped'
+  | 'invalid_hours_input'
+  | 'exceeds_daily_limit_clamped'
+  | 'negative_stored_amount_clamped'
+  | 'invalid_stored_amount_input'
+  | 'unknown_stored_amount_provenance'
+  | 'stored_amount_rate_mismatch';
+
+export interface OtHoursEvaluation {
+  rawHours: number;
+  validatedHours: number;
+  payableHours: number;
+  warnings: OtBreakdownWarning[];
+}
+
+export interface AuthoritativeOvertimeBreakdown {
+  /** Raw entered hours preserved for audit/display (0 when input is non-finite). */
+  rawHours: number;
+  /** Validated non-negative finite hours prior to daily cap clamping. */
+  validatedHours: number;
+  /** Payable hours clamped to [0, MAX_DAILY_OT_HOURS]. */
+  payableHours: number;
+  /** Backward-compatible alias equal to `payableHours`. */
+  hours: number;
+  hourlyOtRate: number;
+  pureOtPay: number;
+  snackAllowance: number;
+  nightAllowance: number;
+  allowancePay: number;
+  storedAmount: number;
+  storedAmountProvenance: OtStoredAmountProvenance;
+  /** Authoritative recognized OT total (pure OT + recognized allowances, zero double-counting). */
+  finalRecognizedOtAmount: number;
+  /** Backward-compatible alias equal to `finalRecognizedOtAmount`. */
+  totalPay: number;
+  isUncertain: boolean;
+  warnings: OtBreakdownWarning[];
+}
 
 /**
  * Safely coerces any numeric input to a non-negative finite number.
@@ -170,7 +224,50 @@ export function resolveEffectiveHourlyOtRate(params: {
 }
 
 /**
- * Daily OT amount calculation clamped safely to [0, 16] hours.
+ * Evaluates raw OT hours into separate raw, validated, and payable values
+ * without mutating the underlying record.
+ */
+export function evaluateOtHours(rawInput: unknown): OtHoursEvaluation {
+  const warnings: OtBreakdownWarning[] = [];
+  const coerced = typeof rawInput === 'number' ? rawInput : Number(rawInput);
+  if (!Number.isFinite(coerced)) {
+    warnings.push('invalid_hours_input');
+    return {
+      rawHours: 0,
+      validatedHours: 0,
+      payableHours: 0,
+      warnings,
+    };
+  }
+  const rawHours = Object.is(coerced, -0) ? 0 : coerced;
+  if (rawHours < 0) {
+    warnings.push('negative_hours_clamped');
+    return {
+      rawHours,
+      validatedHours: 0,
+      payableHours: 0,
+      warnings,
+    };
+  }
+  if (rawHours > MAX_DAILY_OT_HOURS) {
+    warnings.push('exceeds_daily_limit_clamped');
+    return {
+      rawHours,
+      validatedHours: rawHours,
+      payableHours: MAX_DAILY_OT_HOURS,
+      warnings,
+    };
+  }
+  return {
+    rawHours,
+    validatedHours: rawHours,
+    payableHours: rawHours,
+    warnings,
+  };
+}
+
+/**
+ * Daily OT amount calculation clamped safely to [0, MAX_DAILY_OT_HOURS] hours.
  */
 export function calculateDailyOtAmount(params: {
   hours: number;
@@ -181,12 +278,18 @@ export function calculateDailyOtAmount(params: {
   nightAmount?: number;
 }): {
   otPay: number;
+  snackAllowance: number;
+  nightAllowance: number;
   allowancePay: number;
   total: number;
+  rawHours: number;
+  validatedHours: number;
+  payableHours: number;
+  warnings: OtBreakdownWarning[];
 } {
-  const safeHours = Math.min(MAX_DAILY_OT_HOURS, toNonNegativeFinite(params.hours));
+  const hoursEval = evaluateOtHours(params.hours);
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
-  const otPay = roundCurrency(safeHours * safeRate);
+  const otPay = roundCurrency(hoursEval.payableHours * safeRate);
   const snackAllowance = params.snackBill
     ? toNonNegativeFinite(params.snackAmount, DEFAULT_SNACK_BILL_BDT)
     : 0;
@@ -197,8 +300,14 @@ export function calculateDailyOtAmount(params: {
 
   return {
     otPay,
+    snackAllowance,
+    nightAllowance,
     allowancePay,
     total: roundCurrency(otPay + allowancePay),
+    rawHours: hoursEval.rawHours,
+    validatedHours: hoursEval.validatedHours,
+    payableHours: hoursEval.payableHours,
+    warnings: hoursEval.warnings,
   };
 }
 
@@ -414,8 +523,17 @@ export function deduplicateOvertimeByDate(records: OvertimeRecord[]): Map<string
 }
 
 /**
- * Resolves a single overtime record's clamped hours, pure OT pay, and snack/night allowances
- * without double-counting embedded allowances in historical `calculated_amount`.
+ * Single authoritative daily OT breakdown resolver.
+ *
+ * Strictly establishes `calculated_amount` provenance without guessing or double-counting:
+ * - `live_computed`: `mode === 'live'` or `storedAmount <= 0`.
+ * - `ot_plus_both_allowances`: stored matches `expectedPureOt + snack + night` within tolerance.
+ * - `ot_plus_snack`: stored matches `expectedPureOt + snack` within tolerance.
+ * - `ot_plus_night`: stored matches `expectedPureOt + night` within tolerance.
+ * - `pure_ot_only`: stored matches `expectedPureOt` within tolerance.
+ * - `unknown_legacy`: stored amount does not reliably match any known composition (or rate/grade
+ *   is unverified). Preserves `storedAmount` untouched, NEVER subtracts allowances from it, and
+ *   NEVER adds unverified allowances on top of it.
  */
 export function resolveOvertimeEntryBreakdown(params: {
   entry: Pick<OvertimeRecord, 'hours' | 'snack_bill' | 'night_bill' | 'calculated_amount'>;
@@ -424,14 +542,7 @@ export function resolveOvertimeEntryBreakdown(params: {
   nightRate: number;
   mode?: OtCalculationMode;
   hasGrade?: boolean;
-}): {
-  hours: number;
-  pureOtPay: number;
-  snackAllowance: number;
-  nightAllowance: number;
-  allowancePay: number;
-  totalPay: number;
-} {
+}): AuthoritativeOvertimeBreakdown {
   const {
     entry,
     hourlyOtRate,
@@ -441,40 +552,113 @@ export function resolveOvertimeEntryBreakdown(params: {
     hasGrade = true,
   } = params;
 
-  const hours = Math.min(MAX_DAILY_OT_HOURS, toNonNegativeFinite(entry.hours));
+  const hoursEval = evaluateOtHours(entry.hours);
+  const warnings: OtBreakdownWarning[] = [...hoursEval.warnings];
+  const payableHours = hoursEval.payableHours;
+
   const safeRate = toNonNegativeFinite(hourlyOtRate);
   const safeSnackRate = toNonNegativeFinite(snackRate, DEFAULT_SNACK_BILL_BDT);
   const safeNightRate = toNonNegativeFinite(nightRate, DEFAULT_NIGHT_BILL_BDT);
 
-  const snackAllowance = entry.snack_bill ? safeSnackRate : 0;
-  const nightAllowance = entry.night_bill ? safeNightRate : 0;
-  const allowancePay = roundCurrency(snackAllowance + nightAllowance);
-  const expectedPureOt = roundCurrency(hours * safeRate);
+  const flaggedSnackAllowance = entry.snack_bill ? safeSnackRate : 0;
+  const flaggedNightAllowance = entry.night_bill ? safeNightRate : 0;
+  const expectedPureOt = roundCurrency(payableHours * safeRate);
+
+  const rawStored =
+    typeof entry.calculated_amount === 'number'
+      ? entry.calculated_amount
+      : Number(entry.calculated_amount);
+  let storedAmount = 0;
+  if (!Number.isFinite(rawStored)) {
+    warnings.push('invalid_stored_amount_input');
+  } else if (rawStored < 0) {
+    warnings.push('negative_stored_amount_clamped');
+  } else {
+    storedAmount = roundCurrency(Object.is(rawStored, -0) ? 0 : rawStored);
+  }
 
   let pureOtPay = expectedPureOt;
+  let snackAllowance = flaggedSnackAllowance;
+  let nightAllowance = flaggedNightAllowance;
+  let storedAmountProvenance: OtStoredAmountProvenance = 'live_computed';
+  let isUncertain = warnings.length > 0;
 
-  if (mode === 'auto') {
-    const storedAmount = toNonNegativeFinite(entry.calculated_amount);
-    if (storedAmount > 0) {
-      if (
-        hasGrade &&
-        allowancePay > 0 &&
-        Math.abs(storedAmount - (expectedPureOt + allowancePay)) < 1.5
-      ) {
-        pureOtPay = roundCurrency(Math.max(0, storedAmount - allowancePay));
-      } else {
-        pureOtPay = roundCurrency(storedAmount);
+  if (mode === 'auto' && storedAmount > 0) {
+    const canVerifyAgainstExpected =
+      hasGrade &&
+      (safeRate > 0 || (payableHours === 0 && (flaggedSnackAllowance > 0 || flaggedNightAllowance > 0)));
+    const matches = (target: number) =>
+      Math.abs(storedAmount - roundCurrency(target)) <= OT_PROVENANCE_MATCH_TOLERANCE;
+
+    if (
+      canVerifyAgainstExpected &&
+      flaggedSnackAllowance > 0 &&
+      flaggedNightAllowance > 0 &&
+      matches(expectedPureOt + flaggedSnackAllowance + flaggedNightAllowance)
+    ) {
+      storedAmountProvenance = 'ot_plus_both_allowances';
+      pureOtPay = roundCurrency(
+        Math.max(0, storedAmount - flaggedSnackAllowance - flaggedNightAllowance)
+      );
+      snackAllowance = flaggedSnackAllowance;
+      nightAllowance = flaggedNightAllowance;
+    } else if (
+      canVerifyAgainstExpected &&
+      flaggedSnackAllowance > 0 &&
+      matches(expectedPureOt + flaggedSnackAllowance)
+    ) {
+      storedAmountProvenance = 'ot_plus_snack';
+      pureOtPay = roundCurrency(Math.max(0, storedAmount - flaggedSnackAllowance));
+      snackAllowance = flaggedSnackAllowance;
+      nightAllowance = flaggedNightAllowance;
+    } else if (
+      canVerifyAgainstExpected &&
+      flaggedNightAllowance > 0 &&
+      matches(expectedPureOt + flaggedNightAllowance)
+    ) {
+      storedAmountProvenance = 'ot_plus_night';
+      pureOtPay = roundCurrency(Math.max(0, storedAmount - flaggedNightAllowance));
+      snackAllowance = flaggedSnackAllowance;
+      nightAllowance = flaggedNightAllowance;
+    } else if (canVerifyAgainstExpected && matches(expectedPureOt)) {
+      storedAmountProvenance = 'pure_ot_only';
+      pureOtPay = storedAmount;
+      snackAllowance = flaggedSnackAllowance;
+      nightAllowance = flaggedNightAllowance;
+    } else {
+      // Unknown / legacy provenance: preserve stored value verbatim.
+      // Never subtract allowances from an unverified total, and never add unverified allowances on top.
+      storedAmountProvenance = 'unknown_legacy';
+      pureOtPay = storedAmount;
+      snackAllowance = 0;
+      nightAllowance = 0;
+      isUncertain = true;
+      warnings.push('unknown_stored_amount_provenance');
+      if (canVerifyAgainstExpected) {
+        warnings.push('stored_amount_rate_mismatch');
       }
     }
   }
 
+  const allowancePay = roundCurrency(snackAllowance + nightAllowance);
+  const finalRecognizedOtAmount = roundCurrency(pureOtPay + allowancePay);
+
   return {
-    hours,
+    rawHours: hoursEval.rawHours,
+    validatedHours: hoursEval.validatedHours,
+    payableHours,
+    hours: payableHours,
+    hourlyOtRate: safeRate,
     pureOtPay,
     snackAllowance,
     nightAllowance,
     allowancePay,
-    totalPay: roundCurrency(pureOtPay + allowancePay),
+    storedAmount,
+    storedAmountProvenance,
+    finalRecognizedOtAmount,
+    totalPay: finalRecognizedOtAmount,
+    isUncertain,
+    warnings,
   };
 }
 

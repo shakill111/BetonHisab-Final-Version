@@ -56,6 +56,7 @@ export interface YearlyMonthReportRow {
   isLocked: boolean;
   presentDays: number;
   absentDays: number;
+  rawOtHours: number;
   otHours: number;
   baseSalary: number;
   otAmount: number;
@@ -67,6 +68,7 @@ export interface YearlyMonthReportRow {
   totalBonuses: number;
   deductions: number;
   netSalary: number;
+  uncertainOtDates: string[];
 }
 
 export interface IncomeBreakdownSlice {
@@ -190,6 +192,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         isLocked: saved.locked !== false,
         presentDays: Number(saved.present_days) || 0,
         absentDays: Number(saved.absent_days) || 0,
+        rawOtHours: otHrs,
         otHours: otHrs,
         baseSalary: baseSal,
         otAmount: otAmt,
@@ -201,6 +204,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         totalBonuses: bonuses,
         deductions,
         netSalary: netSal,
+        uncertainOtDates: [],
       });
     } else if (hasMonthAttOrOt) {
       const calc = calculateMonthSalary(userId, m, year, {
@@ -233,6 +237,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         isLocked: false,
         presentDays: calc.presentDays,
         absentDays: calc.absentDays,
+        rawOtHours: calc.rawOtHours,
         otHours: calc.otHours,
         baseSalary: calc.baseSalary,
         otAmount: calc.otAmount,
@@ -244,6 +249,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         totalBonuses: bonuses,
         deductions: calc.deductions,
         netSalary: calc.netPay,
+        uncertainOtDates: calc.uncertainOtDates,
       });
     } else {
       months.push({
@@ -256,6 +262,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         isLocked: false,
         presentDays: 0,
         absentDays: 0,
+        rawOtHours: 0,
         otHours: 0,
         baseSalary: 0,
         otAmount: 0,
@@ -267,6 +274,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         totalBonuses: 0,
         deductions: 0,
         netSalary: 0,
+        uncertainOtDates: [],
       });
     }
   }

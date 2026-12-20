@@ -712,10 +712,12 @@ export interface AppSettlementReconciliation {
   hourlyOtRate: number;
   lifetimeStats: {
     presentDays: number;
+    rawTotalOtHours: number;
     totalOtHours: number;
     nightCount: number;
     snackCount: number;
     totalOtAndBillPay: number;
+    uncertainOtDates: string[];
   };
   earnedLeave: {
     tenureEstimatedWorkedDays: number;
@@ -946,10 +948,13 @@ export function reconcileAppDataForSettlement(params: {
     }
   }
 
+  let rawOtHoursTotal = 0;
   let otHoursTotal = 0;
   let otCombinedPay = 0;
   let snackCount = 0;
   let nightCount = 0;
+  const uncertainOtDates: string[] = [];
+  const hasVerifiedGrade = !grade.is_contractual_unverified;
   for (const o of userOt) {
     const resolved = resolveOvertimeEntryBreakdown({
       entry: o,
@@ -957,20 +962,27 @@ export function reconcileAppDataForSettlement(params: {
       snackRate,
       nightRate,
       mode: 'auto',
-      hasGrade: true,
+      hasGrade: hasVerifiedGrade,
     });
-    otHoursTotal += resolved.hours;
-    if (o.snack_bill) snackCount += 1;
-    if (o.night_bill) nightCount += 1;
-    otCombinedPay += resolved.totalPay;
+    rawOtHoursTotal += resolved.rawHours;
+    otHoursTotal += resolved.payableHours;
+    if (resolved.storedAmountProvenance !== 'unknown_legacy') {
+      if (o.snack_bill) snackCount += 1;
+      if (o.night_bill) nightCount += 1;
+    } else if (o.date) {
+      uncertainOtDates.push(o.date);
+    }
+    otCombinedPay += resolved.finalRecognizedOtAmount;
   }
 
   const lifetimeStats = {
     presentDays: workingDateSet.size + extraSlipPresentDays,
+    rawTotalOtHours: roundCurrency(rawOtHoursTotal + extraSlipOtHours),
     totalOtHours: roundCurrency(otHoursTotal + extraSlipOtHours),
     nightCount,
     snackCount,
     totalOtAndBillPay: roundCurrency(otCombinedPay + extraSlipOtPay),
+    uncertainOtDates: uncertainOtDates.sort(),
   };
 
   // 2. Earned Leave Reconciliation (within tenure)
@@ -1106,9 +1118,9 @@ export function reconcileAppDataForSettlement(params: {
           snackRate,
           nightRate,
           mode: 'auto',
-          hasGrade: true,
+          hasGrade: hasVerifiedGrade,
         });
-        mOtHours += resolved.hours;
+        mOtHours += resolved.payableHours;
         mSnackNightPay += resolved.allowancePay;
       }
     } else if (slip && slip.locked === false) {
