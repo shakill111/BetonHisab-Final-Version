@@ -74,6 +74,9 @@ interface DialItemData {
   used: number;
   remaining: number;
   pending: number;
+  carryForward: number;
+  expired: number;
+  refusedPreserved: number;
   total: number;
   isUnpaid: boolean;
   ratio: number;
@@ -146,8 +149,9 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
         ? Math.round(rawCurrentVal)
         : Math.round(rawCurrentVal * 10) / 10;
 
-  const valueStr = formatLeaveMetric(currentDisplayVal, language);
-  const finalValueStr = formatLeaveMetric(targetValue, language);
+  const isMaskedUnverified = !item.isUnpaid && Boolean(item.hasUnverifiedCalculation) && targetValue === 0;
+  const valueStr = isMaskedUnverified ? '—' : formatLeaveMetric(currentDisplayVal, language);
+  const finalValueStr = isMaskedUnverified ? '—' : formatLeaveMetric(targetValue, language);
   const isWideNum = finalValueStr.length >= 3;
   const gradId = `bh-dial-${item.rule.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const tipAngle = ARC_START_DEG + currentRatio * ARC_SWEEP_DEG;
@@ -368,6 +372,9 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         const used = snapshot?.used_leave ?? 0;
         const remaining = snapshot?.remaining_balance ?? 0;
         const pending = snapshot?.pending_leave ?? 0;
+        const carryForward = snapshot?.carry_forward ?? 0;
+        const expired = snapshot?.expired_leave ?? 0;
+        const refusedPreserved = snapshot?.refused_leave_preserved ?? 0;
         const encashment = snapshot?.encashment ?? 0;
         const isUnpaid = rule.leave_type === 'unpaid' || !rule.is_paid;
         const total = isUnpaid ? 0 : Math.max(0, remaining + used + encashment);
@@ -384,6 +391,9 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
           used,
           remaining,
           pending,
+          carryForward,
+          expired,
+          refusedPreserved,
           total,
           isUnpaid,
           ratio,
@@ -410,10 +420,23 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     workplaceSettingsVersions,
   ]);
 
+  const hasAnyUnverifiedPaid = useMemo(
+    () =>
+      items.some(
+        (i) => !i.isUnpaid && i.rule.leave_type !== 'maternity' && Boolean(i.hasUnverifiedCalculation)
+      ),
+    [items]
+  );
+
   const totalPaidRemaining = useMemo(
     () =>
       items
-        .filter((i) => !i.isUnpaid && i.rule.leave_type !== 'maternity')
+        .filter(
+          (i) =>
+            !i.isUnpaid &&
+            i.rule.leave_type !== 'maternity' &&
+            !i.hasUnverifiedCalculation
+        )
         .reduce((sum, i) => sum + i.remaining, 0),
     [items]
   );
@@ -474,6 +497,11 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
               {formatLeaveMetric(totalPaidRemaining, language)}
             </strong>{' '}
             {t('dashboard.leaveDaysUnit')}
+            {hasAnyUnverifiedPaid && (
+              <span className="ml-1 text-[9.5px] text-[#FCD34D] font-bold hidden sm:inline">
+                ({t('dashboard.leavePartialTotalNote')})
+              </span>
+            )}
           </span>
           <Link
             to="/leaves"
@@ -597,7 +625,9 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
               ) : (
                 <span className="text-[11px] sm:text-xs text-white/75 whitespace-nowrap truncate">
                   <strong className={activeItem.theme.textClass}>
-                    {formatLeaveMetric(activeItem.remaining, language)}
+                    {activeItem.hasUnverifiedCalculation && activeItem.remaining === 0
+                      ? '—'
+                      : formatLeaveMetric(activeItem.remaining, language)}
                   </strong>{' '}
                   {t('dashboard.leaveRemainingShort')}
                   <span className="mx-1.5 text-white/30" aria-hidden="true">/</span>
@@ -605,6 +635,21 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                   <strong className="text-white">
                     {formatLeaveMetric(activeItem.used, language)}
                   </strong>
+                  {activeItem.carryForward > 0 && (
+                    <span className="ml-1.5 text-white/65 font-semibold hidden sm:inline">
+                      · {t('dashboard.leaveCarryShort')}: {formatLeaveMetric(activeItem.carryForward, language)}
+                    </span>
+                  )}
+                  {activeItem.refusedPreserved > 0 && (
+                    <span className="ml-1.5 text-[#7DD3FC] font-bold hidden sm:inline">
+                      · +{formatLeaveMetric(activeItem.refusedPreserved, language)} {t('dashboard.leaveRefusedShort')}
+                    </span>
+                  )}
+                  {activeItem.expired > 0 && (
+                    <span className="ml-1.5 text-white/55 font-semibold hidden sm:inline">
+                      · {t('dashboard.leaveExpiredShort')}: {formatLeaveMetric(activeItem.expired, language)}
+                    </span>
+                  )}
                   {activeItem.pending > 0 && (
                     <span className="ml-1.5 text-[#FCD34D] font-bold">
                       · {t('dashboard.leavePendingShort')}: {formatLeaveMetric(activeItem.pending, language)}
@@ -614,24 +659,14 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                     <span className="ml-1.5 text-[#FCD34D] font-extrabold">
                       ·{' '}
                       {activeItem.workedDaysSource === 'duplicate_month_conflict'
-                        ? language === 'bn'
-                          ? 'ডুপ্লিকেট দ্বন্দ্ব'
-                          : 'Duplicate conflict'
+                        ? t('dashboard.leaveStatusDuplicateConflict')
                         : activeItem.workedDaysSource === 'mixed_overlap_unresolved'
-                          ? language === 'bn'
-                            ? 'ওভারল্যাপ অমীমাংসিত'
-                            : 'Overlap unresolved'
+                          ? t('dashboard.leaveStatusOverlapUnresolved')
                           : activeItem.calculationStatus === 'INSUFFICIENT_DATA'
-                            ? language === 'bn'
-                              ? 'অপর্যাপ্ত তথ্য'
-                              : 'Insufficient data'
+                            ? t('dashboard.leaveStatusInsufficientData')
                             : activeItem.calculationStatus === 'UNVERIFIED_AGE'
-                              ? language === 'bn'
-                                ? 'অযাচাইকৃত বয়স'
-                                : 'Unverified age'
-                              : language === 'bn'
-                                ? 'অযাচাইকৃত'
-                                : 'Unverified'}
+                              ? t('dashboard.leaveStatusUnverifiedAge')
+                              : t('dashboard.leaveStatusUnverified')}
                     </span>
                   )}
                 </span>

@@ -395,6 +395,38 @@ export interface LeaveBalanceSnapshot {
   duplicate_conflict_months?: string[];
   /** Phase 4.4.3 / 4.4.4: Stable warning codes propagated from earned-leave reconciliation. */
   warnings?: string[];
+  /** Phase 5: Rule provenance distinguishing statutory rules from company/custom policies. */
+  source_type?: LeaveRuleSourceType;
+  /** Phase 5: True when pending leave days are actively reserved against remaining balance. */
+  pending_reserved?: number;
+  /** Phase 5: Unavailed days expired/lapsed or exceeding normal cap (excluding Sec. 117(7) refused leave). */
+  expired_leave?: number;
+  /** Phase 5: Normal balance excluding separately preserved refused leave (for EL cap display). */
+  normal_remaining_days?: number;
+  /** Phase 5: True when calculated for a future calendar year or asOfDate beyond today. */
+  is_future_projection?: boolean;
+  /** Phase 5: Eligible carry-forward amount into the next calendar year (null when unverified/insufficient data). */
+  carry_forward_to_next_year?: number | null;
+  /** Phase 5: Dates with overlapping/duplicate active leaves (never double-counted above 1.0/day). */
+  overlap_conflict_dates?: string[];
+  /** Phase 5: Dates where a weekly off or festival holiday falls strictly inside a CL/SL block (Rule 106). */
+  holiday_inside_leave_dates?: string[];
+  /** Phase 5: Authoritative EL details carried onto the snapshot for single-source cross-screen parity. */
+  divisor?: number | null;
+  exact_accrued_days?: number | null;
+  eligible_worked_days?: number;
+  service_eligibility_status?: 'eligible' | 'under_tenure' | 'unverified_join_date';
+  service_months?: number;
+  applied_legal_section?: string;
+  applied_rule_source?: string;
+  is_override_applied?: boolean;
+  override_source_label?: string | null;
+  used_segmented_accrual?: boolean;
+  segment_count?: number;
+  /** Phase 5: True when a custom/company override is lower than a verified statutory minimum entitlement. */
+  below_statutory_minimum?: boolean;
+  /** Phase 5: Statutory minimum reference days when below_statutory_minimum is true. */
+  statutory_minimum_days?: number;
 }
 
 export type HolidayEventStatus = 'scheduled' | 'active' | 'taken' | 'cancelled';

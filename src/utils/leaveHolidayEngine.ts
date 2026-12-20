@@ -942,8 +942,8 @@ export const STATUTORY_LEAVE_RULE_DEFAULTS: LeaveCategoryRule[] = [
     legal_source: 'Bangladesh Labour Act, 2006',
     legal_section: 'Sec. 115',
     verification_status: 'secondary_verified_pending_gazette',
-    verification_note_en: '10 paid days per calendar year; does not carry forward. Tea plantation workers excluded under Sec. 115.',
-    verification_note_bn: 'প্রতি পঞ্জিকা বর্ষে ১০ দিন সবেতন; পরবর্তী বছরে জমা হয় না। চা-বাগান শ্রমিকরা ধারা ১১৫ থেকে বাদ।',
+    verification_note_en: '10 paid days per calendar year; does not carry forward (lapses at year-end). Tea plantation workers excluded under Sec. 115. Under Labour Rules 2015 Rule 106, mid-year joiners receive proportionate CL; prefixed/suffixed holidays do not count, while holidays falling inside a CL block count.',
+    verification_note_bn: 'প্রতি পঞ্জিকা বর্ষে ১০ দিন সবেতন; পরবর্তী বছরে জমা হয় না (বছর শেষে মেয়াদোত্তীর্ণ হয়)। চা-বাগান শ্রমিকরা ধারা ১১৫ থেকে বাদ। শ্রম বিধিমালা ২০১৫-এর বিধি ১০৬ অনুযায়ী বছরের মাঝপথে যোগদানকারীরা আনুপাতিক CL পান; ছুটির আগে/পরের সাপ্তাহিক/উৎসব ছুটি গণনা হয় না, তবে মাঝের ছুটি গণনা হয়।',
   },
   {
     id: 'rule-sick-2006',
@@ -968,8 +968,8 @@ export const STATUTORY_LEAVE_RULE_DEFAULTS: LeaveCategoryRule[] = [
     legal_source: 'Bangladesh Labour Act, 2006',
     legal_section: 'Sec. 116',
     verification_status: 'secondary_verified_pending_gazette',
-    verification_note_en: '14 paid days per calendar year; medical certificate from a registered practitioner is generally required. Does not carry forward.',
-    verification_note_bn: 'প্রতি পঞ্জিকা বর্ষে ১৪ দিন সবেতন; সাধারণত নিবন্ধিত চিকিৎসকের সনদ প্রয়োজন। পরবর্তী বছরে জমা হয় না।',
+    verification_note_en: '14 paid days per calendar year; medical certificate from a registered practitioner is required. Does not carry forward (lapses at year-end). Newspaper workers follow a separate half-wage rule (1/18 of service, Sec. 116(2)). Rule 106 proportionate & in-block holiday rules apply.',
+    verification_note_bn: 'প্রতি পঞ্জিকা বর্ষে ১৪ দিন সবেতন; নিবন্ধিত চিকিৎসকের সনদ প্রয়োজন। পরবর্তী বছরে জমা হয় না (বছর শেষে মেয়াদোত্তীর্ণ হয়)। সংবাদপত্র কর্মীদের ক্ষেত্রে আলাদা অর্ধ-মজুরি নিয়ম প্রযোজ্য (চাকরিকালের ১/১৮ অংশ, ধারা ১১৬(২))। বিধি ১০৬ অনুযায়ী আনুপাতিক ও মাঝের ছুটির নিয়ম প্রযোজ্য।',
   },
   {
     id: 'rule-annual-2006',
@@ -994,8 +994,8 @@ export const STATUTORY_LEAVE_RULE_DEFAULTS: LeaveCategoryRule[] = [
     legal_source: 'Bangladesh Labour Act, 2006 & 2025/2026 Amendments',
     legal_section: 'Sec. 117 & Sec. 119',
     verification_status: 'secondary_verified_pending_gazette',
-    verification_note_en: 'Adult BLA 2006 Sec. 117(1): 1:18 (factory/shop/commercial/industrial/transport), 1:22 (tea plantation), 1:11 (newspaper) after 12 months service. Adolescent Sec. 117(2): factory 1:15 pre-2026-04-10 and 1:14 from 2026-04-10 (Act No. 43 of 2026); tea 1:18; shop/commercial/industrial 1:14. Normal caps: adult 40/60, adolescent 60/80. Refused leave (Sec. 117(7)) preserved separately beyond normal cap.',
-    verification_note_bn: 'প্রাপ্তবয়স্ক ধারা ১১৭(১): ১২ মাস চাকরির পর কারখানা/দোকান/বাণিজ্যিক/শিল্প/পরিবহনে ১:১৮, চা-বাগানে ১:২২, সংবাদপত্রে ১:১১। কিশোর ধারা ১১৭(২): কারখানায় ১০ এপ্রিল ২০২৬-এর আগে ১:১৫ ও পরে ১:১৪ (২০২৬ সনের ৪৩ নং আইন); চা-বাগান ১:১৮; দোকান/বাণিজ্যিক/শিল্প ১:১৪। সাধারণ সীমা প্রাপ্তবয়স্ক ৪০/৬০, কিশোর ৬০/৮০। প্রত্যাখ্যাত ছুটি (ধারা ১১৭(৭)) সাধারণ সীমার বাইরে আলাদাভাবে সংরক্ষিত থাকে।',
+    verification_note_en: 'Adult BLA 2006 Sec. 117(1): 1:18 (factory/shop/commercial/industrial/transport), 1:22 (tea plantation), 1:11 (newspaper) after 12 months service. Adolescent Sec. 117(2): factory 1:15 pre-2026-04-10 and 1:14 from 2026-04-10 (Act No. 43 of 2026); tea 1:18; shop/commercial/industrial 1:14. Normal caps: adult 40/60, adolescent 60/80. Refused leave (Sec. 117(7)) preserved separately beyond normal cap. Labour Rules 2015 Rule 107(2): encashment capped at 50% of unspent EL, once per year.',
+    verification_note_bn: 'প্রাপ্তবয়স্ক ধারা ১১৭(১): ১২ মাস চাকরির পর কারখানা/দোকান/বাণিজ্যিক/শিল্প/পরিবহনে ১:১৮, চা-বাগানে ১:২২, সংবাদপত্রে ১:১১। কিশোর ধারা ১১৭(২): কারখানায় ১০ এপ্রিল ২০২৬-এর আগে ১:১৫ ও পরে ১:১৪ (২০২৬ সনের ৪৩ নং আইন); চা-বাগান ১:১৮; দোকান/বাণিজ্যিক/শিল্প ১:১৪। সাধারণ সীমা প্রাপ্তবয়স্ক ৪০/৬০, কিশোর ৬০/৮০। প্রত্যাখ্যাত ছুটি (ধারা ১১৭(৭)) সাধারণ সীমার বাইরে আলাদাভাবে সংরক্ষিত থাকে। বিধি ১০৭(২): অব্যবহৃত অর্জিত ছুটির সর্বোচ্চ ৫০% বছরে একবার নগদায়নযোগ্য।',
   },
   {
     id: 'rule-maternity-2026',
@@ -1185,6 +1185,32 @@ export function getDefaultEarnedLeaveCapForEstablishment(
 
 export function getWeeklyHolidayEntitlementDays(establishmentType: EstablishmentType): number {
   return establishmentType === 'commercial_industrial' || establishmentType === 'shop' ? 1.5 : 1;
+}
+
+/**
+ * Returns the baseline statutory minimum fixed entitlement days for a leave type on a given date,
+ * or null when the entitlement is accrual-based, manual, or not statutory.
+ * Used to warn (never silently block) when a custom/company override falls below statutory minimums.
+ */
+export function getStatutoryMinimumForLeaveType(
+  leaveType: LeaveType,
+  referenceDateIso: string,
+  establishmentType?: EstablishmentType
+): number | null {
+  const safeRef = isValidIsoDateString(referenceDateIso) ? referenceDateIso : getTodayIsoDate();
+  if (leaveType === 'casual') {
+    return establishmentType === 'tea_plantation' ? null : 10;
+  }
+  if (leaveType === 'sick') {
+    return establishmentType === 'newspaper' ? null : 14;
+  }
+  if (leaveType === 'maternity') {
+    return compareIsoDates(safeRef, '2025-11-17') >= 0 ? 120 : 112;
+  }
+  if (leaveType === 'festival_holiday') {
+    return compareIsoDates(safeRef, '2025-11-17') >= 0 ? 13 : 11;
+  }
+  return null;
 }
 
 /**
@@ -1401,6 +1427,7 @@ export function reconcileLeaveDaysByDate(params: {
   rangeEnd?: string;
   monthYear?: string;
   filterType?: LeaveType;
+  filterCustomCategoryId?: string | null;
   absentDateSet?: ReadonlySet<string>;
   strictUserScope?: boolean;
 }): Map<string, ReconciledDateLeaveSummary> {
@@ -1412,6 +1439,7 @@ export function reconcileLeaveDaysByDate(params: {
     rangeEnd,
     monthYear,
     filterType,
+    filterCustomCategoryId,
     absentDateSet,
     strictUserScope = false,
   } = params;
@@ -1445,7 +1473,12 @@ export function reconcileLeaveDaysByDate(params: {
       if (!targetUser || !rowOwner || rowOwner !== targetUser) continue;
     }
     if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
-    if (filterType && lv.leave_type !== filterType) continue;
+    if (filterType) {
+      if (lv.leave_type !== filterType) continue;
+      if (filterType === 'custom' && filterCustomCategoryId !== undefined) {
+        if ((lv.custom_category_id ?? null) !== (filterCustomCategoryId ?? null)) continue;
+      }
+    }
 
     const dates = expandLeaveDates(lv);
     if (dates.length === 0) continue;
@@ -2455,8 +2488,13 @@ export function computeLeaveBalanceForRule(params: {
   workedDateWeights?: ReadonlyMap<string, number>;
   joinDate?: string;
   asOfDate?: string;
+  todayIso?: string;
   dateOfBirth?: string | null;
   establishmentType?: EstablishmentType;
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  userId?: string;
   /** Phase 4.4.3: Pre-reconciled source provenance from reconcileEarnedLeaveWorkedSources(). */
   sourceReconciliation?: EarnedLeaveSourceReconciliation;
 }): LeaveBalanceSnapshot {
@@ -2471,54 +2509,157 @@ export function computeLeaveBalanceForRule(params: {
     workedDateWeights,
     joinDate,
     asOfDate = `${year}-12-31`,
+    todayIso = getTodayIsoDate(),
     dateOfBirth,
     establishmentType,
+    holidayEvents = [],
+    weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
+    workplaceSettingsVersions = [],
+    userId,
     sourceReconciliation,
   } = params;
 
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
+  const currentYear = Number(todayIso.slice(0, 4)) || getTodayYearSafe();
+  const isPastYear = year < currentYear;
+  const isFutureProjection =
+    year > currentYear ||
+    (params.asOfDate !== undefined &&
+      isValidIsoDateString(params.asOfDate) &&
+      isValidIsoDateString(todayIso) &&
+      compareIsoDates(params.asOfDate, todayIso) > 0);
 
   const matchesRule = (lv: LeaveRequest) =>
     rule.leave_type === 'custom'
       ? lv.leave_type === 'custom' && lv.custom_category_id === rule.id
       : lv.leave_type === rule.leave_type;
 
-  let usedDays = 0;
-  let pendingDays = 0;
-  let approvedDays = 0;
+  const targetUser = normalizeLeaveOwnerId(userId);
+  const ownerFilteredLeaves = targetUser
+    ? leaves.filter((lv) => normalizeLeaveOwnerId(lv?.user_id) === targetUser)
+    : leaves;
+  const ownerFilteredAdjustments = targetUser
+    ? adjustments.filter((a) => normalizeLeaveOwnerId(a?.user_id) === targetUser)
+    : adjustments;
+
+  // Per-date slot reconciliation prevents duplicate/overlapping active leave entries from summing > 1.0/day
+  const activeDatesThisRule = new Map<string, { full: boolean; first: boolean; second: boolean }>();
+  const pendingDatesThisRule = new Map<string, { full: boolean; first: boolean; second: boolean }>();
+  const otherActiveDates = new Set<string>();
+  const overlapConflictDates = new Set<string>();
+  const holidayInsideLeaveDates = new Set<string>();
+
+  const nonWorkingHolidayDates = new Set<string>();
+  if (rule.leave_type === 'casual' || rule.leave_type === 'sick') {
+    for (const h of holidayEvents) {
+      if (h.status === 'cancelled') continue;
+      if (
+        h.event_type === 'government_holiday' ||
+        h.event_type === 'festival_holiday' ||
+        h.event_type === 'factory_declared_holiday'
+      ) {
+        nonWorkingHolidayDates.add(h.date);
+      }
+    }
+  }
+
   let rejectedDays = 0;
   let cancelledDays = 0;
 
-  for (const lv of leaves) {
+  // Track other active categories' dates for cross-category overlap warning
+  for (const lv of ownerFilteredLeaves) {
+    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
+    if (matchesRule(lv)) continue;
+    for (const d of expandLeaveDates(lv)) {
+      if (compareIsoDates(d, yearStart) >= 0 && compareIsoDates(d, yearEnd) <= 0) {
+        otherActiveDates.add(d);
+      }
+    }
+  }
+
+  for (const lv of ownerFilteredLeaves) {
     if (!matchesRule(lv)) continue;
+    const allDates = expandLeaveDates(lv);
+    if (allDates.length === 0) continue;
     const daysInYear = countLeaveDaysInRange(lv, yearStart, yearEnd);
     if (daysInYear <= 0) continue;
 
-    switch (lv.status) {
-      case 'approved':
-        approvedDays += daysInYear;
-        usedDays += daysInYear;
-        break;
-      case 'taken':
-      case 'partially_taken':
-        approvedDays += daysInYear;
-        usedDays += daysInYear;
-        break;
-      case 'pending':
-        pendingDays += daysInYear;
-        break;
-      case 'rejected':
-        rejectedDays += daysInYear;
-        break;
-      case 'cancelled':
-        cancelledDays += daysInYear;
-        break;
-      case 'draft':
-      default:
-        break;
+    if (lv.status === 'rejected') {
+      rejectedDays += daysInYear;
+      continue;
+    }
+    if (lv.status === 'cancelled') {
+      cancelledDays += daysInYear;
+      continue;
+    }
+    if (lv.status === 'draft') {
+      continue;
+    }
+
+    const isFirstHalf = allDates.length === 1 && lv.day_portion === 'first_half';
+    const isSecondHalf = allDates.length === 1 && lv.day_portion === 'second_half';
+    const isPending = lv.status === 'pending';
+    const targetMap = isPending ? pendingDatesThisRule : activeDatesThisRule;
+
+    // Bangladesh Labour Rules 2015 Rule 106: weekly/festival holiday strictly inside a CL/SL block
+    if (!isPending && (rule.leave_type === 'casual' || rule.leave_type === 'sick') && allDates.length >= 3) {
+      for (let i = 1; i < allDates.length - 1; i++) {
+        const d = allDates[i];
+        if (compareIsoDates(d, yearStart) < 0 || compareIsoDates(d, yearEnd) > 0) continue;
+        const offDay = resolveWeeklyOffDayForDate({
+          versions: workplaceSettingsVersions,
+          referenceDate: d,
+          defaultWeeklyOffDay: weeklyOffDay,
+        });
+        if (isConfiguredWeeklyOffDate(d, offDay) || nonWorkingHolidayDates.has(d)) {
+          holidayInsideLeaveDates.add(d);
+        }
+      }
+    }
+
+    for (const d of allDates) {
+      if (compareIsoDates(d, yearStart) < 0 || compareIsoDates(d, yearEnd) > 0) continue;
+      if (!isPending && otherActiveDates.has(d)) {
+        overlapConflictDates.add(d);
+      }
+      const existing = targetMap.get(d) ?? { full: false, first: false, second: false };
+      if (isFirstHalf) {
+        if (!isPending && (existing.full || existing.first)) overlapConflictDates.add(d);
+        existing.first = true;
+      } else if (isSecondHalf) {
+        if (!isPending && (existing.full || existing.second)) overlapConflictDates.add(d);
+        existing.second = true;
+      } else {
+        if (!isPending && (existing.full || existing.first || existing.second)) {
+          overlapConflictDates.add(d);
+        }
+        existing.full = true;
+      }
+      targetMap.set(d, existing);
     }
   }
+
+  let usedDays = 0;
+  for (const slot of activeDatesThisRule.values()) {
+    if (slot.full) usedDays += 1;
+    else usedDays += (slot.first ? 0.5 : 0) + (slot.second ? 0.5 : 0);
+  }
+  const approvedDays = usedDays;
+
+  let pendingDays = 0;
+  for (const [d, slot] of pendingDatesThisRule.entries()) {
+    const activeSlot = activeDatesThisRule.get(d);
+    if (activeSlot?.full) continue;
+    if (slot.full) {
+      const activeUsed = activeSlot ? (activeSlot.first ? 0.5 : 0) + (activeSlot.second ? 0.5 : 0) : 0;
+      pendingDays += Math.max(0, 1 - activeUsed);
+    } else {
+      if (slot.first && !activeSlot?.first) pendingDays += 0.5;
+      if (slot.second && !activeSlot?.second) pendingDays += 0.5;
+    }
+  }
+  const pendingReserved = reservePendingBalance ? round2(pendingDays) : 0;
 
   let openingBalance = 0;
   let carryForward = 0;
@@ -2526,7 +2667,7 @@ export function computeLeaveBalanceForRule(params: {
   let refusedAdjustment = 0;
   let encashment = 0;
 
-  for (const adj of adjustments) {
+  for (const adj of ownerFilteredAdjustments) {
     if (adj.leave_year !== year) continue;
     const adjMatch =
       rule.leave_type === 'custom'
@@ -2558,10 +2699,25 @@ export function computeLeaveBalanceForRule(params: {
     carryForward = 0;
   }
 
+  // Check whether a company_policy / custom override is below a verified statutory minimum
+  const statutoryMinimumDays = getStatutoryMinimumForLeaveType(
+    rule.leave_type,
+    asOfDate,
+    establishmentType
+  );
+  const belowStatutoryMinimum = Boolean(
+    rule.source_type === 'company_policy' &&
+      statutoryMinimumDays !== null &&
+      rule.accrual_method === 'fixed_annual' &&
+      rule.annual_entitlement < statutoryMinimumDays
+  );
+
   let accruedLeave = 0;
   let annualEntitlement = rule.annual_entitlement;
   let cappedAtLimit = false;
   let remainingBalance = 0;
+  let expiredLeave = 0;
+  let normalRemainingDays = 0;
   let refusedLeavePreserved = 0;
   let normalCapDays: number | undefined;
   let ageClassification: WorkerAgeClassification | undefined;
@@ -2571,7 +2727,28 @@ export function computeLeaveBalanceForRule(params: {
   let elWorkedDaysSource: EarnedLeaveWorkedDaysSource | undefined;
   let elMixedOverlapMonths: string[] | undefined;
   let elDuplicateConflictMonths: string[] | undefined;
-  let elWarnings: string[] | undefined;
+  let elDivisor: number | null | undefined;
+  let elExactAccruedDays: number | null | undefined;
+  let elEligibleWorkedDays: number | undefined;
+  let elServiceEligibilityStatus: ServiceEligibilityStatus | undefined;
+  let elServiceMonths: number | undefined;
+  let elAppliedLegalSection: string | undefined;
+  let elAppliedRuleSource: string | undefined;
+  let elIsOverrideApplied: boolean | undefined;
+  let elOverrideSourceLabel: string | null | undefined;
+  let elUsedSegmentedAccrual: boolean | undefined;
+  let elSegmentCount: number | undefined;
+  const collectedWarnings: string[] = [];
+
+  if (overlapConflictDates.size > 0) {
+    collectedWarnings.push(`overlapping_active_leave:${Array.from(overlapConflictDates).sort(compareIsoDates).join(',')}`);
+  }
+  if (holidayInsideLeaveDates.size > 0) {
+    collectedWarnings.push(`holiday_inside_leave_rule106:${Array.from(holidayInsideLeaveDates).sort(compareIsoDates).join(',')}`);
+  }
+  if (belowStatutoryMinimum && statutoryMinimumDays !== null) {
+    collectedWarnings.push(`below_statutory_minimum:${statutoryMinimumDays}`);
+  }
 
   if (rule.accrual_method === 'per_workday') {
     const isExplicitCompanyOverride =
@@ -2615,7 +2792,7 @@ export function computeLeaveBalanceForRule(params: {
       carryForwardDays: carryForward,
       manualAdjustments: manualAdjustment,
       refusedLeaveAdjustments: refusedAdjustment,
-      usedDays: usedDays + (reservePendingBalance ? pendingDays : 0),
+      usedDays: usedDays + pendingReserved,
       encashedDays: encashment,
       encashmentEligible: rule.encashment_eligible,
       hasUnresolvedOverlap: hasOverlap,
@@ -2626,8 +2803,24 @@ export function computeLeaveBalanceForRule(params: {
     annualEntitlement = el.grossAccruedDays;
     cappedAtLimit = el.cappedAtLimit;
     remainingBalance = el.remainingDays;
+    normalRemainingDays = el.normalRemainingDays;
     refusedLeavePreserved = el.refusedLeavePreservedDays;
     normalCapDays = el.normalCapDays ?? undefined;
+    // Normal pool excess beyond normal cap lapses (Sec. 117(5)/(6)), never touching Sec. 117(7) refused leave
+    if (el.normalCapDays !== null) {
+      const normalPoolBeforeCap = Math.max(
+        0,
+        round2(
+          openingBalance +
+            el.grossAccruedDays +
+            carryForward +
+            manualAdjustment -
+            (usedDays + pendingReserved) -
+            encashment
+        )
+      );
+      expiredLeave = round2(Math.max(0, normalPoolBeforeCap - el.normalCapDays));
+    }
     ageClassification = el.ageClassification;
     elCalculationStatus = el.calculationStatus;
     elHasUnverifiedCalculation = el.hasUnverifiedCalculation;
@@ -2641,7 +2834,18 @@ export function computeLeaveBalanceForRule(params: {
       sourceReconciliation && sourceReconciliation.duplicateConflictMonths.length > 0
         ? sourceReconciliation.duplicateConflictMonths
         : undefined;
-    elWarnings = el.warnings.length > 0 ? Array.from(new Set(el.warnings)) : undefined;
+    elDivisor = el.divisor;
+    elExactAccruedDays = el.exactAccruedDays;
+    elEligibleWorkedDays = el.eligibleWorkedDays;
+    elServiceEligibilityStatus = el.serviceEligibilityStatus;
+    elServiceMonths = el.serviceMonths;
+    elAppliedLegalSection = el.appliedLegalSection;
+    elAppliedRuleSource = el.appliedRuleSource;
+    elIsOverrideApplied = el.isOverrideApplied;
+    elOverrideSourceLabel = el.overrideSourceLabel;
+    elUsedSegmentedAccrual = el.usedSegmentedAccrual;
+    elSegmentCount = el.segments.length;
+    collectedWarnings.push(...el.warnings);
   } else if (rule.accrual_method === 'per_service_period') {
     let completedMonths = 0;
     if (joinDate && isValidIsoDateString(joinDate) && isValidIsoDateString(asOfDate)) {
@@ -2659,11 +2863,17 @@ export function computeLeaveBalanceForRule(params: {
       refusedAdjustment -
       usedDays -
       encashment -
-      (reservePendingBalance ? pendingDays : 0);
+      pendingReserved;
     const cappedVal =
       rule.max_accumulation > 0 ? Math.min(rule.max_accumulation, rawRemaining) : rawRemaining;
     cappedAtLimit = rule.max_accumulation > 0 && rawRemaining > rule.max_accumulation;
     remainingBalance = round2(Math.max(0, cappedVal));
+    normalRemainingDays = remainingBalance;
+    if (cappedAtLimit && rule.max_accumulation > 0) {
+      expiredLeave = round2(Math.max(0, rawRemaining - rule.max_accumulation));
+    } else if (isPastYear && !rule.carry_forward_allowed) {
+      expiredLeave = remainingBalance;
+    }
   } else {
     // Fixed annual, manual, or company_defined
     const rawEntitlement =
@@ -2676,12 +2886,16 @@ export function computeLeaveBalanceForRule(params: {
       refusedAdjustment -
       usedDays -
       encashment -
-      (reservePendingBalance ? pendingDays : 0);
+      pendingReserved;
     remainingBalance =
       rule.leave_type === 'unpaid' ? 0 : round2(Math.max(0, rawRemaining));
+    normalRemainingDays = remainingBalance;
+    if (rule.leave_type !== 'unpaid' && !rule.carry_forward_allowed && isPastYear) {
+      expiredLeave = remainingBalance;
+    }
   }
 
-  return {
+  const snapshot: LeaveBalanceSnapshot = {
     leave_type: rule.leave_type,
     custom_category_id: rule.leave_type === 'custom' ? rule.id : null,
     rule_id: rule.id,
@@ -2699,6 +2913,11 @@ export function computeLeaveBalanceForRule(params: {
     encashment: round2(encashment),
     remaining_balance: round2(remainingBalance),
     capped_at_limit: cappedAtLimit,
+    source_type: rule.source_type,
+    pending_reserved: pendingReserved,
+    expired_leave: round2(expiredLeave),
+    normal_remaining_days: round2(normalRemainingDays),
+    is_future_projection: isFutureProjection,
     ...(normalCapDays !== undefined ? { normal_cap_days: normalCapDays } : {}),
     ...(refusedLeavePreserved > 0 ? { refused_leave_preserved: refusedLeavePreserved } : {}),
     ...(ageClassification !== undefined ? { age_classification: ageClassification } : {}),
@@ -2714,21 +2933,223 @@ export function computeLeaveBalanceForRule(params: {
     ...(elDuplicateConflictMonths !== undefined
       ? { duplicate_conflict_months: elDuplicateConflictMonths }
       : {}),
-    ...(elWarnings !== undefined ? { warnings: elWarnings } : {}),
+    ...(overlapConflictDates.size > 0
+      ? { overlap_conflict_dates: Array.from(overlapConflictDates).sort(compareIsoDates) }
+      : {}),
+    ...(holidayInsideLeaveDates.size > 0
+      ? { holiday_inside_leave_dates: Array.from(holidayInsideLeaveDates).sort(compareIsoDates) }
+      : {}),
+    ...(elDivisor !== undefined ? { divisor: elDivisor } : {}),
+    ...(elExactAccruedDays !== undefined ? { exact_accrued_days: elExactAccruedDays } : {}),
+    ...(elEligibleWorkedDays !== undefined ? { eligible_worked_days: elEligibleWorkedDays } : {}),
+    ...(elServiceEligibilityStatus !== undefined
+      ? { service_eligibility_status: elServiceEligibilityStatus }
+      : {}),
+    ...(elServiceMonths !== undefined ? { service_months: elServiceMonths } : {}),
+    ...(elAppliedLegalSection !== undefined ? { applied_legal_section: elAppliedLegalSection } : {}),
+    ...(elAppliedRuleSource !== undefined ? { applied_rule_source: elAppliedRuleSource } : {}),
+    ...(elIsOverrideApplied !== undefined ? { is_override_applied: elIsOverrideApplied } : {}),
+    ...(elOverrideSourceLabel !== undefined
+      ? { override_source_label: elOverrideSourceLabel }
+      : {}),
+    ...(elUsedSegmentedAccrual !== undefined
+      ? { used_segmented_accrual: elUsedSegmentedAccrual }
+      : {}),
+    ...(elSegmentCount !== undefined ? { segment_count: elSegmentCount } : {}),
+    ...(belowStatutoryMinimum && statutoryMinimumDays !== null
+      ? { below_statutory_minimum: true, statutory_minimum_days: statutoryMinimumDays }
+      : {}),
+    ...(collectedWarnings.length > 0 ? { warnings: Array.from(new Set(collectedWarnings)) } : {}),
   };
+
+  snapshot.carry_forward_to_next_year = computeCarryForwardNullable({
+    rule,
+    fromYearSnapshot: snapshot,
+  });
+
+  return snapshot;
+}
+
+function computeCarryForwardNullable(params: {
+  rule: LeaveCategoryRule;
+  fromYearSnapshot: LeaveBalanceSnapshot;
+}): number | null {
+  const { rule, fromYearSnapshot } = params;
+  if (!rule.carry_forward_allowed) return 0;
+  if (fromYearSnapshot.has_unverified_calculation) return null;
+  const refusedPreserved = Math.max(0, fromYearSnapshot.refused_leave_preserved ?? 0);
+  const normalPool = Math.max(
+    0,
+    fromYearSnapshot.normal_remaining_days ??
+      round2(fromYearSnapshot.remaining_balance - refusedPreserved)
+  );
+  const normalCap =
+    fromYearSnapshot.normal_cap_days ??
+    (rule.max_accumulation > 0 ? rule.max_accumulation : normalPool);
+  const carriedNormal = Math.min(normalCap, normalPool);
+  // Sec. 117(7): refused leave is ALWAYS preserved beyond the normal cap
+  return round2(Math.max(0, carriedNormal + refusedPreserved));
 }
 
 /**
  * Computes eligible carry-forward balance rolling over from `fromYear` into `fromYear + 1`.
+ * Preserves Sec. 117(7) refused leave separately beyond the normal accumulation cap.
  */
 export function computeCarryForwardToNextYear(params: {
   rule: LeaveCategoryRule;
   fromYearSnapshot: LeaveBalanceSnapshot;
 }): number {
-  const { rule, fromYearSnapshot } = params;
-  if (!rule.carry_forward_allowed) return 0;
-  const maxCap = rule.max_accumulation > 0 ? rule.max_accumulation : fromYearSnapshot.remaining_balance;
-  return round2(Math.max(0, Math.min(maxCap, fromYearSnapshot.remaining_balance)));
+  const val = computeCarryForwardNullable(params);
+  return val ?? 0;
+}
+
+export type YearTransitionStatus =
+  | 'ready_to_apply'
+  | 'already_carried_forward'
+  | 'opening_balance_exists'
+  | 'not_eligible_lapses'
+  | 'insufficient_data'
+  | 'nothing_to_carry';
+
+export interface YearTransitionPlanItem {
+  ruleId: string;
+  leaveType: LeaveType;
+  customCategoryId: string | null;
+  fromYear: number;
+  toYear: number;
+  status: YearTransitionStatus;
+  carryForwardDays: number | null;
+  refusedLeavePreserved: number;
+  expiredDays: number;
+  existingCarryForwardDays: number;
+  existingOpeningBalanceDays: number;
+  sourceVerified: boolean;
+  reason: string;
+}
+
+/**
+ * Deterministic, idempotent calendar-year transition planner.
+ * Guarantees:
+ * - Never duplicates an existing `carry_forward` entry for the same `(leave_type, custom_category_id, toYear)`.
+ * - Never silently overwrites an existing `opening_balance` in `toYear`.
+ * - Flags `insufficient_data` when prior-year calculation is unverified (never commits fabricated 0).
+ * - Preserves Sec. 117(7) refused leave beyond normal cap.
+ */
+export function planYearTransitionCarryForward(params: {
+  fromYear: number;
+  rules: LeaveCategoryRule[];
+  fromYearSnapshots: LeaveBalanceSnapshot[];
+  existingAdjustments: LeaveBalanceAdjustment[];
+  userId?: string;
+}): YearTransitionPlanItem[] {
+  const { fromYear, rules, fromYearSnapshots, existingAdjustments, userId } = params;
+  const toYear = fromYear + 1;
+  const targetUser = normalizeLeaveOwnerId(userId);
+  const scopedAdjs = targetUser
+    ? existingAdjustments.filter((a) => normalizeLeaveOwnerId(a?.user_id) === targetUser)
+    : existingAdjustments;
+
+  const items: YearTransitionPlanItem[] = [];
+
+  for (const rule of rules) {
+    if (rule.leave_type === 'unpaid') continue;
+    const snap = fromYearSnapshots.find((s) => s.rule_id === rule.id);
+    if (!snap) continue;
+
+    const customCatId = rule.leave_type === 'custom' ? rule.id : null;
+    const targetAdjs = scopedAdjs.filter(
+      (a) =>
+        a.leave_year === toYear &&
+        a.leave_type === rule.leave_type &&
+        (rule.leave_type === 'custom' ? (a.custom_category_id ?? null) === customCatId : true)
+    );
+    const existingCarryForwardDays = round2(
+      targetAdjs
+        .filter((a) => a.adjustment_type === 'carry_forward')
+        .reduce((sum, a) => sum + a.days, 0)
+    );
+    const existingOpeningBalanceDays = round2(
+      targetAdjs
+        .filter((a) => a.adjustment_type === 'opening_balance')
+        .reduce((sum, a) => sum + a.days, 0)
+    );
+    const hasExistingCarry = targetAdjs.some((a) => a.adjustment_type === 'carry_forward');
+    const hasExistingOpening = targetAdjs.some((a) => a.adjustment_type === 'opening_balance');
+
+    const refusedPreserved = Math.max(0, snap.refused_leave_preserved ?? 0);
+
+    if (!rule.carry_forward_allowed) {
+      items.push({
+        ruleId: rule.id,
+        leaveType: rule.leave_type,
+        customCategoryId: customCatId,
+        fromYear,
+        toYear,
+        status: 'not_eligible_lapses',
+        carryForwardDays: 0,
+        refusedLeavePreserved: 0,
+        expiredDays: round2(Math.max(0, snap.remaining_balance)),
+        existingCarryForwardDays,
+        existingOpeningBalanceDays,
+        sourceVerified: !snap.has_unverified_calculation,
+        reason: 'non_carry_forward_category',
+      });
+      continue;
+    }
+
+    if (snap.has_unverified_calculation) {
+      items.push({
+        ruleId: rule.id,
+        leaveType: rule.leave_type,
+        customCategoryId: customCatId,
+        fromYear,
+        toYear,
+        status: 'insufficient_data',
+        carryForwardDays: null,
+        refusedLeavePreserved: refusedPreserved,
+        expiredDays: 0,
+        existingCarryForwardDays,
+        existingOpeningBalanceDays,
+        sourceVerified: false,
+        reason: snap.calculation_status ?? 'unverified_prior_year_balance',
+      });
+      continue;
+    }
+
+    const cfDays = computeCarryForwardNullable({ rule, fromYearSnapshot: snap }) ?? 0;
+    const expiredDays = round2(Math.max(0, snap.expired_leave ?? 0));
+
+    let status: YearTransitionStatus = 'ready_to_apply';
+    let reason = 'eligible_rollover';
+    if (hasExistingCarry) {
+      status = 'already_carried_forward';
+      reason = 'carry_forward_already_recorded';
+    } else if (hasExistingOpening) {
+      status = 'opening_balance_exists';
+      reason = 'opening_balance_already_exists_review_required';
+    } else if (cfDays <= 0) {
+      status = 'nothing_to_carry';
+      reason = 'zero_remaining_balance';
+    }
+
+    items.push({
+      ruleId: rule.id,
+      leaveType: rule.leave_type,
+      customCategoryId: customCatId,
+      fromYear,
+      toYear,
+      status,
+      carryForwardDays: cfDays,
+      refusedLeavePreserved: refusedPreserved,
+      expiredDays,
+      existingCarryForwardDays,
+      existingOpeningBalanceDays,
+      sourceVerified: true,
+      reason,
+    });
+  }
+
+  return items;
 }
 
 export function computeAllLeaveBalances(params: {
@@ -2744,6 +3165,7 @@ export function computeAllLeaveBalances(params: {
   policy: LeavePolicySettings;
   joinDate?: string;
   asOfDate?: string;
+  todayIso?: string;
   dateOfBirth?: string | null;
   /** Phase 4.4.3: Optional PaySlips for consistent mixed attendance/payslip overlap detection. */
   paySlips?: PaySlip[];
@@ -2763,6 +3185,7 @@ export function computeAllLeaveBalances(params: {
     policy,
     joinDate,
     asOfDate = `${year}-12-31`,
+    todayIso = getTodayIsoDate(),
     dateOfBirth,
     paySlips = [],
     userId,
@@ -2823,8 +3246,13 @@ export function computeAllLeaveBalances(params: {
       workedDateWeights,
       joinDate,
       asOfDate,
+      todayIso,
       dateOfBirth,
       establishmentType: policy.establishment_type,
+      holidayEvents,
+      weeklyOffDay: policy.weekly_off_day,
+      workplaceSettingsVersions,
+      userId,
       sourceReconciliation,
     })
   );
@@ -2991,17 +3419,23 @@ export function validateLeaveApplication(params: {
         : b.leave_type === leaveType
     );
     if (bal) {
-      // When editing an existing active leave of the same type, restore its previous days for validation
+      // When editing an existing active leave of the exact same category, restore its previous days for validation
       let priorCredit = 0;
       if (editingId) {
         const prev = existingLeaves.find((l) => l.id === editingId);
-        if (prev && ACTIVE_LEAVE_STATUSES.has(prev.status) && prev.leave_type === leaveType) {
+        const sameCategory =
+          prev &&
+          prev.leave_type === leaveType &&
+          (leaveType !== 'custom' || (prev.custom_category_id ?? null) === (customCategoryId ?? null));
+        if (prev && ACTIVE_LEAVE_STATUSES.has(prev.status) && sameCategory) {
           priorCredit = getLeaveRecordDayCount(prev);
         }
       }
-      availableBalance = round2(bal.remaining_balance + priorCredit);
-      if (requestedDays > availableBalance) {
-        warnings.push('insufficient_balance');
+      if (!bal.has_unverified_calculation) {
+        availableBalance = round2(bal.remaining_balance + priorCredit);
+        if (requestedDays > availableBalance) {
+          warnings.push('insufficient_balance');
+        }
       }
     }
   }

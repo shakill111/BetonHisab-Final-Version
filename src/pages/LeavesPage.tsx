@@ -57,7 +57,9 @@ import {
   getHolidayEventTypeBadgeColor,
   getLeaveRecordDayCount,
   getLeaveRecordYear,
+  getStatutoryMinimumForLeaveType,
   getTodayYearSafe,
+  planYearTransitionCarryForward,
   reconcileEarnedLeaveWorkedSources,
   resolveEffectiveLeaveRules,
   validateHolidayEvent,
@@ -367,6 +369,7 @@ export const LeavesPage: React.FC = () => {
         policy: leavePolicy,
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
+        todayIso,
         dateOfBirth: profile.date_of_birth,
         paySlips: scopedPaySlips,
         userId: activeUserId,
@@ -387,6 +390,7 @@ export const LeavesPage: React.FC = () => {
       profile.join_date,
       profile.date_of_birth,
       asOfDateForYear,
+      todayIso,
       workplaceSettingsVersions,
     ]
   );
@@ -506,19 +510,15 @@ export const LeavesPage: React.FC = () => {
           }
         : null,
       minServiceMonths: annualRule?.min_service_months ?? 12,
-      openingBalance: annualAdjs
-        .filter((a) => a.adjustment_type === 'opening_balance')
-        .reduce((s, a) => s + a.days, 0),
-      carryForwardDays: annualAdjs
-        .filter((a) => a.adjustment_type === 'carry_forward')
-        .reduce((s, a) => s + a.days, 0),
+      openingBalance: annualBalance?.opening_balance ?? 0,
+      carryForwardDays: annualBalance?.carry_forward ?? 0,
       manualAdjustments: annualAdjs
         .filter((a) => a.adjustment_type === 'manual_adjustment')
         .reduce((s, a) => s + a.days, 0),
       refusedLeaveAdjustments: annualAdjs
         .filter((a) => a.adjustment_type === 'refused_leave_adjustment')
         .reduce((s, a) => s + Math.max(0, a.days), 0),
-      usedDays: annualBalance?.used_leave ?? 0,
+      usedDays: (annualBalance?.used_leave ?? 0) + (annualBalance?.pending_reserved ?? 0),
       encashedDays: annualBalance?.encashment ?? 0,
       encashmentEligible: annualRule?.encashment_eligible ?? true,
       hasUnresolvedOverlap: elSourceRecon.hasUnresolvedOverlap,
@@ -557,13 +557,17 @@ export const LeavesPage: React.FC = () => {
     [scopedAttendance, todayIso]
   );
 
-  const yearLeaves = useMemo(
-    () =>
-      scopedLeaves
-        .filter((lv) => getLeaveRecordYear(lv) === selectedYear)
-        .filter((lv) => statusFilter === 'all' || lv.status === statusFilter),
-    [scopedLeaves, selectedYear, statusFilter]
-  );
+  const yearLeaves = useMemo(() => {
+    const yrStart = `${selectedYear}-01-01`;
+    const yrEnd = `${selectedYear}-12-31`;
+    return scopedLeaves
+      .filter(
+        (lv) =>
+          getLeaveRecordYear(lv) === selectedYear ||
+          (lv.start_date <= yrEnd && lv.end_date >= yrStart)
+      )
+      .filter((lv) => statusFilter === 'all' || lv.status === statusFilter);
+  }, [scopedLeaves, selectedYear, statusFilter]);
 
   const yearHolidays = useMemo(
     () =>
@@ -578,12 +582,30 @@ export const LeavesPage: React.FC = () => {
     [scopedLeaveAdjustments, selectedYear]
   );
 
+  const yearTransitionPlan = useMemo(
+    () =>
+      planYearTransitionCarryForward({
+        fromYear: selectedYear,
+        rules: effectiveRules,
+        fromYearSnapshots: balances,
+        existingAdjustments: scopedLeaveAdjustments,
+        userId: activeUserId,
+      }),
+    [selectedYear, effectiveRules, balances, scopedLeaveAdjustments, activeUserId]
+  );
+
   const yearOptions = useMemo(() => {
     const years = new Set<number>([currentYear - 1, currentYear, currentYear + 1]);
-    for (const lv of leaves) years.add(getLeaveRecordYear(lv));
-    for (const h of holidayEvents) years.add(h.effective_year);
+    for (const lv of scopedLeaves) {
+      years.add(getLeaveRecordYear(lv));
+      if (lv.end_date && /^\d{4}-/.test(lv.end_date)) {
+        const endYr = Number(lv.end_date.slice(0, 4));
+        if (Number.isInteger(endYr) && endYr >= 2000 && endYr <= 2100) years.add(endYr);
+      }
+    }
+    for (const h of scopedHolidayEvents) years.add(h.effective_year);
     return Array.from(years).sort((a, b) => b - a);
-  }, [currentYear, leaves, holidayEvents]);
+  }, [currentYear, scopedLeaves, scopedHolidayEvents]);
 
   const getRuleLabel = (rule: { leave_type: LeaveType; label_en: string; label_bn: string }) =>
     language === 'bn' ? rule.label_bn || rule.label_en : rule.label_en || rule.label_bn;
@@ -645,8 +667,8 @@ export const LeavesPage: React.FC = () => {
       reason,
       rules: effectiveRules,
       balances,
-      existingLeaves: leaves,
-      attendance,
+      existingLeaves: scopedLeaves,
+      attendance: scopedAttendance,
       allowIntentionalOverlap: leavePolicy.allow_intentional_overlap,
     });
 
@@ -786,7 +808,7 @@ export const LeavesPage: React.FC = () => {
     const check = validateHolidayEvent({
       editingId: editingHoliday?.id ?? null,
       event: candidate,
-      existingEvents: holidayEvents,
+      existingEvents: scopedHolidayEvents,
     });
     if (!check.valid) {
       setHolidayError(t(`leaves.holidayErr_${check.error}`));
@@ -854,6 +876,23 @@ export const LeavesPage: React.FC = () => {
     if (!adjReason.trim()) {
       setAdjError(t('leaves.reasonRequired'));
       return;
+    }
+    if (adjType === 'carry_forward') {
+      const duplicateCf = scopedLeaveAdjustments.some(
+        (a) =>
+          a.leave_year === selectedYear &&
+          a.adjustment_type === 'carry_forward' &&
+          a.leave_type === adjLeaveType &&
+          (adjLeaveType !== 'custom' || (a.custom_category_id ?? null) === (adjCustomCatId ?? null))
+      );
+      if (duplicateCf) {
+        setAdjError(
+          t('leaves.yearTransitionDuplicateWarn', {
+            year: language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear),
+          })
+        );
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -929,15 +968,24 @@ export const LeavesPage: React.FC = () => {
       return;
     }
     const id = editingRuleId ?? `custom-${Date.now()}`;
-    const existing = leaveRules.find((r) => r.id === id);
+    const existing = scopedLeaveRules.find((r) => r.id === id);
+    const statutoryRef = effectiveRules.find((r) => r.id === id);
+    const isOverridingStatutory = statutoryRef?.source_type === 'statutory';
+    const nextEntitlement = Math.max(0, Number(ruleEntitlement) || 0);
+    const statutoryMin = getStatutoryMinimumForLeaveType(
+      ruleLeaveType,
+      ruleEffectiveFrom || `${selectedYear}-01-01`,
+      leavePolicy.establishment_type
+    );
     const rule: LeaveCategoryRule = {
       id,
       leave_type: ruleLeaveType,
       label_en: ruleLabelEn.trim() || ruleLabelBn.trim(),
       label_bn: ruleLabelBn.trim() || ruleLabelEn.trim(),
-      source_type: existing?.source_type ?? 'company_policy',
+      // Never let a user-customized override impersonate a verified statutory rule
+      source_type: 'company_policy',
       is_paid: ruleIsPaid,
-      annual_entitlement: Math.max(0, Number(ruleEntitlement) || 0),
+      annual_entitlement: nextEntitlement,
       accrual_method: ruleAccrualMethod,
       accrual_rate: Math.max(0, Number(ruleAccrualRate) || 0),
       min_service_months: Math.max(0, Number(ruleMinMonths) || 0),
@@ -950,17 +998,36 @@ export const LeavesPage: React.FC = () => {
       effective_to: null,
       is_active: ruleActive,
       establishment_types: [leavePolicy.establishment_type],
-      legal_source: existing?.legal_source ?? 'Company Policy',
-      legal_section: existing?.legal_section ?? 'N/A',
-      verification_status: existing?.verification_status ?? 'company_policy',
-      verification_note_en: existing?.verification_note_en ?? '',
-      verification_note_bn: existing?.verification_note_bn ?? '',
+      legal_source: isOverridingStatutory
+        ? `Company Policy Override (${statutoryRef?.legal_source ?? 'Statutory'})`
+        : existing?.legal_source ?? 'Company Policy',
+      legal_section: isOverridingStatutory ? statutoryRef?.legal_section ?? 'N/A' : existing?.legal_section ?? 'N/A',
+      verification_status: 'company_policy',
+      verification_note_en: isOverridingStatutory
+        ? 'Custom company-policy override of statutory default.'
+        : existing?.verification_note_en ?? '',
+      verification_note_bn: isOverridingStatutory
+        ? 'বিধিবদ্ধ নিয়মের ওপর কোম্পানি নীতির কাস্টম পরিবর্তন।'
+        : existing?.verification_note_bn ?? '',
     };
 
     setBusy(true);
     try {
       await saveLeaveRule(rule);
-      toast.success(t('leaves.ruleSavedToast'));
+      if (
+        ruleAccrualMethod === 'fixed_annual' &&
+        statutoryMin !== null &&
+        nextEntitlement < statutoryMin
+      ) {
+        toast(
+          t('leaves.belowStatutoryMinWarn', {
+            min: formatNumberLocalized(statutoryMin, language),
+          }),
+          { icon: '⚠️' }
+        );
+      } else {
+        toast.success(t('leaves.ruleSavedToast'));
+      }
       setRuleSheetOpen(false);
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('leaves.saveFailedToast');
@@ -1144,7 +1211,9 @@ export const LeavesPage: React.FC = () => {
                       <p className={`text-2xl font-black tabular-nums leading-none ${theme.cardValueClass}`}>
                         {isUnpaid
                           ? formatNumberLocalized(used, language)
-                          : formatNumberLocalized(remaining, language)}
+                          : snapshot?.has_unverified_calculation && remaining === 0
+                            ? '—'
+                            : formatNumberLocalized(remaining, language)}
                       </p>
                       <span className="text-[11px] font-semibold text-[var(--text-muted)]">
                         {isUnpaid ? t('leaves.usedLabel') : t('leaves.daysRemaining')}
@@ -1178,6 +1247,11 @@ export const LeavesPage: React.FC = () => {
                       <span className="block">{t('leaves.pending')}</span>
                       <span className="text-[#C85A00] dark:text-[#FF8A24]">
                         {formatNumberLocalized(snapshot?.pending_leave ?? 0, language)}
+                        {(snapshot?.pending_reserved ?? 0) > 0 && (
+                          <span className="ml-0.5 text-[9px] font-semibold">
+                            ({t('leaves.reservedPendingTag')})
+                          </span>
+                        )}
                       </span>
                     </div>
                     <div>
@@ -1188,6 +1262,66 @@ export const LeavesPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {((snapshot?.opening_balance ?? 0) !== 0 ||
+                    (snapshot?.encashment ?? 0) > 0 ||
+                    (snapshot?.expired_leave ?? 0) > 0 ||
+                    (snapshot?.accrued_leave ?? 0) > 0) && (
+                    <p className="text-[10px] font-semibold text-[var(--text-secondary)] tabular-nums leading-snug">
+                      {(snapshot?.opening_balance ?? 0) !== 0 && (
+                        <span className="mr-2">
+                          {t('leaves.openingShort')}: {formatNumberLocalized(snapshot?.opening_balance ?? 0, language)}
+                        </span>
+                      )}
+                      {(snapshot?.accrued_leave ?? 0) > 0 && (
+                        <span className="mr-2">
+                          {t('leaves.earnedShort')}: {formatNumberLocalized(snapshot?.accrued_leave ?? 0, language)}
+                        </span>
+                      )}
+                      {(snapshot?.encashment ?? 0) > 0 && (
+                        <span className="mr-2">
+                          {t('leaves.encashedShort')}: {formatNumberLocalized(snapshot?.encashment ?? 0, language)}
+                        </span>
+                      )}
+                      {(snapshot?.expired_leave ?? 0) > 0 && (
+                        <span>
+                          {t('leaves.expiredShort')}: {formatNumberLocalized(snapshot?.expired_leave ?? 0, language)}
+                        </span>
+                      )}
+                    </p>
+                  )}
+
+                  {(snapshot?.refused_leave_preserved ?? 0) > 0 && (
+                    <p className="text-[10px] font-bold text-[#0369A1] dark:text-[#7DD3FC] leading-snug">
+                      {t('leaves.refusedPreservedBadge', {
+                        days: formatNumberLocalized(snapshot?.refused_leave_preserved ?? 0, language),
+                      })}
+                    </p>
+                  )}
+
+                  {(snapshot?.overlap_conflict_dates?.length ?? 0) > 0 && (
+                    <p className="text-[10px] font-semibold text-[#C85A00] dark:text-[#FCD34D] leading-snug">
+                      {t('leaves.overlapConflictWarn', {
+                        count: formatNumberLocalized(snapshot?.overlap_conflict_dates?.length ?? 0, language),
+                      })}
+                    </p>
+                  )}
+
+                  {(snapshot?.holiday_inside_leave_dates?.length ?? 0) > 0 && (
+                    <p className="text-[10px] font-semibold text-[var(--text-secondary)] leading-snug">
+                      {t('leaves.holidayInsideLeaveWarn', {
+                        count: formatNumberLocalized(snapshot?.holiday_inside_leave_dates?.length ?? 0, language),
+                      })}
+                    </p>
+                  )}
+
+                  {snapshot?.below_statutory_minimum && snapshot.statutory_minimum_days !== undefined && (
+                    <p className="text-[10px] font-semibold text-[#C85A00] dark:text-[#FCD34D] leading-snug">
+                      {t('leaves.belowStatutoryMinWarn', {
+                        min: formatNumberLocalized(snapshot.statutory_minimum_days, language),
+                      })}
+                    </p>
+                  )}
+
                   <p className="text-[10px] font-semibold text-[var(--text-muted)] truncate">
                     {rule.verification_status === 'unverified'
                       ? t('leaves.verifyBadge_unverified')
@@ -1196,6 +1330,11 @@ export const LeavesPage: React.FC = () => {
                         : rule.verification_status === 'verified_gazetted'
                           ? t('leaves.verifyBadge_gazetted')
                           : t('leaves.verifyBadge_company')}
+                    {snapshot?.is_future_projection && (
+                      <span className="ml-1.5 text-[#0369A1] dark:text-[#7DD3FC]">
+                        · {t('leaves.futureProjectionBadge')}
+                      </span>
+                    )}
                   </p>
                 </div>
               );
@@ -1839,6 +1978,16 @@ export const LeavesPage: React.FC = () => {
                   : t('leaves.elTenurePending')}
               </p>
             )}
+            {(annualBalance?.pending_reserved ?? 0) > 0 && (
+              <p className="text-[11px] font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
+                {t('leaves.elPendingReservedNote', {
+                  days: formatNumberLocalized(annualBalance?.pending_reserved ?? 0, language),
+                })}
+              </p>
+            )}
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">
+              {t('leaves.elRule107Note')}
+            </p>
             {ambiguousOffDayDates.length > 0 && (
               <p
                 role="note"
@@ -1984,6 +2133,94 @@ export const LeavesPage: React.FC = () => {
             >
               {t('leaves.savePolicyBtn')}
             </button>
+          </section>
+
+          {/* Year-End Carry-Forward Review & Idempotent Rollover */}
+          <section className="rounded-3xl glossy-card p-5 space-y-3">
+            <div>
+              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
+                {t('leaves.yearTransitionTitle', {
+                  fromYear: language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear),
+                  toYear: language === 'bn' ? toBengaliDigits(String(selectedYear + 1)) : String(selectedYear + 1),
+                })}
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                {t('leaves.yearTransitionSubtitle')}
+              </p>
+            </div>
+            {yearTransitionPlan.length === 0 ? (
+              <p className="text-xs font-medium text-[var(--text-muted)] py-2">
+                {t('leaves.yearTransitionEmpty')}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--border-subtle)] text-xs">
+                {yearTransitionPlan.map((item) => {
+                  const ruleObj = effectiveRules.find((r) => r.id === item.ruleId);
+                  const displayName = ruleObj ? getRuleLabel(ruleObj) : t(`leaves.${item.leaveType}`);
+                  const canApply = item.status === 'ready_to_apply' && (item.carryForwardDays ?? 0) > 0;
+                  return (
+                    <li key={item.ruleId} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-extrabold text-[var(--text-primary)]">{displayName}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {t(`leaves.yearTransitionStatus_${item.status}`)}
+                          {item.carryForwardDays !== null
+                            ? ` · ${t('leaves.carryShort')}: ${formatNumberLocalized(item.carryForwardDays, language)}d`
+                            : ' · —'}
+                          {item.expiredDays > 0
+                            ? ` · ${t('leaves.expiredShort')}: ${formatNumberLocalized(item.expiredDays, language)}d`
+                            : ''}
+                          {item.refusedLeavePreserved > 0
+                            ? ` · ${t('leaves.refusedPreservedBadge', {
+                                days: formatNumberLocalized(item.refusedLeavePreserved, language),
+                              })}`
+                            : ''}
+                        </p>
+                      </div>
+                      {canApply && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              await addLeaveAdjustment({
+                                leave_type: item.leaveType,
+                                custom_category_id: item.customCategoryId,
+                                leave_year: item.toYear,
+                                adjustment_type: 'carry_forward',
+                                days: item.carryForwardDays!,
+                                reason: `Carry-forward from ${item.fromYear}${
+                                  item.refusedLeavePreserved > 0
+                                    ? ` (incl. ${item.refusedLeavePreserved}d Sec. 117(7) refused)`
+                                    : ''
+                                }`,
+                                effective_date: `${item.toYear}-01-01`,
+                              });
+                              toast.success(
+                                t('leaves.yearTransitionAppliedToast', {
+                                  toYear:
+                                    language === 'bn'
+                                      ? toBengaliDigits(String(item.toYear))
+                                      : String(item.toYear),
+                                })
+                              );
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : t('leaves.saveFailedToast'));
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="min-h-[34px] px-3 rounded-xl liquid-neon-btn text-[11px] font-extrabold shrink-0"
+                        >
+                          {t('leaves.yearTransitionApplyBtn')}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
 
           {/* Balance Ledger Adjustments */}

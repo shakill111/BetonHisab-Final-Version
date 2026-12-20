@@ -54,7 +54,7 @@ import {
   saveWorkplaceSettingsVersions,
   upsertWorkplaceSettingsVersion,
 } from '../utils/workplaceSettingsResolver';
-import { resolveAlternativeHolidayStatus } from '../utils/fridayDutyEngine';
+import { isValidIsoDateString, resolveAlternativeHolidayStatus } from '../utils/fridayDutyEngine';
 import {
   applyLeaveStatusTransition,
   createDefaultLeavePolicySettings,
@@ -78,7 +78,7 @@ import {
   countCompletedHolidayAdjustments,
   resolveEffectiveHourlyOtRate,
 } from '../utils/calculations';
-import { getCurrentMonthYear, getTodayIsoDate } from '../utils/dateHelpers';
+import { compareIsoDates, getCurrentMonthYear, getTodayIsoDate } from '../utils/dateHelpers';
 import {
   dispatchBrowserPushNotification,
   evaluateAutomatedReminders,
@@ -885,6 +885,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
+        const isMissingTableErr = (err: { code?: string; message?: string } | null | undefined): boolean => {
+          if (!err) return false;
+          const code = typeof err.code === 'string' ? err.code : '';
+          const msg = typeof err.message === 'string' ? err.message.toLowerCase() : '';
+          return code === '42P01' || code === 'PGRST205' || msg.includes('does not exist') || msg.includes('could not find the table');
+        };
+        const hasLeaveAuxQueryError =
+          (Boolean(holidayRes.error) && !isMissingTableErr(holidayRes.error)) ||
+          (Boolean(rulesRes.error) && !isMissingTableErr(rulesRes.error)) ||
+          (Boolean(adjustmentsRes.error) && !isMissingTableErr(adjustmentsRes.error)) ||
+          (Boolean(policyRes.error) && !isMissingTableErr(policyRes.error));
         const hasCoreQueryError = Boolean(
           profileRes.error ||
             userRes.error ||
@@ -893,7 +904,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             leaveRes.error ||
             slipRes.error ||
             notifRes.error ||
-            prefRes.error
+            prefRes.error ||
+            hasLeaveAuxQueryError
         );
         if (hasCoreQueryError) {
           notifyNetworkFailure();
@@ -2843,6 +2855,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leaveYear?: number;
     }): Promise<LeaveRequest> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      if (!isValidIsoDateString(params.startDate) || !isValidIsoDateString(params.endDate) || compareIsoDates(params.endDate, params.startDate) < 0) {
+        throw new Error('Invalid leave date range');
+      }
       const nowIso = new Date().toISOString();
       const targetStatus: LeaveStatus = params.status ?? 'pending';
       const dayPortion: LeaveDayPortion = params.dayPortion ?? 'full_day';
@@ -2928,12 +2943,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     ): Promise<void> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
-      const existing = stateRef.current.leaves.find((l) => l.id === leaveId);
+      const existing = stateRef.current.leaves.find(
+        (l) => l.id === leaveId && (!userId || l.user_id === userId)
+      );
       if (!existing) throw new Error('Leave record not found');
 
       const nowIso = new Date().toISOString();
       const nextStart = patch.startDate ?? existing.start_date;
       const nextEnd = patch.endDate ?? existing.end_date;
+      if (!isValidIsoDateString(nextStart) || !isValidIsoDateString(nextEnd) || compareIsoDates(nextEnd, nextStart) < 0) {
+        throw new Error('Invalid leave date range');
+      }
       const nextPortion = patch.dayPortion ?? existing.day_portion ?? 'full_day';
       const nextTotalDays = getLeaveRecordDayCount({
         start_date: nextStart,
@@ -3037,7 +3057,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setState((prev) => ({
       ...prev,
-      leaves: prev.leaves.filter((l) => l.id !== leaveId),
+      leaves: prev.leaves.filter((l) => !(l.id === leaveId && (!userId || l.user_id === userId))),
     }));
   }, []);
 
@@ -3418,6 +3438,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       adjustment: Omit<LeaveBalanceAdjustment, 'id' | 'user_id'>
     ): Promise<LeaveBalanceAdjustment> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      if (!Number.isFinite(adjustment.days) || adjustment.days === 0 || Math.abs(adjustment.days) > 366) {
+        throw new Error('Invalid adjustment days');
+      }
+      if (!isValidIsoDateString(adjustment.effective_date)) {
+        throw new Error('Invalid adjustment effective date');
+      }
       const nowIso = new Date().toISOString();
       let resolvedId = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -3427,7 +3453,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         custom_category_id: adjustment.custom_category_id ?? null,
         leave_year: adjustment.leave_year,
         adjustment_type: adjustment.adjustment_type,
-        days: adjustment.days,
+        days: Math.round(adjustment.days * 100) / 100,
         reason: adjustment.reason.trim(),
         effective_date: adjustment.effective_date,
       };
@@ -3474,7 +3500,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setState((prev) => ({
       ...prev,
-      leaveAdjustments: prev.leaveAdjustments.filter((a) => a.id !== adjustmentId),
+      leaveAdjustments: prev.leaveAdjustments.filter(
+        (a) => !(a.id === adjustmentId && (!userId || a.user_id === userId))
+      ),
     }));
   }, []);
 
