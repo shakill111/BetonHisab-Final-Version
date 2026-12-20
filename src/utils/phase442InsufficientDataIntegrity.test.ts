@@ -317,11 +317,16 @@ test('P442-08: Attendance and payslip months are deduplicated (never double-coun
     dateOfBirth: '1995-05-10',
   });
 
-  // 20 (March att) + 16 (Feb slip) = 36 (NOT 62)
+  // 20 (March att) + 16 (Feb slip) = 36 (NOT 62), and March is flagged as unresolved overlap
   assert.equal(recon.earnedLeave.payslipAggregateWorkedDays, 16);
   assert.deepEqual(recon.earnedLeave.payslipAggregateMonths, ['2026-02']);
   assert.equal(recon.earnedLeave.appLoggedWorkedDays, 36);
-  assert.equal(recon.earnedLeave.grossAccruedDays, 2);
+  assert.equal(recon.earnedLeave.workedDaysSource, 'mixed_overlap_unresolved');
+  assert.equal(recon.earnedLeave.hasUnresolvedOverlap, true);
+  assert.deepEqual(recon.earnedLeave.mixedOverlapMonths, ['2026-03']);
+  assert.equal(recon.earnedLeave.mixedOverlapPayslipWorkedDays, 26);
+  assert.equal(recon.earnedLeave.calculationStatus, 'INSUFFICIENT_DATA');
+  assert.equal(recon.earnedLeave.grossAccruedDays, 0);
 });
 
 test('P442-09: Aggregate-only payslip data across a legal transition boundary returns INSUFFICIENT_DATA', () => {

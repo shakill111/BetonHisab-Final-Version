@@ -381,6 +381,17 @@ export interface LeaveBalanceSnapshot {
   has_unverified_calculation?: boolean;
   /** Phase 4.4.2: Rule verification status matching calculateAuthoritativeEarnedLeave(). */
   rule_verification_status?: 'verified' | 'UNVERIFIED' | 'override';
+  /** Phase 4.4.3: Worked-day source classification for earned leave calculations. */
+  worked_days_source?:
+    | 'attendance_dates'
+    | 'payslip_aggregate'
+    | 'attendance_plus_payslip_aggregate'
+    | 'mixed_overlap_unresolved'
+    | 'none';
+  /** Phase 4.4.3: Months containing both attendance rows and positive payslip present_days aggregates. */
+  mixed_overlap_months?: string[];
+  /** Phase 4.4.3: Stable warning codes propagated from earned-leave reconciliation. */
+  warnings?: string[];
 }
 
 export type HolidayEventStatus = 'scheduled' | 'active' | 'taken' | 'cancelled';

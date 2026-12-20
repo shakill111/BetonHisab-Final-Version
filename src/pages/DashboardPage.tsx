@@ -77,6 +77,7 @@ export const DashboardPage: React.FC = () => {
     leaveRules,
     leaveAdjustments,
     leavePolicy,
+    paySlips,
     workplaceSettingsVersions,
     unreadCount,
     holidayCompensationTarget,
@@ -342,6 +343,7 @@ export const DashboardPage: React.FC = () => {
         leaveRules={leaveRules}
         leaveAdjustments={leaveAdjustments}
         leavePolicy={leavePolicy}
+        paySlips={paySlips}
         todayAttendance={todayAttendance}
         todayOvertime={todayOvertime}
         paydayInfo={paydayInfo}

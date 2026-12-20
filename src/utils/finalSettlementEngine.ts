@@ -47,9 +47,12 @@ import {
   getEligibleWorkedDatesForEarnedLeave,
   getRelevantEarnedLeaveTransitionDates,
   isConfiguredWeeklyOffDate,
+  reconcileEarnedLeaveWorkedSources,
   resolveSection117EarnedLeaveRule,
   type AuthoritativeEarnedLeaveResult,
   type EarnedLeaveCalculationStatus,
+  type EarnedLeaveWorkedDaysSource,
+  type MixedOverlapMonthDetail,
   type Section117RuleResolution,
   type SegmentedEarnedLeaveSegment,
 } from './leaveHolidayEngine';
@@ -775,9 +778,13 @@ export interface AppSettlementReconciliation {
     remainingDays?: number;
     usedSegmentedAccrual?: boolean;
     segments?: SegmentedEarnedLeaveSegment[];
-    workedDaysSource?: 'attendance_dates' | 'attendance_plus_payslip_aggregate' | 'none';
+    workedDaysSource?: EarnedLeaveWorkedDaysSource;
     payslipAggregateWorkedDays?: number;
     payslipAggregateMonths?: string[];
+    mixedOverlapMonths?: string[];
+    mixedOverlapPayslipWorkedDays?: number;
+    mixedOverlapDetails?: MixedOverlapMonthDetail[];
+    hasUnresolvedOverlap?: boolean;
     warnings?: string[];
     authoritativeResult?: AuthoritativeEarnedLeaveResult;
   };
@@ -1406,13 +1413,17 @@ export function reconcileAppDataForSettlement(params: {
     .filter((a) => a.adjustment_type === 'refused_leave_adjustment')
     .reduce((sum, a) => sum + Math.max(0, a.days), 0);
 
-  const hasPayslipAggregateDays = extraSlipPresentDays > 0;
-  const workedDaysSource: 'attendance_dates' | 'attendance_plus_payslip_aggregate' | 'none' =
-    hasPayslipAggregateDays
-      ? 'attendance_plus_payslip_aggregate'
-      : eligibleWorkedDates.length > 0
-        ? 'attendance_dates'
-        : 'none';
+  const sourceRecon = reconcileEarnedLeaveWorkedSources({
+    eligibleWorkedDates,
+    attendanceDatesInRange: userAtt.map((a) => a.date),
+    paySlips: userSlips,
+    joinDate,
+    asOfDate: separationDate,
+    userId: scopedUserId || undefined,
+  });
+
+  const hasPayslipAggregateDays = sourceRecon.payslipAggregateWorkedDays > 0;
+  const hasUnresolvedOverlap = sourceRecon.hasUnresolvedOverlap;
   const transitionsInTenure = isValidRange
     ? getRelevantEarnedLeaveTransitionDates({
         joinDate,
@@ -1422,41 +1433,53 @@ export function reconcileAppDataForSettlement(params: {
       })
     : [];
 
+  const sourceWarnings: string[] = [...sourceRecon.warnings];
+  if (hasUnresolvedOverlap && transitionsInTenure.length > 0) {
+    sourceWarnings.push(
+      `payslip_overlap_across_transition:${sourceRecon.mixedOverlapMonths.join(',')}`
+    );
+  }
+  if (!hasUnresolvedOverlap && hasPayslipAggregateDays) {
+    if (transitionsInTenure.length > 0) {
+      sourceWarnings.push(
+        `payslip_aggregate_across_transition:${sourceRecon.payslipAggregateMonths.join(',')}`
+      );
+    } else {
+      sourceWarnings.push(
+        `non_segmented_payslip_aggregate_included:${sourceRecon.payslipAggregateWorkedDays}`
+      );
+    }
+  }
+
   // Never fabricate exact worked dates from monthly PaySlip aggregate `present_days`:
-  // - If aggregate-only payslip days exist and a legal transition boundary exists, pass workedDates: undefined
+  // - If mixed attendance/payslip overlap exists (Rule C/D/E), pass hasUnresolvedOverlap: true so
+  //   calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA / UNVERIFIED without discarding
+  //   or blindly adding the payslip aggregate.
+  // - If payslip-only aggregate days exist and a legal transition boundary exists, pass workedDates: undefined
   //   so calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA rather than pretending segmented accuracy.
-  // - If aggregate-only payslip days exist and NO legal transition boundary exists, pass workedDates: undefined
+  // - If payslip-only aggregate days exist and NO legal transition boundary exists, pass workedDates: undefined
   //   so the safe non-segmented statutory path includes BOTH attendance-derived days and disjoint payslip aggregate days.
-  // - If no aggregate-only payslip days exist, pass the exact deduplicated attendance dates for segmented accrual.
+  // - If attendance-only (no overlap, no aggregate-only payslip months), pass exact deduplicated dates for segmented accrual.
   const authoritativeEl = calculateAuthoritativeEarnedLeave({
     joinDate,
     asOfDate: separationDate,
     dateOfBirth,
     establishmentType,
-    eligibleWorkedDays: eligibleWorkedDates.length + extraSlipPresentDays,
-    workedDates: hasPayslipAggregateDays ? undefined : eligibleWorkedDates,
+    eligibleWorkedDays: eligibleWorkedDates.length + sourceRecon.payslipAggregateWorkedDays,
+    workedDates:
+      hasPayslipAggregateDays || hasUnresolvedOverlap ? undefined : eligibleWorkedDates,
     openingBalance,
     carryForwardDays,
     manualAdjustments,
     refusedLeaveAdjustments,
     usedDays: approvedAnnualLeaveTakenDays,
+    hasUnresolvedOverlap,
+    extraWarnings: sourceWarnings,
   });
 
-  const elWarnings = [...authoritativeEl.warnings];
-  if (hasPayslipAggregateDays) {
-    if (transitionsInTenure.length > 0) {
-      elWarnings.push(
-        `payslip_aggregate_across_transition:${extraSlipMonths.join(',')}`
-      );
-    } else {
-      elWarnings.push(
-        `non_segmented_payslip_aggregate_included:${extraSlipPresentDays}`
-      );
-    }
-  }
   const authoritativeElWithProvenance: AuthoritativeEarnedLeaveResult = {
     ...authoritativeEl,
-    warnings: Array.from(new Set(elWarnings)),
+    warnings: Array.from(new Set([...authoritativeEl.warnings, ...sourceWarnings])),
   };
 
   const ageRes = classifyWorkerAgeForDate({
@@ -1492,9 +1515,13 @@ export function reconcileAppDataForSettlement(params: {
       remainingDays: authoritativeElWithProvenance.remainingDays,
       usedSegmentedAccrual: authoritativeElWithProvenance.usedSegmentedAccrual,
       segments: authoritativeElWithProvenance.segments,
-      workedDaysSource,
-      payslipAggregateWorkedDays: extraSlipPresentDays,
-      payslipAggregateMonths: extraSlipMonths,
+      workedDaysSource: sourceRecon.workedDaysSource,
+      payslipAggregateWorkedDays: sourceRecon.payslipAggregateWorkedDays,
+      payslipAggregateMonths: sourceRecon.payslipAggregateMonths,
+      mixedOverlapMonths: sourceRecon.mixedOverlapMonths,
+      mixedOverlapPayslipWorkedDays: sourceRecon.mixedOverlapPayslipWorkedDays,
+      mixedOverlapDetails: sourceRecon.mixedOverlapDetails,
+      hasUnresolvedOverlap,
       warnings: authoritativeElWithProvenance.warnings,
       authoritativeResult: authoritativeElWithProvenance,
     },

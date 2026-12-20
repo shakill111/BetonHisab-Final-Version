@@ -54,6 +54,7 @@ import {
   getLeaveRecordDayCount,
   getLeaveRecordYear,
   getTodayYearSafe,
+  reconcileEarnedLeaveWorkedSources,
   resolveEffectiveLeaveRules,
   validateHolidayEvent,
   validateLeaveApplication,
@@ -167,6 +168,7 @@ export const LeavesPage: React.FC = () => {
     leaveRules,
     leaveAdjustments,
     leavePolicy,
+    paySlips,
     submitLeaveRequest,
     updateLeaveRecord,
     cancelLeaveRequest,
@@ -290,6 +292,10 @@ export const LeavesPage: React.FC = () => {
     () => scopeRulesAllowingSystemPresets(leaveRules, activeUserId),
     [leaveRules, activeUserId]
   );
+  const scopedPaySlips = useMemo(
+    () => scopeRecordsByOwner(paySlips, activeUserId),
+    [paySlips, activeUserId]
+  );
 
   const effectiveRules = useMemo(
     () =>
@@ -320,6 +326,8 @@ export const LeavesPage: React.FC = () => {
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
         dateOfBirth: profile.date_of_birth,
+        paySlips: scopedPaySlips,
+        userId: activeUserId,
       }),
     [
       effectiveRules,
@@ -329,6 +337,8 @@ export const LeavesPage: React.FC = () => {
       scopedAttendance,
       scopedOvertime,
       scopedHolidayEvents,
+      scopedPaySlips,
+      activeUserId,
       leavePolicy,
       profile.join_date,
       profile.date_of_birth,
@@ -349,7 +359,19 @@ export const LeavesPage: React.FC = () => {
       }),
     [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day]
   );
-  const eligibleWorkedDays = eligibleWorkedDates.length;
+  const elSourceRecon = useMemo(
+    () =>
+      reconcileEarnedLeaveWorkedSources({
+        eligibleWorkedDates,
+        attendance: scopedAttendance,
+        paySlips: scopedPaySlips,
+        joinDate: profile.join_date,
+        asOfDate: asOfDateForYear,
+        userId: activeUserId,
+      }),
+    [eligibleWorkedDates, scopedAttendance, scopedPaySlips, profile.join_date, asOfDateForYear, activeUserId]
+  );
+  const eligibleWorkedDays = elSourceRecon.attendanceWorkedDays + elSourceRecon.payslipAggregateWorkedDays;
 
   const ambiguousOffDayDates = useMemo(
     () =>
@@ -381,13 +403,16 @@ export const LeavesPage: React.FC = () => {
         annualRule.id !== 'rule-annual-2006' &&
         annualRule.accrual_rate > 0
     );
+    const hasAggregateOnly =
+      !elSourceRecon.hasUnresolvedOverlap && elSourceRecon.payslipAggregateWorkedDays > 0;
     return calculateAuthoritativeEarnedLeave({
       joinDate: profile.join_date,
       asOfDate: asOfDateForYear,
       dateOfBirth: profile.date_of_birth,
       establishmentType: leavePolicy.establishment_type,
       eligibleWorkedDays,
-      workedDates: eligibleWorkedDates,
+      workedDates:
+        hasAggregateOnly || elSourceRecon.hasUnresolvedOverlap ? undefined : eligibleWorkedDates,
       explicitOverride: isExplicitCompanyRule
         ? {
             divisor: annualRule!.accrual_rate,
@@ -415,6 +440,8 @@ export const LeavesPage: React.FC = () => {
       usedDays: annualBalance?.used_leave ?? 0,
       encashedDays: annualBalance?.encashment ?? 0,
       encashmentEligible: annualRule?.encashment_eligible ?? true,
+      hasUnresolvedOverlap: elSourceRecon.hasUnresolvedOverlap,
+      extraWarnings: elSourceRecon.warnings,
     });
   }, [
     scopedLeaveAdjustments,
@@ -425,6 +452,7 @@ export const LeavesPage: React.FC = () => {
     asOfDateForYear,
     eligibleWorkedDays,
     eligibleWorkedDates,
+    elSourceRecon,
     annualRule,
     annualBalance,
     language,
@@ -1417,9 +1445,13 @@ export const LeavesPage: React.FC = () => {
                 }`}
               >
                 {authoritativeEl.calculationStatus === 'verified_statutory'
-                  ? language === 'bn'
-                    ? 'যাচাইকৃত (ধারা ১১৭)'
-                    : 'Verified (Sec. 117)'
+                  ? elSourceRecon.payslipAggregateWorkedDays > 0
+                    ? language === 'bn'
+                      ? 'যাচাইকৃত (পে-স্লিপ মোটসহ)'
+                      : 'Verified (non-segmented)'
+                    : language === 'bn'
+                      ? 'যাচাইকৃত (ধারা ১১৭)'
+                      : 'Verified (Sec. 117)'
                   : authoritativeEl.calculationStatus === 'explicit_override'
                     ? language === 'bn'
                       ? 'কোম্পানি ওভাররাইড'
@@ -1428,11 +1460,15 @@ export const LeavesPage: React.FC = () => {
                       ? language === 'bn'
                         ? 'অযাচাইকৃত বয়স'
                         : 'Unverified age'
-                      : authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA'
+                      : elSourceRecon.hasUnresolvedOverlap
                         ? language === 'bn'
-                          ? 'অপর্যাপ্ত তারিখ তথ্য'
-                          : 'Insufficient date data'
-                        : t('leaves.verifyBadge_unverified')}
+                          ? 'মিশ্র ওভারল্যাপ অমীমাংসিত'
+                          : 'Overlap unresolved'
+                        : authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA'
+                          ? language === 'bn'
+                            ? 'অপর্যাপ্ত তারিখ তথ্য'
+                            : 'Insufficient date data'
+                          : t('leaves.verifyBadge_unverified')}
               </span>
             </div>
 
@@ -1532,9 +1568,13 @@ export const LeavesPage: React.FC = () => {
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  {language === 'bn'
-                    ? 'যোগদানের তারিখ সঠিক নয় অথবা বয়স/আইন পরিবর্তনের তারিখের আগে-পরে কাজের তারিখ অসম্পূর্ণ। নির্ভুল বিধিবদ্ধ হিসাবের জন্য সঠিক তারিখভিত্তিক তথ্য প্রয়োজন; বর্তমান ব্যালেন্স সংরক্ষিত আছে।'
-                    : 'Join date is missing/invalid or exact worked dates across a legal transition boundary are incomplete. Verified statutory accrual requires valid date-level records; existing balances are preserved.'}
+                  {elSourceRecon.hasUnresolvedOverlap
+                    ? language === 'bn'
+                      ? `হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত (${elSourceRecon.mixedOverlapMonths.join(', ')}): পে-স্লিপের মোট ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} দিন স্বয়ংক্রিয়ভাবে বাদ বা যোগ করা হয়নি। বর্তমান ব্যালেন্স সংরক্ষিত আছে।`
+                      : `Unresolved attendance/PaySlip overlap (${elSourceRecon.mixedOverlapMonths.join(', ')}): ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} PaySlip aggregate day(s) were neither discarded nor added. Existing balances are preserved.`
+                    : language === 'bn'
+                      ? 'যোগদানের তারিখ সঠিক নয় অথবা বয়স/আইন পরিবর্তনের তারিখের আগে-পরে কাজের তারিখ অসম্পূর্ণ। নির্ভুল বিধিবদ্ধ হিসাবের জন্য সঠিক তারিখভিত্তিক তথ্য প্রয়োজন; বর্তমান ব্যালেন্স সংরক্ষিত আছে।'
+                      : 'Join date is missing/invalid or exact worked dates across a legal transition boundary are incomplete. Verified statutory accrual requires valid date-level records; existing balances are preserved.'}
                 </span>
               </p>
             )}

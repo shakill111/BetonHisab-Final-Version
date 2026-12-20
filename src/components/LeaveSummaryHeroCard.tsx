@@ -14,6 +14,7 @@ import type {
   LeaveRequest,
   LeaveType,
   OvertimeRecord,
+  PaySlip,
   WorkerProfile,
 } from '../types/rmg';
 import {
@@ -78,6 +79,7 @@ interface DialItemData {
   theme: LeaveCategoryTheme;
   calculationStatus?: LeaveBalanceSnapshot['calculation_status'];
   hasUnverifiedCalculation?: boolean;
+  workedDaysSource?: LeaveBalanceSnapshot['worked_days_source'];
 }
 
 interface AnimatedLeaveDialProps {
@@ -292,6 +294,7 @@ interface LeaveSummaryHeroCardProps {
   leaveRules: LeaveCategoryRule[];
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
+  paySlips?: PaySlip[];
   todayAttendance: AttendanceRecord | null;
   todayOvertime: OvertimeRecord | null;
   paydayInfo: { isWindow: boolean; daysLeft: number };
@@ -310,6 +313,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
   leaveRules,
   leaveAdjustments,
   leavePolicy,
+  paySlips = [],
   todayAttendance,
   todayOvertime,
   paydayInfo,
@@ -328,6 +332,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     const scopedAttendance = scopeRecordsByOwner(attendance, activeUserId);
     const scopedOvertime = scopeRecordsByOwner(overtime, activeUserId);
     const scopedHolidayEvents = scopeRecordsByOwner(holidayEvents, activeUserId);
+    const scopedPaySlips = scopeRecordsByOwner(paySlips, activeUserId);
 
     const effectiveRules = resolveEffectiveLeaveRules({
       year: currentYear,
@@ -347,6 +352,8 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
       joinDate: profile.join_date,
       dateOfBirth: profile.date_of_birth,
       asOfDate: today,
+      paySlips: scopedPaySlips,
+      userId: activeUserId,
     });
 
     return [...effectiveRules]
@@ -378,9 +385,11 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
           theme: getLeaveCategoryTheme(rule.leave_type),
           calculationStatus: snapshot?.calculation_status,
           hasUnverifiedCalculation: snapshot?.has_unverified_calculation,
+          workedDaysSource: snapshot?.worked_days_source,
         };
       });
   }, [
+    activeUserId,
     attendance,
     currentYear,
     holidayEvents,
@@ -389,6 +398,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     leaveRules,
     leaves,
     overtime,
+    paySlips,
     profile.join_date,
     profile.date_of_birth,
     today,
@@ -597,17 +607,21 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                   {activeItem.hasUnverifiedCalculation && (
                     <span className="ml-1.5 text-[#FCD34D] font-extrabold">
                       ·{' '}
-                      {activeItem.calculationStatus === 'INSUFFICIENT_DATA'
+                      {activeItem.workedDaysSource === 'mixed_overlap_unresolved'
                         ? language === 'bn'
-                          ? 'অপর্যাপ্ত তথ্য'
-                          : 'Insufficient data'
-                        : activeItem.calculationStatus === 'UNVERIFIED_AGE'
+                          ? 'ওভারল্যাপ অমীমাংসিত'
+                          : 'Overlap unresolved'
+                        : activeItem.calculationStatus === 'INSUFFICIENT_DATA'
                           ? language === 'bn'
-                            ? 'অযাচাইকৃত বয়স'
-                            : 'Unverified age'
-                          : language === 'bn'
-                            ? 'অযাচাইকৃত'
-                            : 'Unverified'}
+                            ? 'অপর্যাপ্ত তথ্য'
+                            : 'Insufficient data'
+                          : activeItem.calculationStatus === 'UNVERIFIED_AGE'
+                            ? language === 'bn'
+                              ? 'অযাচাইকৃত বয়স'
+                              : 'Unverified age'
+                            : language === 'bn'
+                              ? 'অযাচাইকৃত'
+                              : 'Unverified'}
                     </span>
                   )}
                 </span>

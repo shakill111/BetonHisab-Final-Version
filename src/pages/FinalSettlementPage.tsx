@@ -2009,6 +2009,9 @@ export const FinalSettlementPage: React.FC = () => {
                 const status = appReconciliation.earnedLeave.calculationStatus;
                 const aggDays = appReconciliation.earnedLeave.payslipAggregateWorkedDays ?? 0;
                 const aggMonths = appReconciliation.earnedLeave.payslipAggregateMonths ?? [];
+                const overlapMonths = appReconciliation.earnedLeave.mixedOverlapMonths ?? [];
+                const overlapDays = appReconciliation.earnedLeave.mixedOverlapPayslipWorkedDays ?? 0;
+                const hasOverlap = Boolean(appReconciliation.earnedLeave.hasUnresolvedOverlap);
                 const hasOverride =
                   leaveDivisorSource === 'explicit' || leaveMaxCapSource === 'explicit';
                 const showUnverified =
@@ -2016,7 +2019,7 @@ export const FinalSettlementPage: React.FC = () => {
                   (status === 'UNVERIFIED_AGE' ||
                     status === 'UNVERIFIED_CATEGORY' ||
                     status === 'INSUFFICIENT_DATA');
-                if (!showUnverified && aggDays <= 0) {
+                if (!showUnverified && aggDays <= 0 && !hasOverlap) {
                   return null;
                 }
                 return (
@@ -2033,27 +2036,35 @@ export const FinalSettlementPage: React.FC = () => {
                               ? language === 'bn'
                                 ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
                                 : 'DOB missing — statutory rate not assumed'
-                              : status === 'INSUFFICIENT_DATA'
+                              : hasOverlap
                                 ? language === 'bn'
-                                  ? 'অপর্যাপ্ত তারিখ তথ্য — বিধিবদ্ধ হিসাব যাচাই হয়নি'
-                                  : 'Insufficient date data — statutory accrual unverified'
-                                : language === 'bn'
-                                  ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
-                                  : 'Unverified establishment/age category'}
+                                  ? 'হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত'
+                                  : 'Unresolved attendance & PaySlip overlap'
+                                : status === 'INSUFFICIENT_DATA'
+                                  ? language === 'bn'
+                                    ? 'অপর্যাপ্ত তারিখ তথ্য — বিধিবদ্ধ হিসাব যাচাই হয়নি'
+                                    : 'Insufficient date data — statutory accrual unverified'
+                                  : language === 'bn'
+                                    ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
+                                    : 'Unverified establishment/age category'}
                           </span>
                         </p>
                         <p>
-                          {language === 'bn'
-                            ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
-                            : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
+                          {hasOverlap
+                            ? language === 'bn'
+                              ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
+                              : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`
+                            : language === 'bn'
+                              ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
+                              : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
                         </p>
                       </>
                     )}
                     {aggDays > 0 && (
                       <p className="font-semibold text-[var(--text-secondary)]">
                         {language === 'bn'
-                          ? `পে-স্লিপ মোট কর্মদিবস: ${formatNumberLocalized(aggDays, language)} দিন (${aggMonths.join(', ')}) — তারিখভিত্তিক তথ্য না থাকায় কাল্পনিক তারিখ তৈরি করা হয়নি।`
-                          : `PaySlip aggregate worked days: ${formatNumberLocalized(aggDays, language)} days (${aggMonths.join(', ')}) — no dates were fabricated from monthly totals.`}
+                          ? `পে-স্লিপ মোট কর্মদিবস (শুধু পে-স্লিপ মাস): ${formatNumberLocalized(aggDays, language)} দিন (${aggMonths.join(', ')}) — কোনো কাল্পনিক তারিখ তৈরি করা হয়নি।`
+                          : `PaySlip-only aggregate worked days: ${formatNumberLocalized(aggDays, language)} days (${aggMonths.join(', ')}) — no dates were fabricated from monthly totals.`}
                       </p>
                     )}
                   </div>

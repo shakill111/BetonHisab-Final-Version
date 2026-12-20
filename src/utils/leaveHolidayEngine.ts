@@ -14,6 +14,7 @@ import type {
   LeaveStatus,
   LeaveType,
   OvertimeRecord,
+  PaySlip,
   WorkerAgeClassification,
 } from '../types/rmg';
 import {
@@ -1508,6 +1509,163 @@ export function findAmbiguousOffDayAttendanceDates(params: {
   return Array.from(ambiguous).sort(compareIsoDates);
 }
 
+export type EarnedLeaveWorkedDaysSource =
+  | 'attendance_dates'
+  | 'payslip_aggregate'
+  | 'attendance_plus_payslip_aggregate'
+  | 'mixed_overlap_unresolved'
+  | 'none';
+
+export interface MixedOverlapMonthDetail {
+  monthYear: string;
+  attendanceDateCount: number;
+  payslipPresentDays: number;
+}
+
+export interface EarnedLeaveSourceReconciliation {
+  workedDaysSource: EarnedLeaveWorkedDaysSource;
+  eligibleWorkedDates: string[];
+  attendanceWorkedDays: number;
+  payslipAggregateWorkedDays: number;
+  payslipAggregateMonths: string[];
+  mixedOverlapMonths: string[];
+  mixedOverlapPayslipWorkedDays: number;
+  mixedOverlapDetails: MixedOverlapMonthDetail[];
+  hasUnresolvedOverlap: boolean;
+  warnings: string[];
+}
+
+/**
+ * Single authoritative monthly attendance vs. PaySlip aggregate reconciliation helper (Phase 4.4.3).
+ *
+ * Rules:
+ * - Attendance-only month: uses validated exact attendance dates.
+ * - Payslip-only month (no attendance rows, finite positive present_days): tracks aggregate count without fabricating dates.
+ * - Mixed month (attendance rows AND finite positive payslip present_days): NEVER discards payslip aggregate and
+ *   NEVER blindly adds it to attendance dates; flags the month as `mixed_overlap_unresolved` with full provenance.
+ * - Deduplicates multiple PaySlips for the same `month_year`.
+ */
+export function reconcileEarnedLeaveWorkedSources(params: {
+  eligibleWorkedDates: string[];
+  attendanceDatesInRange?: ReadonlyArray<string> | ReadonlySet<string>;
+  attendance?: AttendanceRecord[];
+  paySlips?: PaySlip[];
+  joinDate?: string;
+  asOfDate: string;
+  userId?: string;
+}): EarnedLeaveSourceReconciliation {
+  const {
+    eligibleWorkedDates,
+    attendanceDatesInRange,
+    attendance = [],
+    paySlips = [],
+    joinDate,
+    asOfDate,
+    userId,
+  } = params;
+
+  const hasValidRange =
+    Boolean(joinDate) &&
+    isValidIsoDateString(joinDate) &&
+    isValidIsoDateString(asOfDate) &&
+    compareIsoDates(joinDate!, asOfDate) <= 0;
+  const joinYm = hasValidRange ? joinDate!.slice(0, 7) : null;
+  const asOfYm = isValidIsoDateString(asOfDate) ? asOfDate.slice(0, 7) : null;
+
+  // Deduplicate exact attendance worked dates
+  const uniqueWorkedDates = Array.from(new Set(eligibleWorkedDates)).sort(compareIsoDates);
+
+  // Build unique attendance date count per month (tracks ANY attendance row in range, even partial/absent)
+  const attDatesByMonth = new Map<string, Set<string>>();
+  const recordAttDate = (isoDate: string) => {
+    if (!isValidIsoDateString(isoDate)) return;
+    if (hasValidRange && (compareIsoDates(isoDate, joinDate!) < 0 || compareIsoDates(isoDate, asOfDate) > 0)) {
+      return;
+    }
+    const ym = isoDate.slice(0, 7);
+    const set = attDatesByMonth.get(ym) ?? new Set<string>();
+    set.add(isoDate);
+    attDatesByMonth.set(ym, set);
+  };
+
+  if (attendanceDatesInRange) {
+    for (const d of attendanceDatesInRange) recordAttDate(d);
+  } else {
+    for (const a of attendance) {
+      if (userId && a.user_id && a.user_id !== userId) continue;
+      recordAttDate(a.date);
+    }
+  }
+  for (const d of uniqueWorkedDates) recordAttDate(d);
+
+  // Deduplicate PaySlips strictly by month_year inside range
+  const slipByMonth = new Map<string, PaySlip>();
+  for (const s of paySlips) {
+    if (!s || typeof s.month_year !== 'string' || !/^\d{4}-\d{2}$/.test(s.month_year)) continue;
+    if (userId && s.user_id && s.user_id !== userId) continue;
+    if (joinYm && asOfYm && (s.month_year < joinYm || s.month_year > asOfYm)) continue;
+    slipByMonth.set(s.month_year, s);
+  }
+
+  let payslipAggregateWorkedDays = 0;
+  const payslipAggregateMonths: string[] = [];
+  let mixedOverlapPayslipWorkedDays = 0;
+  const mixedOverlapMonths: string[] = [];
+  const mixedOverlapDetails: MixedOverlapMonthDetail[] = [];
+
+  for (const ym of Array.from(slipByMonth.keys()).sort()) {
+    const s = slipByMonth.get(ym)!;
+    const hasPositiveAggregate =
+      typeof s.present_days === 'number' &&
+      Number.isFinite(s.present_days) &&
+      s.present_days > 0;
+    if (!hasPositiveAggregate) continue;
+
+    const attSet = attDatesByMonth.get(ym);
+    if (attSet && attSet.size > 0) {
+      mixedOverlapMonths.push(ym);
+      mixedOverlapPayslipWorkedDays += s.present_days!;
+      mixedOverlapDetails.push({
+        monthYear: ym,
+        attendanceDateCount: attSet.size,
+        payslipPresentDays: s.present_days!,
+      });
+    } else {
+      payslipAggregateWorkedDays += s.present_days!;
+      payslipAggregateMonths.push(ym);
+    }
+  }
+
+  const hasUnresolvedOverlap = mixedOverlapMonths.length > 0;
+  const workedDaysSource: EarnedLeaveWorkedDaysSource = hasUnresolvedOverlap
+    ? 'mixed_overlap_unresolved'
+    : payslipAggregateWorkedDays > 0 && uniqueWorkedDates.length > 0
+      ? 'attendance_plus_payslip_aggregate'
+      : payslipAggregateWorkedDays > 0
+        ? 'payslip_aggregate'
+        : uniqueWorkedDates.length > 0
+          ? 'attendance_dates'
+          : 'none';
+
+  const warnings: string[] = [];
+  if (hasUnresolvedOverlap) {
+    warnings.push(`attendance_payslip_overlap_unresolved:${mixedOverlapMonths.join(',')}`);
+  }
+
+  return {
+    workedDaysSource,
+    eligibleWorkedDates: uniqueWorkedDates,
+    attendanceWorkedDays: uniqueWorkedDates.length,
+    payslipAggregateWorkedDays,
+    payslipAggregateMonths,
+    mixedOverlapMonths,
+    mixedOverlapPayslipWorkedDays,
+    mixedOverlapDetails,
+    hasUnresolvedOverlap,
+    warnings,
+  };
+}
+
 export type ServiceEligibilityStatus = 'eligible' | 'under_tenure' | 'unverified_join_date';
 
 export interface AuthoritativeEarnedLeaveResult {
@@ -1581,6 +1739,10 @@ export function calculateAuthoritativeEarnedLeave(params: {
   usedDays?: number;
   encashedDays?: number;
   encashmentEligible?: boolean;
+  /** Phase 4.4.3: When true, unresolved mixed attendance/payslip overlap blocks verified statutory accrual. */
+  hasUnresolvedOverlap?: boolean;
+  /** Phase 4.4.3: Additional provenance warnings to retain on the result. */
+  extraWarnings?: string[];
 }): AuthoritativeEarnedLeaveResult {
   const safeWorkedFallback = Math.max(
     0,
@@ -1643,7 +1805,7 @@ export function calculateAuthoritativeEarnedLeave(params: {
   let isOverrideApplied = false;
   let overrideSourceLabel: string | null = null;
   let overrideProvenance: EarnedLeaveOverrideConfig['provenance'] | null = null;
-  const warnings: string[] = [];
+  const warnings: string[] = [...(params.extraWarnings ?? [])];
 
   if (hasValidExplicitOverride && params.explicitOverride) {
     // 1. Explicit, traceable contractual/company policy override
@@ -1688,6 +1850,18 @@ export function calculateAuthoritativeEarnedLeave(params: {
       grossAccruedDays = 0;
       exactAccruedDays = null;
       warnings.push('age_unverified_dob_missing_or_invalid');
+    } else if (params.hasUnresolvedOverlap) {
+      // Phase 4.4.3: Never guess or fabricate overlap resolution between partial attendance and monthly PaySlip aggregates.
+      calculationStatus = 'INSUFFICIENT_DATA';
+      ruleVerificationStatus = 'UNVERIFIED';
+      resolvedDivisor = null;
+      resolvedNormalCap = null;
+      grossAccruedDays = 0;
+      exactAccruedDays = null;
+      usedSegmentedAccrual = false;
+      if (!warnings.some((w) => w.startsWith('attendance_payslip_overlap_unresolved'))) {
+        warnings.push('attendance_payslip_overlap_unresolved');
+      }
     } else if (params.workedDates) {
       // Real production segmented accrual path
       const segResult = calculateSegmentedEarnedLeaveAccrual({
@@ -1936,6 +2110,8 @@ export function computeLeaveBalanceForRule(params: {
   asOfDate?: string;
   dateOfBirth?: string | null;
   establishmentType?: EstablishmentType;
+  /** Phase 4.4.3: Pre-reconciled source provenance from reconcileEarnedLeaveWorkedSources(). */
+  sourceReconciliation?: EarnedLeaveSourceReconciliation;
 }): LeaveBalanceSnapshot {
   const {
     rule,
@@ -1949,6 +2125,7 @@ export function computeLeaveBalanceForRule(params: {
     asOfDate = `${year}-12-31`,
     dateOfBirth,
     establishmentType,
+    sourceReconciliation,
   } = params;
 
   const yearStart = `${year}-01-01`;
@@ -2043,6 +2220,9 @@ export function computeLeaveBalanceForRule(params: {
   let elCalculationStatus: EarnedLeaveCalculationStatus | undefined;
   let elHasUnverifiedCalculation: boolean | undefined;
   let elRuleVerificationStatus: AuthoritativeEarnedLeaveResult['ruleVerificationStatus'] | undefined;
+  let elWorkedDaysSource: EarnedLeaveWorkedDaysSource | undefined;
+  let elMixedOverlapMonths: string[] | undefined;
+  let elWarnings: string[] | undefined;
 
   if (rule.accrual_method === 'per_workday') {
     const isExplicitCompanyOverride =
@@ -2056,13 +2236,23 @@ export function computeLeaveBalanceForRule(params: {
         }
       : null;
 
+    const hasAggregateOnly = Boolean(
+      sourceReconciliation &&
+        !sourceReconciliation.hasUnresolvedOverlap &&
+        sourceReconciliation.payslipAggregateWorkedDays > 0
+    );
+    const hasOverlap = Boolean(sourceReconciliation?.hasUnresolvedOverlap);
+    const totalWorkedDays = sourceReconciliation
+      ? sourceReconciliation.attendanceWorkedDays + sourceReconciliation.payslipAggregateWorkedDays
+      : eligibleWorkedDaysForYear;
+
     const el = calculateAuthoritativeEarnedLeave({
       joinDate,
       asOfDate,
       dateOfBirth,
       establishmentType,
-      eligibleWorkedDays: eligibleWorkedDaysForYear,
-      workedDates: workedDatesForYear,
+      eligibleWorkedDays: totalWorkedDays,
+      workedDates: hasAggregateOnly || hasOverlap ? undefined : workedDatesForYear,
       divisor: isExplicitCompanyOverride ? rule.accrual_rate : undefined,
       maxAccumulationCap: isExplicitCompanyOverride ? rule.max_accumulation : undefined,
       explicitOverride,
@@ -2074,6 +2264,8 @@ export function computeLeaveBalanceForRule(params: {
       usedDays: usedDays + (reservePendingBalance ? pendingDays : 0),
       encashedDays: encashment,
       encashmentEligible: rule.encashment_eligible,
+      hasUnresolvedOverlap: hasOverlap,
+      extraWarnings: sourceReconciliation?.warnings,
     });
     accruedLeave = el.grossAccruedDays;
     annualEntitlement = el.grossAccruedDays;
@@ -2085,6 +2277,12 @@ export function computeLeaveBalanceForRule(params: {
     elCalculationStatus = el.calculationStatus;
     elHasUnverifiedCalculation = el.hasUnverifiedCalculation;
     elRuleVerificationStatus = el.ruleVerificationStatus;
+    elWorkedDaysSource = sourceReconciliation?.workedDaysSource;
+    elMixedOverlapMonths =
+      sourceReconciliation && sourceReconciliation.mixedOverlapMonths.length > 0
+        ? sourceReconciliation.mixedOverlapMonths
+        : undefined;
+    elWarnings = el.warnings.length > 0 ? Array.from(new Set(el.warnings)) : undefined;
   } else if (rule.accrual_method === 'per_service_period') {
     let completedMonths = 0;
     if (joinDate && isValidIsoDateString(joinDate) && isValidIsoDateString(asOfDate)) {
@@ -2152,6 +2350,9 @@ export function computeLeaveBalanceForRule(params: {
     ...(elRuleVerificationStatus !== undefined
       ? { rule_verification_status: elRuleVerificationStatus }
       : {}),
+    ...(elWorkedDaysSource !== undefined ? { worked_days_source: elWorkedDaysSource } : {}),
+    ...(elMixedOverlapMonths !== undefined ? { mixed_overlap_months: elMixedOverlapMonths } : {}),
+    ...(elWarnings !== undefined ? { warnings: elWarnings } : {}),
   };
 }
 
@@ -2180,6 +2381,9 @@ export function computeAllLeaveBalances(params: {
   joinDate?: string;
   asOfDate?: string;
   dateOfBirth?: string | null;
+  /** Phase 4.4.3: Optional PaySlips for consistent mixed attendance/payslip overlap detection. */
+  paySlips?: PaySlip[];
+  userId?: string;
 }): LeaveBalanceSnapshot[] {
   const {
     rules,
@@ -2193,6 +2397,8 @@ export function computeAllLeaveBalances(params: {
     joinDate,
     asOfDate = `${year}-12-31`,
     dateOfBirth,
+    paySlips = [],
+    userId,
   } = params;
 
   const workedDatesForYear = getEligibleWorkedDatesForEarnedLeave({
@@ -2204,6 +2410,18 @@ export function computeAllLeaveBalances(params: {
     asOfDate,
     weeklyOffDay: policy.weekly_off_day,
   });
+
+  const sourceReconciliation =
+    paySlips.length > 0
+      ? reconcileEarnedLeaveWorkedSources({
+          eligibleWorkedDates: workedDatesForYear,
+          attendance,
+          paySlips,
+          joinDate,
+          asOfDate,
+          userId,
+        })
+      : undefined;
 
   return rules.map((rule) =>
     computeLeaveBalanceForRule({
@@ -2218,6 +2436,7 @@ export function computeAllLeaveBalances(params: {
       asOfDate,
       dateOfBirth,
       establishmentType: policy.establishment_type,
+      sourceReconciliation,
     })
   );
 }
