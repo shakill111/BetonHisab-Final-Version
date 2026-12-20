@@ -329,6 +329,7 @@ export const LeavesPage: React.FC = () => {
         dateOfBirth: profile.date_of_birth,
         paySlips: scopedPaySlips,
         userId: activeUserId,
+        workplaceSettingsVersions,
       }),
     [
       effectiveRules,
@@ -344,6 +345,7 @@ export const LeavesPage: React.FC = () => {
       profile.join_date,
       profile.date_of_birth,
       asOfDateForYear,
+      workplaceSettingsVersions,
     ]
   );
 

@@ -1,6 +1,7 @@
 import type {
   AttendanceRecord,
   HolidayEvent,
+  LeaveCategoryRule,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
@@ -77,6 +78,7 @@ export interface SalaryEngineDataSources {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
   manualTargetBonus?: number;
@@ -194,6 +196,7 @@ export function calculateMonthSalary(
     attendance,
     overtime,
     leaves = [],
+    leaveRules,
     holidayEvents = [],
     weeklyOffDay = 5,
     manualTargetBonus = 0,
@@ -588,6 +591,7 @@ export function calculateMonthSalary(
     monthYear,
     userId,
     leaves,
+    leaveRules,
     absentDateSet,
   });
 
@@ -705,6 +709,7 @@ export function buildPaySlipMonthSummaries(params: {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
   paySlips: PaySlip[];
@@ -721,6 +726,7 @@ export function buildPaySlipMonthSummaries(params: {
     attendance,
     overtime,
     leaves = [],
+    leaveRules,
     holidayEvents = [],
     weeklyOffDay,
     paySlips,
@@ -828,6 +834,7 @@ export function buildPaySlipMonthSummaries(params: {
       attendance,
       overtime,
       leaves,
+      leaveRules,
       holidayEvents,
       weeklyOffDay,
       manualTargetBonus: profile.target_bonus ?? 0,

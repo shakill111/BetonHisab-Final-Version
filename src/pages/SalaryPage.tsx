@@ -9,7 +9,7 @@ import { PaySlipView, type PaySlipDisplayData } from '../components/PaySlipView'
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
-import { reconcileMonthlyPaySlips } from '../utils/salaryCore';
+import { matchesScopedUser, reconcileMonthlyPaySlips } from '../utils/salaryCore';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
@@ -31,6 +31,7 @@ export const SalaryPage: React.FC = () => {
     attendance,
     overtime,
     leaves,
+    leaveRules,
     holidayEvents,
     leavePolicy,
     workplaceSettingsVersions,
@@ -121,10 +122,10 @@ export const SalaryPage: React.FC = () => {
     if (!activeMonthYear) return false;
     return (
       attendance.some(
-        (a) => (!a.user_id || a.user_id === activeUserId) && a.date.startsWith(activeMonthYear)
+        (a) => matchesScopedUser(a.user_id, activeUserId) && a.date.startsWith(activeMonthYear)
       ) ||
       overtime.some(
-        (o) => (!o.user_id || o.user_id === activeUserId) && o.date.startsWith(activeMonthYear)
+        (o) => matchesScopedUser(o.user_id, activeUserId) && o.date.startsWith(activeMonthYear)
       )
     );
   }, [activeMonthYear, activeUserId, attendance, overtime]);
@@ -159,6 +160,7 @@ export const SalaryPage: React.FC = () => {
       attendance,
       overtime,
       leaves,
+      leaveRules,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
       paySlips,
@@ -171,6 +173,7 @@ export const SalaryPage: React.FC = () => {
     currentMonthYear,
     holidayEvents,
     leavePolicy.weekly_off_day,
+    leaveRules,
     leaves,
     overtime,
     paySlips,
@@ -241,6 +244,7 @@ export const SalaryPage: React.FC = () => {
       attendance,
       overtime,
       leaves,
+      leaveRules,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
       manualTargetBonus: manualTargetBonusAmount,
@@ -300,12 +304,14 @@ export const SalaryPage: React.FC = () => {
     holidayEvents,
     includeFestivalBonus,
     leavePolicy.weekly_off_day,
+    leaveRules,
     leaves,
     otherDeductionInput,
     overtime,
     profile,
     slipByMonth,
     targetBonusInput,
+    workplaceSettingsVersions,
   ]);
 
   const handleGenerateAndLock = async () => {

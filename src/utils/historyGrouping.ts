@@ -174,7 +174,8 @@ export function buildMonthlyGroupedHistory(params: {
       !att.is_holiday_adjustment &&
       (att.status === 'present' ||
         att.status === 'friday_duty' ||
-        att.status === 'holiday_duty')
+        att.status === 'holiday_duty' ||
+        isGeneralDutyRecord(att))
     ) {
       group.presentCount += 1;
     }

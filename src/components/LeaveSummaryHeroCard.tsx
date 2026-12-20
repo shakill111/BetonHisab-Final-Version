@@ -16,6 +16,7 @@ import type {
   OvertimeRecord,
   PaySlip,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   formatDateLocalized,
@@ -295,6 +296,7 @@ interface LeaveSummaryHeroCardProps {
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
   paySlips?: PaySlip[];
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   todayAttendance: AttendanceRecord | null;
   todayOvertime: OvertimeRecord | null;
   paydayInfo: { isWindow: boolean; daysLeft: number };
@@ -314,6 +316,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
   leaveAdjustments,
   leavePolicy,
   paySlips = [],
+  workplaceSettingsVersions = [],
   todayAttendance,
   todayOvertime,
   paydayInfo,
@@ -354,6 +357,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
       asOfDate: today,
       paySlips: scopedPaySlips,
       userId: activeUserId,
+      workplaceSettingsVersions,
     });
 
     return [...effectiveRules]
@@ -402,6 +406,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
     profile.join_date,
     profile.date_of_birth,
     today,
+    workplaceSettingsVersions,
   ]);
 
   const totalPaidRemaining = useMemo(

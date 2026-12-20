@@ -2488,6 +2488,8 @@ export function computeAllLeaveBalances(params: {
   /** Phase 4.4.3: Optional PaySlips for consistent mixed attendance/payslip overlap detection. */
   paySlips?: PaySlip[];
   userId?: string;
+  /** Optional date-effective workplace settings versions for consistent weekly-off day resolution. */
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): LeaveBalanceSnapshot[] {
   const {
     rules,
@@ -2503,6 +2505,7 @@ export function computeAllLeaveBalances(params: {
     dateOfBirth,
     paySlips = [],
     userId,
+    workplaceSettingsVersions = [],
   } = params;
 
   const workedDatesForYear = getEligibleWorkedDatesForEarnedLeave({
@@ -2513,6 +2516,7 @@ export function computeAllLeaveBalances(params: {
     joinDate,
     asOfDate,
     weeklyOffDay: policy.weekly_off_day,
+    workplaceSettingsVersions,
   });
 
   const sourceReconciliation =

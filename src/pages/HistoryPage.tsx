@@ -142,6 +142,7 @@ export const HistoryPage: React.FC = () => {
     attendance,
     overtime,
     leaves,
+    leaveRules,
     holidayEvents,
     leavePolicy,
     workplaceSettingsVersions,
@@ -204,11 +205,12 @@ export const HistoryPage: React.FC = () => {
       attendance,
       overtime,
       leaves,
+      leaveRules,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
       workplaceSettingsVersions,
     });
-  }, [activeGrade, activeUserId, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile, workplaceSettingsVersions]);
+  }, [activeGrade, activeUserId, attendance, holidayEvents, leavePolicy.weekly_off_day, leaveRules, leaves, monthYear, overtime, profile, workplaceSettingsVersions]);
 
   const leadingEmptyCells = useMemo(() => {
     if (!days.length) return 0;

@@ -42,6 +42,7 @@ import {
   resolveAllowanceRatesForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
+import { scopeRecordsByOwner } from '../utils/salaryCore';
 import {
   formatCurrencyBDT,
   formatDateLocalized,
@@ -118,11 +119,12 @@ export const DashboardPage: React.FC = () => {
       attendance,
       overtime,
       leaves,
+      leaveRules,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
       workplaceSettingsVersions,
     });
-  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
+  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, leaveRules, holidayEvents, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
 
   const presentDays = payroll.presentDays;
 
@@ -148,8 +150,9 @@ export const DashboardPage: React.FC = () => {
       snackRate,
       nightRate,
       workplaceSettingsVersions,
+      hasGrade: !activeGrade.is_contractual_unverified,
     });
-  }, [activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate, workplaceSettingsVersions]);
+  }, [activeGrade.is_contractual_unverified, activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate, workplaceSettingsVersions]);
 
   const firstName = useMemo(() => {
     const raw = (profile.full_name || '').trim();
@@ -164,9 +167,12 @@ export const DashboardPage: React.FC = () => {
   // Merge attendance & overtime logs, sort newest-first, keep last 3 entries
   const recentLogs = useMemo<RecentFeedItem[]>(() => {
     const items: RecentFeedItem[] = [];
+    const scopedAttendance = scopeRecordsByOwner(attendance, activeUserId);
+    const scopedOvertime = scopeRecordsByOwner(overtime, activeUserId);
+    const scopedHolidayEvents = scopeRecordsByOwner(holidayEvents, activeUserId);
 
-    for (const ot of overtime) {
-      const matchingAtt = attendance.find((a) => a.date === ot.date);
+    for (const ot of scopedOvertime) {
+      const matchingAtt = scopedAttendance.find((a) => a.date === ot.date);
       const entryWeeklyOffDay = resolveWeeklyOffDayForDate({
         versions: workplaceSettingsVersions,
         referenceDate: ot.date,
@@ -188,7 +194,7 @@ export const DashboardPage: React.FC = () => {
         date: ot.date,
         attendance: matchingAtt ?? null,
         overtime: ot,
-        holidayEvents,
+        holidayEvents: scopedHolidayEvents,
         weeklyOffDay: entryWeeklyOffDay,
       });
       const otResolved = resolveOvertimeEntryBreakdown({
@@ -219,7 +225,7 @@ export const DashboardPage: React.FC = () => {
       });
     }
 
-    for (const att of attendance) {
+    for (const att of scopedAttendance) {
       const dayLabel = getRelativeDayLabel(att.date, language, today);
       const isGen = isGeneralDutyRecord(att);
       items.push({
@@ -249,6 +255,7 @@ export const DashboardPage: React.FC = () => {
       .slice(0, 3);
   }, [
     activeGrade.is_contractual_unverified,
+    activeUserId,
     attendance,
     holidayEvents,
     language,
@@ -367,6 +374,7 @@ export const DashboardPage: React.FC = () => {
         leaveAdjustments={leaveAdjustments}
         leavePolicy={leavePolicy}
         paySlips={paySlips}
+        workplaceSettingsVersions={workplaceSettingsVersions}
         todayAttendance={todayAttendance}
         todayOvertime={todayOvertime}
         paydayInfo={paydayInfo}

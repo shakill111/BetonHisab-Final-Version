@@ -1,6 +1,7 @@
 import type {
   AttendanceRecord,
   HolidayEvent,
+  LeaveCategoryRule,
   LeaveRequest,
   OvertimeRecord,
   WageGrade,
@@ -42,7 +43,7 @@ import {
   scopeRecordsByOwner,
 } from './salaryCore';
 import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
-import { isWeeklyOffDate } from './fridayDutyEngine';
+import { isGeneralDutyRecord, isValidIsoDateString, isWeeklyOffDate } from './fridayDutyEngine';
 import { calculateMonthSalary, type PayrollValidationWarning } from './salaryEngine';
 
 export {
@@ -197,7 +198,8 @@ export function calculateDailyEarningBreakdown(params: {
   alternativeHolidayDate?: string | null;
   overtimeDutyType?: OvertimeRecord['duty_type'];
   weeklyOffDay?: number;
-  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> &
+    Partial<Pick<WageGrade, 'unallocated_gross'>>;
   dearnessAllowance?: number | null;
   otEarned?: number;
 }): DailyEarningBreakdown {
@@ -283,7 +285,10 @@ export function calculateDailyEarningBreakdown(params: {
   }
 
   // General Duty (worked in exchange for an alternative holiday) follows normal working-day rules
-  if (dutyType === 'general_duty' || (status === 'friday_duty' && Boolean(alternativeHolidayDate))) {
+  if (
+    dutyType === 'general_duty' ||
+    (status === 'friday_duty' && isValidIsoDateString(alternativeHolidayDate))
+  ) {
     const gross = calculateGrossFromGrade(grade);
     const baseDaily = roundCurrency(gross / 26);
     return {
@@ -326,7 +331,8 @@ export function calculateDailyTotalEarned(params: {
   alternativeHolidayDate?: string | null;
   overtimeDutyType?: OvertimeRecord['duty_type'];
   weeklyOffDay?: number;
-  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> &
+    Partial<Pick<WageGrade, 'unallocated_gross'>>;
   dearnessAllowance?: number | null;
   otEarned?: number;
 }): number {
@@ -417,6 +423,7 @@ export function calculateMonthlyPayroll(params: {
   overtime: OvertimeRecord[];
   includeFestivalBonus?: boolean;
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
   advanceDeduction?: number;
@@ -436,6 +443,7 @@ export function calculateMonthlyPayroll(params: {
     overtime,
     includeFestivalBonus = false,
     leaves = [],
+    leaveRules,
     holidayEvents = [],
     weeklyOffDay,
     advanceDeduction = 0,
@@ -458,6 +466,7 @@ export function calculateMonthlyPayroll(params: {
     attendance,
     overtime,
     leaves,
+    leaveRules,
     holidayEvents,
     weeklyOffDay,
     manualTargetBonus: profile.target_bonus ?? 0,
@@ -569,6 +578,8 @@ export function calculateLifetimeOtSummary(params: {
   nightRate?: number;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   otCalculationMode?: OtCalculationMode;
+  /** Optional grade availability flag so contractual employees with custom_ot_rate match salaryEngine/historyGrouping/finalSettlementEngine provenance. */
+  hasGrade?: boolean;
 }): LifetimeOtSummary {
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
   const safeSnackRate =
@@ -613,7 +624,7 @@ export function calculateLifetimeOtSummary(params: {
       snackRate: entryRates.snackRate,
       nightRate: entryRates.nightRate,
       mode: params.otCalculationMode ?? 'auto',
-      hasGrade: safeRate > 0,
+      hasGrade: params.hasGrade ?? safeRate > 0,
     });
     rawTotalHours += resolved.rawHours;
     totalHours += resolved.payableHours;
@@ -663,7 +674,10 @@ export function calculatePresentDaysForMonth(
   for (const a of monthMap.values()) {
     if (
       !a.is_holiday_adjustment &&
-      (a.status === 'present' || a.status === 'friday_duty' || a.status === 'holiday_duty')
+      (a.status === 'present' ||
+        a.status === 'friday_duty' ||
+        a.status === 'holiday_duty' ||
+        isGeneralDutyRecord(a))
     ) {
       count += 1;
     }

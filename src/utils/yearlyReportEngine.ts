@@ -2,6 +2,7 @@ import type {
   AttendanceRecord,
   HolidayEvent,
   LanguagePref,
+  LeaveCategoryRule,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
@@ -110,10 +111,12 @@ export interface BuildYearlyReportParams {
   userId: string;
   year: number;
   profile: WorkerProfile;
-  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'>;
+  grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> &
+    Partial<Pick<WageGrade, 'unallocated_gross' | 'is_contractual_unverified'>>;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
@@ -139,6 +142,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     attendance,
     overtime,
     leaves = [],
+    leaveRules,
     holidayEvents = [],
     weeklyOffDay = 5,
     workplaceSettingsVersions,
@@ -255,6 +259,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         attendance,
         overtime,
         leaves,
+        leaveRules,
         holidayEvents,
         weeklyOffDay,
         manualTargetBonus: profile.target_bonus ?? 0,

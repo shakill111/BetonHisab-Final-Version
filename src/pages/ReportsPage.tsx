@@ -176,6 +176,7 @@ export const ReportsPage: React.FC = () => {
     attendance,
     overtime,
     leaves,
+    leaveRules,
     holidayEvents,
     leavePolicy,
     workplaceSettingsVersions,
@@ -207,6 +208,7 @@ export const ReportsPage: React.FC = () => {
         attendance,
         overtime,
         leaves,
+        leaveRules,
         holidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
         workplaceSettingsVersions,
@@ -218,7 +220,7 @@ export const ReportsPage: React.FC = () => {
           bonuses: t('reports.bonusesSlice'),
         },
       }),
-    [activeGrade, activeUserId, attendance, holidayEvents, language, leavePolicy.weekly_off_day, leaves, overtime, paySlips, profile, selectedYear, t, workplaceSettingsVersions]
+    [activeGrade, activeUserId, attendance, holidayEvents, language, leavePolicy.weekly_off_day, leaveRules, leaves, overtime, paySlips, profile, selectedYear, t, workplaceSettingsVersions]
   );
 
   const pieSlices = useMemo(
