@@ -144,6 +144,8 @@ export interface CalculatedMonthSalary {
   attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonus: number;
   targetBonus: number;
+  targetBonusConfigured?: number;
+  targetBonusUnverifiedAmount?: number;
   targetBonusStatus?: TargetBonusEligibilityStatus;
   targetBonusPolicyVerified?: boolean;
   festivalBonus: number;
@@ -653,6 +655,8 @@ export function calculateMonthSalary(
     attendanceBonusStatus: attendanceBonusEval.status,
     attendanceBonus,
     targetBonus,
+    targetBonusConfigured: targetBonusEval.configuredAmount,
+    targetBonusUnverifiedAmount: targetBonusEval.unverifiedAmount,
     targetBonusStatus: targetBonusEval.status,
     targetBonusPolicyVerified: targetBonusEval.policyVerified,
     festivalBonus,
@@ -683,6 +687,7 @@ export interface PaySlipMonthSummary {
   savedSlip?: PaySlip;
   estimatedNet: number | null;
   otHours: number;
+  targetBonusUnverifiedAmount?: number;
   hasConflict?: boolean;
   conflictDetail?: MonthlyPaySlipConflictDetail;
 }
@@ -843,6 +848,7 @@ export function buildPaySlipMonthSummaries(params: {
       savedSlip: undefined,
       estimatedNet: liveCalc.netPay,
       otHours: liveCalc.otHours,
+      targetBonusUnverifiedAmount: liveCalc.targetBonusUnverifiedAmount ?? 0,
     });
   }
 

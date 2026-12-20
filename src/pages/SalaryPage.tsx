@@ -80,9 +80,8 @@ export const SalaryPage: React.FC = () => {
   };
 
   // Manual inputs for editable/un-locked pay slips
-  const [targetBonusInput, setTargetBonusInput] = useState<string>(
-    String(profile.target_bonus ?? 0)
-  );
+  const [targetBonusInput, setTargetBonusInput] = useState<string>('0');
+  const [hasManualTargetBonusEdit, setHasManualTargetBonusEdit] = useState<boolean>(false);
   const [advanceInput, setAdvanceInput] = useState<string>('0');
   const [otherDeductionInput, setOtherDeductionInput] = useState<string>('0');
   const [includeFestivalBonus, setIncludeFestivalBonus] = useState<boolean>(false);
@@ -134,18 +133,20 @@ export const SalaryPage: React.FC = () => {
   useEffect(() => {
     if (!activeMonthYear) return;
     const existing = slipByMonth.get(activeMonthYear);
+    setHasManualTargetBonusEdit(false);
     if (existing) {
       setTargetBonusInput(String(existing.target_bonus ?? 0));
       setAdvanceInput(String(existing.advance_deduction ?? 0));
       setOtherDeductionInput(String(existing.other_deduction ?? 0));
       setIncludeFestivalBonus((existing.festival_bonus ?? 0) > 0);
     } else {
-      setTargetBonusInput(activeMonthHasLogs ? String(profile.target_bonus ?? 0) : '0');
+      // Do not pre-fill unverified profile.target_bonus into confirmed PaySlip totals
+      setTargetBonusInput('0');
       setAdvanceInput('0');
       setOtherDeductionInput('0');
       setIncludeFestivalBonus(false);
     }
-  }, [activeMonthHasLogs, activeMonthYear, profile.target_bonus, slipByMonth]);
+  }, [activeMonthYear, slipByMonth]);
 
   // Build 12 months for selectedYear (ordered newest-first so current & recent months appear first)
   const monthRows = useMemo(() => {
@@ -228,6 +229,12 @@ export const SalaryPage: React.FC = () => {
       };
     }
 
+    const manualTargetBonusAmount = Math.max(0, Number(targetBonusInput) || 0);
+    const hasSavedUnlockedTargetBonus =
+      saved !== undefined &&
+      saved.locked === false &&
+      typeof saved.target_bonus === 'number' &&
+      Number.isFinite(saved.target_bonus);
     const calc = calculateMonthSalary(activeUserId, mo, yr, {
       profile,
       grade: activeGrade,
@@ -236,7 +243,11 @@ export const SalaryPage: React.FC = () => {
       leaves,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
-      manualTargetBonus: Math.max(0, Number(targetBonusInput) || 0),
+      manualTargetBonus: manualTargetBonusAmount,
+      targetBonusEligible:
+        hasManualTargetBonusEdit || hasSavedUnlockedTargetBonus
+          ? manualTargetBonusAmount > 0
+          : undefined,
       advanceDeduction: Math.max(0, Number(advanceInput) || 0),
       otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
       includeFestivalBonus,
@@ -285,6 +296,7 @@ export const SalaryPage: React.FC = () => {
     currentMonthYear,
     designationLabel,
     gradeName,
+    hasManualTargetBonusEdit,
     holidayEvents,
     includeFestivalBonus,
     leavePolicy.weekly_off_day,
@@ -416,7 +428,10 @@ export const SalaryPage: React.FC = () => {
           otherDeductionInput={otherDeductionInput}
           includeFestivalBonus={includeFestivalBonus}
           festivalBonusPreview={profile.festival_bonus}
-          onTargetBonusChange={setTargetBonusInput}
+          onTargetBonusChange={(val) => {
+            setHasManualTargetBonusEdit(true);
+            setTargetBonusInput(val);
+          }}
           onAdvanceChange={setAdvanceInput}
           onOtherDeductionChange={setOtherDeductionInput}
           onIncludeFestivalChange={setIncludeFestivalBonus}

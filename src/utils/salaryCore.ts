@@ -893,9 +893,14 @@ export interface AttendanceBonusEvaluation {
 }
 
 export interface TargetBonusEvaluation {
+  /** User-configured or per-month Target Bonus amount preserved regardless of eligibility. */
   configuredAmount: number;
-  eligible: boolean;
+  /** Confirmed payable Target Bonus amount (0 when unverified or ineligible). */
   amount: number;
+  /** Potential Target Bonus amount excluded from confirmed payable totals because eligibility is unverified. */
+  unverifiedAmount: number;
+  /** True only when explicitly verified eligible (or saved on an unlocked PaySlip with amount > 0). */
+  eligible: boolean;
   status: TargetBonusEligibilityStatus;
   policyVerified: boolean;
 }
@@ -978,8 +983,9 @@ export function evaluateAttendanceBonus(params: {
  *
  * Never gates Target Bonus on zero absences or attendance-bonus present-day thresholds.
  * When no unlocked PaySlip value and no explicit `explicitEligible` boolean exist, preserves
- * the user-entered amount with `status: 'unverified_policy'` and `policyVerified: false` so
- * UIs can warn without fabricating target achievement rules.
+ * the user-entered amount in `configuredAmount` and `unverifiedAmount`, returns payable
+ * `amount: 0` with `eligible: false`, `status: 'unverified_policy'`, and `policyVerified: false`
+ * so unverified potential bonuses never inflate confirmed payable totals.
  */
 export function evaluateTargetBonus(params: {
   configuredAmount: unknown;
@@ -997,6 +1003,7 @@ export function evaluateTargetBonus(params: {
       configuredAmount,
       eligible: savedAmount > 0,
       amount: savedAmount,
+      unverifiedAmount: 0,
       status: 'saved_payslip',
       policyVerified: true,
     };
@@ -1007,6 +1014,7 @@ export function evaluateTargetBonus(params: {
       configuredAmount: 0,
       eligible: false,
       amount: 0,
+      unverifiedAmount: 0,
       status: 'not_configured',
       policyVerified: true,
     };
@@ -1017,6 +1025,7 @@ export function evaluateTargetBonus(params: {
       configuredAmount,
       eligible: false,
       amount: 0,
+      unverifiedAmount: 0,
       status: 'verified_ineligible',
       policyVerified: true,
     };
@@ -1027,6 +1036,7 @@ export function evaluateTargetBonus(params: {
       configuredAmount,
       eligible: true,
       amount: configuredAmount,
+      unverifiedAmount: 0,
       status: 'verified_eligible',
       policyVerified: true,
     };
@@ -1034,8 +1044,9 @@ export function evaluateTargetBonus(params: {
 
   return {
     configuredAmount,
-    eligible: true,
-    amount: configuredAmount,
+    eligible: false,
+    amount: 0,
+    unverifiedAmount: configuredAmount,
     status: 'unverified_policy',
     policyVerified: false,
   };

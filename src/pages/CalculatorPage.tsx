@@ -192,7 +192,7 @@ export const CalculatorPage: React.FC = () => {
   const [monthlyOtInput, setMonthlyOtInput] = useState<string>('52');
   const [snackCountInput, setSnackCountInput] = useState<string>('10');
   const [nightCountInput, setNightCountInput] = useState<string>('0');
-  const [extraBonusInput, setExtraBonusInput] = useState<string>(String(profile.target_bonus ?? 0));
+  const [extraBonusInput, setExtraBonusInput] = useState<string>('0');
   const [includeFestivalBonus, setIncludeFestivalBonus] = useState<boolean>(false);
   const [advanceInput, setAdvanceInput] = useState<string>('0');
 

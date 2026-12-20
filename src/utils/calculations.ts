@@ -387,6 +387,8 @@ export interface MonthlyPayrollSummary {
   attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonusEarned: number;
   targetBonus: number;
+  targetBonusConfigured?: number;
+  targetBonusUnverifiedAmount?: number;
   targetBonusStatus?: TargetBonusEligibilityStatus;
   targetBonusPolicyVerified?: boolean;
   festivalBonus: number;
@@ -511,6 +513,8 @@ export function calculateMonthlyPayroll(params: {
     attendanceBonusStatus: calc.attendanceBonusStatus,
     attendanceBonusEarned: calc.attendanceBonus,
     targetBonus: calc.targetBonus,
+    targetBonusConfigured: calc.targetBonusConfigured,
+    targetBonusUnverifiedAmount: calc.targetBonusUnverifiedAmount,
     targetBonusStatus: calc.targetBonusStatus,
     targetBonusPolicyVerified: calc.targetBonusPolicyVerified,
     festivalBonus: calc.festivalBonus,

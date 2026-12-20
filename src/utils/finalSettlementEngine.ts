@@ -760,7 +760,12 @@ export interface UnpaidMonthReconciliation {
   attendanceBonus: number;
   targetBonusStatus: TargetBonusEligibilityStatus;
   targetBonusPolicyVerified: boolean;
+  /** Configured or per-month Target Bonus amount preserved regardless of eligibility. */
+  targetBonusConfigured: number;
+  /** Confirmed payable Target Bonus amount ONLY (0 when unverified or ineligible). */
   targetBonus: number;
+  /** Potential Target Bonus excluded from confirmed totals because eligibility is unverified. */
+  targetBonusUnverifiedAmount: number;
   festivalBonus: number;
   advanceDeduction: number;
   otherDeduction: number;
@@ -833,7 +838,10 @@ export interface AppSettlementReconciliation {
     pendingOtherDeduction: number;
     pendingDeductions: number;
     attendanceBonusIncluded: number;
+    /** Confirmed payable Target Bonus ONLY (never includes unverified amounts). */
     targetBonusIncluded: number;
+    /** Preserved total unverified Target Bonus excluded from pendingAllowances/totalEarnings/netSettlement. */
+    targetBonusUnverifiedTotal: number;
     hasUnverifiedTargetBonusPolicy: boolean;
     unverifiedTargetBonusMonths: string[];
     holidayDutyBonusIncluded: number;
@@ -1431,7 +1439,9 @@ export function reconcileAppDataForSettlement(params: {
       attendanceBonus,
       targetBonusStatus: targetBonusEval.status,
       targetBonusPolicyVerified: targetBonusEval.policyVerified,
+      targetBonusConfigured: targetBonusEval.configuredAmount,
       targetBonus,
+      targetBonusUnverifiedAmount: targetBonusEval.unverifiedAmount,
       festivalBonus,
       advanceDeduction: roundCurrency(advanceDeduction),
       otherDeduction: roundCurrency(otherDeduction),
@@ -1470,8 +1480,11 @@ export function reconcileAppDataForSettlement(params: {
   const targetBonusIncluded = roundCurrency(
     unpaidMonths.reduce((sum, u) => sum + u.targetBonus, 0)
   );
+  const targetBonusUnverifiedTotal = roundCurrency(
+    unpaidMonths.reduce((sum, u) => sum + u.targetBonusUnverifiedAmount, 0)
+  );
   const unverifiedTargetBonusMonths = unpaidMonths
-    .filter((u) => !u.targetBonusPolicyVerified && u.targetBonus > 0)
+    .filter((u) => !u.targetBonusPolicyVerified && u.targetBonusUnverifiedAmount > 0)
     .map((u) => u.monthYear);
   const hasUnverifiedTargetBonusPolicy = unverifiedTargetBonusMonths.length > 0;
   const holidayDutyBonusIncluded = roundCurrency(
@@ -1667,6 +1680,7 @@ export function reconcileAppDataForSettlement(params: {
       pendingDeductions,
       attendanceBonusIncluded,
       targetBonusIncluded,
+      targetBonusUnverifiedTotal,
       hasUnverifiedTargetBonusPolicy,
       unverifiedTargetBonusMonths,
       holidayDutyBonusIncluded,

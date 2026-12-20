@@ -70,6 +70,8 @@ export interface YearlyMonthReportRow {
   otAndAllowances: number;
   attendanceBonus: number;
   targetBonus: number;
+  targetBonusConfigured?: number;
+  targetBonusUnverifiedAmount?: number;
   festivalBonus: number;
   totalBonuses: number;
   deductions: number;
@@ -286,6 +288,8 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         otAndAllowances: otCombined,
         attendanceBonus: calc.attendanceBonus,
         targetBonus: calc.targetBonus,
+        targetBonusConfigured: calc.targetBonusConfigured,
+        targetBonusUnverifiedAmount: calc.targetBonusUnverifiedAmount,
         festivalBonus: calc.festivalBonus,
         totalBonuses: bonuses,
         deductions: calc.deductions,

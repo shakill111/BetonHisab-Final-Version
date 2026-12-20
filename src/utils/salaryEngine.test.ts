@@ -121,6 +121,7 @@ test('calculateMonthSalary sums OT, 40 Tk snack, 100 Tk night bills, target bonu
     attendance: fullMonth,
     overtime,
     manualTargetBonus: 500,
+    targetBonusEligible: true,
     advanceDeduction: 1000,
     otherDeduction: 200,
   });
@@ -200,7 +201,8 @@ test('buildPaySlipMonthSummaries leaves unlogged months empty even with older jo
   assert.equal(novRow?.estimatedNet, 12800);
   assert.equal(octRow?.hasData, true);
   assert.equal(octRow?.hasLogs, true);
-  assert.equal(octRow?.estimatedNet, 12750);
+  assert.equal(octRow?.estimatedNet, 12500);
+  assert.equal(octRow?.targetBonusUnverifiedAmount, 250);
   assert.equal(sepRow?.hasData, false);
   assert.equal(sepRow?.estimatedNet, null);
 });

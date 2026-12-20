@@ -97,7 +97,9 @@ test('Monthly payroll grants attendance bonus only when zero absences and >= 26 
   assert.equal(partialClean.absenceDeduction, 0);
   assert.equal(partialClean.otAmount, 128.84);
   assert.equal(partialClean.holidayDutyBonus, 223.33); // 6700 / 30 = 223.33
-  assert.equal(partialClean.netSalary, 13092.17); // 12500 + 128.84 + 40 + 223.33 + 0 + 200
+  assert.equal(partialClean.targetBonus, 0);
+  assert.equal(partialClean.targetBonusUnverifiedAmount, 200);
+  assert.equal(partialClean.netSalary, 12892.17); // 12500 + 128.84 + 40 + 223.33 (unverified 200 excluded)
 
   // Full 26 present days (25 regular + 1 unadjusted Friday duty) with 0 absences -> bonus granted
   const fullAttendance: AttendanceRecord[] = [
@@ -123,7 +125,9 @@ test('Monthly payroll grants attendance bonus only when zero absences and >= 26 
   assert.equal(fullClean.presentDays, 26);
   assert.equal(fullClean.attendanceBonusEligible, true);
   assert.equal(fullClean.attendanceBonusEarned, 300);
-  assert.equal(fullClean.netSalary, 13392.17); // 12500 + 128.84 + 40 + 223.33 + 300 + 200
+  assert.equal(fullClean.targetBonus, 0);
+  assert.equal(fullClean.targetBonusUnverifiedAmount, 200);
+  assert.equal(fullClean.netSalary, 13192.17); // 12500 + 128.84 + 40 + 223.33 + 300 (unverified 200 excluded)
 
   const withAbsence = calculateMonthlyPayroll({
     monthYear: '2026-12',

@@ -1842,14 +1842,19 @@ export const FinalSettlementPage: React.FC = () => {
                                   ? ` · -${formatCurrencyBDT(u.deductions, language, 0)}`
                                   : ''}
                               </span>
-                              {(u.attendanceBonus > 0 || u.targetBonus > 0) && (
+                              {(u.attendanceBonus > 0 ||
+                                u.targetBonus > 0 ||
+                                u.targetBonusUnverifiedAmount > 0) && (
                                 <span className="w-full text-[9.5px] font-semibold text-[var(--text-muted)]">
                                   {[
                                     u.attendanceBonus > 0
                                       ? `${t('settlement.attendanceBonusShortLabel')}: +${formatCurrencyBDT(u.attendanceBonus, language, 0)}`
                                       : null,
                                     u.targetBonus > 0
-                                      ? `${t('settlement.targetBonusShortLabel')}: +${formatCurrencyBDT(u.targetBonus, language, 0)}${!u.targetBonusPolicyVerified ? ` (${t('settlement.unverifiedTag')})` : ''}`
+                                      ? `${t('settlement.targetBonusShortLabel')}: +${formatCurrencyBDT(u.targetBonus, language, 0)}`
+                                      : null,
+                                    u.targetBonusUnverifiedAmount > 0
+                                      ? `${t('settlement.targetBonusPotentialShortLabel')}: ${formatCurrencyBDT(u.targetBonusUnverifiedAmount, language, 0)}`
                                       : null,
                                   ]
                                     .filter(Boolean)
@@ -1879,6 +1884,11 @@ export const FinalSettlementPage: React.FC = () => {
                     className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-300"
                   >
                     {t('settlement.targetBonusUnverifiedPolicyNote', {
+                      amount: formatCurrencyBDT(
+                        appReconciliation.unpaid.targetBonusUnverifiedTotal,
+                        language,
+                        0
+                      ),
                       months: appReconciliation.unpaid.unverifiedTargetBonusMonths
                         .map((ym) => formatMonthYearLocalized(ym, language))
                         .join(', '),

@@ -686,6 +686,13 @@ export const DashboardPage: React.FC = () => {
 
           <p className="mt-2 pt-1.5 border-t border-[#FF8A24]/20 w-full text-[8.5px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
             {t('dashboard.salaryNetHint')}
+            {(payroll.targetBonusUnverifiedAmount ?? 0) > 0 && (
+              <span className="block mt-0.5 text-[8px] sm:text-[9px] font-semibold text-[var(--text-muted)] tabular-nums">
+                {t('dashboard.targetBonusUnverifiedHint', {
+                  amount: formatCurrencyBDT(payroll.targetBonusUnverifiedAmount ?? 0, language, 0),
+                })}
+              </span>
+            )}
           </p>
         </motion.button>
 

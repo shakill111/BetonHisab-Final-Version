@@ -272,6 +272,7 @@ export function validateAndBuildMonthlyPreview(
     attendance: previewAttendance,
     overtime: previewOvertime,
     manualTargetBonus: extraBonus,
+    targetBonusEligible: extraBonus > 0 ? true : undefined,
     advanceDeduction,
     otherDeduction: 0,
     includeFestivalBonus: input.includeFestivalBonus,

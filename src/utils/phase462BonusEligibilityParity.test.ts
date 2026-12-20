@@ -11,7 +11,10 @@ import type {
   WorkerProfile,
 } from '../types/rmg';
 import { calculateMonthlyPayroll } from './calculations';
-import { reconcileAppDataForSettlement } from './finalSettlementEngine';
+import {
+  calculateFinalSettlement,
+  reconcileAppDataForSettlement,
+} from './finalSettlementEngine';
 import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   evaluateAttendanceBonus,
@@ -390,16 +393,23 @@ test('P46.2-03: Target Bonus is strictly decoupled from Attendance Bonus eligibi
     paySlips: [],
   });
   assert.equal(mA.attendanceBonus, 0);
-  assert.equal(mA.targetBonus, 400);
+  assert.equal(mA.targetBonus, 0);
+  assert.equal(mA.targetBonusConfigured, 400);
+  assert.equal(mA.targetBonusUnverifiedAmount, 400);
   assert.equal(mA.targetBonusStatus, 'unverified_policy');
   assert.equal(mA.targetBonusPolicyVerified, false);
 
   assert.equal(rA.unpaid.attendanceBonusIncluded, 0);
-  assert.equal(rA.unpaid.targetBonusIncluded, 400);
+  assert.equal(rA.unpaid.targetBonusIncluded, 0);
+  assert.equal(rA.unpaid.targetBonusUnverifiedTotal, 400);
   assert.equal(rA.unpaid.hasUnverifiedTargetBonusPolicy, true);
   assert.deepEqual(rA.unpaid.unverifiedTargetBonusMonths, ['2026-10']);
+  assert.equal(rA.unpaid.unpaidMonths[0].targetBonusConfigured, 400);
+  assert.equal(rA.unpaid.unpaidMonths[0].targetBonus, 0);
+  assert.equal(rA.unpaid.unpaidMonths[0].targetBonusUnverifiedAmount, 400);
   assert.equal(rA.unpaid.unpaidMonths[0].targetBonusStatus, 'unverified_policy');
   assert.equal(rA.unpaid.unpaidMonths[0].targetBonusPolicyVerified, false);
+  assert.equal(profile.target_bonus, 400);
 
   // Case B: 27 present days, 0 absences, explicit targetBonusEligible = false -> Attendance Bonus = 1000, Target Bonus = 0 (verified_ineligible)
   const att27 = makeAttendanceSeries({ yearMonth: '2026-11', presentDays: 27 });
@@ -668,10 +678,18 @@ test('P46.2-07: Full parity across salaryEngine, Dashboard wrapper, PaySlip summ
   assert.equal(octYearly.attendanceBonus, engine.attendanceBonus);
   assert.equal(recon.unpaid.attendanceBonusIncluded, engine.attendanceBonus);
 
-  assert.equal(engine.targetBonus, 500);
-  assert.equal(dash.targetBonus, engine.targetBonus);
-  assert.equal(octYearly.targetBonus, engine.targetBonus);
-  assert.equal(recon.unpaid.targetBonusIncluded, engine.targetBonus);
+  // Unverified configured target bonus (500) must be preserved separately and excluded from confirmed payable totals
+  assert.equal(engine.targetBonus, 0);
+  assert.equal(engine.targetBonusConfigured, 500);
+  assert.equal(engine.targetBonusUnverifiedAmount, 500);
+  assert.equal(dash.targetBonus, 0);
+  assert.equal(dash.targetBonusUnverifiedAmount, 500);
+  assert.equal(octYearly.targetBonus, 0);
+  assert.equal(octYearly.targetBonusUnverifiedAmount, 500);
+  assert.equal(octSummary.targetBonusUnverifiedAmount, 500);
+  assert.equal(recon.unpaid.targetBonusIncluded, 0);
+  assert.equal(recon.unpaid.targetBonusUnverifiedTotal, 500);
+  assert.equal(profile.target_bonus, 500);
 
   assert.equal(octSummary.estimatedNet, engine.netPay);
   assert.equal(octYearly.netSalary, engine.netPay);
@@ -684,16 +702,143 @@ test('P46.2-07: Full parity across salaryEngine, Dashboard wrapper, PaySlip summ
         recon.unpaid.targetBonusIncluded
     )
   );
+  // Confirm unverified target bonus (500) is NOT inside grossEarnings / netPay / pendingAllowances
+  assert.equal(
+    engine.grossEarnings,
+    roundCurrency(
+      engine.baseSalary +
+        engine.otAmount +
+        engine.allowances +
+        engine.attendanceBonus +
+        engine.festivalBonus
+    )
+  );
 });
 
-test('P46.2-08: Source guards confirm DashboardPage uses dynamic threshold and FinalSettlementPage warns on unverified Target Bonus policy', () => {
+test('P46.2.1-01: Unverified Target Bonus never inflates Final Settlement pendingAllowances, totalEarnings, or netSettlement', () => {
+  const profile = makeProfile({ attendance_bonus: 1000, target_bonus: 500 });
+  const profileWithoutTarget = makeProfile({ attendance_bonus: 1000, target_bonus: 0 });
+  const att = makeAttendanceSeries({ yearMonth: '2026-10', presentDays: 26 });
+
+  const reconUnverified = reconcileAppDataForSettlement({
+    userId: USER_ID,
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    profile,
+    grade: BASE_GRADE,
+    attendance: att,
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+  });
+  const reconNoTarget = reconcileAppDataForSettlement({
+    userId: USER_ID,
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    profile: profileWithoutTarget,
+    grade: BASE_GRADE,
+    attendance: att,
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+  });
+  const reconVerifiedEligible = reconcileAppDataForSettlement({
+    userId: USER_ID,
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    profile,
+    grade: BASE_GRADE,
+    attendance: att,
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    targetBonusEligibleByMonth: { '2026-10': true },
+  });
+
+  // Unverified configured target bonus (500) must equal zero-target baseline on all confirmed totals
+  assert.equal(reconUnverified.unpaid.targetBonusIncluded, 0);
+  assert.equal(reconUnverified.unpaid.targetBonusUnverifiedTotal, 500);
+  assert.equal(reconUnverified.unpaid.hasUnverifiedTargetBonusPolicy, true);
+  assert.equal(reconUnverified.unpaid.pendingAllowances, reconNoTarget.unpaid.pendingAllowances);
+  assert.equal(reconUnverified.unpaid.attendanceBonusIncluded, 1000);
+  assert.equal(profile.target_bonus, 500);
+
+  // Verified eligible target bonus adds exactly 500
+  assert.equal(reconVerifiedEligible.unpaid.targetBonusIncluded, 500);
+  assert.equal(reconVerifiedEligible.unpaid.targetBonusUnverifiedTotal, 0);
+  assert.equal(
+    reconVerifiedEligible.unpaid.pendingAllowances,
+    roundCurrency(reconNoTarget.unpaid.pendingAllowances + 500)
+  );
+
+  const settleBase = calculateFinalSettlement({
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    basicWage: BASE_GRADE.basic_wage,
+    grossSalary: profile.base_salary,
+    hourlyOtRate: BASE_GRADE.default_ot_rate,
+    separationReason: 'resignation',
+    noticeServedOrGiven: true,
+    gratuityPolicy: 'statutory',
+    unavailedEarnedLeaveDays: 0,
+    pendingWorkedDays: reconNoTarget.unpaid.pendingWorkedDays,
+    pendingOtHours: reconNoTarget.unpaid.pendingOtHours,
+    pendingAllowances: reconNoTarget.unpaid.pendingAllowances,
+  });
+  const settleUnverified = calculateFinalSettlement({
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    basicWage: BASE_GRADE.basic_wage,
+    grossSalary: profile.base_salary,
+    hourlyOtRate: BASE_GRADE.default_ot_rate,
+    separationReason: 'resignation',
+    noticeServedOrGiven: true,
+    gratuityPolicy: 'statutory',
+    unavailedEarnedLeaveDays: 0,
+    pendingWorkedDays: reconUnverified.unpaid.pendingWorkedDays,
+    pendingOtHours: reconUnverified.unpaid.pendingOtHours,
+    pendingAllowances: reconUnverified.unpaid.pendingAllowances,
+  });
+  const settleVerified = calculateFinalSettlement({
+    joinDate: '2025-01-01',
+    separationDate: '2026-10-31',
+    basicWage: BASE_GRADE.basic_wage,
+    grossSalary: profile.base_salary,
+    hourlyOtRate: BASE_GRADE.default_ot_rate,
+    separationReason: 'resignation',
+    noticeServedOrGiven: true,
+    gratuityPolicy: 'statutory',
+    unavailedEarnedLeaveDays: 0,
+    pendingWorkedDays: reconVerifiedEligible.unpaid.pendingWorkedDays,
+    pendingOtHours: reconVerifiedEligible.unpaid.pendingOtHours,
+    pendingAllowances: reconVerifiedEligible.unpaid.pendingAllowances,
+  });
+
+  assert.equal(settleUnverified.totalEarnings, settleBase.totalEarnings);
+  assert.equal(settleUnverified.netSettlement, settleBase.netSettlement);
+  assert.equal(settleVerified.totalEarnings, roundCurrency(settleBase.totalEarnings + 500));
+  assert.equal(settleVerified.netSettlement, roundCurrency(settleBase.netSettlement + 500));
+});
+
+test('P46.2-08: Source guards confirm DashboardPage, SalaryPage, and FinalSettlementPage handle unverified Target Bonus safely', () => {
   const dashSrc = fs.readFileSync(path.resolve('src/pages/DashboardPage.tsx'), 'utf8');
   assert.match(dashSrc, /payroll\.attendanceBonusMinPresentDays/);
   assert.doesNotMatch(dashSrc, /DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS/);
+  assert.match(dashSrc, /targetBonusUnverifiedAmount/);
 
   const fsSrc = fs.readFileSync(path.resolve('src/pages/FinalSettlementPage.tsx'), 'utf8');
   assert.match(fsSrc, /hasUnverifiedTargetBonusPolicy/);
+  assert.match(fsSrc, /targetBonusUnverifiedTotal/);
+  assert.match(fsSrc, /targetBonusUnverifiedAmount/);
   assert.match(fsSrc, /settlement\.targetBonusUnverifiedPolicyNote/);
+  assert.match(fsSrc, /settlement\.targetBonusPotentialShortLabel/);
   assert.match(fsSrc, /settlement\.attendanceBonusShortLabel/);
   assert.match(fsSrc, /settlement\.targetBonusShortLabel/);
+
+  const salarySrc = fs.readFileSync(path.resolve('src/pages/SalaryPage.tsx'), 'utf8');
+  assert.match(salarySrc, /hasManualTargetBonusEdit/);
+  assert.doesNotMatch(
+    salarySrc,
+    /setTargetBonusInput\(activeMonthHasLogs \? String\(profile\.target_bonus/
+  );
 });

@@ -846,6 +846,7 @@ test('CALC-PREVIEW: Synthetic day-slot chunking in CalculatorPage produces exact
     attendance: makePresentDays('calc-preview', '2026-01', 26),
     overtime: previewOvertime,
     manualTargetBonus: 300,
+    targetBonusEligible: true,
     advanceDeduction: 1000,
     includeFestivalBonus: true,
     otCalculationMode: 'live',

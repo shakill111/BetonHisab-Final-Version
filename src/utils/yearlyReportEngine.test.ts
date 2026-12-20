@@ -104,14 +104,16 @@ test('buildYearlyReportData aggregates locked slips + live month logs and skips 
   assert.equal(report.months[10].isLocked, true);
   assert.equal(report.months[10].netSalary, 14250);
 
-  // Dec calculates live: Base 12500 + OT 322.10 + Snack 40 + TargetBonus 250 = 13112.10
+  // Dec calculates live: Base 12500 + OT 322.10 + Snack 40 = 12862.10 (unverified TargetBonus 250 excluded)
   assert.equal(report.months[11].isLocked, false);
-  assert.equal(report.months[11].netSalary, 13112.1);
+  assert.equal(report.months[11].targetBonus, 0);
+  assert.equal(report.months[11].targetBonusUnverifiedAmount, 250);
+  assert.equal(report.months[11].netSalary, 12862.1);
 
-  assert.equal(report.totalEarned, 27362.1);
+  assert.equal(report.totalEarned, 27112.1);
   assert.equal(report.totalOtHours, 20);
-  // Nov bonuses (300 + 250) + Dec bonuses (0 + 250) = 800
-  assert.equal(report.totalBonuses, 800);
+  // Nov locked slip bonuses (300 + 250) + Dec live bonuses (0 + 0) = 550
+  assert.equal(report.totalBonuses, 550);
 
   const pctSum = report.breakdown.reduce((acc, s) => acc + s.percentage, 0);
   assert.ok(Math.abs(pctSum - 100) <= 0.05);
