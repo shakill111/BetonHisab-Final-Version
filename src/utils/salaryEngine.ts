@@ -7,7 +7,9 @@ import type {
   WageGrade,
   WageScheduleId,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
+import { resolveAllowanceRatesForDate, resolveWorkplaceSettingsForDate } from './workplaceSettingsResolver';
 import {
   classifyDayDuty,
   isExtraWageHolidayDutyRecord,
@@ -78,6 +80,8 @@ export interface SalaryEngineDataSources {
    * 'live': always computes OT fresh from hours * hourlyOtRate.
    */
   otCalculationMode?: OtCalculationMode;
+  /** Optional date-effective personal workplace settings versions (Phase 4.4). */
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }
 
 export interface CalculatedMonthSalary {
@@ -93,6 +97,8 @@ export interface CalculatedMonthSalary {
   conveyance: number;
   food: number;
   dearnessAllowance: number;
+  /** Phase 4.4: Explicit ad-hoc / interim allowance kept strictly separate from statutory Basic/DA. */
+  adhocInterimAllowance?: number;
   rawOtHours: number;
   otHours: number;
   hourlyOtRate: number;
@@ -179,6 +185,7 @@ export function calculateMonthSalary(
     includeFestivalBonus = false,
     attendanceBonusMinPresentDays = DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
     otCalculationMode = 'auto',
+    workplaceSettingsVersions = [],
   } = sources;
 
   const warnings: PayrollValidationWarning[] = [];
@@ -319,18 +326,44 @@ export function calculateMonthSalary(
       dearnessAllowance
     );
   }
-  const snackRate =
+  const profileSnackRate =
     typeof profile.snack_bill_rate === 'number' &&
     Number.isFinite(profile.snack_bill_rate) &&
     profile.snack_bill_rate >= 0
       ? profile.snack_bill_rate
       : DEFAULT_SNACK_BILL_BDT;
-  const nightRate =
+  const profileNightRate =
     typeof profile.night_bill_rate === 'number' &&
     Number.isFinite(profile.night_bill_rate) &&
     profile.night_bill_rate >= 0
       ? profile.night_bill_rate
       : DEFAULT_NIGHT_BILL_BDT;
+  const monthRefDate = `${monthYear}-01`;
+  const monthWorkplaceSettings =
+    workplaceSettingsVersions.length > 0
+      ? resolveWorkplaceSettingsForDate({
+          versions: workplaceSettingsVersions,
+          referenceDate: monthRefDate,
+          profileFallback: profile,
+          defaultWeeklyOffDay: weeklyOffDay,
+        })
+      : null;
+  const effectiveWeeklyOffDay = monthWorkplaceSettings?.weeklyOffDay ?? weeklyOffDay;
+  const monthRates = resolveAllowanceRatesForDate({
+    versions: workplaceSettingsVersions,
+    referenceDate: monthRefDate,
+    profileSnackRate,
+    profileNightRate,
+    defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+    defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+  });
+  const snackRate = monthRates.snackRate;
+  const nightRate = monthRates.nightRate;
+  const adhocInterimAllowance =
+    monthWorkplaceSettings?.compensation.adhoc_interim_allowance &&
+    monthWorkplaceSettings.compensation.adhoc_interim_allowance > 0
+      ? roundCurrency(monthWorkplaceSettings.compensation.adhoc_interim_allowance)
+      : 0;
 
   const monthAttendanceAll = attendance.filter((a) => a.date.startsWith(monthYear));
   const monthOvertimeAll = overtime.filter((o) => o.date.startsWith(monthYear));
@@ -390,11 +423,22 @@ export function calculateMonthSalary(
 
   for (const entry of uniqueOvertime) {
     const attForDate = attByDate.get(entry.date);
+    const entryRates =
+      workplaceSettingsVersions.length > 0
+        ? resolveAllowanceRatesForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: entry.date,
+            profileSnackRate,
+            profileNightRate,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : { snackRate, nightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry,
       hourlyOtRate,
-      snackRate,
-      nightRate,
+      snackRate: entryRates.snackRate,
+      nightRate: entryRates.nightRate,
       mode: otCalculationMode,
       hasGrade: Boolean(effectiveGrade),
     });
@@ -436,13 +480,13 @@ export function calculateMonthSalary(
       attendance: attForDate ?? null,
       overtime: entry,
       holidayEvents: scopedHolidayEvents,
-      weeklyOffDay,
+      weeklyOffDay: effectiveWeeklyOffDay,
     });
     if (dayInfo.needsReview) {
       needsReviewDateSet.add(entry.date);
     }
 
-    if (isOvertimeOnlyDutyRecord(entry, attForDate, weeklyOffDay)) {
+    if (isOvertimeOnlyDutyRecord(entry, attForDate, effectiveWeeklyOffDay)) {
       fridayOvertimeDays += 1;
       fridayOvertimeHours += resolved.payableHours;
     } else if (dayInfo.isOrdinaryWeekdayOtOnly) {
@@ -549,6 +593,7 @@ export function calculateMonthSalary(
     conveyance,
     food,
     dearnessAllowance,
+    ...(adhocInterimAllowance > 0 ? { adhocInterimAllowance } : {}),
     rawOtHours,
     otHours,
     hourlyOtRate,
@@ -626,6 +671,7 @@ export function buildPaySlipMonthSummaries(params: {
   weeklyOffDay?: number;
   paySlips: PaySlip[];
   attendanceBonusMinPresentDays?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): PaySlipMonthSummary[] {
   const {
     userId,
@@ -641,6 +687,7 @@ export function buildPaySlipMonthSummaries(params: {
     weeklyOffDay,
     paySlips,
     attendanceBonusMinPresentDays,
+    workplaceSettingsVersions,
   } = params;
 
   const [currentYearNum, currentMonthNum] = currentMonthYear.split('-').map(Number);
@@ -721,6 +768,7 @@ export function buildPaySlipMonthSummaries(params: {
       weeklyOffDay,
       manualTargetBonus: profile.target_bonus ?? 0,
       attendanceBonusMinPresentDays,
+      workplaceSettingsVersions,
     });
 
     months.push({

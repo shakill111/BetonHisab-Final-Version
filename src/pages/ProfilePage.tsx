@@ -34,6 +34,7 @@ import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { SmartDateInput } from '../components/SmartDateInput';
+import { WorkplaceSettingsSection } from '../components/WorkplaceSettingsSection';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory } from '../context/OverlayHistoryContext';
 import {
@@ -1635,6 +1636,9 @@ export const ProfilePage: React.FC = () => {
               </button>
             </div>
           </motion.section>
+
+          {/* 5. Personal Date-Effective Workplace Settings (Phase 4.4) */}
+          <WorkplaceSettingsSection />
         </div>
       </div>
 

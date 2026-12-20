@@ -14,6 +14,7 @@ import type {
   LeaveStatus,
   LeaveType,
   OvertimeRecord,
+  WorkerAgeClassification,
 } from '../types/rmg';
 import {
   calculateServiceTenure,
@@ -44,6 +45,642 @@ export const NON_DEDUCTING_LEAVE_STATUSES: ReadonlySet<LeaveStatus> = new Set([
 export const UNPAID_LEAVE_TYPES: ReadonlySet<LeaveType> = new Set(['unpaid']);
 
 export const DEFAULT_WEEKLY_OFF_DAY = 5; // Friday (0=Sun ... 5=Fri, 6=Sat)
+
+/** Effective date of Bangladesh Labour (Amendment) Act, 2026 (Act No. 43 of 2026) — Gazette published 10 April 2026. */
+export const SECTION_117_EFFECTIVE_DATE_2026 = '2026-04-10';
+export const MATERNITY_CONTINUITY_DAYS_PRE_2026 = 112;
+export const MATERNITY_CONTINUITY_DAYS_FROM_2026 = 120;
+
+export interface WorkerAgeClassificationResult {
+  classification: WorkerAgeClassification;
+  ageYears: number | null;
+  eighteenthBirthdayIso: string | null;
+  reason:
+    | 'valid_adult'
+    | 'valid_adolescent'
+    | 'missing_dob'
+    | 'invalid_dob'
+    | 'invalid_reference_date'
+    | 'dob_after_reference_date'
+    | 'under_adolescent_age';
+}
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Returns the ISO date of the worker's 18th birthday (handles Feb 29 -> Mar 1 in non-leap years).
+ */
+export function getEighteenthBirthdayIso(dateOfBirth: string): string | null {
+  const dob = parseIsoDateParts(dateOfBirth);
+  if (!dob) return null;
+  const targetYear = dob.year + 18;
+  if (dob.month === 2 && dob.day === 29 && !isLeapYear(targetYear)) {
+    return `${targetYear}-03-01`;
+  }
+  return `${targetYear}-${String(dob.month).padStart(2, '0')}-${String(dob.day).padStart(2, '0')}`;
+}
+
+/**
+ * Computes legal age classification strictly from valid dateOfBirth evaluated at referenceDate.
+ * - Adult: >= 18 completed years on referenceDate
+ * - Adolescent: >= 14 and < 18 completed years on referenceDate
+ * - Missing, invalid, future, or < 14 returns 'unverified' (NEVER assumes adult or adolescent).
+ */
+export function classifyWorkerAgeForDate(params: {
+  dateOfBirth?: string | null;
+  referenceDate: string;
+}): WorkerAgeClassificationResult {
+  const dobRaw = typeof params.dateOfBirth === 'string' ? params.dateOfBirth.trim() : '';
+  if (!dobRaw) {
+    return {
+      classification: 'unverified',
+      ageYears: null,
+      eighteenthBirthdayIso: null,
+      reason: 'missing_dob',
+    };
+  }
+  const dob = parseIsoDateParts(dobRaw);
+  if (!dob || !isValidIsoDateString(dobRaw)) {
+    return {
+      classification: 'unverified',
+      ageYears: null,
+      eighteenthBirthdayIso: null,
+      reason: 'invalid_dob',
+    };
+  }
+  const ref = parseIsoDateParts(params.referenceDate);
+  if (!ref || !isValidIsoDateString(params.referenceDate)) {
+    return {
+      classification: 'unverified',
+      ageYears: null,
+      eighteenthBirthdayIso: null,
+      reason: 'invalid_reference_date',
+    };
+  }
+  if (compareIsoDates(dobRaw, params.referenceDate) > 0) {
+    return {
+      classification: 'unverified',
+      ageYears: null,
+      eighteenthBirthdayIso: null,
+      reason: 'dob_after_reference_date',
+    };
+  }
+
+  let age = ref.year - dob.year;
+  const birthdayThisYearMonth = dob.month;
+  const birthdayThisYearDay =
+    dob.month === 2 && dob.day === 29 && !isLeapYear(ref.year) ? 28 : dob.day;
+  const hasNotHadBirthdayYet =
+    ref.month < birthdayThisYearMonth ||
+    (ref.month === birthdayThisYearMonth && ref.day < birthdayThisYearDay);
+  if (hasNotHadBirthdayYet) {
+    age -= 1;
+  }
+
+  // Exact leap-day edge check: born Feb 29 turns 18 on Mar 1 in non-leap year.
+  const eighteenthBirthdayIso = getEighteenthBirthdayIso(dobRaw);
+  if (
+    dob.month === 2 &&
+    dob.day === 29 &&
+    !isLeapYear(ref.year) &&
+    ref.month === 2 &&
+    ref.day === 28 &&
+    ref.year - dob.year === 18
+  ) {
+    age = 17;
+  }
+
+  if (age >= 18) {
+    return {
+      classification: 'adult',
+      ageYears: age,
+      eighteenthBirthdayIso,
+      reason: 'valid_adult',
+    };
+  }
+  if (age >= 14) {
+    return {
+      classification: 'adolescent',
+      ageYears: age,
+      eighteenthBirthdayIso,
+      reason: 'valid_adolescent',
+    };
+  }
+  return {
+    classification: 'unverified',
+    ageYears: age,
+    eighteenthBirthdayIso,
+    reason: 'under_adolescent_age',
+  };
+}
+
+export interface Section117RuleResolution {
+  establishmentType: EstablishmentType;
+  ageClassification: WorkerAgeClassification;
+  referenceDate: string;
+  divisor: number | null;
+  normalCapDays: number | null;
+  capVerificationStatus: 'verified' | 'UNVERIFIED';
+  divisorVerificationStatus: 'verified' | 'UNVERIFIED';
+  legalSection: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  source: string;
+  refusedLeaveSeparateBeyondCap: true;
+  maternityContinuityLimitDays: number;
+  note: string;
+}
+
+/**
+ * Date-effective Section 117 earned leave rule resolver (BLA 2006 + Act No. 43 of 2026).
+ *
+ * Verified rules:
+ * - Adult Sec. 117(1):
+ *   - factory / road_transport: 1:18, cap 40
+ *   - shop / commercial_industrial: 1:18, cap 60
+ *   - tea_plantation: 1:22, cap 60
+ *   - newspaper: 1:11, cap UNVERIFIED
+ * - Adolescent Sec. 117(2):
+ *   - factory: 1:15 BEFORE 2026-04-10, 1:14 ON/AFTER 2026-04-10 (Act No. 43 of 2026), cap 60
+ *   - tea_plantation: 1:18, cap 60
+ *   - shop / commercial_industrial: 1:14, cap 80
+ *   - road_transport / newspaper / custom: UNVERIFIED (never invent rules)
+ * - Unverified age: returns null divisor/cap with UNVERIFIED status.
+ */
+export function resolveSection117EarnedLeaveRule(params: {
+  establishmentType: EstablishmentType;
+  ageClassification: WorkerAgeClassification;
+  referenceDate: string;
+}): Section117RuleResolution {
+  const { establishmentType, ageClassification, referenceDate } = params;
+  const isPost2026 =
+    isValidIsoDateString(referenceDate) &&
+    compareIsoDates(referenceDate, SECTION_117_EFFECTIVE_DATE_2026) >= 0;
+  const maternityContinuityLimitDays = isPost2026
+    ? MATERNITY_CONTINUITY_DAYS_FROM_2026
+    : MATERNITY_CONTINUITY_DAYS_PRE_2026;
+
+  if (ageClassification === 'unverified') {
+    return {
+      establishmentType,
+      ageClassification,
+      referenceDate,
+      divisor: null,
+      normalCapDays: null,
+      capVerificationStatus: 'UNVERIFIED',
+      divisorVerificationStatus: 'UNVERIFIED',
+      legalSection: 'Sec. 117 (age unverified)',
+      effectiveFrom: isPost2026 ? SECTION_117_EFFECTIVE_DATE_2026 : '2006-10-11',
+      effectiveTo: null,
+      source: 'Bangladesh Labour Act, 2006 & Act No. 43 of 2026',
+      refusedLeaveSeparateBeyondCap: true,
+      maternityContinuityLimitDays,
+      note: 'Date of birth is missing or invalid; age classification is unverified so no statutory divisor/cap is assumed.',
+    };
+  }
+
+  if (ageClassification === 'adult') {
+    switch (establishmentType) {
+      case 'factory':
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: 18,
+          normalCapDays: 40,
+          capVerificationStatus: 'verified',
+          divisorVerificationStatus: 'verified',
+          legalSection: 'Sec. 117(1)(a) & Sec. 117(5)(a)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'Bangladesh Labour Act, 2006 (adult factory unaffected by 2026 adolescent amendment)',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Adult factory worker: 1 day per 18 workdays, normal cap 40 days.',
+        };
+      case 'road_transport':
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: 18,
+          normalCapDays: 40,
+          capVerificationStatus: 'verified',
+          divisorVerificationStatus: 'verified',
+          legalSection: 'Sec. 117(1)(a) & Sec. 117(5)(a)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'Bangladesh Labour Act, 2006',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Adult road transport worker: 1 day per 18 workdays, normal cap 40 days.',
+        };
+      case 'shop':
+      case 'commercial_industrial':
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: 18,
+          normalCapDays: 60,
+          capVerificationStatus: 'verified',
+          divisorVerificationStatus: 'verified',
+          legalSection: 'Sec. 117(1)(a) & Sec. 117(5)(b)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'Bangladesh Labour Act, 2006',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Adult shop/commercial/industrial worker: 1 day per 18 workdays, normal cap 60 days.',
+        };
+      case 'tea_plantation':
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: 22,
+          normalCapDays: 60,
+          capVerificationStatus: 'verified',
+          divisorVerificationStatus: 'verified',
+          legalSection: 'Sec. 117(1)(b) & Sec. 117(5)(b)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'Bangladesh Labour Act, 2006',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Adult tea plantation worker: 1 day per 22 workdays, normal cap 60 days.',
+        };
+      case 'newspaper':
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: 11,
+          normalCapDays: null,
+          capVerificationStatus: 'UNVERIFIED',
+          divisorVerificationStatus: 'verified',
+          legalSection: 'Sec. 117(1)(c)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'Bangladesh Labour Act, 2006',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Adult newspaper worker: 1 day per 11 workdays. Accumulation cap is UNVERIFIED from primary text in this session.',
+        };
+      case 'custom':
+      default:
+        return {
+          establishmentType,
+          ageClassification,
+          referenceDate,
+          divisor: null,
+          normalCapDays: null,
+          capVerificationStatus: 'UNVERIFIED',
+          divisorVerificationStatus: 'UNVERIFIED',
+          legalSection: 'Sec. 117 (custom category)',
+          effectiveFrom: '2006-10-11',
+          effectiveTo: null,
+          source: 'User-configured establishment',
+          refusedLeaveSeparateBeyondCap: true,
+          maternityContinuityLimitDays,
+          note: 'Custom establishment category has no verified statutory divisor/cap; marked UNVERIFIED.',
+        };
+    }
+  }
+
+  // Adolescent (Sec. 117(2))
+  switch (establishmentType) {
+    case 'factory':
+      return {
+        establishmentType,
+        ageClassification,
+        referenceDate,
+        divisor: isPost2026 ? 14 : 15,
+        normalCapDays: 60,
+        capVerificationStatus: 'verified',
+        divisorVerificationStatus: 'verified',
+        legalSection: 'Sec. 117(2)(a) & Sec. 117(6)(a)',
+        effectiveFrom: isPost2026 ? SECTION_117_EFFECTIVE_DATE_2026 : '2006-10-11',
+        effectiveTo: isPost2026 ? null : '2026-04-09',
+        source: isPost2026
+          ? 'Bangladesh Labour (Amendment) Act, 2026 (Act No. 43 of 2026)'
+          : 'Bangladesh Labour Act, 2006 (Pre-2026-04-10)',
+        refusedLeaveSeparateBeyondCap: true,
+        maternityContinuityLimitDays,
+        note: isPost2026
+          ? 'Adolescent factory worker (on/after 2026-04-10): 1 day per 14 workdays, normal cap 60 days.'
+          : 'Adolescent factory worker (before 2026-04-10): 1 day per 15 workdays, normal cap 60 days.',
+      };
+    case 'tea_plantation':
+      return {
+        establishmentType,
+        ageClassification,
+        referenceDate,
+        divisor: 18,
+        normalCapDays: 60,
+        capVerificationStatus: 'verified',
+        divisorVerificationStatus: 'verified',
+        legalSection: 'Sec. 117(2)(b) & Sec. 117(6)(a)',
+        effectiveFrom: '2006-10-11',
+        effectiveTo: null,
+        source: 'Bangladesh Labour Act, 2006',
+        refusedLeaveSeparateBeyondCap: true,
+        maternityContinuityLimitDays,
+        note: 'Adolescent tea plantation worker: 1 day per 18 workdays, normal cap 60 days.',
+      };
+    case 'shop':
+    case 'commercial_industrial':
+      return {
+        establishmentType,
+        ageClassification,
+        referenceDate,
+        divisor: 14,
+        normalCapDays: 80,
+        capVerificationStatus: 'verified',
+        divisorVerificationStatus: 'verified',
+        legalSection: 'Sec. 117(2)(c) & Sec. 117(6)(b)',
+        effectiveFrom: '2006-10-11',
+        effectiveTo: null,
+        source: 'Bangladesh Labour Act, 2006',
+        refusedLeaveSeparateBeyondCap: true,
+        maternityContinuityLimitDays,
+        note: 'Adolescent shop/commercial/industrial worker: 1 day per 14 workdays, normal cap 80 days.',
+      };
+    case 'road_transport':
+    case 'newspaper':
+    case 'custom':
+    default:
+      return {
+        establishmentType,
+        ageClassification,
+        referenceDate,
+        divisor: null,
+        normalCapDays: null,
+        capVerificationStatus: 'UNVERIFIED',
+        divisorVerificationStatus: 'UNVERIFIED',
+        legalSection: 'Sec. 117(2) (unverified category)',
+        effectiveFrom: isPost2026 ? SECTION_117_EFFECTIVE_DATE_2026 : '2006-10-11',
+        effectiveTo: null,
+        source: 'Bangladesh Labour Act, 2006 & Act No. 43 of 2026',
+        refusedLeaveSeparateBeyondCap: true,
+        maternityContinuityLimitDays,
+        note: 'Adolescent rule for this establishment category is UNVERIFIED from primary sources; no divisor/cap invented.',
+      };
+  }
+}
+
+export interface SegmentedEarnedLeaveSegment {
+  startDate: string;
+  endDate: string;
+  ageClassification: WorkerAgeClassification;
+  divisor: number | null;
+  normalCapDays: number | null;
+  workedDays: number;
+  accruedDays: number;
+  legalSection: string;
+  verificationStatus: 'verified' | 'UNVERIFIED';
+}
+
+export interface SegmentedEarnedLeaveResult {
+  segments: SegmentedEarnedLeaveSegment[];
+  totalWorkedDays: number;
+  totalAccruedDays: number;
+  endAgeClassification: WorkerAgeClassification;
+  endRule: Section117RuleResolution;
+}
+
+function shiftIsoDateByDaysLocal(isoDate: string, deltaDays: number): string | null {
+  const parts = parseIsoDateParts(isoDate);
+  if (!parts) return null;
+  const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + deltaDays));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
+
+/**
+ * Splits a multi-year employment span across:
+ * 1) The worker's 18th birthday (adolescent -> adult transition)
+ * 2) 2026-04-10 (Act No. 43 of 2026 adolescent factory 1:15 -> 1:14 transition)
+ * Never applies the adolescent 1:14 rate to adult periods or post-2026 rates to pre-2026 periods.
+ */
+export function calculateSegmentedEarnedLeaveAccrual(params: {
+  joinDate: string;
+  asOfDate: string;
+  dateOfBirth?: string | null;
+  establishmentType: EstablishmentType;
+  workedDates?: string[] | ReadonlySet<string>;
+  fallbackDivisor?: number;
+}): SegmentedEarnedLeaveResult {
+  const {
+    joinDate,
+    asOfDate,
+    dateOfBirth,
+    establishmentType,
+    workedDates,
+    fallbackDivisor = 18,
+  } = params;
+
+  const endAge = classifyWorkerAgeForDate({ dateOfBirth, referenceDate: asOfDate });
+  const endRule = resolveSection117EarnedLeaveRule({
+    establishmentType,
+    ageClassification: endAge.classification,
+    referenceDate: asOfDate,
+  });
+
+  if (
+    !isValidIsoDateString(joinDate) ||
+    !isValidIsoDateString(asOfDate) ||
+    compareIsoDates(joinDate, asOfDate) > 0
+  ) {
+    return {
+      segments: [],
+      totalWorkedDays: 0,
+      totalAccruedDays: 0,
+      endAgeClassification: endAge.classification,
+      endRule,
+    };
+  }
+
+  const splitBoundaries = new Set<string>();
+  const eighteenth =
+    dateOfBirth && isValidIsoDateString(dateOfBirth)
+      ? getEighteenthBirthdayIso(dateOfBirth)
+      : null;
+
+  for (const b of [eighteenth, SECTION_117_EFFECTIVE_DATE_2026]) {
+    if (b && compareIsoDates(b, joinDate) > 0 && compareIsoDates(b, asOfDate) <= 0) {
+      splitBoundaries.add(b);
+    }
+  }
+
+  const sortedBounds = Array.from(splitBoundaries).sort(compareIsoDates);
+  const ranges: Array<{ startDate: string; endDate: string }> = [];
+  let cursor = joinDate;
+  for (const b of sortedBounds) {
+    const dayBefore = shiftIsoDateByDaysLocal(b, -1);
+    if (dayBefore && compareIsoDates(dayBefore, cursor) >= 0) {
+      ranges.push({ startDate: cursor, endDate: dayBefore });
+    }
+    cursor = b;
+  }
+  ranges.push({ startDate: cursor, endDate: asOfDate });
+
+  const dateArray = workedDates ? Array.from(new Set(workedDates)) : [];
+  const segments: SegmentedEarnedLeaveSegment[] = [];
+  let totalWorkedDays = 0;
+  let totalAccruedDays = 0;
+
+  for (const r of ranges) {
+    const ageAtStart = classifyWorkerAgeForDate({
+      dateOfBirth,
+      referenceDate: r.startDate,
+    });
+    const rule = resolveSection117EarnedLeaveRule({
+      establishmentType,
+      ageClassification: ageAtStart.classification,
+      referenceDate: r.startDate,
+    });
+    const count = dateArray.filter(
+      (d) =>
+        isValidIsoDateString(d) &&
+        compareIsoDates(d, r.startDate) >= 0 &&
+        compareIsoDates(d, r.endDate) <= 0
+    ).length;
+    const effectiveDivisor = rule.divisor ?? fallbackDivisor;
+    const accrued = effectiveDivisor > 0 ? Math.floor(count / effectiveDivisor) : 0;
+    totalWorkedDays += count;
+    totalAccruedDays += accrued;
+    segments.push({
+      startDate: r.startDate,
+      endDate: r.endDate,
+      ageClassification: ageAtStart.classification,
+      divisor: rule.divisor,
+      normalCapDays: rule.normalCapDays,
+      workedDays: count,
+      accruedDays: accrued,
+      legalSection: rule.legalSection,
+      verificationStatus:
+        rule.divisorVerificationStatus === 'verified' ? 'verified' : 'UNVERIFIED',
+    });
+  }
+
+  return {
+    segments,
+    totalWorkedDays,
+    totalAccruedDays,
+    endAgeClassification: endAge.classification,
+    endRule,
+  };
+}
+
+export type ContinuityInterruptionKind =
+  | 'holiday'
+  | 'paid_leave'
+  | 'sick_or_accident_paid'
+  | 'sick_or_accident_unpaid'
+  | 'maternity_leave'
+  | 'layoff'
+  | 'legal_strike_or_illegal_lockout'
+  | 'unauthorized_absence'
+  | 'other_unverified_absence';
+
+export interface ContinuityInterruptionEntry {
+  kind: ContinuityInterruptionKind;
+  days: number;
+  note?: string;
+}
+
+export interface Section117ContinuityResult {
+  referenceDate: string;
+  maternityStatutoryLimitDays: number;
+  nonBreakingDays: number;
+  maternityCountedDays: number;
+  maternityExcessDays: number;
+  flaggedAbsenceDays: number;
+  hasConfirmedContinuityBreak: boolean;
+  warnings: string[];
+  breakdown: Record<ContinuityInterruptionKind, number>;
+}
+
+/**
+ * Evaluates Section 117(8) continuous service interruptions.
+ * Does NOT treat holidays, paid leave, sick/accident leave (paid or unpaid),
+ * maternity leave up to statutory limit (112 pre-2026-04-10 / 120 on/after 2026-04-10),
+ * lay-off, or legal strike / illegal lockout as breaking continuous service.
+ * Flags unauthorized or unverified absences without silently declaring every absence a break.
+ */
+export function evaluateSection117Continuity(params: {
+  referenceDate: string;
+  interruptions: ContinuityInterruptionEntry[];
+}): Section117ContinuityResult {
+  const isPost2026 =
+    isValidIsoDateString(params.referenceDate) &&
+    compareIsoDates(params.referenceDate, SECTION_117_EFFECTIVE_DATE_2026) >= 0;
+  const maternityLimit = isPost2026
+    ? MATERNITY_CONTINUITY_DAYS_FROM_2026
+    : MATERNITY_CONTINUITY_DAYS_PRE_2026;
+
+  const breakdown: Record<ContinuityInterruptionKind, number> = {
+    holiday: 0,
+    paid_leave: 0,
+    sick_or_accident_paid: 0,
+    sick_or_accident_unpaid: 0,
+    maternity_leave: 0,
+    layoff: 0,
+    legal_strike_or_illegal_lockout: 0,
+    unauthorized_absence: 0,
+    other_unverified_absence: 0,
+  };
+
+  for (const item of params.interruptions) {
+    const safeDays = Math.max(0, Number.isFinite(item.days) ? item.days : 0);
+    breakdown[item.kind] += safeDays;
+  }
+
+  const maternityCountedDays = Math.min(maternityLimit, breakdown.maternity_leave);
+  const maternityExcessDays = Math.max(0, breakdown.maternity_leave - maternityLimit);
+  const nonBreakingDays = round2(
+    breakdown.holiday +
+      breakdown.paid_leave +
+      breakdown.sick_or_accident_paid +
+      breakdown.sick_or_accident_unpaid +
+      maternityCountedDays +
+      breakdown.layoff +
+      breakdown.legal_strike_or_illegal_lockout
+  );
+  const flaggedAbsenceDays = round2(
+    breakdown.unauthorized_absence + breakdown.other_unverified_absence + maternityExcessDays
+  );
+
+  const warnings: string[] = [];
+  if (maternityExcessDays > 0) {
+    warnings.push(
+      `maternity_exceeds_statutory_limit_${maternityLimit}_days_by_${round2(maternityExcessDays)}`
+    );
+  }
+  if (breakdown.unauthorized_absence > 0) {
+    warnings.push('unauthorized_absence_needs_review_for_continuity');
+  }
+  if (breakdown.other_unverified_absence > 0) {
+    warnings.push('unverified_absence_not_assumed_continuity_break');
+  }
+
+  return {
+    referenceDate: params.referenceDate,
+    maternityStatutoryLimitDays: maternityLimit,
+    nonBreakingDays,
+    maternityCountedDays: round2(maternityCountedDays),
+    maternityExcessDays: round2(maternityExcessDays),
+    flaggedAbsenceDays,
+    // Never automatically break continuity without explicit employer/legal determination; flag for review.
+    hasConfirmedContinuityBreak: false,
+    warnings,
+    breakdown,
+  };
+}
 
 export function createDefaultLeavePolicySettings(): LeavePolicySettings {
   return {
@@ -140,9 +777,9 @@ export const STATUTORY_LEAVE_RULE_DEFAULTS: LeaveCategoryRule[] = [
     establishment_types: ['factory', 'commercial_industrial', 'shop', 'road_transport', 'tea_plantation', 'newspaper'],
     legal_source: 'Bangladesh Labour Act, 2006 & 2025/2026 Amendments',
     legal_section: 'Sec. 117 & Sec. 119',
-    verification_status: 'unverified',
-    verification_note_en: 'Standard BLA 2006 adult rule: 1 day per 18 workdays (factory/commercial/shop/transport), 1:22 (tea plantation), 1:11 (newspaper) after 1 year continuous service. Cap 40d (factory) or 60d (commercial/refused). Some 2025/2026 sources reference 1:14 for factories—kept configurable until Gazette text is verified.',
-    verification_note_bn: 'মূল শ্রম আইন ২০০৬ অনুযায়ী ১ বছর চাকরির পর প্রতি ১৮ কর্মদিবসে ১ দিন (চা-বাগান ২২, সংবাদপত্র ১১)। কারখানায় সর্বোচ্চ ৪০ দিন, বাণিজ্যিক/বাতিলকৃত ৬০ দিন। ২০২৫/২০২৬ সংশোধনীতে কিছু সূত্রে কারখানার জন্য ১৪ দিনের কথা থাকায় এটি পরিবর্তনযোগ্য রাখা হয়েছে।',
+    verification_status: 'secondary_verified_pending_gazette',
+    verification_note_en: 'Adult BLA 2006 Sec. 117(1): 1:18 (factory/shop/commercial/industrial/transport), 1:22 (tea plantation), 1:11 (newspaper) after 12 months service. Adolescent Sec. 117(2): factory 1:15 pre-2026-04-10 and 1:14 from 2026-04-10 (Act No. 43 of 2026); tea 1:18; shop/commercial/industrial 1:14. Normal caps: adult 40/60, adolescent 60/80. Refused leave (Sec. 117(7)) preserved separately beyond normal cap.',
+    verification_note_bn: 'প্রাপ্তবয়স্ক ধারা ১১৭(১): ১২ মাস চাকরির পর কারখানা/দোকান/বাণিজ্যিক/শিল্প/পরিবহনে ১:১৮, চা-বাগানে ১:২২, সংবাদপত্রে ১:১১। কিশোর ধারা ১১৭(২): কারখানায় ১০ এপ্রিল ২০২৬-এর আগে ১:১৫ ও পরে ১:১৪ (২০২৬ সনের ৪৩ নং আইন); চা-বাগান ১:১৮; দোকান/বাণিজ্যিক/শিল্প ১:১৪। সাধারণ সীমা প্রাপ্তবয়স্ক ৪০/৬০, কিশোর ৬০/৮০। প্রত্যাখ্যাত ছুটি (ধারা ১১৭(৭)) সাধারণ সীমার বাইরে আলাদাভাবে সংরক্ষিত থাকে।',
   },
   {
     id: 'rule-maternity-2026',
@@ -670,22 +1307,40 @@ export interface AuthoritativeEarnedLeaveResult {
   carryForwardDays: number;
   manualAdjustments: number;
   refusedLeaveAdjustments: number;
+  /** Sec. 117(7) refused leave days preserved separately beyond the normal accumulation cap. */
+  refusedLeavePreservedDays: number;
   usedDays: number;
   encashedDays: number;
   uncappedBalance: number;
+  /** Normal statutory accumulation cap (e.g., 40/60/80) — never silently absorbs refused leave. */
+  normalCapDays: number;
+  normalRemainingDays: number;
   maxAccumulationCap: number;
   cappedAtLimit: boolean;
   remainingDays: number;
+  /** Total available days including normal capped balance + separately preserved refused leave. */
+  totalAvailableWithRefusedDays: number;
   encashableDays: number;
+  ageClassification: WorkerAgeClassification;
+  appliedRuleSource: string;
+  appliedLegalSection: string;
+  ruleVerificationStatus: 'verified' | 'UNVERIFIED' | 'override';
 }
 
 /**
  * Single authoritative Earned Leave (EL) calculation engine shared across
  * LeavesPage, FinalSettlementPage, and Balance Ledger.
+ *
+ * Phase 4.4:
+ * - Optionally accepts `dateOfBirth` and `establishmentType` to resolve date-effective Sec. 117 rules.
+ * - Enforces Sec. 117(5)/(6) normal accumulation caps ONLY on normal accrued/carried leave.
+ * - Preserves Sec. 117(7) refused leave separately beyond the normal cap without silent discarding.
  */
 export function calculateAuthoritativeEarnedLeave(params: {
   joinDate?: string;
   asOfDate: string;
+  dateOfBirth?: string | null;
+  establishmentType?: EstablishmentType;
   eligibleWorkedDays: number;
   divisor: number;
   maxAccumulationCap: number;
@@ -699,8 +1354,32 @@ export function calculateAuthoritativeEarnedLeave(params: {
   encashmentEligible?: boolean;
 }): AuthoritativeEarnedLeaveResult {
   const safeWorked = Math.max(0, Math.floor(Number.isFinite(params.eligibleWorkedDays) ? params.eligibleWorkedDays : 0));
-  const safeDivisor = Math.max(1, Math.floor(Number.isFinite(params.divisor) ? params.divisor : 18));
-  const safeCap = Math.max(1, Number.isFinite(params.maxAccumulationCap) ? params.maxAccumulationCap : 40);
+  const ageRes = classifyWorkerAgeForDate({
+    dateOfBirth: params.dateOfBirth,
+    referenceDate: params.asOfDate,
+  });
+  const sec117Rule = params.establishmentType
+    ? resolveSection117EarnedLeaveRule({
+        establishmentType: params.establishmentType,
+        ageClassification: ageRes.classification,
+        referenceDate: params.asOfDate,
+      })
+    : null;
+
+  const safeDivisor = Math.max(
+    1,
+    Math.floor(
+      Number.isFinite(params.divisor) && params.divisor > 0
+        ? params.divisor
+        : sec117Rule?.divisor ?? 18
+    )
+  );
+  const safeCap = Math.max(
+    1,
+    Number.isFinite(params.maxAccumulationCap) && params.maxAccumulationCap > 0
+      ? params.maxAccumulationCap
+      : sec117Rule?.normalCapDays ?? 40
+  );
   const minServiceMonths = Math.max(0, params.minServiceMonths ?? 12);
 
   let serviceMonths = 0;
@@ -729,20 +1408,24 @@ export function calculateAuthoritativeEarnedLeave(params: {
   const usedDays = Math.max(0, Number(params.usedDays ?? 0) || 0);
   const encashedDays = Math.max(0, Number(params.encashedDays ?? 0) || 0);
 
-  const rawTotalAvailable =
+  // Separate normal leave pool from Sec. 117(7) refused leave so refused leave is NEVER silently capped/discarded.
+  const rawNormalPool =
     openingBalance +
     grossAccruedDays +
     carryForwardDays +
-    manualAdjustments +
-    refusedLeaveAdjustments -
+    manualAdjustments -
     usedDays -
     encashedDays;
+  const normalDeficit = rawNormalPool < 0 ? Math.abs(rawNormalPool) : 0;
+  const normalUncappedPositive = Math.max(0, round2(rawNormalPool));
+  const normalCappedAtLimit = normalUncappedPositive > safeCap;
+  const normalRemainingDays = Math.min(safeCap, normalUncappedPositive);
 
-  const uncappedBalance = Math.max(0, Math.round(rawTotalAvailable * 100) / 100);
-  const effectiveCap = refusedLeaveAdjustments > 0 ? Math.max(safeCap, 60) : safeCap;
-  const cappedAtLimit = uncappedBalance > effectiveCap;
-  const remainingDays = Math.min(effectiveCap, uncappedBalance);
-  const encashableDays = params.encashmentEligible === false ? 0 : remainingDays;
+  // Refused leave stays intact beyond the normal cap; only consumed if usage exceeds the entire normal pool.
+  const refusedLeavePreservedDays = Math.max(0, round2(refusedLeaveAdjustments - normalDeficit));
+  const totalAvailableWithRefusedDays = round2(normalRemainingDays + refusedLeavePreservedDays);
+  const uncappedBalance = Math.max(0, round2(rawNormalPool + refusedLeaveAdjustments));
+  const encashableDays = params.encashmentEligible === false ? 0 : totalAvailableWithRefusedDays;
 
   return {
     eligibleServiceCompleted,
@@ -755,13 +1438,25 @@ export function calculateAuthoritativeEarnedLeave(params: {
     carryForwardDays,
     manualAdjustments,
     refusedLeaveAdjustments,
+    refusedLeavePreservedDays,
     usedDays,
     encashedDays,
     uncappedBalance,
-    maxAccumulationCap: effectiveCap,
-    cappedAtLimit,
-    remainingDays,
+    normalCapDays: safeCap,
+    normalRemainingDays,
+    maxAccumulationCap: safeCap,
+    cappedAtLimit: normalCappedAtLimit,
+    remainingDays: totalAvailableWithRefusedDays,
+    totalAvailableWithRefusedDays,
     encashableDays,
+    ageClassification: ageRes.classification,
+    appliedRuleSource: sec117Rule?.source ?? 'Configured leave policy / override',
+    appliedLegalSection: sec117Rule?.legalSection ?? 'Sec. 117',
+    ruleVerificationStatus: sec117Rule
+      ? sec117Rule.divisorVerificationStatus === 'verified'
+        ? 'verified'
+        : 'UNVERIFIED'
+      : 'override',
   };
 }
 
@@ -818,6 +1513,8 @@ export function computeLeaveBalanceForRule(params: {
   eligibleWorkedDaysForYear?: number;
   joinDate?: string;
   asOfDate?: string;
+  dateOfBirth?: string | null;
+  establishmentType?: EstablishmentType;
 }): LeaveBalanceSnapshot {
   const {
     rule,
@@ -828,6 +1525,8 @@ export function computeLeaveBalanceForRule(params: {
     eligibleWorkedDaysForYear = 0,
     joinDate,
     asOfDate = `${year}-12-31`,
+    dateOfBirth,
+    establishmentType,
   } = params;
 
   const yearStart = `${year}-01-01`;
@@ -916,11 +1615,16 @@ export function computeLeaveBalanceForRule(params: {
   let annualEntitlement = rule.annual_entitlement;
   let cappedAtLimit = false;
   let remainingBalance = 0;
+  let refusedLeavePreserved = 0;
+  let normalCapDays: number | undefined;
+  let ageClassification: WorkerAgeClassification | undefined;
 
   if (rule.accrual_method === 'per_workday') {
     const el = calculateAuthoritativeEarnedLeave({
       joinDate,
       asOfDate,
+      dateOfBirth,
+      establishmentType,
       eligibleWorkedDays: eligibleWorkedDaysForYear,
       divisor: rule.accrual_rate > 0 ? rule.accrual_rate : 18,
       maxAccumulationCap: rule.max_accumulation > 0 ? rule.max_accumulation : 40,
@@ -937,6 +1641,9 @@ export function computeLeaveBalanceForRule(params: {
     annualEntitlement = el.grossAccruedDays;
     cappedAtLimit = el.cappedAtLimit;
     remainingBalance = el.remainingDays;
+    refusedLeavePreserved = el.refusedLeavePreservedDays;
+    normalCapDays = el.normalCapDays;
+    ageClassification = el.ageClassification;
   } else if (rule.accrual_method === 'per_service_period') {
     let completedMonths = 0;
     if (joinDate && isValidIsoDateString(joinDate) && isValidIsoDateString(asOfDate)) {
@@ -994,6 +1701,9 @@ export function computeLeaveBalanceForRule(params: {
     encashment: round2(encashment),
     remaining_balance: round2(remainingBalance),
     capped_at_limit: cappedAtLimit,
+    ...(normalCapDays !== undefined ? { normal_cap_days: normalCapDays } : {}),
+    ...(refusedLeavePreserved > 0 ? { refused_leave_preserved: refusedLeavePreserved } : {}),
+    ...(ageClassification !== undefined ? { age_classification: ageClassification } : {}),
   };
 }
 
@@ -1021,6 +1731,7 @@ export function computeAllLeaveBalances(params: {
   policy: LeavePolicySettings;
   joinDate?: string;
   asOfDate?: string;
+  dateOfBirth?: string | null;
 }): LeaveBalanceSnapshot[] {
   const {
     rules,
@@ -1033,6 +1744,7 @@ export function computeAllLeaveBalances(params: {
     policy,
     joinDate,
     asOfDate = `${year}-12-31`,
+    dateOfBirth,
   } = params;
 
   const eligibleWorkedDaysForYear = countEligibleWorkedDaysForEarnedLeave({
@@ -1055,6 +1767,8 @@ export function computeAllLeaveBalances(params: {
       eligibleWorkedDaysForYear,
       joinDate,
       asOfDate,
+      dateOfBirth,
+      establishmentType: policy.establishment_type,
     })
   );
 }

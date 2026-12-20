@@ -319,6 +319,7 @@ export const LeavesPage: React.FC = () => {
         policy: leavePolicy,
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
+        dateOfBirth: profile.date_of_birth,
       }),
     [
       effectiveRules,
@@ -330,6 +331,7 @@ export const LeavesPage: React.FC = () => {
       scopedHolidayEvents,
       leavePolicy,
       profile.join_date,
+      profile.date_of_birth,
       asOfDateForYear,
     ]
   );
@@ -375,6 +377,8 @@ export const LeavesPage: React.FC = () => {
     return calculateAuthoritativeEarnedLeave({
       joinDate: profile.join_date,
       asOfDate: asOfDateForYear,
+      dateOfBirth: profile.date_of_birth,
+      establishmentType: leavePolicy.establishment_type,
       eligibleWorkedDays,
       divisor: annualRule?.accrual_rate || leavePolicy.earned_leave_divisor || 18,
       maxAccumulationCap: annualRule?.max_accumulation || leavePolicy.earned_leave_max_cap || 40,
@@ -399,6 +403,8 @@ export const LeavesPage: React.FC = () => {
     scopedLeaveAdjustments,
     selectedYear,
     profile.join_date,
+    profile.date_of_birth,
+    leavePolicy.establishment_type,
     asOfDateForYear,
     eligibleWorkedDays,
     annualRule,
@@ -1411,10 +1417,37 @@ export const LeavesPage: React.FC = () => {
               <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elRemainingCap')}</p>
                 <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
-                  {formatNumberLocalized(authoritativeEl.remainingDays, language)} /{' '}
-                  {formatNumberLocalized(authoritativeEl.maxAccumulationCap, language)}
+                  {formatNumberLocalized(authoritativeEl.normalRemainingDays, language)} /{' '}
+                  {formatNumberLocalized(authoritativeEl.normalCapDays, language)}
                 </p>
+                {authoritativeEl.refusedLeavePreservedDays > 0 && (
+                  <p className="text-[11px] font-bold text-[#0369A1] dark:text-[#7DD3FC] mt-0.5">
+                    {language === 'bn'
+                      ? `+ ${formatNumberLocalized(authoritativeEl.refusedLeavePreservedDays, language)} দিন প্রত্যাখ্যাত ছুটি সংরক্ষিত`
+                      : `+ ${formatNumberLocalized(authoritativeEl.refusedLeavePreservedDays, language)}d refused preserved`}
+                  </p>
+                )}
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[var(--text-secondary)]">
+              <span>
+                {language === 'bn' ? 'বয়স শ্রেণি (ধারা ১১৭):' : 'Age class (Sec. 117):'}{' '}
+                <strong className="text-[var(--text-primary)]">
+                  {authoritativeEl.ageClassification === 'adult'
+                    ? language === 'bn'
+                      ? 'প্রাপ্তবয়স্ক (১৮+)'
+                      : 'Adult (18+)'
+                    : authoritativeEl.ageClassification === 'adolescent'
+                      ? language === 'bn'
+                        ? 'কিশোর (১৪–১৭)'
+                        : 'Adolescent (14–17)'
+                      : language === 'bn'
+                        ? 'অযাচাইকৃত (জন্মতারিখ নেই)'
+                        : 'Unverified (no DOB)'}
+                </strong>
+              </span>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="text-[var(--text-muted)]">{authoritativeEl.appliedLegalSection}</span>
             </div>
             {!authoritativeEl.eligibleServiceCompleted && (
               <p className="text-xs font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-center gap-1.5">

@@ -7,6 +7,7 @@ import type {
   PaySlip,
   WageGrade,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import { matchesScopedUser, roundCurrency } from './salaryCore';
 import { calculateMonthSalary } from './salaryEngine';
@@ -104,6 +105,7 @@ export interface BuildYearlyReportParams {
   leaves?: LeaveRequest[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   paySlips: PaySlip[];
   language: LanguagePref;
   labels?: {
@@ -128,6 +130,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     leaves = [],
     holidayEvents = [],
     weeklyOffDay = 5,
+    workplaceSettingsVersions,
     paySlips,
     language,
     labels = {
@@ -216,6 +219,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
         holidayEvents,
         weeklyOffDay,
         manualTargetBonus: profile.target_bonus ?? 0,
+        workplaceSettingsVersions,
       });
       const bonuses = round2(calc.attendanceBonus + calc.targetBonus + calc.festivalBonus);
       const otCombined = round2(calc.otAmount + calc.allowances);

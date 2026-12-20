@@ -32,6 +32,7 @@ export const SalaryPage: React.FC = () => {
     leaves,
     holidayEvents,
     leavePolicy,
+    workplaceSettingsVersions,
     paySlips,
     savePaySlip,
   } = useApp();
@@ -157,6 +158,7 @@ export const SalaryPage: React.FC = () => {
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
       paySlips,
+      workplaceSettingsVersions,
     });
   }, [
     activeGrade,
@@ -170,6 +172,7 @@ export const SalaryPage: React.FC = () => {
     paySlips,
     profile,
     selectedYear,
+    workplaceSettingsVersions,
   ]);
 
   // Build detailed data for <PaySlipView /> when a month is selected
@@ -233,6 +236,7 @@ export const SalaryPage: React.FC = () => {
       advanceDeduction: Math.max(0, Number(advanceInput) || 0),
       otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
       includeFestivalBonus,
+      workplaceSettingsVersions,
     });
 
     return {

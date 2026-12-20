@@ -58,6 +58,60 @@ export type WageVerificationStatus =
   | LegalWageScheduleStatus;
 export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'O+' | 'O-' | 'AB+' | 'AB-';
 export type Gender = 'male' | 'female';
+export type WorkerAgeClassification = 'adult' | 'adolescent' | 'unverified';
+export type ConfigProvenance = 'user_entered' | 'verified_source' | 'system_default' | 'unverified';
+
+export interface WorkplaceBreakInterval {
+  id: string;
+  start_time: string; // HH:mm
+  end_time: string; // HH:mm
+  duration_minutes: number;
+  is_paid: boolean;
+}
+
+export interface WorkplaceAllowanceRule {
+  snack_bill_amount: number | null;
+  snack_bill_provenance: ConfigProvenance;
+  snack_trigger_condition: string;
+  night_bill_amount: number | null;
+  night_bill_provenance: ConfigProvenance;
+  night_trigger_condition: string;
+}
+
+export interface WorkplaceCompensationConfig {
+  wage_basis: 'statutory_schedule' | 'contractual' | 'unverified';
+  wage_basis_provenance: ConfigProvenance;
+  basic_component: number | null;
+  basic_provenance: ConfigProvenance;
+  da_component: number | null;
+  da_provenance: ConfigProvenance;
+  /** Explicit ad-hoc / interim allowance kept strictly separate from statutory Basic/DA. */
+  adhoc_interim_allowance: number | null;
+  adhoc_interim_label: string;
+  adhoc_interim_provenance: ConfigProvenance;
+  source_note: string;
+  verification_status: 'verified' | 'unverified';
+}
+
+export interface WorkplaceSettingsVersion {
+  id: string;
+  effective_from: string; // YYYY-MM-DD
+  effective_to?: string | null; // YYYY-MM-DD (inclusive) or null for open-ended
+  // Shift & working time
+  shift_start: string | null; // HH:mm
+  shift_end: string | null; // HH:mm
+  normal_daily_working_hours: number | null;
+  break_duration_minutes: number | null;
+  break_intervals: WorkplaceBreakInterval[];
+  is_break_paid: boolean | null;
+  weekly_off_day: number; // 0=Sun ... 5=Fri ... 6=Sat
+  shift_provenance: ConfigProvenance;
+  // Allowance rules
+  allowances: WorkplaceAllowanceRule;
+  // Compensation configuration
+  compensation: WorkplaceCompensationConfig;
+  updated_at?: string;
+}
 
 export interface WageScheduleMetadata {
   id: WageScheduleId;
@@ -149,6 +203,8 @@ export interface WorkerProfile {
   grade_id: string | null;
   designation?: string;
   gender?: Gender | '';
+  /** Optional user-entered Date of Birth (YYYY-MM-DD) used solely for Sec. 117 age-aware earned leave classification; stored locally in user-scoped cache (no DB migration). */
+  date_of_birth?: string | null;
   blood_group?: BloodGroup | '';
   height?: string;
   weight?: number | null;
@@ -308,6 +364,12 @@ export interface LeaveBalanceSnapshot {
   encashment: number;
   remaining_balance: number;
   capped_at_limit: boolean;
+  /** Phase 4.4: Refused leave days under Sec. 117(7) preserved separately beyond normal accumulation cap. */
+  refused_leave_preserved?: number;
+  /** Phase 4.4: Normal statutory accumulation cap before separately tracked refused leave. */
+  normal_cap_days?: number;
+  /** Phase 4.4: Legal age classification evaluated at reference date. */
+  age_classification?: WorkerAgeClassification;
 }
 
 export type HolidayEventStatus = 'scheduled' | 'active' | 'taken' | 'cancelled';

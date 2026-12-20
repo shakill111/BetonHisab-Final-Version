@@ -57,6 +57,7 @@ import {
   validateGeneralDutyInput,
 } from '../utils/fridayDutyEngine';
 import { resolveEffectiveHourlyOtRate, scopeRecordsByOwner } from '../utils/salaryCore';
+import { resolveAllowanceRatesForDate } from '../utils/workplaceSettingsResolver';
 
 interface DailyLogBottomSheetProps {
   isOpen: boolean;
@@ -239,6 +240,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     attendance,
     overtime,
     leavePolicy,
+    workplaceSettingsVersions,
     upsertAttendanceAndOt,
     upsertOvertimeOnly,
     deleteDayLog,
@@ -587,8 +589,20 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     dearnessAllowance: profile.dearness_allowance ?? 0,
     isContractualUnverified: activeGrade.is_contractual_unverified,
   });
-  const snackAmount = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
-  const nightAmount = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
+  const dateAllowanceRates = useMemo(
+    () =>
+      resolveAllowanceRatesForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: date,
+        profileSnackRate: profile.snack_bill_rate,
+        profileNightRate: profile.night_bill_rate,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [workplaceSettingsVersions, date, profile.snack_bill_rate, profile.night_bill_rate]
+  );
+  const snackAmount = dateAllowanceRates.snackRate;
+  const nightAmount = dateAllowanceRates.nightRate;
 
   const generalDutyRangeCalc = useMemo(
     () =>

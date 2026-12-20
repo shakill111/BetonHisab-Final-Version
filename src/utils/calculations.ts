@@ -6,6 +6,7 @@ import type {
   WageGrade,
   WageScheduleId,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
@@ -353,6 +354,7 @@ export function calculateMonthlyPayroll(params: {
   otherDeduction?: number;
   attendanceBonusMinPresentDays?: number;
   otCalculationMode?: 'auto' | 'live';
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): MonthlyPayrollSummary {
   const {
     monthYear,
@@ -370,6 +372,7 @@ export function calculateMonthlyPayroll(params: {
     otherDeduction = 0,
     attendanceBonusMinPresentDays,
     otCalculationMode = 'auto',
+    workplaceSettingsVersions,
   } = params;
 
   const [yrRaw, moRaw] = monthYear.split('-').map(Number);
@@ -392,6 +395,7 @@ export function calculateMonthlyPayroll(params: {
     includeFestivalBonus,
     attendanceBonusMinPresentDays,
     otCalculationMode,
+    workplaceSettingsVersions,
   });
 
   const nonBasicAllowances = roundCurrency(

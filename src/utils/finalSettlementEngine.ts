@@ -1,12 +1,15 @@
 import type {
   AttendanceRecord,
+  EstablishmentType,
   HolidayEvent,
   LanguagePref,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
   WageGrade,
+  WorkerAgeClassification,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
@@ -38,8 +41,12 @@ import { isExtraWageHolidayDutyRecord, isOvertimeOnlyDutyRecord } from './friday
 import {
   ACTIVE_LEAVE_STATUSES,
   DEFAULT_WEEKLY_OFF_DAY,
+  classifyWorkerAgeForDate,
   isConfiguredWeeklyOffDate,
+  resolveSection117EarnedLeaveRule,
+  type Section117RuleResolution,
 } from './leaveHolidayEngine';
+import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
 export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
@@ -751,6 +758,8 @@ export interface AppSettlementReconciliation {
     hybridWorkedDays: number;
     approvedAnnualLeaveTakenDays: number;
     firstLoggedDate: string | null;
+    ageClassification?: WorkerAgeClassification;
+    section117Rule?: Section117RuleResolution;
   };
   unpaid: {
     unpaidMonths: UnpaidMonthReconciliation[];
@@ -867,6 +876,9 @@ export function reconcileAppDataForSettlement(params: {
   paySlips: PaySlip[];
   holidayEvents?: HolidayEvent[];
   weeklyOffDay?: number;
+  establishmentType?: EstablishmentType;
+  dateOfBirth?: string | null;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): AppSettlementReconciliation {
   const {
     userId = '',
@@ -879,6 +891,9 @@ export function reconcileAppDataForSettlement(params: {
     leaves,
     paySlips,
     weeklyOffDay = DEFAULT_WEEKLY_OFF_DAY,
+    establishmentType = 'factory',
+    dateOfBirth = profile.date_of_birth ?? null,
+    workplaceSettingsVersions = [],
   } = params;
 
   const tenure = calculateServiceTenure(joinDate, separationDate);
@@ -990,11 +1005,22 @@ export function reconcileAppDataForSettlement(params: {
   const uncertainOtDates: string[] = [];
   const hasVerifiedGrade = !grade.is_contractual_unverified;
   for (const o of userOt) {
+    const entryRates =
+      workplaceSettingsVersions.length > 0
+        ? resolveAllowanceRatesForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: o.date,
+            profileSnackRate: snackRate,
+            profileNightRate: nightRate,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : { snackRate, nightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry: o,
       hourlyOtRate,
-      snackRate,
-      nightRate,
+      snackRate: entryRates.snackRate,
+      nightRate: entryRates.nightRate,
       mode: 'auto',
       hasGrade: hasVerifiedGrade,
     });
@@ -1153,11 +1179,22 @@ export function reconcileAppDataForSettlement(params: {
     const mOtWarnings: OtBreakdownWarning[] = [];
     if (mOt.length > 0) {
       for (const o of mOt) {
+        const entryRates =
+          workplaceSettingsVersions.length > 0
+            ? resolveAllowanceRatesForDate({
+                versions: workplaceSettingsVersions,
+                referenceDate: o.date,
+                profileSnackRate: snackRate,
+                profileNightRate: nightRate,
+                defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+                defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+              })
+            : { snackRate, nightRate };
         const resolved = resolveOvertimeEntryBreakdown({
           entry: o,
           hourlyOtRate,
-          snackRate,
-          nightRate,
+          snackRate: entryRates.snackRate,
+          nightRate: entryRates.nightRate,
           mode: 'auto',
           hasGrade: hasVerifiedGrade,
         });
@@ -1310,6 +1347,16 @@ export function reconcileAppDataForSettlement(params: {
   );
   const pendingDeductions = roundCurrency(pendingAdvanceDeduction + pendingOtherDeduction);
 
+  const ageRes = classifyWorkerAgeForDate({
+    dateOfBirth,
+    referenceDate: separationDate,
+  });
+  const section117Rule = resolveSection117EarnedLeaveRule({
+    establishmentType,
+    ageClassification: ageRes.classification,
+    referenceDate: separationDate,
+  });
+
   return {
     isValidRange,
     basicWage,
@@ -1323,6 +1370,8 @@ export function reconcileAppDataForSettlement(params: {
       hybridWorkedDays,
       approvedAnnualLeaveTakenDays,
       firstLoggedDate,
+      ageClassification: ageRes.classification,
+      section117Rule,
     },
     unpaid: {
       unpaidMonths,

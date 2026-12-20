@@ -139,6 +139,7 @@ export const HistoryPage: React.FC = () => {
     leaves,
     holidayEvents,
     leavePolicy,
+    workplaceSettingsVersions,
   } = useApp();
 
   const today = getTodayIsoDate();
@@ -210,8 +211,9 @@ export const HistoryPage: React.FC = () => {
       leaves,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
+      workplaceSettingsVersions,
     });
-  }, [activeGrade, activeUserId, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile]);
+  }, [activeGrade, activeUserId, attendance, holidayEvents, leavePolicy.weekly_off_day, leaves, monthYear, overtime, profile, workplaceSettingsVersions]);
 
   const leadingEmptyCells = useMemo(() => {
     if (!days.length) return 0;

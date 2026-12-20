@@ -134,6 +134,7 @@ export const FinalSettlementPage: React.FC = () => {
     leaves,
     holidayEvents,
     leavePolicy,
+    workplaceSettingsVersions,
     paySlips,
   } = useApp();
 
@@ -262,6 +263,9 @@ export const FinalSettlementPage: React.FC = () => {
         paySlips,
         holidayEvents,
         weeklyOffDay: leavePolicy.weekly_off_day,
+        establishmentType: leavePolicy.establishment_type,
+        dateOfBirth: profile.date_of_birth,
+        workplaceSettingsVersions,
       }),
     [
       activeGrade,
@@ -270,11 +274,13 @@ export const FinalSettlementPage: React.FC = () => {
       holidayEvents,
       joinDate,
       leavePolicy.weekly_off_day,
+      leavePolicy.establishment_type,
       leaves,
       overtime,
       paySlips,
       profile,
       separationDate,
+      workplaceSettingsVersions,
     ]
   );
 

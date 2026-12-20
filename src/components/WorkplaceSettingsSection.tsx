@@ -1,0 +1,643 @@
+import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import toast from 'react-hot-toast';
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Plus,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
+import { BottomSheet } from './BottomSheet';
+import { ModernSelect, type ModernSelectOption } from './ModernSelect';
+import { useApp } from '../context/AppContext';
+import type { ConfigProvenance, WorkplaceSettingsVersion } from '../types/rmg';
+import { formatDateLocalized, getTodayIsoDate } from '../utils/dateHelpers';
+import {
+  classifyWorkerAgeForDate,
+  resolveSection117EarnedLeaveRule,
+} from '../utils/leaveHolidayEngine';
+import { createBlankWorkplaceSettingsVersion } from '../utils/workplaceSettingsResolver';
+
+function provenanceLabel(prov: ConfigProvenance, bn: boolean): string {
+  switch (prov) {
+    case 'verified_source':
+      return bn ? 'যাচাইকৃত উৎস' : 'Verified source';
+    case 'user_entered':
+      return bn ? 'আপনার প্রদত্ত' : 'User entered';
+    case 'system_default':
+      return bn ? 'সিস্টেম ডিফল্ট' : 'System default';
+    case 'unverified':
+    default:
+      return bn ? 'অযাচাইকৃত' : 'Unverified';
+  }
+}
+
+function provenanceBadgeClass(prov: ConfigProvenance): string {
+  switch (prov) {
+    case 'verified_source':
+      return 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]';
+    case 'user_entered':
+      return 'border-[#0EA5E9]/40 bg-[#0EA5E9]/12 text-[#0369A1] dark:text-[#7DD3FC]';
+    case 'system_default':
+      return 'border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]';
+    case 'unverified':
+    default:
+      return 'border-[#D97706]/40 bg-[#D97706]/12 text-[#92400E] dark:text-[#FCD34D]';
+  }
+}
+
+const WEEKDAY_OPTIONS_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const WEEKDAY_OPTIONS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export const WorkplaceSettingsSection: React.FC = () => {
+  const {
+    language,
+    profile,
+    leavePolicy,
+    workplaceSettingsVersions,
+    activeWorkplaceSettings,
+    saveWorkplaceSettingsVersion,
+    deleteWorkplaceSettingsVersion,
+    updateProfile,
+  } = useApp();
+  const bn = language === 'bn';
+  const todayIso = getTodayIsoDate();
+
+  const [dobInput, setDobInput] = useState(profile.date_of_birth ?? '');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [effectiveFrom, setEffectiveFrom] = useState(todayIso);
+  const [effectiveTo, setEffectiveTo] = useState('');
+  const [shiftStart, setShiftStart] = useState('');
+  const [shiftEnd, setShiftEnd] = useState('');
+  const [normalHours, setNormalHours] = useState('');
+  const [breakMinutes, setBreakMinutes] = useState('');
+  const [breakPaid, setBreakPaid] = useState<'unknown' | 'paid' | 'unpaid'>('unknown');
+  const [weeklyOffDay, setWeeklyOffDay] = useState<number>(leavePolicy.weekly_off_day);
+  const [snackAmount, setSnackAmount] = useState('');
+  const [snackCondition, setSnackCondition] = useState('');
+  const [nightAmount, setNightAmount] = useState('');
+  const [nightCondition, setNightCondition] = useState('');
+  const [adhocAllowance, setAdhocAllowance] = useState('');
+  const [adhocLabel, setAdhocLabel] = useState('');
+  const [sourceNote, setSourceNote] = useState('');
+
+  const ageCheck = useMemo(
+    () =>
+      classifyWorkerAgeForDate({
+        dateOfBirth: profile.date_of_birth,
+        referenceDate: todayIso,
+      }),
+    [profile.date_of_birth, todayIso]
+  );
+
+  const sec117Info = useMemo(
+    () =>
+      resolveSection117EarnedLeaveRule({
+        establishmentType: leavePolicy.establishment_type,
+        ageClassification: ageCheck.classification,
+        referenceDate: todayIso,
+      }),
+    [leavePolicy.establishment_type, ageCheck.classification, todayIso]
+  );
+
+  const weekdayOptions = useMemo<ModernSelectOption[]>(
+    () =>
+      [0, 1, 2, 3, 4, 5, 6].map((d) => ({
+        value: String(d),
+        label: bn ? WEEKDAY_OPTIONS_BN[d] : WEEKDAY_OPTIONS_EN[d],
+      })),
+    [bn]
+  );
+
+  const openNewVersion = () => {
+    setEditingId(null);
+    setEffectiveFrom(todayIso);
+    setEffectiveTo('');
+    setShiftStart(activeWorkplaceSettings.shiftStart ?? '');
+    setShiftEnd(activeWorkplaceSettings.shiftEnd ?? '');
+    setNormalHours(
+      activeWorkplaceSettings.normalDailyWorkingHours !== null
+        ? String(activeWorkplaceSettings.normalDailyWorkingHours)
+        : ''
+    );
+    setBreakMinutes(
+      activeWorkplaceSettings.breakDurationMinutes !== null
+        ? String(activeWorkplaceSettings.breakDurationMinutes)
+        : ''
+    );
+    setBreakPaid(
+      activeWorkplaceSettings.isBreakPaid === true
+        ? 'paid'
+        : activeWorkplaceSettings.isBreakPaid === false
+          ? 'unpaid'
+          : 'unknown'
+    );
+    setWeeklyOffDay(activeWorkplaceSettings.weeklyOffDay);
+    setSnackAmount(
+      activeWorkplaceSettings.snackBillAmount !== null
+        ? String(activeWorkplaceSettings.snackBillAmount)
+        : ''
+    );
+    setSnackCondition(activeWorkplaceSettings.snackTriggerCondition);
+    setNightAmount(
+      activeWorkplaceSettings.nightBillAmount !== null
+        ? String(activeWorkplaceSettings.nightBillAmount)
+        : ''
+    );
+    setNightCondition(activeWorkplaceSettings.nightTriggerCondition);
+    setAdhocAllowance(
+      activeWorkplaceSettings.compensation.adhoc_interim_allowance !== null
+        ? String(activeWorkplaceSettings.compensation.adhoc_interim_allowance)
+        : ''
+    );
+    setAdhocLabel(activeWorkplaceSettings.compensation.adhoc_interim_label);
+    setSourceNote(activeWorkplaceSettings.compensation.source_note);
+    setSheetOpen(true);
+  };
+
+  const handleSaveDob = async () => {
+    const clean = dobInput.trim();
+    await updateProfile({ date_of_birth: clean || null });
+    toast.success(bn ? 'জন্মতারিখ সংরক্ষিত হয়েছে (স্থানীয়ভাবে)' : 'Date of birth saved locally');
+  };
+
+  const handleSaveVersion = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveFrom.trim()) {
+      toast.error(bn ? 'কার্যকর তারিখ নির্বাচন করুন' : 'Select an effective date');
+      return;
+    }
+
+    const base = createBlankWorkplaceSettingsVersion({
+      id: editingId ?? `wps-${Date.now()}`,
+      effectiveFrom: effectiveFrom.trim(),
+      weeklyOffDay,
+    });
+
+    const parsedHours = normalHours.trim() === '' ? null : Math.max(0, Number(normalHours) || 0);
+    const parsedBreak = breakMinutes.trim() === '' ? null : Math.max(0, Math.round(Number(breakMinutes) || 0));
+    const parsedSnack = snackAmount.trim() === '' ? null : Math.max(0, Number(snackAmount) || 0);
+    const parsedNight = nightAmount.trim() === '' ? null : Math.max(0, Number(nightAmount) || 0);
+    const parsedAdhoc = adhocAllowance.trim() === '' ? null : Math.max(0, Number(adhocAllowance) || 0);
+
+    const hasShiftCore = Boolean(
+      shiftStart.trim() && shiftEnd.trim() && parsedHours !== null && parsedBreak !== null
+    );
+
+    const version: WorkplaceSettingsVersion = {
+      ...base,
+      effective_to: effectiveTo.trim() || null,
+      shift_start: shiftStart.trim() || null,
+      shift_end: shiftEnd.trim() || null,
+      normal_daily_working_hours: parsedHours,
+      break_duration_minutes: parsedBreak,
+      is_break_paid: breakPaid === 'paid' ? true : breakPaid === 'unpaid' ? false : null,
+      weekly_off_day: weeklyOffDay,
+      shift_provenance: hasShiftCore ? 'user_entered' : 'unverified',
+      allowances: {
+        snack_bill_amount: parsedSnack,
+        snack_bill_provenance: parsedSnack !== null ? 'user_entered' : 'unverified',
+        snack_trigger_condition: snackCondition.trim(),
+        night_bill_amount: parsedNight,
+        night_bill_provenance: parsedNight !== null ? 'user_entered' : 'unverified',
+        night_trigger_condition: nightCondition.trim(),
+      },
+      compensation: {
+        ...base.compensation,
+        adhoc_interim_allowance: parsedAdhoc,
+        adhoc_interim_label: adhocLabel.trim(),
+        adhoc_interim_provenance: parsedAdhoc !== null ? 'user_entered' : 'unverified',
+        source_note: sourceNote.trim(),
+        verification_status: 'unverified',
+      },
+    };
+
+    saveWorkplaceSettingsVersion(version);
+    toast.success(
+      bn
+        ? 'নতুন কার্যকর সেটিংস সংরক্ষিত হয়েছে (আগের ইতিহাস অপরিবর্তিত)'
+        : 'Date-effective settings saved (history preserved)'
+    );
+    setSheetOpen(false);
+  };
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, delay: 0.08 }}
+      className="rounded-3xl glossy-card p-5 space-y-4"
+    >
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+              {bn ? 'ব্যক্তিগত কর্মক্ষেত্রের সেটিংস' : 'Personal Workplace Settings'}
+            </h2>
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">
+              {bn
+                ? 'শুধুমাত্র আপনার নিজের রেকর্ডের জন্য (তারিখভিত্তিক)'
+                : 'Date-effective rules for your personal records only'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={openNewVersion}
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-2xl liquid-neon-btn px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{bn ? 'নতুন নিয়ম' : 'New Rule'}</span>
+        </button>
+      </div>
+
+      {/* Optional Date of Birth for Sec. 117 Age Classification */}
+      <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-extrabold text-[var(--text-primary)]">
+            {bn ? 'জন্মতারিখ (অর্জিত ছুটির ধারা ১১৭)' : 'Date of Birth (Sec. 117 Earned Leave)'}
+          </p>
+          <span
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${
+              ageCheck.classification === 'adult'
+                ? 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]'
+                : ageCheck.classification === 'adolescent'
+                  ? 'border-[#0EA5E9]/40 bg-[#0EA5E9]/12 text-[#0369A1] dark:text-[#7DD3FC]'
+                  : 'border-[#D97706]/40 bg-[#D97706]/12 text-[#92400E] dark:text-[#FCD34D]'
+            }`}
+          >
+            {ageCheck.classification === 'adult'
+              ? bn
+                ? 'প্রাপ্তবয়স্ক (১৮+)'
+                : 'Adult (18+)'
+              : ageCheck.classification === 'adolescent'
+                ? bn
+                  ? 'কিশোর (১৪–১৭)'
+                  : 'Adolescent (14–17)'
+                : bn
+                  ? 'অযাচাইকৃত'
+                  : 'Unverified'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="date"
+            aria-label={bn ? 'জন্মতারিখ' : 'Date of Birth'}
+            value={dobInput}
+            max={todayIso}
+            onChange={(e) => setDobInput(e.target.value)}
+            className="app-input flex-1 min-w-0 text-xs tabular-nums dark:[color-scheme:dark]"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSaveDob()}
+            className="min-h-[40px] shrink-0 rounded-xl glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
+          >
+            {bn ? 'সংরক্ষণ' : 'Save'}
+          </button>
+        </div>
+        <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+          {sec117Info.note}
+        </p>
+      </div>
+
+      {/* Active Snapshot Summary */}
+      <div className="grid grid-cols-2 gap-2.5 text-xs">
+        <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3 space-y-1">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-bold text-[var(--text-muted)] flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {bn ? 'শিফট ও বিরতি' : 'Shift & Break'}
+            </span>
+            <span
+              className={`rounded border px-1.5 py-[1px] text-[9px] font-bold ${provenanceBadgeClass(
+                activeWorkplaceSettings.shiftProvenance
+              )}`}
+            >
+              {provenanceLabel(activeWorkplaceSettings.shiftProvenance, bn)}
+            </span>
+          </div>
+          {activeWorkplaceSettings.shiftDataStatus === 'configured' ? (
+            <p className="font-extrabold text-[var(--text-primary)] tabular-nums">
+              {activeWorkplaceSettings.shiftStart}–{activeWorkplaceSettings.shiftEnd} (
+              {activeWorkplaceSettings.normalDailyWorkingHours}h, {activeWorkplaceSettings.breakDurationMinutes}m)
+            </p>
+          ) : (
+            <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FCD34D] flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {bn ? 'তথ্য অসম্পূর্ণ (অনুমান করা হয়নি)' : 'Missing info (not assumed)'}
+            </p>
+          )}
+        </div>
+
+        <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3 space-y-1">
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-bold text-[var(--text-muted)]">
+              {bn ? 'নাস্তা / নাইট বিল' : 'Snack / Night'}
+            </span>
+            <span
+              className={`rounded border px-1.5 py-[1px] text-[9px] font-bold ${provenanceBadgeClass(
+                activeWorkplaceSettings.snackBillProvenance
+              )}`}
+            >
+              {provenanceLabel(activeWorkplaceSettings.snackBillProvenance, bn)}
+            </span>
+          </div>
+          <p className="font-extrabold text-[var(--text-primary)] tabular-nums">
+            ৳{activeWorkplaceSettings.snackBillAmount ?? '—'} / ৳
+            {activeWorkplaceSettings.nightBillAmount ?? '—'}
+          </p>
+        </div>
+      </div>
+
+      {activeWorkplaceSettings.compensation.adhoc_interim_allowance !== null &&
+        activeWorkplaceSettings.compensation.adhoc_interim_allowance > 0 && (
+          <div className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 p-3 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2">
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              {bn
+                ? `অতিরিক্ত/অন্তর্বর্তীকালীন ভাতা (৳${activeWorkplaceSettings.compensation.adhoc_interim_allowance}) মূল বেতন/মহার্ঘ ভাতা থেকে আলাদা রাখা হয়েছে।`
+                : `Ad-hoc/interim allowance (৳${activeWorkplaceSettings.compensation.adhoc_interim_allowance}) is kept separate from statutory Basic/DA.`}
+            </span>
+          </div>
+        )}
+
+      {/* Version History */}
+      {workplaceSettingsVersions.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
+            {bn ? 'তারিখভিত্তিক সংস্করণ ইতিহাস' : 'Effective-Dated History'}
+          </p>
+          <ul className="divide-y divide-[var(--border-subtle)] text-xs">
+            {[...workplaceSettingsVersions].reverse().map((ver) => (
+              <li key={ver.id} className="py-2 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-extrabold text-[var(--text-primary)] tabular-nums flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                    <span>
+                      {formatDateLocalized(ver.effective_from, language)}
+                      {ver.effective_to ? ` → ${formatDateLocalized(ver.effective_to, language)}` : bn ? ' → চলমান' : ' → Current'}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                    {ver.shift_start && ver.shift_end
+                      ? `${ver.shift_start}–${ver.shift_end}`
+                      : bn
+                        ? 'শিফট অনির্ধারিত'
+                        : 'Shift unset'}{' '}
+                    · ৳{ver.allowances.snack_bill_amount ?? '—'}/৳{ver.allowances.night_bill_amount ?? '—'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteWorkplaceSettingsVersion(ver.id)}
+                  aria-label={bn ? 'মুছুন' : 'Delete'}
+                  className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[#FF4545]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Add / Edit Date-Effective Rule Sheet */}
+      <BottomSheet
+        isOpen={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={bn ? 'তারিখভিত্তিক কর্মক্ষেত্রের নিয়ম' : 'Date-Effective Workplace Rule'}
+        historyId="workplace-settings-sheet"
+        onRestore={() => setSheetOpen(true)}
+      >
+        <form onSubmit={handleSaveVersion} className="space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'কার্যকর শুরু' : 'Effective From'}
+              </label>
+              <input
+                type="date"
+                required
+                value={effectiveFrom}
+                onChange={(e) => setEffectiveFrom(e.target.value)}
+                className="app-input tabular-nums dark:[color-scheme:dark]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'কার্যকর শেষ (ঐচ্ছিক)' : 'Effective To (optional)'}
+              </label>
+              <input
+                type="date"
+                value={effectiveTo}
+                onChange={(e) => setEffectiveTo(e.target.value)}
+                className="app-input tabular-nums dark:[color-scheme:dark]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'শিফট শুরু' : 'Shift Start'}
+              </label>
+              <input
+                type="time"
+                value={shiftStart}
+                onChange={(e) => setShiftStart(e.target.value)}
+                className="app-input tabular-nums dark:[color-scheme:dark]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'শিফট শেষ' : 'Shift End'}
+              </label>
+              <input
+                type="time"
+                value={shiftEnd}
+                onChange={(e) => setShiftEnd(e.target.value)}
+                className="app-input tabular-nums dark:[color-scheme:dark]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'দৈনিক ঘণ্টা' : 'Daily Hours'}
+              </label>
+              <input
+                type="number"
+                step="0.5"
+                min="0"
+                max="24"
+                value={normalHours}
+                onChange={(e) => setNormalHours(e.target.value)}
+                placeholder="8"
+                className="app-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'বিরতি (মিনিট)' : 'Break (min)'}
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="240"
+                value={breakMinutes}
+                onChange={(e) => setBreakMinutes(e.target.value)}
+                placeholder="60"
+                className="app-input tabular-nums"
+              />
+            </div>
+            <div className="min-w-0">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'বিরতির ধরন' : 'Break Pay'}
+              </label>
+              <ModernSelect
+                ariaLabel={bn ? 'বিরতির ধরন' : 'Break Pay'}
+                value={breakPaid}
+                onChange={(v) => setBreakPaid(v as 'unknown' | 'paid' | 'unpaid')}
+                options={[
+                  { value: 'unknown', label: bn ? 'অজানা' : 'Unknown' },
+                  { value: 'paid', label: bn ? 'সবেতন' : 'Paid' },
+                  { value: 'unpaid', label: bn ? 'অবৈতনিক' : 'Unpaid' },
+                ]}
+                menuMinWidth={130}
+                className="w-full min-w-0 text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              {bn ? 'সাপ্তাহিক ছুটির দিন' : 'Weekly Off-Day'}
+            </label>
+            <ModernSelect
+              ariaLabel={bn ? 'সাপ্তাহিক ছুটির দিন' : 'Weekly Off-Day'}
+              value={String(weeklyOffDay)}
+              onChange={(v) => setWeeklyOffDay(Number(v))}
+              options={weekdayOptions}
+              menuMinWidth={180}
+              className="w-full text-xs sm:text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'নাস্তা বিল (৳)' : 'Snack Bill (৳)'}
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={snackAmount}
+                onChange={(e) => setSnackAmount(e.target.value)}
+                className="app-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'নাইট বিল (৳)' : 'Night Bill (৳)'}
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={nightAmount}
+                onChange={(e) => setNightAmount(e.target.value)}
+                className="app-input tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'নাস্তা বিলের শর্ত' : 'Snack Trigger'}
+              </label>
+              <input
+                type="text"
+                value={snackCondition}
+                onChange={(e) => setSnackCondition(e.target.value)}
+                placeholder={bn ? 'যেমন: রাত ৮টার পর' : 'e.g. after 8 PM'}
+                className="app-input text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'নাইট বিলের শর্ত' : 'Night Trigger'}
+              </label>
+              <input
+                type="text"
+                value={nightCondition}
+                onChange={(e) => setNightCondition(e.target.value)}
+                placeholder={bn ? 'যেমন: রাত ১০টার পর' : 'e.g. after 10 PM'}
+                className="app-input text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)]">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'অন্তর্বর্তীকালীন ভাতা (৳)' : 'Ad-hoc Allowance (৳)'}
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={adhocAllowance}
+                onChange={(e) => setAdhocAllowance(e.target.value)}
+                className="app-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+                {bn ? 'ভাতার বিবরণ' : 'Allowance Label'}
+              </label>
+              <input
+                type="text"
+                value={adhocLabel}
+                onChange={(e) => setAdhocLabel(e.target.value)}
+                className="app-input text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+              {bn ? 'উৎস / নোট (ঐচ্ছিক)' : 'Source / Note (optional)'}
+            </label>
+            <input
+              type="text"
+              value={sourceNote}
+              onChange={(e) => setSourceNote(e.target.value)}
+              className="app-input text-xs"
+            />
+          </div>
+
+          <p className="text-[11px] font-medium text-[var(--text-muted)]">
+            {bn
+              ? 'নতুন কার্যকর তারিখ দিলে পুরোনো হিসাব ও লক করা পে-স্লিপ অপরিবর্তিত থাকে।'
+              : 'Saving with a new effective date never alters historical logs or locked pay slips.'}
+          </p>
+
+          <button
+            type="submit"
+            className="w-full min-h-[46px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+          >
+            {bn ? 'নিয়ম সংরক্ষণ করুন' : 'Save Effective Rule'}
+          </button>
+        </form>
+      </BottomSheet>
+    </motion.section>
+  );
+};

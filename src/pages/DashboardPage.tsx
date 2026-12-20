@@ -77,6 +77,7 @@ export const DashboardPage: React.FC = () => {
     leaveRules,
     leaveAdjustments,
     leavePolicy,
+    workplaceSettingsVersions,
     unreadCount,
     holidayCompensationTarget,
     completedHolidayAdjustments,
@@ -113,8 +114,9 @@ export const DashboardPage: React.FC = () => {
       leaves,
       holidayEvents,
       weeklyOffDay: leavePolicy.weekly_off_day,
+      workplaceSettingsVersions,
     });
-  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day]);
+  }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, holidayEvents, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
 
   const presentDays = payroll.presentDays;
 

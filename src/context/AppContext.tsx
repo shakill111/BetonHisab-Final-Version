@@ -39,7 +39,18 @@ import type {
   WageGrade,
   WageScheduleId,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
+import {
+  type ResolvedWorkplaceSettings,
+  loadUserDobFromStorage,
+  loadWorkplaceSettingsVersions,
+  resolveAllowanceRatesForDate,
+  resolveWorkplaceSettingsForDate,
+  saveUserDobToStorage,
+  saveWorkplaceSettingsVersions,
+  upsertWorkplaceSettingsVersion,
+} from '../utils/workplaceSettingsResolver';
 import { resolveAlternativeHolidayStatus } from '../utils/fridayDutyEngine';
 import {
   applyLeaveStatusTransition,
@@ -394,6 +405,10 @@ interface AppContextValue {
   leaveRules: LeaveCategoryRule[];
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
+  workplaceSettingsVersions: WorkplaceSettingsVersion[];
+  activeWorkplaceSettings: ResolvedWorkplaceSettings;
+  saveWorkplaceSettingsVersion: (version: WorkplaceSettingsVersion) => void;
+  deleteWorkplaceSettingsVersion: (versionId: string) => void;
   paySlips: PaySlip[];
   notificationPrefs: NotificationPreferences;
   holidayCompensationTarget: number;
@@ -560,6 +575,62 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const notifyNetworkFailure = useCallback(() => {
     toast.error(i18nConfig.t('common.networkError'), { id: 'network-error-toast' });
   }, []);
+
+  const activeUserIdForSettings = state.user?.id ?? state.profile.id ?? '';
+  const [workplaceSettingsVersions, setWorkplaceSettingsVersions] = useState<
+    WorkplaceSettingsVersion[]
+  >(() => (activeUserIdForSettings ? loadWorkplaceSettingsVersions(activeUserIdForSettings) : []));
+  const workplaceSettingsRef = useRef<WorkplaceSettingsVersion[]>(workplaceSettingsVersions);
+  workplaceSettingsRef.current = workplaceSettingsVersions;
+
+  useEffect(() => {
+    if (!activeUserIdForSettings) {
+      setWorkplaceSettingsVersions([]);
+      return;
+    }
+    setWorkplaceSettingsVersions(loadWorkplaceSettingsVersions(activeUserIdForSettings));
+    const storedDob = loadUserDobFromStorage(activeUserIdForSettings);
+    if (storedDob && stateRef.current.profile.date_of_birth !== storedDob) {
+      setState((prev) =>
+        prev.profile.date_of_birth === storedDob
+          ? prev
+          : { ...prev, profile: { ...prev.profile, date_of_birth: storedDob } }
+      );
+    }
+  }, [activeUserIdForSettings]);
+
+  const saveWorkplaceSettingsVersion = useCallback((version: WorkplaceSettingsVersion) => {
+    const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+    if (!uid) return;
+    setWorkplaceSettingsVersions((prev) => {
+      const next = upsertWorkplaceSettingsVersion(prev, version);
+      saveWorkplaceSettingsVersions(uid, next);
+      workplaceSettingsRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const deleteWorkplaceSettingsVersion = useCallback((versionId: string) => {
+    const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+    if (!uid) return;
+    setWorkplaceSettingsVersions((prev) => {
+      const next = prev.filter((v) => v.id !== versionId);
+      saveWorkplaceSettingsVersions(uid, next);
+      workplaceSettingsRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const activeWorkplaceSettings = useMemo(
+    () =>
+      resolveWorkplaceSettingsForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: getTodayIsoDate(),
+        profileFallback: state.profile,
+        defaultWeeklyOffDay: state.leavePolicy.weekly_off_day,
+      }),
+    [workplaceSettingsVersions, state.profile, state.leavePolicy.weekly_off_day]
+  );
 
   const language: LanguagePref = state.user?.language_pref ?? (i18n.language === 'en' ? 'en' : 'bn');
 
@@ -1510,7 +1581,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         night_bill_rate:
           patch.night_bill_rate ?? curState.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
         base_salary: patch.base_salary ?? fallbackBaseSalary,
+        ...(patch.date_of_birth !== undefined
+          ? { date_of_birth: patch.date_of_birth }
+          : curState.profile.date_of_birth !== undefined
+            ? { date_of_birth: curState.profile.date_of_birth }
+            : {}),
       };
+      if (patch.date_of_birth !== undefined) {
+        saveUserDobToStorage(userId, patch.date_of_birth);
+      }
 
       completedProfileUidRef.current = userId;
       pendingProfileSyncUidRef.current = userId;
@@ -1832,13 +1911,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         360,
         Math.max(0, Math.round(params.overtimeBreakDuration ?? 0))
       );
+      const entryAllowanceRates = resolveAllowanceRatesForDate({
+        versions: workplaceSettingsRef.current,
+        referenceDate: params.date,
+        profileSnackRate: state.profile.snack_bill_rate,
+        profileNightRate: state.profile.night_bill_rate,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      });
       const otCalc = calculateDailyOtAmount({
         hours: effectiveHours,
         hourlyOtRate: hourlyRate,
         snackBill: params.snackBill,
         nightBill: params.nightBill,
-        snackAmount: state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
-        nightAmount: state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
+        snackAmount: entryAllowanceRates.snackRate,
+        nightAmount: entryAllowanceRates.nightRate,
       });
 
       const resolvedDutyType: OvertimeDutyType = params.dutyType ?? 'overtime_duty';
@@ -2334,13 +2421,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       const effectiveSnack = params.status === 'absent' ? false : params.snackBill;
       const effectiveNight = params.status === 'absent' ? false : params.nightBill;
+      const entryAllowanceRates = resolveAllowanceRatesForDate({
+        versions: workplaceSettingsRef.current,
+        referenceDate: params.date,
+        profileSnackRate: state.profile.snack_bill_rate,
+        profileNightRate: state.profile.night_bill_rate,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      });
       const otCalc = calculateDailyOtAmount({
         hours: effectiveHours,
         hourlyOtRate: hourlyRate,
         snackBill: effectiveSnack,
         nightBill: effectiveNight,
-        snackAmount: state.profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT,
-        nightAmount: state.profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT,
+        snackAmount: entryAllowanceRates.snackRate,
+        nightAmount: entryAllowanceRates.nightRate,
       });
 
       const resolvedDutyType: AttendanceDutyType =
@@ -3348,6 +3443,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leaveRules: state.leaveRules,
       leaveAdjustments: state.leaveAdjustments,
       leavePolicy: state.leavePolicy,
+      workplaceSettingsVersions,
+      activeWorkplaceSettings,
+      saveWorkplaceSettingsVersion,
+      deleteWorkplaceSettingsVersion,
       paySlips: state.paySlips,
       notificationPrefs: state.notificationPrefs,
       holidayCompensationTarget: state.holidayCompensationTarget,
@@ -3455,6 +3554,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       upsertAttendanceAndOt,
       upsertHolidayEvent,
       upsertOvertimeOnly,
+      workplaceSettingsVersions,
+      activeWorkplaceSettings,
+      saveWorkplaceSettingsVersion,
+      deleteWorkplaceSettingsVersion,
     ]
   );
 
