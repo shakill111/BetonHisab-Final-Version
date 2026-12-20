@@ -370,6 +370,17 @@ export interface LeaveBalanceSnapshot {
   normal_cap_days?: number;
   /** Phase 4.4: Legal age classification evaluated at reference date. */
   age_classification?: WorkerAgeClassification;
+  /** Phase 4.4.2: Authoritative earned-leave calculation status propagated to downstream modules. */
+  calculation_status?:
+    | 'verified_statutory'
+    | 'explicit_override'
+    | 'UNVERIFIED_AGE'
+    | 'UNVERIFIED_CATEGORY'
+    | 'INSUFFICIENT_DATA';
+  /** Phase 4.4.2: True whenever the calculation is unverified or lacks sufficient data. */
+  has_unverified_calculation?: boolean;
+  /** Phase 4.4.2: Rule verification status matching calculateAuthoritativeEarnedLeave(). */
+  rule_verification_status?: 'verified' | 'UNVERIFIED' | 'override';
 }
 
 export type HolidayEventStatus = 'scheduled' | 'active' | 'taken' | 'cancelled';

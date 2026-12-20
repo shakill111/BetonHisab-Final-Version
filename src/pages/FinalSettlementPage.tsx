@@ -2007,42 +2007,55 @@ export const FinalSettlementPage: React.FC = () => {
 
               {(() => {
                 const status = appReconciliation.earnedLeave.calculationStatus;
+                const aggDays = appReconciliation.earnedLeave.payslipAggregateWorkedDays ?? 0;
+                const aggMonths = appReconciliation.earnedLeave.payslipAggregateMonths ?? [];
                 const hasOverride =
                   leaveDivisorSource === 'explicit' || leaveMaxCapSource === 'explicit';
-                if (
-                  hasOverride ||
-                  (status !== 'UNVERIFIED_AGE' &&
-                    status !== 'UNVERIFIED_CATEGORY' &&
-                    status !== 'INSUFFICIENT_DATA')
-                ) {
+                const showUnverified =
+                  !hasOverride &&
+                  (status === 'UNVERIFIED_AGE' ||
+                    status === 'UNVERIFIED_CATEGORY' ||
+                    status === 'INSUFFICIENT_DATA');
+                if (!showUnverified && aggDays <= 0) {
                   return null;
                 }
                 return (
                   <div
                     role="note"
-                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]"
+                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] space-y-1"
                   >
-                    <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        {status === 'UNVERIFIED_AGE'
-                          ? language === 'bn'
-                            ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
-                            : 'DOB missing — statutory rate not assumed'
-                          : status === 'INSUFFICIENT_DATA'
-                            ? language === 'bn'
-                              ? 'রূপান্তর তারিখের মধ্যে কাজের তারিখ অসম্পূর্ণ'
-                              : 'Missing worked dates across transition'
-                            : language === 'bn'
-                              ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
-                              : 'Unverified establishment/age category'}
-                      </span>
-                    </p>
-                    <p className="mt-1">
-                      {language === 'bn'
-                        ? 'প্রোফাইলে জন্মতারিখ যোগ করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড (ডিভাইজর/সীমা) নির্বাচন করুন।'
-                        : 'Add your date of birth in settings, or explicitly select a divisor/cap override below.'}
-                    </p>
+                    {showUnverified && (
+                      <>
+                        <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {status === 'UNVERIFIED_AGE'
+                              ? language === 'bn'
+                                ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
+                                : 'DOB missing — statutory rate not assumed'
+                              : status === 'INSUFFICIENT_DATA'
+                                ? language === 'bn'
+                                  ? 'অপর্যাপ্ত তারিখ তথ্য — বিধিবদ্ধ হিসাব যাচাই হয়নি'
+                                  : 'Insufficient date data — statutory accrual unverified'
+                                : language === 'bn'
+                                  ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
+                                  : 'Unverified establishment/age category'}
+                          </span>
+                        </p>
+                        <p>
+                          {language === 'bn'
+                            ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
+                            : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
+                        </p>
+                      </>
+                    )}
+                    {aggDays > 0 && (
+                      <p className="font-semibold text-[var(--text-secondary)]">
+                        {language === 'bn'
+                          ? `পে-স্লিপ মোট কর্মদিবস: ${formatNumberLocalized(aggDays, language)} দিন (${aggMonths.join(', ')}) — তারিখভিত্তিক তথ্য না থাকায় কাল্পনিক তারিখ তৈরি করা হয়নি।`
+                          : `PaySlip aggregate worked days: ${formatNumberLocalized(aggDays, language)} days (${aggMonths.join(', ')}) — no dates were fabricated from monthly totals.`}
+                      </p>
+                    )}
                   </div>
                 );
               })()}

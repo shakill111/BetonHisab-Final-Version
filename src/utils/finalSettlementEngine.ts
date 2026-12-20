@@ -45,6 +45,7 @@ import {
   calculateAuthoritativeEarnedLeave,
   classifyWorkerAgeForDate,
   getEligibleWorkedDatesForEarnedLeave,
+  getRelevantEarnedLeaveTransitionDates,
   isConfiguredWeeklyOffDate,
   resolveSection117EarnedLeaveRule,
   type AuthoritativeEarnedLeaveResult,
@@ -774,6 +775,10 @@ export interface AppSettlementReconciliation {
     remainingDays?: number;
     usedSegmentedAccrual?: boolean;
     segments?: SegmentedEarnedLeaveSegment[];
+    workedDaysSource?: 'attendance_dates' | 'attendance_plus_payslip_aggregate' | 'none';
+    payslipAggregateWorkedDays?: number;
+    payslipAggregateMonths?: string[];
+    warnings?: string[];
     authoritativeResult?: AuthoritativeEarnedLeaveResult;
   };
   unpaid: {
@@ -1003,17 +1008,25 @@ export function reconcileAppDataForSettlement(params: {
     }
   }
   let extraSlipPresentDays = 0;
+  const extraSlipMonths: string[] = [];
   let extraSlipOtHours = 0;
   let extraSlipOtPay = 0;
   for (const s of slipByMonth.values()) {
-    if (!attDatesByMonth.has(s.month_year) && typeof s.present_days === 'number') {
-      extraSlipPresentDays += Math.max(0, s.present_days);
+    if (
+      !attDatesByMonth.has(s.month_year) &&
+      typeof s.present_days === 'number' &&
+      Number.isFinite(s.present_days) &&
+      s.present_days > 0
+    ) {
+      extraSlipPresentDays += s.present_days;
+      extraSlipMonths.push(s.month_year);
     }
     if (!otMonthsSet.has(s.month_year) && (s.ot_hours ?? 0) > 0) {
       extraSlipOtHours += Math.max(0, s.ot_hours ?? 0);
       extraSlipOtPay += Math.max(0, (s.ot_amount ?? 0) + (s.allowances ?? 0));
     }
   }
+  extraSlipMonths.sort();
 
   let rawOtHoursTotal = 0;
   let otHoursTotal = 0;
@@ -1393,19 +1406,58 @@ export function reconcileAppDataForSettlement(params: {
     .filter((a) => a.adjustment_type === 'refused_leave_adjustment')
     .reduce((sum, a) => sum + Math.max(0, a.days), 0);
 
+  const hasPayslipAggregateDays = extraSlipPresentDays > 0;
+  const workedDaysSource: 'attendance_dates' | 'attendance_plus_payslip_aggregate' | 'none' =
+    hasPayslipAggregateDays
+      ? 'attendance_plus_payslip_aggregate'
+      : eligibleWorkedDates.length > 0
+        ? 'attendance_dates'
+        : 'none';
+  const transitionsInTenure = isValidRange
+    ? getRelevantEarnedLeaveTransitionDates({
+        joinDate,
+        asOfDate: separationDate,
+        dateOfBirth,
+        establishmentType,
+      })
+    : [];
+
+  // Never fabricate exact worked dates from monthly PaySlip aggregate `present_days`:
+  // - If aggregate-only payslip days exist and a legal transition boundary exists, pass workedDates: undefined
+  //   so calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA rather than pretending segmented accuracy.
+  // - If aggregate-only payslip days exist and NO legal transition boundary exists, pass workedDates: undefined
+  //   so the safe non-segmented statutory path includes BOTH attendance-derived days and disjoint payslip aggregate days.
+  // - If no aggregate-only payslip days exist, pass the exact deduplicated attendance dates for segmented accrual.
   const authoritativeEl = calculateAuthoritativeEarnedLeave({
     joinDate,
     asOfDate: separationDate,
     dateOfBirth,
     establishmentType,
     eligibleWorkedDays: eligibleWorkedDates.length + extraSlipPresentDays,
-    workedDates: eligibleWorkedDates,
+    workedDates: hasPayslipAggregateDays ? undefined : eligibleWorkedDates,
     openingBalance,
     carryForwardDays,
     manualAdjustments,
     refusedLeaveAdjustments,
     usedDays: approvedAnnualLeaveTakenDays,
   });
+
+  const elWarnings = [...authoritativeEl.warnings];
+  if (hasPayslipAggregateDays) {
+    if (transitionsInTenure.length > 0) {
+      elWarnings.push(
+        `payslip_aggregate_across_transition:${extraSlipMonths.join(',')}`
+      );
+    } else {
+      elWarnings.push(
+        `non_segmented_payslip_aggregate_included:${extraSlipPresentDays}`
+      );
+    }
+  }
+  const authoritativeElWithProvenance: AuthoritativeEarnedLeaveResult = {
+    ...authoritativeEl,
+    warnings: Array.from(new Set(elWarnings)),
+  };
 
   const ageRes = classifyWorkerAgeForDate({
     dateOfBirth,
@@ -1433,14 +1485,18 @@ export function reconcileAppDataForSettlement(params: {
       ageClassification: ageRes.classification,
       section117Rule,
       eligibleWorkedDates,
-      calculationStatus: authoritativeEl.calculationStatus,
-      divisor: authoritativeEl.divisor,
-      normalCapDays: authoritativeEl.normalCapDays,
-      grossAccruedDays: authoritativeEl.grossAccruedDays,
-      remainingDays: authoritativeEl.remainingDays,
-      usedSegmentedAccrual: authoritativeEl.usedSegmentedAccrual,
-      segments: authoritativeEl.segments,
-      authoritativeResult: authoritativeEl,
+      calculationStatus: authoritativeElWithProvenance.calculationStatus,
+      divisor: authoritativeElWithProvenance.divisor,
+      normalCapDays: authoritativeElWithProvenance.normalCapDays,
+      grossAccruedDays: authoritativeElWithProvenance.grossAccruedDays,
+      remainingDays: authoritativeElWithProvenance.remainingDays,
+      usedSegmentedAccrual: authoritativeElWithProvenance.usedSegmentedAccrual,
+      segments: authoritativeElWithProvenance.segments,
+      workedDaysSource,
+      payslipAggregateWorkedDays: extraSlipPresentDays,
+      payslipAggregateMonths: extraSlipMonths,
+      warnings: authoritativeElWithProvenance.warnings,
+      authoritativeResult: authoritativeElWithProvenance,
     },
     unpaid: {
       unpaidMonths,

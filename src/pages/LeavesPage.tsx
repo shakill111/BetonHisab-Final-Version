@@ -1533,8 +1533,8 @@ export const LeavesPage: React.FC = () => {
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   {language === 'bn'
-                    ? 'বয়স বা আইন পরিবর্তনের তারিখের আগে-পরে কাজের সঠিক তারিখ নেই। নির্ভুল হিসাবের জন্য তারিখভিত্তিক হাজিরা তথ্য প্রয়োজন।'
-                    : 'Exact worked dates across a rule or age transition boundary are missing. Date-level attendance logs are required for verified accrual.'}
+                    ? 'যোগদানের তারিখ সঠিক নয় অথবা বয়স/আইন পরিবর্তনের তারিখের আগে-পরে কাজের তারিখ অসম্পূর্ণ। নির্ভুল বিধিবদ্ধ হিসাবের জন্য সঠিক তারিখভিত্তিক তথ্য প্রয়োজন; বর্তমান ব্যালেন্স সংরক্ষিত আছে।'
+                    : 'Join date is missing/invalid or exact worked dates across a legal transition boundary are incomplete. Verified statutory accrual requires valid date-level records; existing balances are preserved.'}
                 </span>
               </p>
             )}

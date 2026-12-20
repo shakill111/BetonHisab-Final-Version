@@ -1720,13 +1720,15 @@ export function calculateAuthoritativeEarnedLeave(params: {
         grossAccruedDays = 0;
         exactAccruedDays = null;
       } else if (segResult.calculationStatus === 'INSUFFICIENT_DATA') {
-        calculationStatus = 'verified_statutory';
-        ruleVerificationStatus = 'verified';
-        resolvedDivisor = sec117Rule.divisor;
-        resolvedNormalCap = sec117Rule.normalCapDays;
-        // Missing/invalid join date -> Phase 4.1.1 ensures grossAccruedDays = 0
+        calculationStatus = 'INSUFFICIENT_DATA';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = null;
+        resolvedNormalCap = null;
         grossAccruedDays = 0;
         exactAccruedDays = null;
+        if (!warnings.includes('invalid_service_date_range')) {
+          warnings.push('insufficient_data_for_statutory_calculation');
+        }
       } else {
         calculationStatus = 'verified_statutory';
         ruleVerificationStatus =
@@ -1754,12 +1756,25 @@ export function calculateAuthoritativeEarnedLeave(params: {
         grossAccruedDays = 0;
         exactAccruedDays = null;
         warnings.push('establishment_category_unverified');
+      } else if (
+        !params.joinDate ||
+        !isValidIsoDateString(params.joinDate) ||
+        !isValidIsoDateString(params.asOfDate) ||
+        compareIsoDates(params.joinDate, params.asOfDate) > 0
+      ) {
+        calculationStatus = 'INSUFFICIENT_DATA';
+        ruleVerificationStatus = 'UNVERIFIED';
+        resolvedDivisor = null;
+        resolvedNormalCap = null;
+        grossAccruedDays = 0;
+        exactAccruedDays = null;
+        warnings.push('invalid_service_date_range');
       } else if (transitions.length > 0 && eligibleWorkedDays > 0 && eligibleServiceCompleted) {
         // Cannot fabricate dated records across a transition boundary
         calculationStatus = 'INSUFFICIENT_DATA';
         ruleVerificationStatus = 'UNVERIFIED';
-        resolvedDivisor = sec117Rule.divisor;
-        resolvedNormalCap = sec117Rule.normalCapDays;
+        resolvedDivisor = null;
+        resolvedNormalCap = null;
         grossAccruedDays = 0;
         exactAccruedDays = null;
         warnings.push('worked_dates_required_for_segmented_accrual');
@@ -2025,6 +2040,9 @@ export function computeLeaveBalanceForRule(params: {
   let refusedLeavePreserved = 0;
   let normalCapDays: number | undefined;
   let ageClassification: WorkerAgeClassification | undefined;
+  let elCalculationStatus: EarnedLeaveCalculationStatus | undefined;
+  let elHasUnverifiedCalculation: boolean | undefined;
+  let elRuleVerificationStatus: AuthoritativeEarnedLeaveResult['ruleVerificationStatus'] | undefined;
 
   if (rule.accrual_method === 'per_workday') {
     const isExplicitCompanyOverride =
@@ -2064,6 +2082,9 @@ export function computeLeaveBalanceForRule(params: {
     refusedLeavePreserved = el.refusedLeavePreservedDays;
     normalCapDays = el.normalCapDays ?? undefined;
     ageClassification = el.ageClassification;
+    elCalculationStatus = el.calculationStatus;
+    elHasUnverifiedCalculation = el.hasUnverifiedCalculation;
+    elRuleVerificationStatus = el.ruleVerificationStatus;
   } else if (rule.accrual_method === 'per_service_period') {
     let completedMonths = 0;
     if (joinDate && isValidIsoDateString(joinDate) && isValidIsoDateString(asOfDate)) {
@@ -2124,6 +2145,13 @@ export function computeLeaveBalanceForRule(params: {
     ...(normalCapDays !== undefined ? { normal_cap_days: normalCapDays } : {}),
     ...(refusedLeavePreserved > 0 ? { refused_leave_preserved: refusedLeavePreserved } : {}),
     ...(ageClassification !== undefined ? { age_classification: ageClassification } : {}),
+    ...(elCalculationStatus !== undefined ? { calculation_status: elCalculationStatus } : {}),
+    ...(elHasUnverifiedCalculation !== undefined
+      ? { has_unverified_calculation: elHasUnverifiedCalculation }
+      : {}),
+    ...(elRuleVerificationStatus !== undefined
+      ? { rule_verification_status: elRuleVerificationStatus }
+      : {}),
   };
 }
 

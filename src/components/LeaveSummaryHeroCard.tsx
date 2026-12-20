@@ -8,6 +8,7 @@ import type {
   AttendanceRecord,
   HolidayEvent,
   LeaveBalanceAdjustment,
+  LeaveBalanceSnapshot,
   LeaveCategoryRule,
   LeavePolicySettings,
   LeaveRequest,
@@ -75,6 +76,8 @@ interface DialItemData {
   isUnpaid: boolean;
   ratio: number;
   theme: LeaveCategoryTheme;
+  calculationStatus?: LeaveBalanceSnapshot['calculation_status'];
+  hasUnverifiedCalculation?: boolean;
 }
 
 interface AnimatedLeaveDialProps {
@@ -373,6 +376,8 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
           isUnpaid,
           ratio,
           theme: getLeaveCategoryTheme(rule.leave_type),
+          calculationStatus: snapshot?.calculation_status,
+          hasUnverifiedCalculation: snapshot?.has_unverified_calculation,
         };
       });
   }, [
@@ -587,6 +592,22 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                   {activeItem.pending > 0 && (
                     <span className="ml-1.5 text-[#FCD34D] font-bold">
                       · {t('dashboard.leavePendingShort')}: {formatLeaveMetric(activeItem.pending, language)}
+                    </span>
+                  )}
+                  {activeItem.hasUnverifiedCalculation && (
+                    <span className="ml-1.5 text-[#FCD34D] font-extrabold">
+                      ·{' '}
+                      {activeItem.calculationStatus === 'INSUFFICIENT_DATA'
+                        ? language === 'bn'
+                          ? 'অপর্যাপ্ত তথ্য'
+                          : 'Insufficient data'
+                        : activeItem.calculationStatus === 'UNVERIFIED_AGE'
+                          ? language === 'bn'
+                            ? 'অযাচাইকৃত বয়স'
+                            : 'Unverified age'
+                          : language === 'bn'
+                            ? 'অযাচাইকৃত'
+                            : 'Unverified'}
                     </span>
                   )}
                 </span>
