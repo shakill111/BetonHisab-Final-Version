@@ -2012,16 +2012,30 @@ export const FinalSettlementPage: React.FC = () => {
                 const overlapMonths = appReconciliation.earnedLeave.mixedOverlapMonths ?? [];
                 const overlapDays = appReconciliation.earnedLeave.mixedOverlapPayslipWorkedDays ?? 0;
                 const hasOverlap = Boolean(appReconciliation.earnedLeave.hasUnresolvedOverlap);
+                const conflictMonths = appReconciliation.earnedLeave.duplicateConflictMonths ?? [];
+                const conflictDetails = appReconciliation.earnedLeave.duplicateConflictDetails ?? [];
+                const hasDuplicateConflict = Boolean(
+                  appReconciliation.earnedLeave.hasDuplicateMonthConflict
+                );
                 const hasOverride =
                   leaveDivisorSource === 'explicit' || leaveMaxCapSource === 'explicit';
                 const showUnverified =
-                  !hasOverride &&
-                  (status === 'UNVERIFIED_AGE' ||
-                    status === 'UNVERIFIED_CATEGORY' ||
-                    status === 'INSUFFICIENT_DATA');
-                if (!showUnverified && aggDays <= 0 && !hasOverlap) {
+                  hasDuplicateConflict ||
+                  (!hasOverride &&
+                    (status === 'UNVERIFIED_AGE' ||
+                      status === 'UNVERIFIED_CATEGORY' ||
+                      status === 'INSUFFICIENT_DATA'));
+                if (!showUnverified && aggDays <= 0 && !hasOverlap && !hasDuplicateConflict) {
                   return null;
                 }
+                const conflictSummary = conflictDetails
+                  .map(
+                    (d) =>
+                      `${d.monthYear}: [${d.conflictingPresentDays
+                        .map((v) => formatNumberLocalized(v, language))
+                        .join(', ')}]`
+                  )
+                  .join(' · ');
                 return (
                   <div
                     role="note"
@@ -2032,31 +2046,39 @@ export const FinalSettlementPage: React.FC = () => {
                         <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>
-                            {status === 'UNVERIFIED_AGE'
+                            {hasDuplicateConflict
                               ? language === 'bn'
-                                ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
-                                : 'DOB missing — statutory rate not assumed'
-                              : hasOverlap
+                                ? 'ডুপ্লিকেট পে-স্লিপে পরস্পরবিরোধী কর্মদিবস'
+                                : 'Conflicting duplicate monthly PaySlips'
+                              : status === 'UNVERIFIED_AGE'
                                 ? language === 'bn'
-                                  ? 'হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত'
-                                  : 'Unresolved attendance & PaySlip overlap'
-                                : status === 'INSUFFICIENT_DATA'
+                                  ? 'জন্মতারিখ নেই — বিধিবদ্ধ হার অনুমান করা হয়নি'
+                                  : 'DOB missing — statutory rate not assumed'
+                                : hasOverlap
                                   ? language === 'bn'
-                                    ? 'অপর্যাপ্ত তারিখ তথ্য — বিধিবদ্ধ হিসাব যাচাই হয়নি'
-                                    : 'Insufficient date data — statutory accrual unverified'
-                                  : language === 'bn'
-                                    ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
-                                    : 'Unverified establishment/age category'}
+                                    ? 'হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত'
+                                    : 'Unresolved attendance & PaySlip overlap'
+                                  : status === 'INSUFFICIENT_DATA'
+                                    ? language === 'bn'
+                                      ? 'অপর্যাপ্ত তারিখ তথ্য — বিধিবদ্ধ হিসাব যাচাই হয়নি'
+                                      : 'Insufficient date data — statutory accrual unverified'
+                                    : language === 'bn'
+                                      ? 'অযাচাইকৃত প্রতিষ্ঠান/বয়স শ্রেণি'
+                                      : 'Unverified establishment/age category'}
                           </span>
                         </p>
                         <p>
-                          {hasOverlap
+                          {hasDuplicateConflict
                             ? language === 'bn'
-                              ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
-                              : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`
-                            : language === 'bn'
-                              ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
-                              : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
+                              ? `দ্বন্দ্বপূর্ণ মাস (${conflictSummary || conflictMonths.join(', ')}): কোনো মান স্বয়ংক্রিয়ভাবে বাছাই, যোগ বা গড় করা হয়নি। স্পষ্ট ওভাররাইডও এই অমীমাংসিত দ্বন্দ্ব লুকায় না।${hasOverlap ? ` মিশ্র হাজিরা/পে-স্লিপ ওভারল্যাপও আছে (${overlapMonths.join(', ')})।` : ''}`
+                              : `Conflicting month(s) (${conflictSummary || conflictMonths.join(', ')}): no value was automatically selected, summed, or averaged. Explicit overrides do not conceal this conflict.${hasOverlap ? ` Mixed attendance/PaySlip overlap also exists (${overlapMonths.join(', ')}).` : ''}`
+                            : hasOverlap
+                              ? language === 'bn'
+                                ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
+                                : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`
+                              : language === 'bn'
+                                ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
+                                : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
                         </p>
                       </>
                     )}

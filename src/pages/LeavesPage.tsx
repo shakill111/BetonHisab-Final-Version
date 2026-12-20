@@ -404,7 +404,9 @@ export const LeavesPage: React.FC = () => {
         annualRule.accrual_rate > 0
     );
     const hasAggregateOnly =
-      !elSourceRecon.hasUnresolvedOverlap && elSourceRecon.payslipAggregateWorkedDays > 0;
+      !elSourceRecon.hasDuplicateMonthConflict &&
+      !elSourceRecon.hasUnresolvedOverlap &&
+      elSourceRecon.payslipAggregateWorkedDays > 0;
     return calculateAuthoritativeEarnedLeave({
       joinDate: profile.join_date,
       asOfDate: asOfDateForYear,
@@ -412,7 +414,11 @@ export const LeavesPage: React.FC = () => {
       establishmentType: leavePolicy.establishment_type,
       eligibleWorkedDays,
       workedDates:
-        hasAggregateOnly || elSourceRecon.hasUnresolvedOverlap ? undefined : eligibleWorkedDates,
+        hasAggregateOnly ||
+        elSourceRecon.hasUnresolvedOverlap ||
+        elSourceRecon.hasDuplicateMonthConflict
+          ? undefined
+          : eligibleWorkedDates,
       explicitOverride: isExplicitCompanyRule
         ? {
             divisor: annualRule!.accrual_rate,
@@ -441,6 +447,7 @@ export const LeavesPage: React.FC = () => {
       encashedDays: annualBalance?.encashment ?? 0,
       encashmentEligible: annualRule?.encashment_eligible ?? true,
       hasUnresolvedOverlap: elSourceRecon.hasUnresolvedOverlap,
+      hasDuplicateMonthConflict: elSourceRecon.hasDuplicateMonthConflict,
       extraWarnings: elSourceRecon.warnings,
     });
   }, [
@@ -1460,15 +1467,19 @@ export const LeavesPage: React.FC = () => {
                       ? language === 'bn'
                         ? 'অযাচাইকৃত বয়স'
                         : 'Unverified age'
-                      : elSourceRecon.hasUnresolvedOverlap
+                      : elSourceRecon.hasDuplicateMonthConflict
                         ? language === 'bn'
-                          ? 'মিশ্র ওভারল্যাপ অমীমাংসিত'
-                          : 'Overlap unresolved'
-                        : authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA'
+                          ? 'ডুপ্লিকেট পে-স্লিপ দ্বন্দ্ব'
+                          : 'Duplicate conflict'
+                        : elSourceRecon.hasUnresolvedOverlap
                           ? language === 'bn'
-                            ? 'অপর্যাপ্ত তারিখ তথ্য'
-                            : 'Insufficient date data'
-                          : t('leaves.verifyBadge_unverified')}
+                            ? 'মিশ্র ওভারল্যাপ অমীমাংসিত'
+                            : 'Overlap unresolved'
+                          : authoritativeEl.calculationStatus === 'INSUFFICIENT_DATA'
+                            ? language === 'bn'
+                              ? 'অপর্যাপ্ত তারিখ তথ্য'
+                              : 'Insufficient date data'
+                            : t('leaves.verifyBadge_unverified')}
               </span>
             </div>
 
@@ -1568,13 +1579,32 @@ export const LeavesPage: React.FC = () => {
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  {elSourceRecon.hasUnresolvedOverlap
-                    ? language === 'bn'
-                      ? `হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত (${elSourceRecon.mixedOverlapMonths.join(', ')}): পে-স্লিপের মোট ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} দিন স্বয়ংক্রিয়ভাবে বাদ বা যোগ করা হয়নি। বর্তমান ব্যালেন্স সংরক্ষিত আছে।`
-                      : `Unresolved attendance/PaySlip overlap (${elSourceRecon.mixedOverlapMonths.join(', ')}): ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} PaySlip aggregate day(s) were neither discarded nor added. Existing balances are preserved.`
-                    : language === 'bn'
-                      ? 'যোগদানের তারিখ সঠিক নয় অথবা বয়স/আইন পরিবর্তনের তারিখের আগে-পরে কাজের তারিখ অসম্পূর্ণ। নির্ভুল বিধিবদ্ধ হিসাবের জন্য সঠিক তারিখভিত্তিক তথ্য প্রয়োজন; বর্তমান ব্যালেন্স সংরক্ষিত আছে।'
-                      : 'Join date is missing/invalid or exact worked dates across a legal transition boundary are incomplete. Verified statutory accrual requires valid date-level records; existing balances are preserved.'}
+                  {elSourceRecon.hasDuplicateMonthConflict
+                    ? (() => {
+                        const conflictSummary = elSourceRecon.duplicateConflictDetails
+                          .map(
+                            (d) =>
+                              `${d.monthYear}: [${d.conflictingPresentDays
+                                .map((v) => formatNumberLocalized(v, language))
+                                .join(', ')}]`
+                          )
+                          .join(' · ');
+                        const overlapSuffix = elSourceRecon.hasUnresolvedOverlap
+                          ? language === 'bn'
+                            ? ` এছাড়াও মিশ্র হাজিরা/পে-স্লিপ ওভারল্যাপ আছে (${elSourceRecon.mixedOverlapMonths.join(', ')})।`
+                            : ` Mixed attendance/PaySlip overlap also exists (${elSourceRecon.mixedOverlapMonths.join(', ')}).`
+                          : '';
+                        return language === 'bn'
+                          ? `একই মাসে পরস্পরবিরোধী ডুপ্লিকেট পে-স্লিপ পাওয়া গেছে (${conflictSummary})। কোনো মান স্বয়ংক্রিয়ভাবে বাছাই, যোগ বা গড় করা হয়নি; বর্তমান ব্যালেন্স সংরক্ষিত আছে।${overlapSuffix}`
+                          : `Conflicting duplicate monthly PaySlips detected (${conflictSummary}). No value was automatically selected, summed, or averaged; existing balances are preserved.${overlapSuffix}`;
+                      })()
+                    : elSourceRecon.hasUnresolvedOverlap
+                      ? language === 'bn'
+                        ? `হাজিরা ও পে-স্লিপ ওভারল্যাপ অমীমাংসিত (${elSourceRecon.mixedOverlapMonths.join(', ')}): পে-স্লিপের মোট ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} দিন স্বয়ংক্রিয়ভাবে বাদ বা যোগ করা হয়নি। বর্তমান ব্যালেন্স সংরক্ষিত আছে।`
+                        : `Unresolved attendance/PaySlip overlap (${elSourceRecon.mixedOverlapMonths.join(', ')}): ${formatNumberLocalized(elSourceRecon.mixedOverlapPayslipWorkedDays, language)} PaySlip aggregate day(s) were neither discarded nor added. Existing balances are preserved.`
+                      : language === 'bn'
+                        ? 'যোগদানের তারিখ সঠিক নয় অথবা বয়স/আইন পরিবর্তনের তারিখের আগে-পরে কাজের তারিখ অসম্পূর্ণ। নির্ভুল বিধিবদ্ধ হিসাবের জন্য সঠিক তারিখভিত্তিক তথ্য প্রয়োজন; বর্তমান ব্যালেন্স সংরক্ষিত আছে।'
+                        : 'Join date is missing/invalid or exact worked dates across a legal transition boundary are incomplete. Verified statutory accrual requires valid date-level records; existing balances are preserved.'}
                 </span>
               </p>
             )}

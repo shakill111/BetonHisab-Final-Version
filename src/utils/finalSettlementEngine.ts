@@ -50,6 +50,7 @@ import {
   reconcileEarnedLeaveWorkedSources,
   resolveSection117EarnedLeaveRule,
   type AuthoritativeEarnedLeaveResult,
+  type DuplicateMonthConflictDetail,
   type EarnedLeaveCalculationStatus,
   type EarnedLeaveWorkedDaysSource,
   type MixedOverlapMonthDetail,
@@ -785,6 +786,9 @@ export interface AppSettlementReconciliation {
     mixedOverlapPayslipWorkedDays?: number;
     mixedOverlapDetails?: MixedOverlapMonthDetail[];
     hasUnresolvedOverlap?: boolean;
+    duplicateConflictMonths?: string[];
+    duplicateConflictDetails?: DuplicateMonthConflictDetail[];
+    hasDuplicateMonthConflict?: boolean;
     warnings?: string[];
     authoritativeResult?: AuthoritativeEarnedLeaveResult;
   };
@@ -1424,6 +1428,7 @@ export function reconcileAppDataForSettlement(params: {
 
   const hasPayslipAggregateDays = sourceRecon.payslipAggregateWorkedDays > 0;
   const hasUnresolvedOverlap = sourceRecon.hasUnresolvedOverlap;
+  const hasDuplicateMonthConflict = sourceRecon.hasDuplicateMonthConflict;
   const transitionsInTenure = isValidRange
     ? getRelevantEarnedLeaveTransitionDates({
         joinDate,
@@ -1439,7 +1444,7 @@ export function reconcileAppDataForSettlement(params: {
       `payslip_overlap_across_transition:${sourceRecon.mixedOverlapMonths.join(',')}`
     );
   }
-  if (!hasUnresolvedOverlap && hasPayslipAggregateDays) {
+  if (!hasDuplicateMonthConflict && !hasUnresolvedOverlap && hasPayslipAggregateDays) {
     if (transitionsInTenure.length > 0) {
       sourceWarnings.push(
         `payslip_aggregate_across_transition:${sourceRecon.payslipAggregateMonths.join(',')}`
@@ -1452,6 +1457,8 @@ export function reconcileAppDataForSettlement(params: {
   }
 
   // Never fabricate exact worked dates from monthly PaySlip aggregate `present_days`:
+  // - If conflicting duplicate monthly PaySlips exist (Phase 4.4.4), pass hasDuplicateMonthConflict: true so
+  //   calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA / UNVERIFIED even under explicit overrides.
   // - If mixed attendance/payslip overlap exists (Rule C/D/E), pass hasUnresolvedOverlap: true so
   //   calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA / UNVERIFIED without discarding
   //   or blindly adding the payslip aggregate.
@@ -1459,7 +1466,7 @@ export function reconcileAppDataForSettlement(params: {
   //   so calculateAuthoritativeEarnedLeave() returns INSUFFICIENT_DATA rather than pretending segmented accuracy.
   // - If payslip-only aggregate days exist and NO legal transition boundary exists, pass workedDates: undefined
   //   so the safe non-segmented statutory path includes BOTH attendance-derived days and disjoint payslip aggregate days.
-  // - If attendance-only (no overlap, no aggregate-only payslip months), pass exact deduplicated dates for segmented accrual.
+  // - If attendance-only (no conflict, no overlap, no aggregate-only payslip months), pass exact deduplicated dates for segmented accrual.
   const authoritativeEl = calculateAuthoritativeEarnedLeave({
     joinDate,
     asOfDate: separationDate,
@@ -1467,13 +1474,16 @@ export function reconcileAppDataForSettlement(params: {
     establishmentType,
     eligibleWorkedDays: eligibleWorkedDates.length + sourceRecon.payslipAggregateWorkedDays,
     workedDates:
-      hasPayslipAggregateDays || hasUnresolvedOverlap ? undefined : eligibleWorkedDates,
+      hasPayslipAggregateDays || hasUnresolvedOverlap || hasDuplicateMonthConflict
+        ? undefined
+        : eligibleWorkedDates,
     openingBalance,
     carryForwardDays,
     manualAdjustments,
     refusedLeaveAdjustments,
     usedDays: approvedAnnualLeaveTakenDays,
     hasUnresolvedOverlap,
+    hasDuplicateMonthConflict,
     extraWarnings: sourceWarnings,
   });
 
@@ -1522,6 +1532,9 @@ export function reconcileAppDataForSettlement(params: {
       mixedOverlapPayslipWorkedDays: sourceRecon.mixedOverlapPayslipWorkedDays,
       mixedOverlapDetails: sourceRecon.mixedOverlapDetails,
       hasUnresolvedOverlap,
+      duplicateConflictMonths: sourceRecon.duplicateConflictMonths,
+      duplicateConflictDetails: sourceRecon.duplicateConflictDetails,
+      hasDuplicateMonthConflict,
       warnings: authoritativeElWithProvenance.warnings,
       authoritativeResult: authoritativeElWithProvenance,
     },

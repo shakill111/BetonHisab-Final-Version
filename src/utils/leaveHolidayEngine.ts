@@ -1514,12 +1514,20 @@ export type EarnedLeaveWorkedDaysSource =
   | 'payslip_aggregate'
   | 'attendance_plus_payslip_aggregate'
   | 'mixed_overlap_unresolved'
+  | 'duplicate_month_conflict'
   | 'none';
 
 export interface MixedOverlapMonthDetail {
   monthYear: string;
   attendanceDateCount: number;
   payslipPresentDays: number;
+}
+
+export interface DuplicateMonthConflictDetail {
+  monthYear: string;
+  conflictingPresentDays: number[];
+  recordCount: number;
+  slipIds: string[];
 }
 
 export interface EarnedLeaveSourceReconciliation {
@@ -1532,6 +1540,9 @@ export interface EarnedLeaveSourceReconciliation {
   mixedOverlapPayslipWorkedDays: number;
   mixedOverlapDetails: MixedOverlapMonthDetail[];
   hasUnresolvedOverlap: boolean;
+  duplicateConflictMonths: string[];
+  duplicateConflictDetails: DuplicateMonthConflictDetail[];
+  hasDuplicateMonthConflict: boolean;
   warnings: string[];
 }
 
@@ -1598,13 +1609,15 @@ export function reconcileEarnedLeaveWorkedSources(params: {
   }
   for (const d of uniqueWorkedDates) recordAttDate(d);
 
-  // Deduplicate PaySlips strictly by month_year inside range
-  const slipByMonth = new Map<string, PaySlip>();
+  // Group PaySlips strictly by month_year inside range (order-independent)
+  const slipsByMonth = new Map<string, PaySlip[]>();
   for (const s of paySlips) {
     if (!s || typeof s.month_year !== 'string' || !/^\d{4}-\d{2}$/.test(s.month_year)) continue;
     if (userId && s.user_id && s.user_id !== userId) continue;
     if (joinYm && asOfYm && (s.month_year < joinYm || s.month_year > asOfYm)) continue;
-    slipByMonth.set(s.month_year, s);
+    const list = slipsByMonth.get(s.month_year) ?? [];
+    list.push(s);
+    slipsByMonth.set(s.month_year, list);
   }
 
   let payslipAggregateWorkedDays = 0;
@@ -1612,42 +1625,88 @@ export function reconcileEarnedLeaveWorkedSources(params: {
   let mixedOverlapPayslipWorkedDays = 0;
   const mixedOverlapMonths: string[] = [];
   const mixedOverlapDetails: MixedOverlapMonthDetail[] = [];
+  const duplicateConflictMonths: string[] = [];
+  const duplicateConflictDetails: DuplicateMonthConflictDetail[] = [];
 
-  for (const ym of Array.from(slipByMonth.keys()).sort()) {
-    const s = slipByMonth.get(ym)!;
-    const hasPositiveAggregate =
-      typeof s.present_days === 'number' &&
-      Number.isFinite(s.present_days) &&
-      s.present_days > 0;
-    if (!hasPositiveAggregate) continue;
+  for (const ym of Array.from(slipsByMonth.keys()).sort()) {
+    const list = slipsByMonth.get(ym)!;
+    const positiveSet = new Set<number>();
+    const finiteNonNegSet = new Set<number>();
+
+    for (const s of list) {
+      if (typeof s.present_days === 'number' && Number.isFinite(s.present_days)) {
+        if (s.present_days >= 0) {
+          finiteNonNegSet.add(s.present_days);
+        }
+        if (s.present_days > 0) {
+          positiveSet.add(s.present_days);
+        }
+      }
+    }
+
+    // Case C: No valid finite positive present_days in this month (all zero/negative/NaN/Infinity/missing)
+    if (positiveSet.size === 0) continue;
 
     const attSet = attDatesByMonth.get(ym);
+
+    // Case B: Conflicting finite non-negative present_days values (including e.g. [0, 20] or [20, 22])
+    if (finiteNonNegSet.size > 1) {
+      const conflictingPresentDays = Array.from(finiteNonNegSet).sort((a, b) => a - b);
+      const slipIds = Array.from(
+        new Set(
+          list
+            .map((x) => x.id)
+            .filter((id): id is string => typeof id === 'string')
+        )
+      ).sort();
+      duplicateConflictMonths.push(ym);
+      duplicateConflictDetails.push({
+        monthYear: ym,
+        conflictingPresentDays,
+        recordCount: list.length,
+        slipIds,
+      });
+      // If attendance rows also exist in this month, preserve mixed-overlap visibility without picking one PaySlip value
+      if (attSet && attSet.size > 0) {
+        mixedOverlapMonths.push(ym);
+      }
+      continue;
+    }
+
+    // Case A: Single unique finite positive present_days (identical duplicates deduplicated; invalid values ignored)
+    const uniquePresentDays = Array.from(positiveSet)[0];
     if (attSet && attSet.size > 0) {
       mixedOverlapMonths.push(ym);
-      mixedOverlapPayslipWorkedDays += s.present_days!;
+      mixedOverlapPayslipWorkedDays += uniquePresentDays;
       mixedOverlapDetails.push({
         monthYear: ym,
         attendanceDateCount: attSet.size,
-        payslipPresentDays: s.present_days!,
+        payslipPresentDays: uniquePresentDays,
       });
     } else {
-      payslipAggregateWorkedDays += s.present_days!;
+      payslipAggregateWorkedDays += uniquePresentDays;
       payslipAggregateMonths.push(ym);
     }
   }
 
+  const hasDuplicateMonthConflict = duplicateConflictMonths.length > 0;
   const hasUnresolvedOverlap = mixedOverlapMonths.length > 0;
-  const workedDaysSource: EarnedLeaveWorkedDaysSource = hasUnresolvedOverlap
-    ? 'mixed_overlap_unresolved'
-    : payslipAggregateWorkedDays > 0 && uniqueWorkedDates.length > 0
-      ? 'attendance_plus_payslip_aggregate'
-      : payslipAggregateWorkedDays > 0
-        ? 'payslip_aggregate'
-        : uniqueWorkedDates.length > 0
-          ? 'attendance_dates'
-          : 'none';
+  const workedDaysSource: EarnedLeaveWorkedDaysSource = hasDuplicateMonthConflict
+    ? 'duplicate_month_conflict'
+    : hasUnresolvedOverlap
+      ? 'mixed_overlap_unresolved'
+      : payslipAggregateWorkedDays > 0 && uniqueWorkedDates.length > 0
+        ? 'attendance_plus_payslip_aggregate'
+        : payslipAggregateWorkedDays > 0
+          ? 'payslip_aggregate'
+          : uniqueWorkedDates.length > 0
+            ? 'attendance_dates'
+            : 'none';
 
   const warnings: string[] = [];
+  if (hasDuplicateMonthConflict) {
+    warnings.push(`payslip_duplicate_month_conflict:${duplicateConflictMonths.join(',')}`);
+  }
   if (hasUnresolvedOverlap) {
     warnings.push(`attendance_payslip_overlap_unresolved:${mixedOverlapMonths.join(',')}`);
   }
@@ -1662,6 +1721,9 @@ export function reconcileEarnedLeaveWorkedSources(params: {
     mixedOverlapPayslipWorkedDays,
     mixedOverlapDetails,
     hasUnresolvedOverlap,
+    duplicateConflictMonths,
+    duplicateConflictDetails,
+    hasDuplicateMonthConflict,
     warnings,
   };
 }
@@ -1741,7 +1803,9 @@ export function calculateAuthoritativeEarnedLeave(params: {
   encashmentEligible?: boolean;
   /** Phase 4.4.3: When true, unresolved mixed attendance/payslip overlap blocks verified statutory accrual. */
   hasUnresolvedOverlap?: boolean;
-  /** Phase 4.4.3: Additional provenance warnings to retain on the result. */
+  /** Phase 4.4.4: When true, conflicting duplicate PaySlips block accrual even under an explicit override. */
+  hasDuplicateMonthConflict?: boolean;
+  /** Phase 4.4.3 / 4.4.4: Additional provenance warnings to retain on the result. */
   extraWarnings?: string[];
 }): AuthoritativeEarnedLeaveResult {
   const safeWorkedFallback = Math.max(
@@ -1807,7 +1871,19 @@ export function calculateAuthoritativeEarnedLeave(params: {
   let overrideProvenance: EarnedLeaveOverrideConfig['provenance'] | null = null;
   const warnings: string[] = [...(params.extraWarnings ?? [])];
 
-  if (hasValidExplicitOverride && params.explicitOverride) {
+  if (params.hasDuplicateMonthConflict) {
+    // Phase 4.4.4: Conflicting duplicate monthly PaySlips must NEVER be concealed by statutory fallback or explicit overrides.
+    calculationStatus = 'INSUFFICIENT_DATA';
+    ruleVerificationStatus = 'UNVERIFIED';
+    resolvedDivisor = null;
+    resolvedNormalCap = null;
+    grossAccruedDays = 0;
+    exactAccruedDays = null;
+    usedSegmentedAccrual = false;
+    if (!warnings.some((w) => w.startsWith('payslip_duplicate_month_conflict'))) {
+      warnings.push('payslip_duplicate_month_conflict');
+    }
+  } else if (hasValidExplicitOverride && params.explicitOverride) {
     // 1. Explicit, traceable contractual/company policy override
     isOverrideApplied = true;
     overrideSourceLabel = params.explicitOverride.sourceLabel.trim();
@@ -2222,6 +2298,7 @@ export function computeLeaveBalanceForRule(params: {
   let elRuleVerificationStatus: AuthoritativeEarnedLeaveResult['ruleVerificationStatus'] | undefined;
   let elWorkedDaysSource: EarnedLeaveWorkedDaysSource | undefined;
   let elMixedOverlapMonths: string[] | undefined;
+  let elDuplicateConflictMonths: string[] | undefined;
   let elWarnings: string[] | undefined;
 
   if (rule.accrual_method === 'per_workday') {
@@ -2236,8 +2313,10 @@ export function computeLeaveBalanceForRule(params: {
         }
       : null;
 
+    const hasDuplicateConflict = Boolean(sourceReconciliation?.hasDuplicateMonthConflict);
     const hasAggregateOnly = Boolean(
       sourceReconciliation &&
+        !hasDuplicateConflict &&
         !sourceReconciliation.hasUnresolvedOverlap &&
         sourceReconciliation.payslipAggregateWorkedDays > 0
     );
@@ -2252,7 +2331,8 @@ export function computeLeaveBalanceForRule(params: {
       dateOfBirth,
       establishmentType,
       eligibleWorkedDays: totalWorkedDays,
-      workedDates: hasAggregateOnly || hasOverlap ? undefined : workedDatesForYear,
+      workedDates:
+        hasAggregateOnly || hasOverlap || hasDuplicateConflict ? undefined : workedDatesForYear,
       divisor: isExplicitCompanyOverride ? rule.accrual_rate : undefined,
       maxAccumulationCap: isExplicitCompanyOverride ? rule.max_accumulation : undefined,
       explicitOverride,
@@ -2265,6 +2345,7 @@ export function computeLeaveBalanceForRule(params: {
       encashedDays: encashment,
       encashmentEligible: rule.encashment_eligible,
       hasUnresolvedOverlap: hasOverlap,
+      hasDuplicateMonthConflict: hasDuplicateConflict,
       extraWarnings: sourceReconciliation?.warnings,
     });
     accruedLeave = el.grossAccruedDays;
@@ -2281,6 +2362,10 @@ export function computeLeaveBalanceForRule(params: {
     elMixedOverlapMonths =
       sourceReconciliation && sourceReconciliation.mixedOverlapMonths.length > 0
         ? sourceReconciliation.mixedOverlapMonths
+        : undefined;
+    elDuplicateConflictMonths =
+      sourceReconciliation && sourceReconciliation.duplicateConflictMonths.length > 0
+        ? sourceReconciliation.duplicateConflictMonths
         : undefined;
     elWarnings = el.warnings.length > 0 ? Array.from(new Set(el.warnings)) : undefined;
   } else if (rule.accrual_method === 'per_service_period') {
@@ -2352,6 +2437,9 @@ export function computeLeaveBalanceForRule(params: {
       : {}),
     ...(elWorkedDaysSource !== undefined ? { worked_days_source: elWorkedDaysSource } : {}),
     ...(elMixedOverlapMonths !== undefined ? { mixed_overlap_months: elMixedOverlapMonths } : {}),
+    ...(elDuplicateConflictMonths !== undefined
+      ? { duplicate_conflict_months: elDuplicateConflictMonths }
+      : {}),
     ...(elWarnings !== undefined ? { warnings: elWarnings } : {}),
   };
 }

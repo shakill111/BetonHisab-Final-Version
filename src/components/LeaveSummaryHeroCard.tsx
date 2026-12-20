@@ -607,21 +607,25 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                   {activeItem.hasUnverifiedCalculation && (
                     <span className="ml-1.5 text-[#FCD34D] font-extrabold">
                       ·{' '}
-                      {activeItem.workedDaysSource === 'mixed_overlap_unresolved'
+                      {activeItem.workedDaysSource === 'duplicate_month_conflict'
                         ? language === 'bn'
-                          ? 'ওভারল্যাপ অমীমাংসিত'
-                          : 'Overlap unresolved'
-                        : activeItem.calculationStatus === 'INSUFFICIENT_DATA'
+                          ? 'ডুপ্লিকেট দ্বন্দ্ব'
+                          : 'Duplicate conflict'
+                        : activeItem.workedDaysSource === 'mixed_overlap_unresolved'
                           ? language === 'bn'
-                            ? 'অপর্যাপ্ত তথ্য'
-                            : 'Insufficient data'
-                          : activeItem.calculationStatus === 'UNVERIFIED_AGE'
+                            ? 'ওভারল্যাপ অমীমাংসিত'
+                            : 'Overlap unresolved'
+                          : activeItem.calculationStatus === 'INSUFFICIENT_DATA'
                             ? language === 'bn'
-                              ? 'অযাচাইকৃত বয়স'
-                              : 'Unverified age'
-                            : language === 'bn'
-                              ? 'অযাচাইকৃত'
-                              : 'Unverified'}
+                              ? 'অপর্যাপ্ত তথ্য'
+                              : 'Insufficient data'
+                            : activeItem.calculationStatus === 'UNVERIFIED_AGE'
+                              ? language === 'bn'
+                                ? 'অযাচাইকৃত বয়স'
+                                : 'Unverified age'
+                              : language === 'bn'
+                                ? 'অযাচাইকৃত'
+                                : 'Unverified'}
                     </span>
                   )}
                 </span>
