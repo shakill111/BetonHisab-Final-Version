@@ -2157,7 +2157,10 @@ export const LeavesPage: React.FC = () => {
                 {yearTransitionPlan.map((item) => {
                   const ruleObj = effectiveRules.find((r) => r.id === item.ruleId);
                   const displayName = ruleObj ? getRuleLabel(ruleObj) : t(`leaves.${item.leaveType}`);
-                  const canApply = item.status === 'ready_to_apply' && (item.carryForwardDays ?? 0) > 0;
+                  const canApply =
+                    item.status === 'ready_to_apply' &&
+                    typeof item.carryForwardDays === 'number' &&
+                    item.carryForwardDays > 0;
                   return (
                     <li key={item.ruleId} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
@@ -2182,6 +2185,13 @@ export const LeavesPage: React.FC = () => {
                           type="button"
                           disabled={busy}
                           onClick={async () => {
+                            if (
+                              item.status !== 'ready_to_apply' ||
+                              typeof item.carryForwardDays !== 'number' ||
+                              item.carryForwardDays <= 0
+                            ) {
+                              return;
+                            }
                             setBusy(true);
                             try {
                               await addLeaveAdjustment({
@@ -2189,7 +2199,7 @@ export const LeavesPage: React.FC = () => {
                                 custom_category_id: item.customCategoryId,
                                 leave_year: item.toYear,
                                 adjustment_type: 'carry_forward',
-                                days: item.carryForwardDays!,
+                                days: item.carryForwardDays,
                                 reason: `Carry-forward from ${item.fromYear}${
                                   item.refusedLeavePreserved > 0
                                     ? ` (incl. ${item.refusedLeavePreserved}d Sec. 117(7) refused)`

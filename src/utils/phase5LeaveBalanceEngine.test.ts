@@ -483,3 +483,141 @@ test('Phase 5: static audit confirms owner scoping, unverified masking, and hydr
   assert.match(appCtx, /l\.id === leaveId && \(!userId \|\| l\.user_id === userId\)/);
   assert.match(appCtx, /a\.id === adjustmentId && \(!userId \|\| a\.user_id === userId\)/);
 });
+
+test('Phase 5.1: computeCarryForwardToNextYear preserves null for unverified snapshots and distinguishes verified 0', () => {
+  const annualRule = STATUTORY_LEAVE_RULE_DEFAULTS.find((r) => r.id === 'rule-annual-2006')!;
+  const casualRule = STATUTORY_LEAVE_RULE_DEFAULTS.find((r) => r.id === 'rule-casual-2006')!;
+
+  // 1. Unverified EL snapshot (missing DOB -> UNVERIFIED_AGE) must return null, NEVER 0
+  const unverifiedSnap = computeLeaveBalanceForRule({
+    rule: annualRule,
+    year: 2026,
+    leaves: [],
+    adjustments: [],
+    workedDatesForYear: generateWorkdays('2025-01-01', 100).map((a) => a.date),
+    joinDate: '2024-01-01',
+    asOfDate: '2026-12-20',
+    todayIso: '2026-12-20',
+    dateOfBirth: null,
+    establishmentType: 'factory',
+    userId: 'user-a',
+  });
+  assert.equal(unverifiedSnap.has_unverified_calculation, true);
+  assert.equal(
+    computeCarryForwardToNextYear({ rule: annualRule, fromYearSnapshot: unverifiedSnap }),
+    null,
+    'Unverified carry-forward MUST return null'
+  );
+  assert.equal(unverifiedSnap.carry_forward_to_next_year, null);
+
+  // planYearTransitionCarryForward must match computeCarryForwardToNextYear exactly
+  const unverifiedPlan = planYearTransitionCarryForward({
+    fromYear: 2026,
+    rules: [annualRule],
+    fromYearSnapshots: [unverifiedSnap],
+    existingAdjustments: [],
+    userId: 'user-a',
+  });
+  assert.equal(unverifiedPlan[0].status, 'insufficient_data');
+  assert.equal(unverifiedPlan[0].carryForwardDays, null);
+  assert.equal(unverifiedPlan[0].sourceVerified, false);
+
+  // 2. Verified EL snapshot with genuine 0 remaining balance must return numeric 0 (not null)
+  const verifiedZeroSnap = computeLeaveBalanceForRule({
+    rule: annualRule,
+    year: 2026,
+    leaves: [],
+    adjustments: [],
+    workedDatesForYear: [], // 0 worked days in verified adult factory profile -> 0 remaining
+    joinDate: '2024-01-01',
+    asOfDate: '2026-12-20',
+    todayIso: '2026-12-20',
+    dateOfBirth: '1995-01-01',
+    establishmentType: 'factory',
+    userId: 'user-a',
+  });
+  assert.equal(Boolean(verifiedZeroSnap.has_unverified_calculation), false);
+  const verifiedZeroCf = computeCarryForwardToNextYear({
+    rule: annualRule,
+    fromYearSnapshot: verifiedZeroSnap,
+  });
+  assert.equal(typeof verifiedZeroCf, 'number');
+  assert.equal(verifiedZeroCf, 0);
+  assert.equal(verifiedZeroSnap.carry_forward_to_next_year, 0);
+
+  const zeroPlan = planYearTransitionCarryForward({
+    fromYear: 2026,
+    rules: [annualRule],
+    fromYearSnapshots: [verifiedZeroSnap],
+    existingAdjustments: [],
+    userId: 'user-a',
+  });
+  assert.equal(zeroPlan[0].status, 'nothing_to_carry');
+  assert.equal(zeroPlan[0].carryForwardDays, 0);
+  assert.equal(zeroPlan[0].sourceVerified, true);
+
+  // 3. Non-carry-forward category returns numeric 0
+  const casualSnap = computeLeaveBalanceForRule({
+    rule: casualRule,
+    year: 2026,
+    leaves: [],
+    adjustments: [],
+    todayIso: '2026-12-20',
+    userId: 'user-a',
+  });
+  assert.equal(computeCarryForwardToNextYear({ rule: casualRule, fromYearSnapshot: casualSnap }), 0);
+
+  // 4. Verified positive normal balance respects normal cap (40 days for factory adult)
+  const verifiedOverCapSnap = computeLeaveBalanceForRule({
+    rule: annualRule,
+    year: 2026,
+    leaves: [],
+    adjustments: [makeAdjustment({ leave_year: 2026, adjustment_type: 'opening_balance', days: 38 })],
+    workedDatesForYear: generateWorkdays('2025-01-01', 90).map((a) => a.date), // +5 accrued -> 43 total
+    joinDate: '2024-01-01',
+    asOfDate: '2026-12-20',
+    todayIso: '2026-12-20',
+    dateOfBirth: '1995-01-01',
+    establishmentType: 'factory',
+    userId: 'user-a',
+  });
+  assert.equal(
+    computeCarryForwardToNextYear({ rule: annualRule, fromYearSnapshot: verifiedOverCapSnap }),
+    40
+  );
+  assert.equal(verifiedOverCapSnap.expired_leave, 3);
+
+  // 5. Sec. 117(7) refused leave remains preserved beyond normal cap
+  const refusedSnap = computeLeaveBalanceForRule({
+    rule: annualRule,
+    year: 2026,
+    leaves: [],
+    adjustments: [
+      makeAdjustment({ leave_year: 2026, adjustment_type: 'opening_balance', days: 38 }),
+      makeAdjustment({ leave_year: 2026, adjustment_type: 'refused_leave_adjustment', days: 6 }),
+    ],
+    workedDatesForYear: generateWorkdays('2025-01-01', 90).map((a) => a.date), // +5 accrued -> 43 normal -> capped 40 + 6 refused
+    joinDate: '2024-01-01',
+    asOfDate: '2026-12-20',
+    todayIso: '2026-12-20',
+    dateOfBirth: '1995-01-01',
+    establishmentType: 'factory',
+    userId: 'user-a',
+  });
+  assert.equal(
+    computeCarryForwardToNextYear({ rule: annualRule, fromYearSnapshot: refusedSnap }),
+    46
+  );
+
+  // 6. Static check: no ?? 0 coercion in carry-forward helper, planner, or LeavesPage apply guard
+  const engineSrc = fs.readFileSync(path.resolve('src/utils/leaveHolidayEngine.ts'), 'utf8');
+  const leavesPageSrc = fs.readFileSync(path.resolve('src/pages/LeavesPage.tsx'), 'utf8');
+  assert.doesNotMatch(engineSrc, /computeCarryForwardNullable/);
+  assert.doesNotMatch(engineSrc, /computeCarryForwardToNextYear\([^)]*\)\s*\?\?\s*0/);
+  assert.match(
+    leavesPageSrc,
+    /item\.status === 'ready_to_apply'\s*&&\s*typeof item\.carryForwardDays === 'number'\s*&&\s*item\.carryForwardDays > 0/
+  );
+  assert.doesNotMatch(leavesPageSrc, /\(item\.carryForwardDays \?\? 0\) > 0/);
+});
+

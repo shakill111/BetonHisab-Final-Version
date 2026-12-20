@@ -2962,7 +2962,7 @@ export function computeLeaveBalanceForRule(params: {
     ...(collectedWarnings.length > 0 ? { warnings: Array.from(new Set(collectedWarnings)) } : {}),
   };
 
-  snapshot.carry_forward_to_next_year = computeCarryForwardNullable({
+  snapshot.carry_forward_to_next_year = computeCarryForwardToNextYear({
     rule,
     fromYearSnapshot: snapshot,
   });
@@ -2970,7 +2970,13 @@ export function computeLeaveBalanceForRule(params: {
   return snapshot;
 }
 
-function computeCarryForwardNullable(params: {
+/**
+ * Computes eligible carry-forward balance rolling over from `fromYear` into `fromYear + 1`.
+ * Returns `null` when the source snapshot calculation is unverified (never coerces unknown to 0).
+ * Returns numeric `0` for non-carry-forward categories or verified zero remaining balances.
+ * Preserves Sec. 117(7) refused leave separately beyond the normal accumulation cap.
+ */
+export function computeCarryForwardToNextYear(params: {
   rule: LeaveCategoryRule;
   fromYearSnapshot: LeaveBalanceSnapshot;
 }): number | null {
@@ -2989,18 +2995,6 @@ function computeCarryForwardNullable(params: {
   const carriedNormal = Math.min(normalCap, normalPool);
   // Sec. 117(7): refused leave is ALWAYS preserved beyond the normal cap
   return round2(Math.max(0, carriedNormal + refusedPreserved));
-}
-
-/**
- * Computes eligible carry-forward balance rolling over from `fromYear` into `fromYear + 1`.
- * Preserves Sec. 117(7) refused leave separately beyond the normal accumulation cap.
- */
-export function computeCarryForwardToNextYear(params: {
-  rule: LeaveCategoryRule;
-  fromYearSnapshot: LeaveBalanceSnapshot;
-}): number {
-  const val = computeCarryForwardNullable(params);
-  return val ?? 0;
 }
 
 export type YearTransitionStatus =
@@ -3097,7 +3091,8 @@ export function planYearTransitionCarryForward(params: {
       continue;
     }
 
-    if (snap.has_unverified_calculation) {
+    const cfDays = computeCarryForwardToNextYear({ rule, fromYearSnapshot: snap });
+    if (snap.has_unverified_calculation || cfDays === null) {
       items.push({
         ruleId: rule.id,
         leaveType: rule.leave_type,
@@ -3116,7 +3111,6 @@ export function planYearTransitionCarryForward(params: {
       continue;
     }
 
-    const cfDays = computeCarryForwardNullable({ rule, fromYearSnapshot: snap }) ?? 0;
     const expiredDays = round2(Math.max(0, snap.expired_leave ?? 0));
 
     let status: YearTransitionStatus = 'ready_to_apply';
