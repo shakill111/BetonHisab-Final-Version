@@ -2984,15 +2984,16 @@ export interface FestivalHolidayDutyClassification {
   isActiveFestivalHolidayEvent: boolean;
   /** True when the attendance record uses legacy 1-day ((Basic+DA)/30) bonus formula (friday_duty / holiday_duty, non-adjustment, non-general-duty). */
   hasLegacyOneDayBonus: boolean;
-  /** True when worked on a festival holiday event or marked holiday_duty (non-adjustment). Statutory Sec. 118(3) remains UNVERIFIED. */
+  /** True ONLY when an active matching non-cancelled festival_holiday event establishes Sec. 118(3) review provenance. */
   isStatutorySec118ReviewRequired: boolean;
-  /** Always UNVERIFIED while official Sec. 118(3) wage basis delta remains unverified. */
+  /** 'UNVERIFIED' only when an active matching festival_holiday event exists; otherwise 'NOT_APPLICABLE'. */
   statutoryCompensationStatus: 'UNVERIFIED' | 'NOT_APPLICABLE';
 }
 
 /**
  * Classifies whether a day's worked attendance relates to a statutory festival holiday (BLA Sec. 118(3))
- * versus a legacy unlinked 1-day ((Basic+DA)/30) duty bonus (Phase 4.5.1 / D5).
+ * versus a legacy unlinked 1-day ((Basic+DA)/30) duty bonus (Phase 4.5.1.1 / D5).
+ * Never infers a statutory festival holiday event from attendance status alone.
  * Does NOT calculate or add any unverified 2-day statutory payout.
  */
 export function classifyFestivalHolidayDutyProvenance(params: {
@@ -3018,8 +3019,7 @@ export function classifyFestivalHolidayDutyProvenance(params: {
   const hasLegacyOneDayBonus =
     !isGeneralDutyRecord(attendance) &&
     (attendance.status === 'holiday_duty' || attendance.status === 'friday_duty');
-  const isStatutorySec118ReviewRequired =
-    isActiveFestivalHolidayEvent || attendance.status === 'holiday_duty';
+  const isStatutorySec118ReviewRequired = isActiveFestivalHolidayEvent;
 
   return {
     isActiveFestivalHolidayEvent,

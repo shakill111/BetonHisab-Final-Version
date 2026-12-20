@@ -528,6 +528,150 @@ test('P451-D5-02: i18n retains ৳0/৳০ notice for present festival duty and 
   assert.ok(!bn.festivalDuty.legacyBonusDistinctNotice.includes('৳০'));
 });
 
+test('P451.1-D5-03: Unlinked legacy holiday_duty and friday_duty do not infer statutory Sec. 118(3) festival duty', () => {
+  const unlinkedHoliday = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-18', 'holiday_duty'),
+    holidayEvents: [],
+  });
+  assert.deepEqual(unlinkedHoliday, {
+    isActiveFestivalHolidayEvent: false,
+    hasLegacyOneDayBonus: true,
+    isStatutorySec118ReviewRequired: false,
+    statutoryCompensationStatus: 'NOT_APPLICABLE',
+  });
+
+  const unlinkedFriday = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-20', 'friday_duty'),
+    holidayEvents: [],
+  });
+  assert.deepEqual(unlinkedFriday, {
+    isActiveFestivalHolidayEvent: false,
+    hasLegacyOneDayBonus: true,
+    isStatutorySec118ReviewRequired: false,
+    statutoryCompensationStatus: 'NOT_APPLICABLE',
+  });
+
+  // Existing legacy 1-day ((Basic+DA)/30) bonus formula remains unchanged for unlinked holiday_duty
+  const salUnlinkedHoliday = calculateMonthSalary(USER_A, 3, 2026, {
+    profile: baseProfile({ dearness_allowance: 1500 }),
+    grade: baseGrade,
+    attendance: [makeAtt(USER_A, '2026-03-18', 'holiday_duty')],
+    overtime: [],
+    holidayEvents: [],
+  });
+  assert.equal(salUnlinkedHoliday.festivalHolidayDutyDays, 0);
+  assert.equal(salUnlinkedHoliday.holidayDutyBonus, 350);
+});
+
+test('P451.1-D5-04: Active festival holiday + friday_duty sets both flags unless general duty; cancelled event is ignored', () => {
+  const activeFest: HolidayEvent = {
+    id: 'h-fest-active',
+    user_id: USER_A,
+    date: '2026-03-26',
+    name_en: 'Festival Day',
+    name_bn: 'উৎসব ছুটি',
+    event_type: 'festival_holiday',
+    is_paid: true,
+    effective_year: 2026,
+    status: 'scheduled',
+  };
+  const cancelledFest: HolidayEvent = {
+    ...activeFest,
+    id: 'h-fest-cancelled',
+    status: 'cancelled',
+  };
+
+  // Active festival holiday + non-general-duty friday_duty -> BOTH flags true
+  const friOnFest = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-26', 'friday_duty'),
+    holidayEvents: [activeFest],
+  });
+  assert.deepEqual(friOnFest, {
+    isActiveFestivalHolidayEvent: true,
+    hasLegacyOneDayBonus: true,
+    isStatutorySec118ReviewRequired: true,
+    statutoryCompensationStatus: 'UNVERIFIED',
+  });
+
+  // Active festival holiday + general_duty -> legacy bonus false, statutory review true
+  const generalOnFest = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-26', 'friday_duty', { duty_type: 'general_duty' }),
+    holidayEvents: [activeFest],
+  });
+  assert.deepEqual(generalOnFest, {
+    isActiveFestivalHolidayEvent: true,
+    hasLegacyOneDayBonus: false,
+    isStatutorySec118ReviewRequired: true,
+    statutoryCompensationStatus: 'UNVERIFIED',
+  });
+
+  // Cancelled festival holiday + holiday_duty -> NO statutory review, legacy bonus preserved
+  const cancelledHolDuty = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-26', 'holiday_duty'),
+    holidayEvents: [cancelledFest],
+  });
+  assert.deepEqual(cancelledHolDuty, {
+    isActiveFestivalHolidayEvent: false,
+    hasLegacyOneDayBonus: true,
+    isStatutorySec118ReviewRequired: false,
+    statutoryCompensationStatus: 'NOT_APPLICABLE',
+  });
+
+  // Cancelled festival holiday + present -> both false, NOT_APPLICABLE
+  const cancelledPresent = classifyFestivalHolidayDutyProvenance({
+    attendance: makeAtt(USER_A, '2026-03-26', 'present'),
+    holidayEvents: [cancelledFest],
+  });
+  assert.deepEqual(cancelledPresent, {
+    isActiveFestivalHolidayEvent: false,
+    hasLegacyOneDayBonus: false,
+    isStatutorySec118ReviewRequired: false,
+    statutoryCompensationStatus: 'NOT_APPLICABLE',
+  });
+
+  // Holiday adjustment & absent -> both false, NOT_APPLICABLE
+  assert.deepEqual(
+    classifyFestivalHolidayDutyProvenance({
+      attendance: makeAtt(USER_A, '2026-03-26', 'holiday_duty', { is_holiday_adjustment: true }),
+      holidayEvents: [activeFest],
+    }),
+    {
+      isActiveFestivalHolidayEvent: false,
+      hasLegacyOneDayBonus: false,
+      isStatutorySec118ReviewRequired: false,
+      statutoryCompensationStatus: 'NOT_APPLICABLE',
+    }
+  );
+  assert.deepEqual(
+    classifyFestivalHolidayDutyProvenance({
+      attendance: makeAtt(USER_A, '2026-03-26', 'absent'),
+      holidayEvents: [activeFest],
+    }),
+    {
+      isActiveFestivalHolidayEvent: false,
+      hasLegacyOneDayBonus: false,
+      isStatutorySec118ReviewRequired: false,
+      statutoryCompensationStatus: 'NOT_APPLICABLE',
+    }
+  );
+});
+
+test('P451.1-D5-05: HistoryPage renders legacy and statutory Sec. 118(3) notices independently (never hiding either)', () => {
+  const historySrc = fs.readFileSync('src/pages/HistoryPage.tsx', 'utf8');
+  assert.ok(historySrc.includes('if (!prov.hasLegacyOneDayBonus && !prov.isStatutorySec118ReviewRequired)'));
+  assert.ok(historySrc.includes('{prov.hasLegacyOneDayBonus && ('));
+  assert.ok(historySrc.includes('data-notice-type="legacy-duty-bonus"'));
+  assert.ok(historySrc.includes("t('festivalDuty.legacyBonusDistinctTitle')"));
+  assert.ok(historySrc.includes("t('festivalDuty.legacyBonusDistinctNotice')"));
+  assert.ok(historySrc.includes('{prov.isStatutorySec118ReviewRequired && ('));
+  assert.ok(historySrc.includes('data-notice-type="statutory-sec118-unverified"'));
+  assert.ok(historySrc.includes("t('festivalDuty.unverifiedPayoutTitle')"));
+  assert.ok(historySrc.includes("t('festivalDuty.unverifiedPayoutNotice')"));
+  // Confirm old mutually exclusive ternary pattern is gone
+  assert.ok(!historySrc.includes("prov.hasLegacyOneDayBonus\n                    ? 'festivalDuty.legacyBonusDistinctTitle'"));
+  assert.ok(!historySrc.includes("const titleKey = prov.hasLegacyOneDayBonus"));
+});
+
 // =============================================================================
 // D6 — Deterministic Monthly PaySlip Reconciliation across Salary, Reports & Final Settlement
 // =============================================================================

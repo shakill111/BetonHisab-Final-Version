@@ -2345,30 +2345,51 @@ export const HistoryPage: React.FC = () => {
                     attendance: inspectedSummary.att,
                     holidayEvents: inspectedSummary.dayHolidays,
                   });
-                  if (!prov.isStatutorySec118ReviewRequired) return null;
-                  const titleKey = prov.hasLegacyOneDayBonus
-                    ? 'festivalDuty.legacyBonusDistinctTitle'
-                    : 'festivalDuty.unverifiedPayoutTitle';
-                  const bodyKey = prov.hasLegacyOneDayBonus
-                    ? 'festivalDuty.legacyBonusDistinctNotice'
-                    : 'festivalDuty.unverifiedPayoutNotice';
+                  if (!prov.hasLegacyOneDayBonus && !prov.isStatutorySec118ReviewRequired) {
+                    return null;
+                  }
                   return (
-                    <div
-                      role="note"
-                      className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
-                    >
-                      <AlertTriangle
-                        className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-extrabold text-[var(--text-primary)]">
-                          {t(titleKey)}
-                        </p>
-                        <p className="text-[var(--text-secondary)] mt-0.5">
-                          {t(bodyKey)}
-                        </p>
-                      </div>
+                    <div className="space-y-2">
+                      {prov.hasLegacyOneDayBonus && (
+                        <div
+                          role="note"
+                          data-notice-type="legacy-duty-bonus"
+                          className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                        >
+                          <AlertTriangle
+                            className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-[var(--text-primary)]">
+                              {t('festivalDuty.legacyBonusDistinctTitle')}
+                            </p>
+                            <p className="text-[var(--text-secondary)] mt-0.5">
+                              {t('festivalDuty.legacyBonusDistinctNotice')}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      {prov.isStatutorySec118ReviewRequired && (
+                        <div
+                          role="note"
+                          data-notice-type="statutory-sec118-unverified"
+                          className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                        >
+                          <AlertTriangle
+                            className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-[var(--text-primary)]">
+                              {t('festivalDuty.unverifiedPayoutTitle')}
+                            </p>
+                            <p className="text-[var(--text-secondary)] mt-0.5">
+                              {t('festivalDuty.unverifiedPayoutNotice')}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
