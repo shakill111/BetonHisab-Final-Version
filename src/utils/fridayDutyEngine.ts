@@ -130,6 +130,7 @@ export type DayClassificationReason =
   | 'ambiguous_weekly_off_present_missing_duty_type'
   | 'ambiguous_holiday_present_missing_duty_type'
   | 'general_duty_ot_without_attendance'
+  | 'overtime_duty_on_non_weekly_off_date'
   | 'absent_with_positive_overtime'
   | 'explicit_absent'
   | 'unlogged_weekly_off'
@@ -420,10 +421,13 @@ export function resolveInitialFridayMenuExpanded(params: {
   existingOvertime?: OvertimeRecord | null;
   weeklyOffWeekday?: number;
 }): boolean {
-  if (!isWeeklyOffDate(params.isoDate, params.weeklyOffWeekday ?? 5)) return false;
+  const weeklyOffDay = params.weeklyOffWeekday ?? 5;
+  if (!isWeeklyOffDate(params.isoDate, weeklyOffDay)) return false;
   if (params.entrySource === 'calendar') return true;
   if (isGeneralDutyRecord(params.existingAttendance)) return true;
-  if (isOvertimeOnlyDutyRecord(params.existingOvertime, params.existingAttendance)) return true;
+  if (isOvertimeOnlyDutyRecord(params.existingOvertime, params.existingAttendance, weeklyOffDay)) {
+    return true;
+  }
   if (params.existingAttendance?.status === 'friday_duty') return true;
   return false;
 }
@@ -456,22 +460,25 @@ export function isExtraWageHolidayDutyRecord(att?: AttendanceRecord | null): boo
 }
 
 /**
- * True ONLY when a day's OvertimeRecord explicitly represents Friday/Weekly-off Overtime-Only Duty
- * (`duty_type === 'overtime_duty'`) with no non-absent attendance record.
+ * True ONLY when a day's OvertimeRecord explicitly represents Weekly-Off Overtime-Only Duty:
+ * 1. No attendance record exists on that date (neither non-absent nor conflicting `absent`).
+ * 2. `ot.duty_type === 'overtime_duty'`.
+ * 3. `ot.date` is a valid ISO date matching the configured `weeklyOffDay` (default: 5 = Friday).
  *
- * CRITICAL (Phase 4.2):
- * An OT record without attendance is NO LONGER automatically classified as Friday/weekly-off
- * overtime merely because attendance is missing. Normal weekday OT-only records remain
- * ordinary OT, and ambiguous Friday OT records without explicit `duty_type` remain
- * identifiable as `unknown_needs_review` via `classifyDayDuty()`.
+ * CRITICAL (Phase 4.2.1):
+ * - `duty_type === 'overtime_duty'` on a normal weekday returns `false` (flagged `unknown_needs_review`).
+ * - `absent` attendance combined with positive OT returns `false` (flagged `unknown_needs_review`).
  */
 export function isOvertimeOnlyDutyRecord(
   ot?: OvertimeRecord | null,
-  att?: AttendanceRecord | null
+  att?: AttendanceRecord | null,
+  weeklyOffDay: number = 5
 ): boolean {
   if (!ot) return false;
-  if (att && att.status !== 'absent') return false;
-  return ot.duty_type === 'overtime_duty';
+  if (att) return false;
+  if (ot.duty_type !== 'overtime_duty') return false;
+  if (!isValidIsoDateString(ot.date)) return false;
+  return isWeeklyOffDate(ot.date, weeklyOffDay);
 }
 
 /**
@@ -532,15 +539,15 @@ export function classifyDayDuty(params: {
           holidayPrecedence,
         };
       }
-      if (overtime?.duty_type === 'overtime_duty') {
+      if (overtime?.duty_type === 'overtime_duty' && !isWeeklyOff) {
         return {
           date,
-          classification: 'weekly_off_overtime_duty',
-          reason: 'explicit_weekly_off_overtime_duty',
-          needsReview: false,
+          classification: 'unknown_needs_review',
+          reason: 'overtime_duty_on_non_weekly_off_date',
+          needsReview: true,
           isWeeklyOff,
           isOrdinaryWeekdayOtOnly: false,
-          isWeeklyOffOtOnly: true,
+          isWeeklyOffOtOnly: false,
           holidayPrecedence,
         };
       }
@@ -653,6 +660,18 @@ export function classifyDayDuty(params: {
   // 2. Attendance-less OT records
   if (overtime) {
     if (overtime.duty_type === 'overtime_duty') {
+      if (!isWeeklyOff) {
+        return {
+          date,
+          classification: 'unknown_needs_review',
+          reason: 'overtime_duty_on_non_weekly_off_date',
+          needsReview: true,
+          isWeeklyOff,
+          isOrdinaryWeekdayOtOnly: false,
+          isWeeklyOffOtOnly: false,
+          holidayPrecedence,
+        };
+      }
       return {
         date,
         classification: 'weekly_off_overtime_duty',

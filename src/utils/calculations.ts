@@ -142,6 +142,14 @@ export function calculateDailyEarningBreakdown(params: {
 
   if (!status) {
     if (overtimeDutyType === 'overtime_duty') {
+      if (date && !isWeeklyOffDate(date, weeklyOffDay)) {
+        return {
+          formulaType: 'needs_review',
+          baseWageComponent: 0,
+          otComponent: safeOt,
+          total: safeOt,
+        };
+      }
       return {
         formulaType: 'overtime_only',
         baseWageComponent: 0,

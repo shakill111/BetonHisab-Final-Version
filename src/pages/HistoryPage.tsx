@@ -806,7 +806,7 @@ export const HistoryPage: React.FC = () => {
 
   const getStatusDotClass = (att?: AttendanceRecord, ot?: OvertimeRecord) => {
     if (isGeneralDutyRecord(att)) return 'bg-[#0EA5E9] dark:bg-[#38BDF8]';
-    if (isOvertimeOnlyDutyRecord(ot, att)) return 'bg-[#FF8A24]';
+    if (isOvertimeOnlyDutyRecord(ot, att, leavePolicy.weekly_off_day)) return 'bg-[#FF8A24]';
     if (att?.status === 'present') return 'bg-[#75E900] dark:bg-[#B8FF35]';
     if (att?.status === 'friday_duty') return 'bg-[#FF8A24]';
     if (att?.status === 'holiday_duty') return 'bg-[#090D0A] dark:bg-white';
@@ -1214,7 +1214,7 @@ export const HistoryPage: React.FC = () => {
             const isFireOt = otHours === 5;
             const hasFireOt = isIntenseFireOt || isFireOt;
             const isGeneralDuty = isGeneralDutyRecord(att);
-            const isOtOnly = isOvertimeOnlyDutyRecord(ot, att);
+            const isOtOnly = isOvertimeOnlyDutyRecord(ot, att, leavePolicy.weekly_off_day);
             const linkedAltHoliday = altHolidayLinks.byHolidayDate.get(isoDate);
             const dayLeaves = leavesByDate.get(isoDate) ?? [];
             const dayHolidays = holidayEventsByDate.get(isoDate) ?? [];
@@ -1732,7 +1732,7 @@ export const HistoryPage: React.FC = () => {
                             const weekday = getWeekdayShort(item.date, language);
                             const dateText = formatDateLocalized(item.date, language);
                             const itemIsGeneralDuty = isGeneralDutyRecord(item.att);
-                            const itemIsOtOnly = isOvertimeOnlyDutyRecord(item.ot, item.att);
+                            const itemIsOtOnly = isOvertimeOnlyDutyRecord(item.ot, item.att, leavePolicy.weekly_off_day);
                             const itemLink = altHolidayLinks.byWorkDate.get(item.date);
                             const attStatus = item.att?.status;
                             const logOtHours = item.ot?.hours ?? 0;
@@ -2131,7 +2131,7 @@ export const HistoryPage: React.FC = () => {
                         : t(`attendance.${inspectedSummary.att.status}`)}
                     </span>
                   ) : (
-                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att) && (
+                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, leavePolicy.weekly_off_day) && (
                       <span className="inline-flex items-center gap-2 font-bold text-[#C85A00] dark:text-[#FFA754]">
                         <span className="h-2.5 w-2.5 rounded-full bg-[#FF8A24]" aria-hidden="true" />
                         {t('fridayDuty.overtimeDutyShort')}
@@ -2196,7 +2196,7 @@ export const HistoryPage: React.FC = () => {
                     );
                     const breakMins = inspectedSummary.ot.overtime_break_duration ?? 0;
 
-                    if (isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att)) {
+                    if (isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, leavePolicy.weekly_off_day)) {
                       return (
                         <p className="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
                           {t('fridayDuty.otOnlyRangeSummary', {

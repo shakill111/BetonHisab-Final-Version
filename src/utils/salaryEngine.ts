@@ -404,7 +404,7 @@ export function calculateMonthSalary(
       needsReviewDateSet.add(entry.date);
     }
 
-    if (isOvertimeOnlyDutyRecord(entry, attForDate)) {
+    if (isOvertimeOnlyDutyRecord(entry, attForDate, weeklyOffDay)) {
       fridayOvertimeDays += 1;
       fridayOvertimeHours += resolved.hours;
     } else if (dayInfo.isOrdinaryWeekdayOtOnly) {

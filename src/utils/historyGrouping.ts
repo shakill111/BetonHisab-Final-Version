@@ -103,7 +103,7 @@ export function buildMonthlyGroupedHistory(params: {
     if (isGeneralDutyRecord(att)) {
       group.generalDutyCount += 1;
     }
-    if (isOvertimeOnlyDutyRecord(ot, att)) {
+    if (isOvertimeOnlyDutyRecord(ot, att, weeklyOffDay)) {
       group.fridayOvertimeOnlyCount += 1;
     } else if (classification.isOrdinaryWeekdayOtOnly) {
       group.weekdayOtOnlyCount += 1;

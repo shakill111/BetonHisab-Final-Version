@@ -583,7 +583,7 @@ export function countEligibleWorkedDaysForEarnedLeave(params: {
     if (unpaidLeaveDates.has(att.date)) continue;
     // Skip pure OT-only records if mis-attached
     const ot = otByDate.get(att.date);
-    if (isOvertimeOnlyDutyRecord(ot, att)) continue;
+    if (isOvertimeOnlyDutyRecord(ot, att, weeklyOffDay)) continue;
 
     // General Duty counts as a normal eligible worked day
     if (isGeneralDutyRecord(att)) {
@@ -1358,7 +1358,7 @@ export function classifyCalendarDay(params: {
   const activeLeaves = leavesForDate.filter((l) => ACTIVE_LEAVE_STATUSES.has(l.status));
 
   if (att && isGeneralDutyRecord(att)) return 'general_duty';
-  if (isOvertimeOnlyDutyRecord(ot, att)) return 'overtime_only_duty';
+  if (isOvertimeOnlyDutyRecord(ot, att, weeklyOffDay)) return 'overtime_only_duty';
   if (att?.status === 'present') return 'present';
   if (att?.status === 'absent') return 'absent';
   if (att?.status === 'friday_duty') return 'friday_duty_legacy';

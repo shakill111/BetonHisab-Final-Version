@@ -320,7 +320,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setNote(attReason && attNote === attReason ? '' : (existingAtt.note ?? ''));
         setAltHolidayDate(existingAtt.alternative_holiday_date ?? '');
         setHolidayReason(existingAtt.holiday_reason ?? '');
-      } else if (isOvertimeOnlyDutyRecord(existingOt, existingAtt) || (weeklyOff && modeStep === 2)) {
+      } else if (
+        isOvertimeOnlyDutyRecord(existingOt, existingAtt, leavePolicy.weekly_off_day) ||
+        (weeklyOff && modeStep === 2)
+      ) {
         setSelectedChoice('overtime_duty');
         setHasPickedAttendance(true);
         setNote('');
@@ -371,7 +374,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             existingOt.duty_type === 'overtime_duty' || (weeklyOff && !existingAtt) ? '0' : String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES)
           );
         }
-      } else if (wantInitialOt || isOvertimeOnlyDutyRecord(existingOt, existingAtt)) {
+      } else if (
+        wantInitialOt ||
+        isOvertimeOnlyDutyRecord(existingOt, existingAtt, leavePolicy.weekly_off_day)
+      ) {
         setHasOt(true);
         setInputMethod('hours');
         const defaultHrs = weeklyOff ? 4 : 2;
@@ -397,7 +403,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setNightBill(false);
       }
     },
-    [attendance, entrySource, overtime]
+    [attendance, entrySource, leavePolicy.weekly_off_day, overtime]
   );
 
   // Sync modal state only on open transition or targetDate change while open
@@ -526,7 +532,11 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       list.push(DUTY_CHOICE_META.general_duty);
     }
     if (
-      isOvertimeOnlyDutyRecord(existingOtForDate, existingAttForDate) ||
+      isOvertimeOnlyDutyRecord(
+        existingOtForDate,
+        existingAttForDate,
+        leavePolicy.weekly_off_day
+      ) ||
       selectedChoice === 'overtime_duty'
     ) {
       list.push(DUTY_CHOICE_META.overtime_duty);
@@ -537,7 +547,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       DUTY_CHOICE_META.absent
     );
     return list;
-  }, [existingAttForDate, existingOtForDate, selectedChoice, showFridayClassificationMenu]);
+  }, [
+    existingAttForDate,
+    existingOtForDate,
+    leavePolicy.weekly_off_day,
+    selectedChoice,
+    showFridayClassificationMenu,
+  ]);
 
   const activeChoiceMeta = DUTY_CHOICE_META[selectedChoice] ?? DUTY_CHOICE_META.present;
   const isGeneralDutyMode = selectedChoice === 'general_duty';

@@ -928,7 +928,7 @@ export function reconcileAppDataForSettlement(params: {
     if (
       a.status !== 'absent' &&
       !a.is_holiday_adjustment &&
-      !isOvertimeOnlyDutyRecord(otByDateAll.get(a.date), a)
+      !isOvertimeOnlyDutyRecord(otByDateAll.get(a.date), a, weeklyOffDay)
     ) {
       workingDateSet.add(a.date);
     }

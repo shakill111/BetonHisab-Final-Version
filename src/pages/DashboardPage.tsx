@@ -157,7 +157,7 @@ export const DashboardPage: React.FC = () => {
 
     for (const ot of overtime) {
       const matchingAtt = attendance.find((a) => a.date === ot.date);
-      const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt);
+      const isOtOnly = isOvertimeOnlyDutyRecord(ot, matchingAtt, leavePolicy.weekly_off_day);
       const dayInfo = classifyDayDuty({
         date: ot.date,
         attendance: matchingAtt ?? null,
