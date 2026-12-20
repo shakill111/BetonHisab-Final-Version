@@ -63,8 +63,10 @@ export {
 /**
  * Calculates OT hours from a HH:mm (24h) end time relative to the effective shift end time
  * (falls back to STANDARD_SHIFT_END_MINUTES = 17:00 when shiftEndMinutes is omitted or invalid).
- * Post-midnight times (00:00..05:59) wrap (+24h) only when the effective shift end is at/after 06:00,
- * so ordinary earlier same-day times and early-morning night shifts are not misclassified.
+ * Next-day overnight wrapping applies only when the configured shift end is strictly after 06:00,
+ * the entered end time is in the early-morning window (00:00..07:59, covering 05:59, 06:00, 06:01+),
+ * earlier than the shift end, and within MAX_DAILY_OT_HOURS — preventing night shifts ending at or
+ * before 06:00 and ordinary same-day times (e.g. 09:00, 16:00) from being misclassified as overnight.
  */
 export function calculateOtFromEndTime(
   endTimeHHMM: string,
@@ -96,7 +98,14 @@ export function calculateOtFromEndTime(
       : STANDARD_SHIFT_END_MINUTES;
 
   const rawMinutes = hh * 60 + mm;
-  const shouldWrapOvernight = rawMinutes < 6 * 60 && effectiveShiftEnd >= 6 * 60;
+  const OVERNIGHT_SHIFT_END_FLOOR_MINUTES = 6 * 60; // 06:00: night shifts ending <= 06:00 never wrap
+  const OVERNIGHT_END_WINDOW_MINUTES = 8 * 60; // 08:00: next-day morning cutoff (includes 06:00, 06:01+)
+  const wrappedOtMinutes = rawMinutes + 24 * 60 - effectiveShiftEnd;
+  const shouldWrapOvernight =
+    effectiveShiftEnd > OVERNIGHT_SHIFT_END_FLOOR_MINUTES &&
+    rawMinutes < effectiveShiftEnd &&
+    rawMinutes < OVERNIGHT_END_WINDOW_MINUTES &&
+    wrappedOtMinutes <= MAX_DAILY_OT_HOURS * 60;
   const totalMinutes = shouldWrapOvernight ? rawMinutes + 24 * 60 : rawMinutes;
   const endsAfterMidnight = shouldWrapOvernight;
 
