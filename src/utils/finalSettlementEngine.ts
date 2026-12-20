@@ -4,6 +4,7 @@ import type {
   HolidayEvent,
   LanguagePref,
   LeaveBalanceAdjustment,
+  LeaveCategoryRule,
   LeaveRequest,
   OvertimeRecord,
   PaySlip,
@@ -54,12 +55,14 @@ import {
 import {
   ACTIVE_LEAVE_STATUSES,
   DEFAULT_WEEKLY_OFF_DAY,
+  buildEarnedLeaveWorkedDateWeights,
   calculateAuthoritativeEarnedLeave,
   classifyWorkerAgeForDate,
   getEligibleWorkedDatesForEarnedLeave,
   getRelevantEarnedLeaveTransitionDates,
   isConfiguredWeeklyOffDate,
   reconcileEarnedLeaveWorkedSources,
+  reconcileLeaveDaysByDate,
   resolveSection117EarnedLeaveRule,
   type AuthoritativeEarnedLeaveResult,
   type DuplicateMonthConflictDetail,
@@ -881,40 +884,6 @@ function shiftIsoDateByDays(isoDate: string, deltaDays: number): string | null {
   ).padStart(2, '0')}`;
 }
 
-function enumerateActiveLeaveWeightsInRange(
-  leaves: LeaveRequest[],
-  userId: string,
-  rangeStart: string,
-  rangeEnd: string,
-  options?: { filterType?: LeaveRequest['leave_type']; excludeUnpaid?: boolean }
-): Map<string, number> {
-  const weights = new Map<string, number>();
-  for (const lv of leaves) {
-    if (!matchesScopedUser(lv.user_id, userId)) continue;
-    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
-    if (options?.filterType && lv.leave_type !== options.filterType) continue;
-    if (options?.excludeUnpaid && lv.leave_type === 'unpaid') continue;
-    const count = countInclusiveDays(lv.start_date, lv.end_date);
-    if (count <= 0 || count > 366) continue;
-    const parts = parseIsoDateParts(lv.start_date);
-    if (!parts) continue;
-    const isHalfDay =
-      count === 1 && (lv.day_portion === 'first_half' || lv.day_portion === 'second_half');
-    const weight = isHalfDay ? 0.5 : 1;
-    for (let i = 0; i < count; i++) {
-      const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + i));
-      const iso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
-        dt.getUTCDate()
-      ).padStart(2, '0')}`;
-      if (compareIsoDates(iso, rangeStart) >= 0 && compareIsoDates(iso, rangeEnd) <= 0) {
-        const prev = weights.get(iso) ?? 0;
-        weights.set(iso, Math.min(1, roundCurrency(prev + weight)));
-      }
-    }
-  }
-  return weights;
-}
-
 /**
  * Reconciles ALL BetonHisab app data (profile, wage grade, attendance, Friday duties,
  * overtime & snack/night bills, approved/taken leaves, holiday events, and locked/unlocked paySlips)
@@ -937,6 +906,8 @@ export function reconcileAppDataForSettlement(params: {
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
+  /** Optional owner-scoped leaveRules (system presets preserved, foreign user rules excluded). */
+  leaveRules?: LeaveCategoryRule[];
   paySlips: PaySlip[];
   holidayEvents?: HolidayEvent[];
   leaveAdjustments?: LeaveBalanceAdjustment[];
@@ -964,6 +935,7 @@ export function reconcileAppDataForSettlement(params: {
     attendance,
     overtime,
     leaves,
+    leaveRules,
     paySlips,
     holidayEvents = [],
     leaveAdjustments = [],
@@ -1144,13 +1116,21 @@ export function reconcileAppDataForSettlement(params: {
     : 0;
   const appLoggedWorkedDays = workingDateSet.size + extraSlipPresentDays;
 
-  const annualLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate, {
+  const annualLeaveByDate = isValidRange
+    ? reconcileLeaveDaysByDate({
+        leaves,
+        leaveRules,
+        userId: scopedUserId,
+        rangeStart: joinDate,
+        rangeEnd: separationDate,
         filterType: 'annual',
+        strictUserScope: true,
       })
-    : new Map<string, number>();
+    : new Map();
   let approvedAnnualLeaveTakenDays = 0;
-  for (const w of annualLeaveWeights.values()) approvedAnnualLeaveTakenDays += w;
+  for (const info of annualLeaveByDate.values()) {
+    approvedAnnualLeaveTakenDays += info.total;
+  }
   approvedAnnualLeaveTakenDays = roundCurrency(approvedAnnualLeaveTakenDays);
 
   const candidateFirstDates: string[] = [];
@@ -1176,15 +1156,18 @@ export function reconcileAppDataForSettlement(params: {
   }
 
   // 3. Reconcile unpaid months inside [joinDate .. separationDate] (skipping locked PaySlips)
-  // Exclude Unpaid Leave (LWP) from paidApprovedLeaveDays!
-  const paidActiveLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate, {
-        excludeUnpaid: true,
+  // Uses the shared authoritative per-date leave reconciler so custom unpaid rules, effective dates,
+  // complementary half-days, duplicate idempotency, and paid+unpaid <= 1.0 match payroll & EL.
+  const tenureLeaveByDate = isValidRange
+    ? reconcileLeaveDaysByDate({
+        leaves,
+        leaveRules,
+        userId: scopedUserId,
+        rangeStart: joinDate,
+        rangeEnd: separationDate,
+        strictUserScope: true,
       })
-    : new Map<string, number>();
-  const allActiveLeaveWeights = isValidRange
-    ? enumerateActiveLeaveWeightsInRange(leaves, scopedUserId, joinDate, separationDate)
-    : new Map<string, number>();
+    : new Map();
 
   const monthsInTenure = isValidRange ? isoMonthListBetween(joinDate, separationDate) : [];
   const unpaidMonths: UnpaidMonthReconciliation[] = [];
@@ -1225,14 +1208,15 @@ export function reconcileAppDataForSettlement(params: {
     ).length;
 
     let paidApprovedLeaveDays = 0;
-    for (const [lvDate, weight] of paidActiveLeaveWeights.entries()) {
+    for (const [lvDate, info] of tenureLeaveByDate.entries()) {
       if (
+        info.paid > 0 &&
         lvDate.startsWith(ym) &&
         compareIsoDates(lvDate, spanStart) >= 0 &&
         compareIsoDates(lvDate, spanEnd) <= 0 &&
         !attByDate.has(lvDate)
       ) {
-        paidApprovedLeaveDays += weight;
+        paidApprovedLeaveDays += info.paid;
       }
     }
     paidApprovedLeaveDays = roundCurrency(paidApprovedLeaveDays);
@@ -1251,7 +1235,7 @@ export function reconcileAppDataForSettlement(params: {
           defaultWeeklyOffDay: weeklyOffDay,
         });
         if (!isConfiguredWeeklyOffDate(dIso, dateWeeklyOffDay)) continue;
-        if (attByDate.has(dIso) || allActiveLeaveWeights.has(dIso)) continue;
+        if (attByDate.has(dIso) || tenureLeaveByDate.has(dIso)) continue;
         paidWeeklyFridays += 1;
       }
     }
@@ -1507,11 +1491,14 @@ export function reconcileAppDataForSettlement(params: {
   );
   const pendingDeductions = roundCurrency(pendingAdvanceDeduction + pendingOtherDeduction);
 
+  const scopedLeaves = leaves.filter((l) => matchesScopedUser(l.user_id, scopedUserId));
   const eligibleWorkedDates = isValidRange
     ? getEligibleWorkedDatesForEarnedLeave({
         attendance: userAtt,
         overtime: userOt,
-        leaves: leaves.filter((l) => matchesScopedUser(l.user_id, scopedUserId)),
+        leaves: scopedLeaves,
+        leaveRules,
+        userId: scopedUserId,
         holidayEvents: holidayEvents.filter((h) => matchesScopedUser(h.user_id, scopedUserId)),
         joinDate,
         asOfDate: separationDate,
@@ -1519,6 +1506,22 @@ export function reconcileAppDataForSettlement(params: {
         workplaceSettingsVersions,
       })
     : [];
+  const elWorkedDateWeights = isValidRange
+    ? buildEarnedLeaveWorkedDateWeights({
+        leaves: scopedLeaves,
+        leaveRules,
+        userId: scopedUserId,
+        joinDate,
+        asOfDate: separationDate,
+      })
+    : new Map<string, number>();
+  let weightedEligibleWorkedDays = 0;
+  for (const d of eligibleWorkedDates) {
+    const w = elWorkedDateWeights.get(d);
+    weightedEligibleWorkedDays +=
+      typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+  }
+  weightedEligibleWorkedDays = roundCurrency(weightedEligibleWorkedDays);
 
   const annualAdjustments = leaveAdjustments.filter(
     (a) => matchesScopedUser(a.user_id, scopedUserId) && a.leave_type === 'annual'
@@ -1591,11 +1594,15 @@ export function reconcileAppDataForSettlement(params: {
     asOfDate: separationDate,
     dateOfBirth,
     establishmentType,
-    eligibleWorkedDays: eligibleWorkedDates.length + sourceRecon.payslipAggregateWorkedDays,
+    eligibleWorkedDays: weightedEligibleWorkedDays + sourceRecon.payslipAggregateWorkedDays,
     workedDates:
       hasPayslipAggregateDays || hasUnresolvedOverlap || hasDuplicateMonthConflict
         ? undefined
         : eligibleWorkedDates,
+    workedDateWeights:
+      hasPayslipAggregateDays || hasUnresolvedOverlap || hasDuplicateMonthConflict
+        ? undefined
+        : elWorkedDateWeights,
     openingBalance,
     carryForwardDays,
     manualAdjustments,

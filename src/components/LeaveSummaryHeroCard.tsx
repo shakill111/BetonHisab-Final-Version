@@ -345,6 +345,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
 
     const snapshots = computeAllLeaveBalances({
       rules: effectiveRules,
+      leaveRules: scopedRules,
       year: currentYear,
       leaves: scopedLeaves,
       adjustments: scopedAdjustments,
@@ -368,7 +369,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         const remaining = snapshot?.remaining_balance ?? 0;
         const pending = snapshot?.pending_leave ?? 0;
         const encashment = snapshot?.encashment ?? 0;
-        const isUnpaid = rule.leave_type === 'unpaid';
+        const isUnpaid = rule.leave_type === 'unpaid' || !rule.is_paid;
         const total = isUnpaid ? 0 : Math.max(0, remaining + used + encashment);
         const ratio = isUnpaid
           ? used > 0

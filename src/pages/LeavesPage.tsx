@@ -43,6 +43,7 @@ import {
 } from '../utils/dateHelpers';
 import { buildAlternativeHolidayLinks } from '../utils/fridayDutyEngine';
 import {
+  buildEarnedLeaveWorkedDateWeights,
   calculateAuthoritativeEarnedLeave,
   computeAllLeaveBalances,
   evaluateMaternityEligibility,
@@ -317,6 +318,7 @@ export const LeavesPage: React.FC = () => {
     () =>
       computeAllLeaveBalances({
         rules: effectiveRules,
+        leaveRules: scopedLeaveRules,
         year: selectedYear,
         leaves: scopedLeaves,
         adjustments: scopedLeaveAdjustments,
@@ -333,6 +335,7 @@ export const LeavesPage: React.FC = () => {
       }),
     [
       effectiveRules,
+      scopedLeaveRules,
       selectedYear,
       scopedLeaves,
       scopedLeaveAdjustments,
@@ -355,13 +358,26 @@ export const LeavesPage: React.FC = () => {
         attendance: scopedAttendance,
         overtime: scopedOvertime,
         leaves: scopedLeaves,
+        leaveRules: scopedLeaveRules,
+        userId: activeUserId,
         holidayEvents: scopedHolidayEvents,
         joinDate: profile.join_date,
         asOfDate: asOfDateForYear,
         weeklyOffDay: leavePolicy.weekly_off_day,
         workplaceSettingsVersions,
       }),
-    [scopedAttendance, scopedOvertime, scopedLeaves, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day, workplaceSettingsVersions]
+    [scopedAttendance, scopedOvertime, scopedLeaves, scopedLeaveRules, activeUserId, scopedHolidayEvents, profile.join_date, asOfDateForYear, leavePolicy.weekly_off_day, workplaceSettingsVersions]
+  );
+  const elWorkedDateWeights = useMemo(
+    () =>
+      buildEarnedLeaveWorkedDateWeights({
+        leaves: scopedLeaves,
+        leaveRules: scopedLeaveRules,
+        userId: activeUserId,
+        joinDate: profile.join_date,
+        asOfDate: asOfDateForYear,
+      }),
+    [scopedLeaves, scopedLeaveRules, activeUserId, profile.join_date, asOfDateForYear]
   );
   const elSourceRecon = useMemo(
     () =>
@@ -375,7 +391,16 @@ export const LeavesPage: React.FC = () => {
       }),
     [eligibleWorkedDates, scopedAttendance, scopedPaySlips, profile.join_date, asOfDateForYear, activeUserId]
   );
-  const eligibleWorkedDays = elSourceRecon.attendanceWorkedDays + elSourceRecon.payslipAggregateWorkedDays;
+  const weightedAttendanceWorkedDays = useMemo(() => {
+    const uniqueDates = new Set(eligibleWorkedDates);
+    let totalHalves = 0;
+    for (const d of uniqueDates) {
+      const w = elWorkedDateWeights.get(d) ?? 1;
+      totalHalves += Math.round(w * 2);
+    }
+    return totalHalves / 2;
+  }, [eligibleWorkedDates, elWorkedDateWeights]);
+  const eligibleWorkedDays = weightedAttendanceWorkedDays + elSourceRecon.payslipAggregateWorkedDays;
 
   const ambiguousOffDayDates = useMemo(
     () =>
@@ -424,6 +449,12 @@ export const LeavesPage: React.FC = () => {
         elSourceRecon.hasDuplicateMonthConflict
           ? undefined
           : eligibleWorkedDates,
+      workedDateWeights:
+        hasAggregateOnly ||
+        elSourceRecon.hasUnresolvedOverlap ||
+        elSourceRecon.hasDuplicateMonthConflict
+          ? undefined
+          : elWorkedDateWeights,
       explicitOverride: isExplicitCompanyRule
         ? {
             divisor: annualRule!.accrual_rate,
@@ -464,6 +495,7 @@ export const LeavesPage: React.FC = () => {
     asOfDateForYear,
     eligibleWorkedDays,
     eligibleWorkedDates,
+    elWorkedDateWeights,
     elSourceRecon,
     annualRule,
     annualBalance,
@@ -1027,7 +1059,7 @@ export const LeavesPage: React.FC = () => {
           {/* Dynamic Leave Balance Cards (Unified Category Colors matching Home) */}
           <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             {balanceCards.map(({ rule, snapshot }) => {
-              const isUnpaid = rule.leave_type === 'unpaid';
+              const isUnpaid = rule.leave_type === 'unpaid' || !rule.is_paid;
               const theme = getLeaveCategoryTheme(rule.leave_type);
               const used = snapshot?.used_leave ?? 0;
               const remaining = snapshot?.remaining_balance ?? 0;

@@ -583,8 +583,10 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
   dateOfBirth?: string | null;
   establishmentType: EstablishmentType;
   workedDates?: string[] | ReadonlySet<string>;
+  /** Optional per-date weight overrides in [0..1] (e.g. 0.5 for a day with half-day unpaid leave and other half worked). */
+  workedDateWeights?: ReadonlyMap<string, number>;
 }): SegmentedEarnedLeaveResult {
-  const { joinDate, asOfDate, dateOfBirth, establishmentType, workedDates } = params;
+  const { joinDate, asOfDate, dateOfBirth, establishmentType, workedDates, workedDateWeights } = params;
 
   const endAge = classifyWorkerAgeForDate({ dateOfBirth, referenceDate: asOfDate });
   const endRule = resolveSection117EarnedLeaveRule({
@@ -693,9 +695,18 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
       ageClassification: ageAtStart.classification,
       referenceDate: r.startDate,
     });
-    const count = uniqueValidDates.filter(
+    const segDates = uniqueValidDates.filter(
       (d) => compareIsoDates(d, r.startDate) >= 0 && compareIsoDates(d, r.endDate) <= 0
-    ).length;
+    );
+    let countHalves = 0;
+    for (const d of segDates) {
+      const w = workedDateWeights?.get(d);
+      const clampedW =
+        typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+      // Preserve exact half-day precision (0 / 0.5 / 1) without floating-point drift
+      countHalves += Math.round(clampedW * 2);
+    }
+    const count = countHalves / 2;
 
     const isVerified = rule.divisor !== null && rule.divisorVerificationStatus === 'verified';
     let exactSeg: number | null = null;
@@ -704,8 +715,8 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
     if (isVerified && rule.divisor !== null && rule.divisor > 0) {
       exactSeg = Math.round((count / rule.divisor) * 10000) / 10000;
       flooredSeg = Math.floor(count / rule.divisor);
-      const numB = BigInt(count);
-      const denB = BigInt(Math.round(rule.divisor));
+      const numB = BigInt(countHalves);
+      const denB = BigInt(Math.round(rule.divisor)) * 2n;
       const newNum = exactNum * denB + numB * exactDen;
       const newDen = exactDen * denB;
       const g = gcdBigInt(newNum, newDen);
@@ -719,7 +730,7 @@ export function calculateSegmentedEarnedLeaveAccrual(params: {
       }
     }
 
-    totalWorkedDays += count;
+    totalWorkedDays = round2(totalWorkedDays + count);
     segments.push({
       startDate: r.startDate,
       endDate: r.endDate,
@@ -1316,18 +1327,231 @@ export function resolveEffectiveLeaveRules(params: {
 
 /**
  * Checks whether a leave rule is marked as paid using its configured rule (fallback for LWP).
+ * When `referenceDateIso` is provided, only active rules effective on that calendar date apply
+ * (latest `effective_from` wins); future, expired, or inactive custom rules never apply retroactively.
  */
 export function isLeaveTypePaid(
   leaveType: LeaveType,
   customCategoryId: string | null | undefined,
-  rules: LeaveCategoryRule[]
+  rules: LeaveCategoryRule[],
+  referenceDateIso?: string
 ): boolean {
   if (UNPAID_LEAVE_TYPES.has(leaveType)) return false;
-  const matched =
+
+  const candidates =
     leaveType === 'custom' && customCategoryId
-      ? rules.find((r) => r.id === customCategoryId)
-      : rules.find((r) => r.leave_type === leaveType);
-  return matched ? matched.is_paid : true;
+      ? rules.filter((r) => r.id === customCategoryId)
+      : rules.filter((r) => r.leave_type === leaveType);
+
+  if (candidates.length === 0) return true;
+
+  if (referenceDateIso && isValidIsoDateString(referenceDateIso)) {
+    const effective = candidates
+      .filter((r) => isRuleEffectiveForDate(r, referenceDateIso))
+      .sort((a, b) =>
+        compareIsoDates(a.effective_from || '0000-01-01', b.effective_from || '0000-01-01')
+      );
+    if (effective.length > 0) {
+      return effective[effective.length - 1].is_paid;
+    }
+    // No matching rule is effective on this date: do not retroactively apply a future/expired/inactive rule.
+    return true;
+  }
+
+  const active = candidates.filter((r) => r.is_active !== false);
+  const pool = (active.length > 0 ? active : candidates).sort((a, b) =>
+    compareIsoDates(a.effective_from || '0000-01-01', b.effective_from || '0000-01-01')
+  );
+  return pool[pool.length - 1].is_paid;
+}
+
+export interface ReconciledDateLeaveSummary {
+  paid: number;
+  unpaid: number;
+  total: number;
+  hasFullPaid: boolean;
+  hasFullUnpaid: boolean;
+  hasFirstHalfPaid: boolean;
+  hasFirstHalfUnpaid: boolean;
+  hasSecondHalfPaid: boolean;
+  hasSecondHalfUnpaid: boolean;
+}
+
+function normalizeLeaveOwnerId(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Single authoritative per-calendar-date leave reconciler shared across monthly payroll,
+ * Earned Leave eligibility, Leave Balance cards, and Final Settlement.
+ *
+ * Guarantees:
+ * - Preserves system preset rules (empty/null `user_id`) while strictly excluding foreign users' custom rules.
+ * - Enforces owner matching on leave rows when `strictUserScope` is true or a non-empty `userId` is supplied.
+ * - Classifies paid vs. unpaid per calendar date using `isLeaveTypePaid(..., referenceDateIso)` when `leaveRules` is provided.
+ * - Caps combined `paid + unpaid <= 1.0` per calendar date while supporting complementary `first_half` + `second_half` entries.
+ * - Keeps duplicate identical leave entries strictly idempotent.
+ * - Excludes unpaid leave portions on `absentDateSet` dates to prevent double deduction.
+ */
+export function reconcileLeaveDaysByDate(params: {
+  leaves: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
+  userId?: string;
+  rangeStart?: string;
+  rangeEnd?: string;
+  monthYear?: string;
+  filterType?: LeaveType;
+  absentDateSet?: ReadonlySet<string>;
+  strictUserScope?: boolean;
+}): Map<string, ReconciledDateLeaveSummary> {
+  const {
+    leaves,
+    leaveRules,
+    userId,
+    rangeStart,
+    rangeEnd,
+    monthYear,
+    filterType,
+    absentDateSet,
+    strictUserScope = false,
+  } = params;
+
+  const targetUser = normalizeLeaveOwnerId(userId);
+  const enforceOwnerMatch = strictUserScope || targetUser !== '';
+
+  const scopedRules = leaveRules
+    ? leaveRules.filter((r) => {
+        const ruleOwner = normalizeLeaveOwnerId(r?.user_id);
+        return !ruleOwner || (targetUser !== '' && ruleOwner === targetUser);
+      })
+    : null;
+
+  interface DateLeaveSlots {
+    fullPaid: boolean;
+    fullUnpaid: boolean;
+    firstPaid: boolean;
+    firstUnpaid: boolean;
+    secondPaid: boolean;
+    secondUnpaid: boolean;
+  }
+
+  const slotsByDate = new Map<string, DateLeaveSlots>();
+  const hasStart = Boolean(rangeStart && isValidIsoDateString(rangeStart));
+  const hasEnd = Boolean(rangeEnd && isValidIsoDateString(rangeEnd));
+
+  for (const lv of leaves) {
+    if (enforceOwnerMatch) {
+      const rowOwner = normalizeLeaveOwnerId(lv?.user_id);
+      if (!targetUser || !rowOwner || rowOwner !== targetUser) continue;
+    }
+    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
+    if (filterType && lv.leave_type !== filterType) continue;
+
+    const dates = expandLeaveDates(lv);
+    if (dates.length === 0) continue;
+
+    const isFirstHalf = dates.length === 1 && lv.day_portion === 'first_half';
+    const isSecondHalf = dates.length === 1 && lv.day_portion === 'second_half';
+
+    for (const d of dates) {
+      if (monthYear && !d.startsWith(monthYear)) continue;
+      if (hasStart && compareIsoDates(d, rangeStart!) < 0) continue;
+      if (hasEnd && compareIsoDates(d, rangeEnd!) > 0) continue;
+
+      const isPaid = scopedRules
+        ? isLeaveTypePaid(lv.leave_type, lv.custom_category_id, scopedRules, d)
+        : !UNPAID_LEAVE_TYPES.has(lv.leave_type);
+
+      let slot = slotsByDate.get(d);
+      if (!slot) {
+        slot = {
+          fullPaid: false,
+          fullUnpaid: false,
+          firstPaid: false,
+          firstUnpaid: false,
+          secondPaid: false,
+          secondUnpaid: false,
+        };
+        slotsByDate.set(d, slot);
+      }
+
+      if (isFirstHalf) {
+        if (isPaid) slot.firstPaid = true;
+        else slot.firstUnpaid = true;
+      } else if (isSecondHalf) {
+        if (isPaid) slot.secondPaid = true;
+        else slot.secondUnpaid = true;
+      } else {
+        if (isPaid) slot.fullPaid = true;
+        else slot.fullUnpaid = true;
+      }
+    }
+  }
+
+  const resolved = new Map<string, ReconciledDateLeaveSummary>();
+  for (const [d, slot] of slotsByDate.entries()) {
+    let paid = 0;
+    let unpaid = 0;
+
+    if (slot.fullPaid) {
+      paid = 1;
+    } else {
+      paid = (slot.firstPaid ? 0.5 : 0) + (slot.secondPaid ? 0.5 : 0);
+      if (!absentDateSet?.has(d)) {
+        if (slot.fullUnpaid) {
+          unpaid = Math.max(0, 1 - paid);
+        } else {
+          const firstIsUnpaid = !slot.firstPaid && slot.firstUnpaid;
+          const secondIsUnpaid = !slot.secondPaid && slot.secondUnpaid;
+          unpaid = (firstIsUnpaid ? 0.5 : 0) + (secondIsUnpaid ? 0.5 : 0);
+        }
+      }
+    }
+
+    const cleanPaid = round2(paid);
+    const cleanUnpaid = round2(unpaid);
+    resolved.set(d, {
+      paid: cleanPaid,
+      unpaid: cleanUnpaid,
+      total: round2(cleanPaid + cleanUnpaid),
+      hasFullPaid: slot.fullPaid,
+      hasFullUnpaid: slot.fullUnpaid,
+      hasFirstHalfPaid: slot.firstPaid,
+      hasFirstHalfUnpaid: slot.firstUnpaid,
+      hasSecondHalfPaid: slot.secondPaid,
+      hasSecondHalfUnpaid: slot.secondUnpaid,
+    });
+  }
+
+  return resolved;
+}
+
+/**
+ * Returns per-date fractional worked weights (0.5 for days with half-day unpaid leave and other half worked)
+ * derived from the same authoritative `reconcileLeaveDaysByDate()` helper.
+ */
+export function buildEarnedLeaveWorkedDateWeights(params: {
+  leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
+  userId?: string;
+  joinDate?: string;
+  asOfDate: string;
+}): Map<string, number> {
+  const { leaves = [], leaveRules, userId, joinDate, asOfDate } = params;
+  const leaveByDate = reconcileLeaveDaysByDate({
+    leaves,
+    leaveRules,
+    userId,
+    rangeStart: joinDate,
+    rangeEnd: asOfDate,
+  });
+  const weights = new Map<string, number>();
+  for (const [d, info] of leaveByDate.entries()) {
+    if (info.unpaid > 0) {
+      weights.set(d, round2(Math.max(0, 1 - info.unpaid)));
+    }
+  }
+  return weights;
 }
 
 /**
@@ -1367,6 +1591,8 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
   attendance: AttendanceRecord[];
   overtime?: OvertimeRecord[];
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
+  userId?: string;
   holidayEvents?: HolidayEvent[];
   joinDate?: string;
   asOfDate: string;
@@ -1377,6 +1603,8 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     attendance,
     overtime = [],
     leaves = [],
+    leaveRules,
+    userId,
     holidayEvents = [],
     joinDate,
     asOfDate,
@@ -1404,14 +1632,13 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     }
   }
 
-  const unpaidLeaveDates = new Set<string>();
-  for (const lv of leaves) {
-    if (lv.leave_type !== 'unpaid') continue;
-    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
-    for (const d of expandLeaveDates(lv)) {
-      unpaidLeaveDates.add(d);
-    }
-  }
+  const leaveByDate = reconcileLeaveDaysByDate({
+    leaves,
+    leaveRules,
+    userId,
+    rangeStart: joinDate,
+    rangeEnd: asOfDate,
+  });
 
   const eligibleDates = new Set<string>();
   for (const att of attendance) {
@@ -1424,7 +1651,9 @@ export function getEligibleWorkedDatesForEarnedLeave(params: {
     }
     if (att.status === 'absent') continue;
     if (att.is_holiday_adjustment) continue;
-    if (unpaidLeaveDates.has(att.date)) continue;
+    // Exclude only full-day unpaid leave (unpaid >= 1.0); partial half-day unpaid leave
+    // leaves the other worked half eligible (weighted at 0.5 by buildEarnedLeaveWorkedDateWeights).
+    if ((leaveByDate.get(att.date)?.unpaid ?? 0) >= 1) continue;
     const dateWeeklyOffDay = resolveWeeklyOffDayForDate({
       versions: workplaceSettingsVersions,
       referenceDate: att.date,
@@ -1463,12 +1692,28 @@ export function countEligibleWorkedDaysForEarnedLeave(params: {
   attendance: AttendanceRecord[];
   overtime?: OvertimeRecord[];
   leaves?: LeaveRequest[];
+  leaveRules?: LeaveCategoryRule[];
+  userId?: string;
   holidayEvents?: HolidayEvent[];
   joinDate?: string;
   asOfDate: string;
   weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }): number {
-  return getEligibleWorkedDatesForEarnedLeave(params).length;
+  const dates = getEligibleWorkedDatesForEarnedLeave(params);
+  const weights = buildEarnedLeaveWorkedDateWeights({
+    leaves: params.leaves,
+    leaveRules: params.leaveRules,
+    userId: params.userId,
+    joinDate: params.joinDate,
+    asOfDate: params.asOfDate,
+  });
+  let total = 0;
+  for (const d of dates) {
+    const w = weights.get(d);
+    total += typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+  }
+  return round2(total);
 }
 
 /**
@@ -1806,6 +2051,8 @@ export function calculateAuthoritativeEarnedLeave(params: {
   establishmentType?: EstablishmentType;
   eligibleWorkedDays: number;
   workedDates?: string[] | ReadonlySet<string>;
+  /** Optional per-date fractional worked weights (e.g. 0.5 for half-day unpaid leave + other half worked). */
+  workedDateWeights?: ReadonlyMap<string, number>;
   divisor?: number | null;
   maxAccumulationCap?: number | null;
   explicitOverride?: EarnedLeaveOverrideConfig | null;
@@ -1918,14 +2165,20 @@ export function calculateAuthoritativeEarnedLeave(params: {
 
     if (params.workedDates) {
       const seen = new Set<string>();
+      let weightedHalves = 0;
       for (const raw of params.workedDates) {
         const d = typeof raw === 'string' ? raw.trim() : '';
         if (!d || !isValidIsoDateString(d)) continue;
         if (params.joinDate && isValidIsoDateString(params.joinDate) && compareIsoDates(d, params.joinDate) < 0) continue;
         if (isValidIsoDateString(params.asOfDate) && compareIsoDates(d, params.asOfDate) > 0) continue;
+        if (seen.has(d)) continue;
         seen.add(d);
+        const w = params.workedDateWeights?.get(d);
+        const clampedW =
+          typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+        weightedHalves += Math.round(clampedW * 2);
       }
-      eligibleWorkedDays = seen.size;
+      eligibleWorkedDays = weightedHalves / 2;
     }
 
     if (eligibleServiceCompleted) {
@@ -1962,6 +2215,7 @@ export function calculateAuthoritativeEarnedLeave(params: {
         dateOfBirth: params.dateOfBirth,
         establishmentType: params.establishmentType,
         workedDates: params.workedDates,
+        workedDateWeights: params.workedDateWeights,
       });
       usedSegmentedAccrual = segResult.segments.length > 0;
       segments = segResult.segments;
@@ -2198,6 +2452,7 @@ export function computeLeaveBalanceForRule(params: {
   reservePendingBalance?: boolean;
   eligibleWorkedDaysForYear?: number;
   workedDatesForYear?: string[] | ReadonlySet<string>;
+  workedDateWeights?: ReadonlyMap<string, number>;
   joinDate?: string;
   asOfDate?: string;
   dateOfBirth?: string | null;
@@ -2213,6 +2468,7 @@ export function computeLeaveBalanceForRule(params: {
     reservePendingBalance = false,
     eligibleWorkedDaysForYear = 0,
     workedDatesForYear,
+    workedDateWeights,
     joinDate,
     asOfDate = `${year}-12-31`,
     dateOfBirth,
@@ -2349,6 +2605,8 @@ export function computeLeaveBalanceForRule(params: {
       eligibleWorkedDays: totalWorkedDays,
       workedDates:
         hasAggregateOnly || hasOverlap || hasDuplicateConflict ? undefined : workedDatesForYear,
+      workedDateWeights:
+        hasAggregateOnly || hasOverlap || hasDuplicateConflict ? undefined : workedDateWeights,
       divisor: isExplicitCompanyOverride ? rule.accrual_rate : undefined,
       maxAccumulationCap: isExplicitCompanyOverride ? rule.max_accumulation : undefined,
       explicitOverride,
@@ -2475,6 +2733,8 @@ export function computeCarryForwardToNextYear(params: {
 
 export function computeAllLeaveBalances(params: {
   rules: LeaveCategoryRule[];
+  /** Optional full owner-scoped leaveRules preserving all historical effective_from/effective_to versions. */
+  leaveRules?: LeaveCategoryRule[];
   year: number;
   leaves: LeaveRequest[];
   adjustments: LeaveBalanceAdjustment[];
@@ -2493,6 +2753,7 @@ export function computeAllLeaveBalances(params: {
 }): LeaveBalanceSnapshot[] {
   const {
     rules,
+    leaveRules,
     year,
     leaves,
     adjustments,
@@ -2508,16 +2769,35 @@ export function computeAllLeaveBalances(params: {
     workplaceSettingsVersions = [],
   } = params;
 
+  const effectiveClassificationRules = leaveRules ?? rules;
+
   const workedDatesForYear = getEligibleWorkedDatesForEarnedLeave({
     attendance,
     overtime,
     leaves,
+    leaveRules: effectiveClassificationRules,
+    userId,
     holidayEvents,
     joinDate,
     asOfDate,
     weeklyOffDay: policy.weekly_off_day,
     workplaceSettingsVersions,
   });
+
+  const workedDateWeights = buildEarnedLeaveWorkedDateWeights({
+    leaves,
+    leaveRules: effectiveClassificationRules,
+    userId,
+    joinDate,
+    asOfDate,
+  });
+
+  let weightedWorkedDays = 0;
+  for (const d of workedDatesForYear) {
+    const w = workedDateWeights.get(d);
+    weightedWorkedDays += typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+  }
+  weightedWorkedDays = round2(weightedWorkedDays);
 
   const sourceReconciliation =
     paySlips.length > 0
@@ -2538,8 +2818,9 @@ export function computeAllLeaveBalances(params: {
       leaves,
       adjustments,
       reservePendingBalance: policy.reserve_pending_balance,
-      eligibleWorkedDaysForYear: workedDatesForYear.length,
+      eligibleWorkedDaysForYear: weightedWorkedDays,
       workedDatesForYear,
+      workedDateWeights,
       joinDate,
       asOfDate,
       dateOfBirth,

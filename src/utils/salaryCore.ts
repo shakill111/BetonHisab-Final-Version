@@ -13,7 +13,7 @@ import {
   isCustomGradeId,
   resolveGradeFromSchedule,
 } from '../data/rmgReference';
-import { ACTIVE_LEAVE_STATUSES, expandLeaveDates, isLeaveTypePaid } from './leaveHolidayEngine';
+import { reconcileLeaveDaysByDate } from './leaveHolidayEngine';
 
 export const RMG_MONTHLY_OT_DIVISOR = 208; // 26 working days * 8 hours/day (BLA Sec. 108 & Rule 102)
 export const DEFAULT_SNACK_BILL_BDT = 40;
@@ -666,10 +666,9 @@ export function resolveOvertimeEntryBreakdown(params: {
 
 /**
  * Reconciles active paid & unpaid leave days for a single `YYYY-MM` month.
- * - Deduplicates overlapping active leave dates so combined `paid + unpaid <= 1.0` per calendar date.
- * - Supports complementary `first_half` + `second_half` entries (including mixed paid + unpaid = `1.0`).
- * - Excludes unpaid leave portions on dates already marked `absent` to prevent double deduction.
- * - Respects custom unpaid `LeaveCategoryRule` definitions when `leaveRules` is provided.
+ * Delegates 100% to the shared authoritative `reconcileLeaveDaysByDate()` helper
+ * so monthly payroll, Earned Leave, Leave Balances, and Final Settlement share
+ * identical effective-date custom rule classification, overlap caps, and deduplication.
  */
 export function reconcileMonthLeaveDays(params: {
   monthYear: string;
@@ -682,81 +681,20 @@ export function reconcileMonthLeaveDays(params: {
   unpaidLeaveDays: number;
 } {
   const { monthYear, userId, leaves, absentDateSet, leaveRules } = params;
-  const scopedRules = leaveRules ? scopeRulesAllowingSystemPresets(leaveRules, userId) : null;
-
-  interface DateLeaveSlots {
-    fullPaid: boolean;
-    fullUnpaid: boolean;
-    firstPaid: boolean;
-    firstUnpaid: boolean;
-    secondPaid: boolean;
-    secondUnpaid: boolean;
-  }
-
-  const byDate = new Map<string, DateLeaveSlots>();
-
-  for (const lv of leaves) {
-    if (!matchesScopedUser(lv.user_id, userId)) continue;
-    if (!ACTIVE_LEAVE_STATUSES.has(lv.status)) continue;
-    const dates = expandLeaveDates(lv);
-    const isFirstHalf = dates.length === 1 && lv.day_portion === 'first_half';
-    const isSecondHalf = dates.length === 1 && lv.day_portion === 'second_half';
-    const isPaid = scopedRules
-      ? isLeaveTypePaid(lv.leave_type, lv.custom_category_id, scopedRules)
-      : lv.leave_type !== 'unpaid';
-
-    for (const d of dates) {
-      if (!d.startsWith(monthYear)) continue;
-      let slot = byDate.get(d);
-      if (!slot) {
-        slot = {
-          fullPaid: false,
-          fullUnpaid: false,
-          firstPaid: false,
-          firstUnpaid: false,
-          secondPaid: false,
-          secondUnpaid: false,
-        };
-        byDate.set(d, slot);
-      }
-
-      if (isFirstHalf) {
-        if (isPaid) slot.firstPaid = true;
-        else slot.firstUnpaid = true;
-      } else if (isSecondHalf) {
-        if (isPaid) slot.secondPaid = true;
-        else slot.secondUnpaid = true;
-      } else {
-        if (isPaid) slot.fullPaid = true;
-        else slot.fullUnpaid = true;
-      }
-    }
-  }
+  const byDate = reconcileLeaveDaysByDate({
+    leaves,
+    leaveRules,
+    userId,
+    monthYear,
+    absentDateSet,
+    strictUserScope: true,
+  });
 
   let paidLeaveDays = 0;
   let unpaidLeaveDays = 0;
-
-  for (const [d, slot] of byDate.entries()) {
-    let dayPaid = 0;
-    let dayUnpaid = 0;
-
-    if (slot.fullPaid) {
-      dayPaid = 1;
-    } else {
-      dayPaid = (slot.firstPaid ? 0.5 : 0) + (slot.secondPaid ? 0.5 : 0);
-      if (!absentDateSet.has(d)) {
-        if (slot.fullUnpaid) {
-          dayUnpaid = Math.max(0, 1 - dayPaid);
-        } else {
-          const firstIsUnpaid = !slot.firstPaid && slot.firstUnpaid;
-          const secondIsUnpaid = !slot.secondPaid && slot.secondUnpaid;
-          dayUnpaid = (firstIsUnpaid ? 0.5 : 0) + (secondIsUnpaid ? 0.5 : 0);
-        }
-      }
-    }
-
-    paidLeaveDays += dayPaid;
-    unpaidLeaveDays += dayUnpaid;
+  for (const info of byDate.values()) {
+    paidLeaveDays += info.paid;
+    unpaidLeaveDays += info.unpaid;
   }
 
   return {
