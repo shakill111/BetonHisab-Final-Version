@@ -31,6 +31,7 @@ import type { AttendanceStatus, OvertimeEntryMethod } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
+  STANDARD_SHIFT_END_MINUTES,
   calculateDailyOtAmount,
   calculateOtFromEndTime,
   getSmartAllowancesForOt,
@@ -45,6 +46,7 @@ import {
 } from '../utils/dateHelpers';
 import {
   DEFAULT_GENERAL_DUTY_BREAK_MINUTES,
+  STANDARD_NORMAL_SHIFT_HOURS,
   buildAlternativeHolidayLinks,
   calculateGeneralDutyOtFromTimeRange,
   calculateTimeRangeDuration,
@@ -52,6 +54,7 @@ import {
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
   isWeeklyOffDate,
+  parseHHMMToMinutes,
   resolveAlternativeHolidayStatus,
   resolveInitialFridayMenuExpanded,
   validateGeneralDutyInput,
@@ -60,6 +63,7 @@ import { resolveEffectiveHourlyOtRate, scopeRecordsByOwner } from '../utils/sala
 import {
   resolveAllowanceRatesForDate,
   resolveWeeklyOffDayForDate,
+  resolveWorkplaceSettingsForDate,
 } from '../utils/workplaceSettingsResolver';
 
 interface DailyLogBottomSheetProps {
@@ -216,9 +220,19 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
 
 const HOURS_PRESETS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-function hoursToDefaultEndTime(hours: number): string {
-  const totalMinutes = 17 * 60 + Math.round(Math.max(0, hours) * 60);
-  const wrapped = totalMinutes % (24 * 60);
+function hoursToDefaultEndTime(
+  hours: number,
+  shiftEndMinutes = STANDARD_SHIFT_END_MINUTES
+): string {
+  const safeShiftEnd =
+    typeof shiftEndMinutes === 'number' &&
+    Number.isFinite(shiftEndMinutes) &&
+    shiftEndMinutes >= 0 &&
+    shiftEndMinutes < 24 * 60
+      ? shiftEndMinutes
+      : STANDARD_SHIFT_END_MINUTES;
+  const totalMinutes = safeShiftEnd + Math.round(Math.max(0, hours) * 60);
+  const wrapped = ((totalMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
   const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
   const mm = String(wrapped % 60).padStart(2, '0');
   return `${hh}:${mm}`;
@@ -292,6 +306,20 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     (nextDate: string, modeStep: 1 | 2, wantInitialOt?: boolean) => {
       const existingAtt = attendance.find((a) => a.date === nextDate);
       const existingOt = overtime.find((o) => o.date === nextDate);
+      const nextResolvedSettings = resolveWorkplaceSettingsForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: nextDate,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      });
+      const nextShiftEndParsed = parseHHMMToMinutes(nextResolvedSettings.shiftEnd);
+      const nextEffectiveShiftEndMinutes =
+        nextShiftEndParsed !== null ? nextShiftEndParsed : STANDARD_SHIFT_END_MINUTES;
+      const nextEffectiveBreakMinutes =
+        typeof nextResolvedSettings.breakDurationMinutes === 'number' &&
+        Number.isFinite(nextResolvedSettings.breakDurationMinutes) &&
+        nextResolvedSettings.breakDurationMinutes >= 0
+          ? Math.round(nextResolvedSettings.breakDurationMinutes)
+          : DEFAULT_GENERAL_DUTY_BREAK_MINUTES;
       const nextWeeklyOffDay = resolveWeeklyOffDayForDate({
         versions: workplaceSettingsVersions,
         referenceDate: nextDate,
@@ -350,7 +378,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       if (existingOt && (existingOt.hours > 0 || existingOt.snack_bill || existingOt.night_bill)) {
         setHasOt(true);
         setHoursInput(String(existingOt.hours));
-        setEndTimeInput(hoursToDefaultEndTime(existingOt.hours));
+        setEndTimeInput(hoursToDefaultEndTime(existingOt.hours, nextEffectiveShiftEndMinutes));
         setSnackBill(existingOt.snack_bill);
         setNightBill(existingOt.night_bill);
 
@@ -381,7 +409,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               : '22:00'
           );
           setBreakMinutesInput(
-            existingOt.duty_type === 'overtime_duty' || (weeklyOff && !existingAtt) ? '0' : String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES)
+            existingOt.duty_type === 'overtime_duty' || (weeklyOff && !existingAtt)
+              ? '0'
+              : String(nextEffectiveBreakMinutes)
           );
         }
       } else if (
@@ -392,10 +422,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setInputMethod('hours');
         const defaultHrs = weeklyOff ? 4 : 2;
         setHoursInput(String(defaultHrs));
-        setEndTimeInput('20:30');
+        setEndTimeInput(hoursToDefaultEndTime(defaultHrs, nextEffectiveShiftEndMinutes));
         setStartTimeInput('08:00');
         setRangeEndTimeInput(weeklyOff ? '14:00' : '22:00');
-        setBreakMinutesInput(weeklyOff ? '0' : String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES));
+        setBreakMinutesInput(weeklyOff ? '0' : String(nextEffectiveBreakMinutes));
         const smart = getSmartAllowancesForOt({ mode: 'hours', hours: defaultHrs });
         setSnackBill(smart.snackBill);
         setNightBill(smart.nightBill);
@@ -403,11 +433,11 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         setHasOt(false);
         setInputMethod('hours');
         setHoursInput('2');
-        setEndTimeInput('20:30');
+        setEndTimeInput(hoursToDefaultEndTime(2, nextEffectiveShiftEndMinutes));
         setStartTimeInput('08:00');
         setRangeEndTimeInput(weeklyOff ? '14:00' : '22:00');
         setBreakMinutesInput(
-          weeklyOff && !existingAtt ? '0' : String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES)
+          weeklyOff && !existingAtt ? '0' : String(nextEffectiveBreakMinutes)
         );
         setSnackBill(false);
         setNightBill(false);
@@ -621,14 +651,51 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const snackAmount = dateAllowanceRates.snackRate;
   const nightAmount = dateAllowanceRates.nightRate;
 
+  const dateResolvedSettings = useMemo(
+    () =>
+      resolveWorkplaceSettingsForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: date,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      }),
+    [date, leavePolicy.weekly_off_day, workplaceSettingsVersions]
+  );
+  const configuredShiftStartMinutes = useMemo(
+    () => parseHHMMToMinutes(dateResolvedSettings.shiftStart),
+    [dateResolvedSettings.shiftStart]
+  );
+  const configuredShiftEndMinutes = useMemo(
+    () => parseHHMMToMinutes(dateResolvedSettings.shiftEnd),
+    [dateResolvedSettings.shiftEnd]
+  );
+  const hasConfiguredShiftEnd = configuredShiftEndMinutes !== null;
+  const effectiveShiftEndMinutes = hasConfiguredShiftEnd
+    ? configuredShiftEndMinutes
+    : STANDARD_SHIFT_END_MINUTES;
+  const hasConfiguredRegularHours =
+    typeof dateResolvedSettings.normalDailyWorkingHours === 'number' &&
+    Number.isFinite(dateResolvedSettings.normalDailyWorkingHours) &&
+    dateResolvedSettings.normalDailyWorkingHours > 0;
+  const effectiveRegularShiftHours = hasConfiguredRegularHours
+    ? (dateResolvedSettings.normalDailyWorkingHours as number)
+    : STANDARD_NORMAL_SHIFT_HOURS;
+  const hasConfiguredBreakMinutes =
+    typeof dateResolvedSettings.breakDurationMinutes === 'number' &&
+    Number.isFinite(dateResolvedSettings.breakDurationMinutes) &&
+    dateResolvedSettings.breakDurationMinutes >= 0;
+  const effectiveBreakMinutes = hasConfiguredBreakMinutes
+    ? Math.round(dateResolvedSettings.breakDurationMinutes as number)
+    : DEFAULT_GENERAL_DUTY_BREAK_MINUTES;
+
   const generalDutyRangeCalc = useMemo(
     () =>
       calculateGeneralDutyOtFromTimeRange({
         startTime: startTimeInput,
         endTime: rangeEndTimeInput,
         breakMinutes: Number(breakMinutesInput) || 0,
+        regularShiftHours: effectiveRegularShiftHours,
       }),
-    [breakMinutesInput, rangeEndTimeInput, startTimeInput]
+    [breakMinutesInput, effectiveRegularShiftHours, rangeEndTimeInput, startTimeInput]
   );
 
   const overtimeOnlyRangeCalc = useMemo(
@@ -653,13 +720,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     }
 
     if (inputMethod === 'endTime') {
-      return calculateOtFromEndTime(endTimeInput).hours;
+      return calculateOtFromEndTime(endTimeInput, effectiveShiftEndMinutes).hours;
     }
     if (inputMethod === 'timeRange') {
       return generalDutyRangeCalc.isValid ? generalDutyRangeCalc.otHours : 0;
     }
     return Math.min(16, Math.max(0, Number(hoursInput) || 0));
   }, [
+    effectiveShiftEndMinutes,
     endTimeInput,
     generalDutyRangeCalc,
     hasOt,
@@ -694,13 +762,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
   const shiftEndTimeLabel = useMemo(() => {
     if (inputMethod === 'endTime') {
-      return formatClockTimeDisplay(endTimeInput, language);
+      return formatClockTimeDisplay(endTimeInput, language, effectiveShiftEndMinutes);
     }
     if (inputMethod === 'timeRange') {
-      return formatClockTimeDisplay(rangeEndTimeInput, language);
+      return formatClockTimeDisplay(rangeEndTimeInput, language, effectiveShiftEndMinutes);
     }
-    return formatShiftTimeLabel(17 * 60 + computedOtHours * 60, language);
-  }, [computedOtHours, endTimeInput, inputMethod, language, rangeEndTimeInput]);
+    return formatShiftTimeLabel(effectiveShiftEndMinutes + computedOtHours * 60, language);
+  }, [computedOtHours, effectiveShiftEndMinutes, endTimeInput, inputMethod, language, rangeEndTimeInput]);
 
   const isAutoSnackActive =
     !isAbsentMode && (isOvertimeOnlyMode || hasOt) && computedOtHours >= 3 && snackBill;
@@ -709,7 +777,12 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
   const applySmartAllowancesForComputed = (hrs: number, endTimeStr?: string) => {
     const smart = endTimeStr
-      ? getSmartAllowancesForOt({ mode: 'endTime', hours: hrs, endTime: endTimeStr })
+      ? getSmartAllowancesForOt({
+          mode: 'endTime',
+          hours: hrs,
+          endTime: endTimeStr,
+          shiftEndMinutes: effectiveShiftEndMinutes,
+        })
       : getSmartAllowancesForOt({ mode: 'hours', hours: hrs });
     setSnackBill(smart.snackBill);
     setNightBill(smart.nightBill);
@@ -740,7 +813,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
       }
     } else if (choice.id === 'general_duty') {
       if (!existingOtForDate && !hasOt) {
-        setBreakMinutesInput(String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES));
+        setBreakMinutesInput(String(effectiveBreakMinutes));
         setStartTimeInput('08:00');
         setRangeEndTimeInput('22:00');
       }
@@ -754,13 +827,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     setHasOt(nextHasOt);
     if (nextHasOt) {
       if (inputMethod === 'endTime') {
-        const parsed = calculateOtFromEndTime(endTimeInput);
+        const parsed = calculateOtFromEndTime(endTimeInput, effectiveShiftEndMinutes);
         applySmartAllowancesForComputed(parsed.hours, endTimeInput);
       } else if (inputMethod === 'timeRange') {
         const parsed = calculateGeneralDutyOtFromTimeRange({
           startTime: startTimeInput,
           endTime: rangeEndTimeInput,
           breakMinutes: Number(breakMinutesInput) || 0,
+          regularShiftHours: effectiveRegularShiftHours,
         });
         applySmartAllowancesForComputed(parsed.otHours, rangeEndTimeInput);
       } else {
@@ -775,7 +849,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const handleSwitchInputMethod = (nextMode: 'hours' | 'endTime' | 'timeRange') => {
     setInputMethod(nextMode);
     if (nextMode === 'endTime') {
-      const parsed = calculateOtFromEndTime(endTimeInput);
+      const parsed = calculateOtFromEndTime(endTimeInput, effectiveShiftEndMinutes);
       applySmartAllowancesForComputed(parsed.hours, endTimeInput);
     } else if (nextMode === 'timeRange') {
       if (isOvertimeOnlyMode) {
@@ -786,13 +860,18 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         });
         applySmartAllowancesForComputed(parsed.hours);
       } else {
-        if (breakMinutesInput === '0' && rangeEndTimeInput === '14:00') {
-          setBreakMinutesInput(String(DEFAULT_GENERAL_DUTY_BREAK_MINUTES));
+        if (
+          breakMinutesInput === '0' &&
+          rangeEndTimeInput === '14:00' &&
+          (!existingOtForDate || existingOtForDate.overtime_entry_method !== 'time_range')
+        ) {
+          setBreakMinutesInput(String(effectiveBreakMinutes));
           setRangeEndTimeInput('22:00');
           const parsed = calculateGeneralDutyOtFromTimeRange({
             startTime: startTimeInput,
             endTime: '22:00',
-            breakMinutes: DEFAULT_GENERAL_DUTY_BREAK_MINUTES,
+            breakMinutes: effectiveBreakMinutes,
+            regularShiftHours: effectiveRegularShiftHours,
           });
           applySmartAllowancesForComputed(parsed.otHours, '22:00');
         } else {
@@ -800,6 +879,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             startTime: startTimeInput,
             endTime: rangeEndTimeInput,
             breakMinutes: Number(breakMinutesInput) || 0,
+            regularShiftHours: effectiveRegularShiftHours,
           });
           applySmartAllowancesForComputed(parsed.otHours, rangeEndTimeInput);
         }
@@ -817,7 +897,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
   const handleEndTimeChange = (val: string) => {
     setEndTimeInput(val);
-    const parsed = calculateOtFromEndTime(val);
+    const parsed = calculateOtFromEndTime(val, effectiveShiftEndMinutes);
     applySmartAllowancesForComputed(parsed.hours, val);
   };
 
@@ -838,6 +918,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
         startTime: nextStart,
         endTime: nextEnd,
         breakMinutes: brk,
+        regularShiftHours: effectiveRegularShiftHours,
       });
       applySmartAllowancesForComputed(res.otHours, nextEnd);
     }
@@ -1752,7 +1833,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     htmlFor="daily-log-end-time"
                                     className="block text-xs font-bold text-[var(--text-secondary)]"
                                   >
-                                    {t('dailyLog.endTimeLabel')}
+                                    {hasConfiguredShiftEnd
+                                      ? t('dailyLog.endTimeLabelConfigured', {
+                                          shiftEnd: formatShiftTimeLabel(
+                                            effectiveShiftEndMinutes,
+                                            language
+                                          ),
+                                        })
+                                      : t('dailyLog.endTimeLabel')}
                                   </label>
                                   <input
                                     id="daily-log-end-time"
@@ -1762,9 +1850,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     className="app-input text-base font-bold tabular-nums dark:[color-scheme:dark]"
                                   />
                                   <p className="text-xs font-semibold text-accent-neon tabular-nums">
-                                    {t('dailyLog.endTimeHint', {
-                                      hours: formatNumberLocalized(computedOtHours, language, 1),
-                                    })}
+                                    {hasConfiguredShiftEnd
+                                      ? t('dailyLog.endTimeHintConfigured', {
+                                          shiftEnd: formatShiftTimeLabel(
+                                            effectiveShiftEndMinutes,
+                                            language
+                                          ),
+                                          hours: formatNumberLocalized(computedOtHours, language, 1),
+                                        })
+                                      : t('dailyLog.endTimeHintFallback', {
+                                          hours: formatNumberLocalized(computedOtHours, language, 1),
+                                        })}
                                   </p>
                                 </div>
                               ) : (
@@ -1873,7 +1969,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         <p className="font-bold text-accent-neon">
-                                          {t('fridayDuty.generalOtRangeSummary', {
+                                          {t('fridayDuty.generalOtRangeSummaryDynamic', {
                                             net: formatNumberLocalized(
                                               Math.max(
                                                 0,
@@ -1883,9 +1979,19 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                               language,
                                               1
                                             ),
+                                            regular: formatNumberLocalized(
+                                              effectiveRegularShiftHours,
+                                              language,
+                                              Number.isInteger(effectiveRegularShiftHours) ? 0 : 1
+                                            ),
                                             ot: formatNumberLocalized(computedOtHours, language, 1),
                                           })}
                                         </p>
+                                        {(!hasConfiguredRegularHours || !hasConfiguredBreakMinutes) && (
+                                          <p className="text-[10px] font-medium text-[var(--text-muted)]">
+                                            {t('dailyLog.fallbackShiftNote')}
+                                          </p>
+                                        )}
                                       </>
                                     )}
                                   </div>
@@ -1897,7 +2003,19 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <div className="rounded-xl border border-[#75E900]/30 dark:border-[#B8FF35]/25 bg-[#75E900]/8 dark:bg-[#B8FF35]/8 px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                                   <span className="truncate">
-                                    {t('dailyLog.shiftScheduleLine', { endTime: shiftEndTimeLabel })}
+                                    {configuredShiftStartMinutes !== null || hasConfiguredShiftEnd
+                                      ? t('dailyLog.shiftScheduleLineConfigured', {
+                                          startTime: formatShiftTimeLabel(
+                                            configuredShiftStartMinutes ?? 8 * 60,
+                                            language
+                                          ),
+                                          shiftEnd: formatShiftTimeLabel(
+                                            effectiveShiftEndMinutes,
+                                            language
+                                          ),
+                                          endTime: shiftEndTimeLabel,
+                                        })
+                                      : t('dailyLog.shiftScheduleLine', { endTime: shiftEndTimeLabel })}
                                   </span>
                                 </div>
                               )}

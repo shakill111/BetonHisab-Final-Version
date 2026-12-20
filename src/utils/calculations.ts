@@ -61,14 +61,22 @@ export {
 };
 
 /**
- * Calculates OT hours from a HH:mm (24h) end time relative to 17:00 (5:00 PM) off-time.
- * Times between 00:00 and 06:00 are treated as post-midnight shift extensions (+24h).
+ * Calculates OT hours from a HH:mm (24h) end time relative to the effective shift end time
+ * (falls back to STANDARD_SHIFT_END_MINUTES = 17:00 when shiftEndMinutes is omitted or invalid).
+ * Post-midnight times (00:00..05:59) wrap (+24h) only when the effective shift end is at/after 06:00,
+ * so ordinary earlier same-day times and early-morning night shifts are not misclassified.
  */
-export function calculateOtFromEndTime(endTimeHHMM: string): {
+export function calculateOtFromEndTime(
+  endTimeHHMM: string,
+  shiftEndMinutes?: number | null
+): {
   hours: number;
   endsAfter8Pm: boolean;
   endsAfterMidnight: boolean;
 } {
+  if (typeof endTimeHHMM !== 'string') {
+    return { hours: 0, endsAfter8Pm: false, endsAfterMidnight: false };
+  }
   const match = /^(\d{2}):(\d{2})$/.exec(endTimeHHMM.trim());
   if (!match) {
     return { hours: 0, endsAfter8Pm: false, endsAfterMidnight: false };
@@ -79,32 +87,55 @@ export function calculateOtFromEndTime(endTimeHHMM: string): {
     return { hours: 0, endsAfter8Pm: false, endsAfterMidnight: false };
   }
 
-  let totalMinutes = hh * 60 + mm;
-  const endsAfterMidnight = hh < 6 || (hh === 0 && mm > 0);
-  if (hh < 6) {
-    // Overnight OT past 12:00 AM (e.g. 00:30 -> 24:30, 02:00 -> 26:00)
-    totalMinutes += 24 * 60;
-  }
+  const effectiveShiftEnd =
+    typeof shiftEndMinutes === 'number' &&
+    Number.isFinite(shiftEndMinutes) &&
+    shiftEndMinutes >= 0 &&
+    shiftEndMinutes < 24 * 60
+      ? shiftEndMinutes
+      : STANDARD_SHIFT_END_MINUTES;
 
-  const otMinutes = Math.max(0, totalMinutes - STANDARD_SHIFT_END_MINUTES);
+  const rawMinutes = hh * 60 + mm;
+  const shouldWrapOvernight = rawMinutes < 6 * 60 && effectiveShiftEnd >= 6 * 60;
+  const totalMinutes = shouldWrapOvernight ? rawMinutes + 24 * 60 : rawMinutes;
+  const endsAfterMidnight = shouldWrapOvernight;
+
+  const otMinutes = Math.max(0, totalMinutes - effectiveShiftEnd);
   const hours = roundCurrency(otMinutes / 60);
-  const endsAfter8Pm = totalMinutes >= 20 * 60; // At or after 8:00 PM (3+ hrs OT from 5 PM)
+  const endsAfter8Pm = totalMinutes >= 20 * 60; // At or after 8:00 PM
 
   return { hours, endsAfter8Pm, endsAfterMidnight };
 }
 
+export type AttendanceBonusBannerState = 'missed' | 'eligible' | 'in_progress';
+
 /**
- * Smart RMG allowance defaults (Main duty 8:00 AM – 5:00 PM):
- * - Ends at/after 8:00 PM (or >= 3 hrs OT from 5 PM) -> Snacks auto-enabled
- * - Ends at/after 12:00 AM (or >= 7 hrs OT from 5 PM) -> Night Bill + Snacks auto-enabled
+ * Determines which Dashboard attendance bonus banner state should be shown.
+ * Green 'eligible' requires BOTH zero absences AND verified eligibility.
+ */
+export function resolveAttendanceBonusBannerState(params: {
+  absentDays: number;
+  attendanceBonusEligible: boolean;
+}): AttendanceBonusBannerState {
+  if (params.absentDays > 0) return 'missed';
+  if (params.attendanceBonusEligible) return 'eligible';
+  return 'in_progress';
+}
+
+/**
+ * Smart RMG allowance defaults:
+ * - Ends at/after 8:00 PM (or >= 3 hrs OT in hours mode) -> Snacks auto-enabled
+ * - Ends after midnight (or >= 7 hrs OT in hours mode) -> Night Bill + Snacks auto-enabled
+ * Accepts optional shiftEndMinutes so endTime interpretation matches calculateOtFromEndTime().
  */
 export function getSmartAllowancesForOt(params: {
   mode: 'hours' | 'endTime';
   hours: number;
   endTime?: string;
+  shiftEndMinutes?: number | null;
 }): { snackBill: boolean; nightBill: boolean } {
   if (params.mode === 'endTime' && params.endTime) {
-    const parsed = calculateOtFromEndTime(params.endTime);
+    const parsed = calculateOtFromEndTime(params.endTime, params.shiftEndMinutes);
     if (parsed.endsAfterMidnight) {
       return { snackBill: true, nightBill: true };
     }

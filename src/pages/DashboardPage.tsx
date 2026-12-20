@@ -30,10 +30,12 @@ import { NotificationsSheet } from '../components/NotificationsSheet';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import {
+  DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
   calculateLifetimeOtSummary,
   calculateMonthlyPayroll,
+  resolveAttendanceBonusBannerState,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
 } from '../utils/calculations';
@@ -543,47 +545,76 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="mt-2 w-full">
-            {payroll.absentDays > 0 ? (
-              <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
-                <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
-                    {t('dashboard.bonusMissedTitle')}
-                  </p>
-                  <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
-                    {profile.attendance_bonus > 0
-                      ? t('dashboard.bonusMissedDesc', {
-                          days: formatNumberLocalized(payroll.absentDays, language),
-                          amount: formatCurrencyBDT(profile.attendance_bonus, language),
-                        })
-                      : t('dashboard.absentDaysCountLabel', {
-                          days: formatNumberLocalized(payroll.absentDays, language),
-                        })}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
-                    {t('dashboard.bonusWillGetTitle')}
-                  </p>
-                  <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
-                    {profile.attendance_bonus > 0
-                      ? payroll.attendanceBonusEligible
-                        ? t('dashboard.bonusWillGetDesc', {
-                            amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
-                          })
-                        : t('salary.attendanceBonusRule', {
+            {(() => {
+              const bannerState = resolveAttendanceBonusBannerState({
+                absentDays: payroll.absentDays,
+                attendanceBonusEligible: payroll.attendanceBonusEligible,
+              });
+              if (bannerState === 'missed') {
+                return (
+                  <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
+                    <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
+                        {t('dashboard.bonusMissedTitle')}
+                      </p>
+                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                        {profile.attendance_bonus > 0
+                          ? t('dashboard.bonusMissedDesc', {
+                              days: formatNumberLocalized(payroll.absentDays, language),
+                              amount: formatCurrencyBDT(profile.attendance_bonus, language),
+                            })
+                          : t('dashboard.absentDaysCountLabel', {
+                              days: formatNumberLocalized(payroll.absentDays, language),
+                            })}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              if (bannerState === 'eligible') {
+                return (
+                  <div className="rounded-xl border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
+                        {t('dashboard.bonusWillGetTitle')}
+                      </p>
+                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                        {profile.attendance_bonus > 0
+                          ? t('dashboard.bonusWillGetDesc', {
+                              amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
+                            })
+                          : t('dashboard.zeroAbsentContinuous')}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#B45309] dark:text-[#FDBA74]">
+                  <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0 leading-tight">
+                    <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
+                      {profile.attendance_bonus > 0
+                        ? t('dashboard.bonusProgressTitle')
+                        : t('dashboard.zeroAbsentContinuous')}
+                    </p>
+                    <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                      {profile.attendance_bonus > 0
+                        ? t('dashboard.bonusProgressDesc', {
                             present: formatNumberLocalized(presentDays, language),
-                            absent: formatNumberLocalized(payroll.absentDays, language),
+                            target: formatNumberLocalized(
+                              DEFAULT_ATTENDANCE_BONUS_MIN_PRESENT_DAYS,
+                              language
+                            ),
                           })
-                      : t('dashboard.zeroAbsentContinuous')}
-                  </p>
+                        : t('dashboard.zeroAbsentContinuous')}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </motion.button>
 
