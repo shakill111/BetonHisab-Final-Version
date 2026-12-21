@@ -314,7 +314,7 @@ test('Phase 8.1 (7): Account switch after Attendance before OT compatibility fal
   assert.equal(h.getLocalState().attendance.length, 0);
 });
 
-test('Phase 8.1 (8): Account switch during OT upsert returns cancelled_account_changed without touching new user local state', async () => {
+test('Phase 8.1 (8): Account switch during OT upsert returns partial_saved_reconcile_required without touching new user local state', async () => {
   let hRef!: ReturnType<typeof createHarness>;
   const h = createHarness({
     overrides: {
@@ -327,7 +327,7 @@ test('Phase 8.1 (8): Account switch during OT upsert returns cancelled_account_c
   });
   hRef = h;
   const res = await h.runSave({ userId: USER_A, status: 'present', otHours: 4 });
-  assert.equal(res.status, 'cancelled_account_changed');
+  assert.equal(res.status, 'partial_saved_reconcile_required');
   assert.equal(res.ok, false);
   assert.equal(res.code, 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT');
   assert.equal(res.cloudProgress.attendancePersisted, true);
@@ -336,7 +336,7 @@ test('Phase 8.1 (8): Account switch during OT upsert returns cancelled_account_c
   assert.equal(h.getLocalState().activeUserId, USER_B);
   assert.equal(h.getLocalState().attendance.length, 0);
   assert.equal(h.getLocalState().overtime.length, 0);
-  assert.notEqual(classifyToastOutcome(res), 'success');
+  assert.equal(classifyToastOutcome(res), 'partial');
 });
 
 test('Phase 8.1 (9): Account switch right before local state commit in local-only mode cancels cleanly', async () => {

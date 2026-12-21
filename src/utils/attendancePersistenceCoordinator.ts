@@ -161,15 +161,55 @@ function isSchemaColumnError(error: AttendanceCloudErrorLike | null | undefined)
 }
 
 /**
+ * Pure shared check: returns true if ANY cloud mutation already completed successfully.
+ * Deliberately excludes `localStateCommitted` because local commit is not a cloud write.
+ */
+export function hasCompletedCloudMutation(
+  cloudProgress: AttendanceSaveCloudProgress
+): boolean {
+  return Boolean(
+    cloudProgress.holidayConflictUpdated ||
+      cloudProgress.attendanceDeleted ||
+      cloudProgress.attendancePersisted ||
+      cloudProgress.attendanceFallbackPersisted ||
+      cloudProgress.overtimePersisted ||
+      cloudProgress.overtimeCleared
+  );
+}
+
+/**
+ * Classifies an account-switch interruption or rejected local commit strictly according to
+ * whether any cloud mutation has already completed successfully.
+ */
+function classifyInterruptedSaveStatus(
+  cloudProgress: AttendanceSaveCloudProgress
+): 'partial_saved_reconcile_required' | 'cancelled_account_changed' {
+  return hasCompletedCloudMutation(cloudProgress)
+    ? 'partial_saved_reconcile_required'
+    : 'cancelled_account_changed';
+}
+
+/**
+ * Classifies a cloud error strictly according to whether an earlier cloud mutation already
+ * completed successfully.
+ */
+function classifyCloudFailureStatus(
+  cloudProgress: AttendanceSaveCloudProgress
+): 'partial_saved_reconcile_required' | 'failed' {
+  return hasCompletedCloudMutation(cloudProgress)
+    ? 'partial_saved_reconcile_required'
+    : 'failed';
+}
+
+/**
  * Executes an Attendance + Overtime save with strict session-identity checks across every
  * async boundary. Never silently resolves as successful when cancelled or partially persisted.
  *
  * - All cloud writes remain scoped strictly to the originally captured `userId`.
- * - If a session switch occurs after a cloud write already succeeded, returns
- *   `partial_saved_reconcile_required` (or `cancelled_account_changed` with accurate
- *   `cloudProgress` if all cloud writes had already completed) and NEVER writes into
- *   the newly active account's local state.
- * - Never masks a partial Attendance-only cloud commit as a full success.
+ * - If a session switch or rejected local commit occurs after ANY cloud write already
+ *   succeeded, returns `partial_saved_reconcile_required` with accurate `cloudProgress`
+ *   and NEVER writes into the newly active account's local state.
+ * - Returns `cancelled_account_changed` ONLY when no cloud mutation completed.
  */
 export async function executeAttendanceAndOtSave(
   params: ExecuteAttendanceAndOtSaveParams
@@ -204,12 +244,6 @@ export async function executeAttendanceAndOtSave(
       cloudProgress,
     };
   }
-
-  const hasAnyCompletedCloudWrite = () =>
-    cloudProgress.holidayConflictUpdated ||
-    cloudProgress.attendancePersisted ||
-    cloudProgress.overtimePersisted ||
-    cloudProgress.overtimeCleared;
 
   if (!isSameActiveSession()) {
     return {
@@ -250,7 +284,7 @@ export async function executeAttendanceAndOtSave(
 
       if (!isSameActiveSession()) {
         return {
-          status: 'partial_saved_reconcile_required',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'holiday_conflict_update',
           code: 'SESSION_CHANGED_AFTER_HOLIDAY_CONFLICT_UPDATE',
@@ -283,9 +317,7 @@ export async function executeAttendanceAndOtSave(
     if (attErr && isSchemaColumnError(attErr)) {
       if (!isSameActiveSession()) {
         return {
-          status: hasAnyCompletedCloudWrite()
-            ? 'partial_saved_reconcile_required'
-            : 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'attendance_fallback_upsert',
           code: 'SESSION_CHANGED_BEFORE_ATTENDANCE_FALLBACK',
@@ -310,7 +342,7 @@ export async function executeAttendanceAndOtSave(
     if (finalAttErr) {
       onNetworkFailure?.();
       return {
-        status: hasAnyCompletedCloudWrite() ? 'partial_saved_reconcile_required' : 'failed',
+        status: classifyCloudFailureStatus(cloudProgress),
         ok: false,
         stage: attFailedStage,
         code: 'ATTENDANCE_SAVE_FAILED',
@@ -323,7 +355,7 @@ export async function executeAttendanceAndOtSave(
 
     if (!isSameActiveSession()) {
       return {
-        status: 'partial_saved_reconcile_required',
+        status: classifyInterruptedSaveStatus(cloudProgress),
         ok: false,
         stage: 'attendance_upsert',
         code: 'SESSION_CHANGED_AFTER_ATTENDANCE_UPSERT',
@@ -362,7 +394,7 @@ export async function executeAttendanceAndOtSave(
       if (otErr && isSchemaColumnError(otErr)) {
         if (!isSameActiveSession()) {
           return {
-            status: 'partial_saved_reconcile_required',
+            status: classifyInterruptedSaveStatus(cloudProgress),
             ok: false,
             stage: 'overtime_fallback_upsert',
             code: 'SESSION_CHANGED_BEFORE_OVERTIME_FALLBACK',
@@ -388,7 +420,7 @@ export async function executeAttendanceAndOtSave(
       if (finalOtErr) {
         onNetworkFailure?.();
         return {
-          status: 'partial_saved_reconcile_required',
+          status: classifyCloudFailureStatus(cloudProgress),
           ok: false,
           stage: otFailedStage,
           code: 'OVERTIME_SAVE_FAILED',
@@ -401,7 +433,7 @@ export async function executeAttendanceAndOtSave(
 
       if (!isSameActiveSession()) {
         return {
-          status: 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'overtime_upsert',
           code: 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT',
@@ -420,7 +452,7 @@ export async function executeAttendanceAndOtSave(
       if (otDelErr) {
         onNetworkFailure?.();
         return {
-          status: 'partial_saved_reconcile_required',
+          status: classifyCloudFailureStatus(cloudProgress),
           ok: false,
           stage: 'overtime_delete',
           code: 'OVERTIME_CLEAR_FAILED',
@@ -433,7 +465,7 @@ export async function executeAttendanceAndOtSave(
 
       if (!isSameActiveSession()) {
         return {
-          status: 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'overtime_delete',
           code: 'SESSION_CHANGED_AFTER_OVERTIME_DELETE',
@@ -445,7 +477,7 @@ export async function executeAttendanceAndOtSave(
 
   if (!isSameActiveSession()) {
     return {
-      status: 'cancelled_account_changed',
+      status: classifyInterruptedSaveStatus(cloudProgress),
       ok: false,
       stage: 'local_state_commit',
       code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',
@@ -456,7 +488,7 @@ export async function executeAttendanceAndOtSave(
   const committed = commitLocalState();
   if (!committed) {
     return {
-      status: 'cancelled_account_changed',
+      status: classifyInterruptedSaveStatus(cloudProgress),
       ok: false,
       stage: 'local_state_commit',
       code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',
@@ -550,14 +582,6 @@ export async function executeOvertimeOnlySave(
     };
   }
 
-  const hasAnyCompletedCloudWrite = () =>
-    Boolean(
-      cloudProgress.attendanceDeleted ||
-        cloudProgress.overtimePersisted ||
-        cloudProgress.overtimeCleared ||
-        cloudProgress.attendanceFallbackPersisted
-    );
-
   const shouldPersistOt = input.effectiveHours > 0 || input.snackBill || input.nightBill;
 
   if (!isSameActiveSession()) {
@@ -600,7 +624,7 @@ export async function executeOvertimeOnlySave(
 
       if (!isSameActiveSession()) {
         return {
-          status: 'partial_saved_reconcile_required',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'attendance_delete',
           code: 'SESSION_CHANGED_AFTER_ATTENDANCE_DELETE',
@@ -637,9 +661,7 @@ export async function executeOvertimeOnlySave(
       if (otErr && isSchemaColumnError(otErr)) {
         if (!isSameActiveSession()) {
           return {
-            status: hasAnyCompletedCloudWrite()
-              ? 'partial_saved_reconcile_required'
-              : 'cancelled_account_changed',
+            status: classifyInterruptedSaveStatus(cloudProgress),
             ok: false,
             stage: 'overtime_fallback_upsert',
             code: 'SESSION_CHANGED_BEFORE_OVERTIME_FALLBACK',
@@ -665,7 +687,7 @@ export async function executeOvertimeOnlySave(
       if (finalOtErr) {
         onNetworkFailure?.();
         return {
-          status: hasAnyCompletedCloudWrite() ? 'partial_saved_reconcile_required' : 'failed',
+          status: classifyCloudFailureStatus(cloudProgress),
           ok: false,
           stage: otFailedStage,
           code: 'OVERTIME_SAVE_FAILED',
@@ -678,9 +700,7 @@ export async function executeOvertimeOnlySave(
 
       if (!isSameActiveSession()) {
         return {
-          status: input.needsAttendanceFallback
-            ? 'partial_saved_reconcile_required'
-            : 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'overtime_upsert',
           code: 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT',
@@ -699,7 +719,7 @@ export async function executeOvertimeOnlySave(
       if (delOtErr) {
         onNetworkFailure?.();
         return {
-          status: hasAnyCompletedCloudWrite() ? 'partial_saved_reconcile_required' : 'failed',
+          status: classifyCloudFailureStatus(cloudProgress),
           ok: false,
           stage: 'overtime_delete',
           code: 'OVERTIME_CLEAR_FAILED',
@@ -712,9 +732,7 @@ export async function executeOvertimeOnlySave(
 
       if (!isSameActiveSession()) {
         return {
-          status: input.needsAttendanceFallback
-            ? 'partial_saved_reconcile_required'
-            : 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'overtime_delete',
           code: 'SESSION_CHANGED_AFTER_OVERTIME_DELETE',
@@ -726,9 +744,7 @@ export async function executeOvertimeOnlySave(
     if (input.needsAttendanceFallback) {
       if (!isSameActiveSession()) {
         return {
-          status: hasAnyCompletedCloudWrite()
-            ? 'partial_saved_reconcile_required'
-            : 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'attendance_fallback_upsert',
           code: 'SESSION_CHANGED_BEFORE_ATTENDANCE_FALLBACK',
@@ -753,7 +769,7 @@ export async function executeOvertimeOnlySave(
       if (fbAttErr) {
         onNetworkFailure?.();
         return {
-          status: 'partial_saved_reconcile_required',
+          status: classifyCloudFailureStatus(cloudProgress),
           ok: false,
           stage: 'attendance_fallback_upsert',
           code: 'ATTENDANCE_FALLBACK_FAILED',
@@ -766,7 +782,7 @@ export async function executeOvertimeOnlySave(
 
       if (!isSameActiveSession()) {
         return {
-          status: 'cancelled_account_changed',
+          status: classifyInterruptedSaveStatus(cloudProgress),
           ok: false,
           stage: 'attendance_fallback_upsert',
           code: 'SESSION_CHANGED_AFTER_ATTENDANCE_FALLBACK',
@@ -778,7 +794,7 @@ export async function executeOvertimeOnlySave(
 
   if (!isSameActiveSession()) {
     return {
-      status: 'cancelled_account_changed',
+      status: classifyInterruptedSaveStatus(cloudProgress),
       ok: false,
       stage: 'local_state_commit',
       code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',
@@ -789,7 +805,7 @@ export async function executeOvertimeOnlySave(
   const committed = commitLocalState();
   if (!committed) {
     return {
-      status: 'cancelled_account_changed',
+      status: classifyInterruptedSaveStatus(cloudProgress),
       ok: false,
       stage: 'local_state_commit',
       code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',

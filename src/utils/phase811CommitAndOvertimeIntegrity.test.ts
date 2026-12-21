@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  type AttendanceSaveCloudProgress,
   type AttendanceSaveResult,
   type OvertimeOnlyCloudClient,
   commitOwnerScopedState,
   executeAttendanceAndOtSave,
   executeOvertimeOnlySave,
+  hasCompletedCloudMutation,
 } from './attendancePersistenceCoordinator';
 import { matchesScopedUser } from './salaryCore';
 
@@ -545,7 +547,7 @@ test('Phase 8.1.1 (10 & 11): Account switch during/after Attendance deletion rep
   assert.equal(h.sim.stateRef.current.user?.id, USER_B);
 });
 
-test('Phase 8.1.1 (12): Account switch during Overtime upsert cancels without touching new user local state', async () => {
+test('Phase 8.1.1 (12): Account switch during Overtime upsert returns partial_saved_reconcile_required without touching new user local state', async () => {
   const h = createOtHarness({
     overrides: {
       upsertOvertime: async (payload) => {
@@ -555,13 +557,16 @@ test('Phase 8.1.1 (12): Account switch during Overtime upsert cancels without to
       },
     },
   });
-  const res = await h.runOtSave({ hours: 2.5, dutyType: 'overtime_duty' });
-  assert.equal(res.status, 'cancelled_account_changed');
+  const res = await h.runOtSave({ hours: 2.5, dutyType: 'overtime_duty', needsAttendanceFallback: false });
+  assert.equal(res.status, 'partial_saved_reconcile_required');
   assert.equal(res.ok, false);
   assert.equal(res.code, 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT');
   assert.equal(res.cloudProgress.overtimePersisted, true);
   assert.equal(res.cloudProgress.localStateCommitted, false);
   assert.equal(h.sim.stateRef.current.overtime.length, 0);
+  const ui = simulateDailyLogBottomSheetOutcome(res);
+  assert.equal(ui.closed, false);
+  assert.equal(ui.toastType, 'error');
 });
 
 test('Phase 8.1.1 (13): Account switch before Overtime compatibility fallback never runs fallback', async () => {
@@ -781,4 +786,284 @@ test('Phase 8.1.1 (21): Retry after partial persistence succeeds without duplica
   assert.equal(h.db.attendance.length, 1);
   assert.equal(h.sim.stateRef.current.overtime.length, 1);
   assert.equal(h.sim.stateRef.current.attendance.length, 1);
+});
+
+// ===================================================================
+// Phase 8.1.2 — Partial-Persistence Classification Contract
+// ===================================================================
+
+test('Phase 8.1.2 (helper): hasCompletedCloudMutation distinguishes zero vs completed cloud writes and ignores localStateCommitted', () => {
+  const base: AttendanceSaveCloudProgress = {
+    holidayConflictUpdated: false,
+    attendanceDeleted: false,
+    attendancePersisted: false,
+    attendanceFallbackPersisted: false,
+    overtimePersisted: false,
+    overtimeCleared: false,
+    localStateCommitted: false,
+  };
+  assert.equal(hasCompletedCloudMutation(base), false);
+  assert.equal(hasCompletedCloudMutation({ ...base, localStateCommitted: true }), false);
+
+  const cloudFlags: Array<keyof AttendanceSaveCloudProgress> = [
+    'holidayConflictUpdated',
+    'attendanceDeleted',
+    'attendancePersisted',
+    'attendanceFallbackPersisted',
+    'overtimePersisted',
+    'overtimeCleared',
+  ];
+  for (const flag of cloudFlags) {
+    assert.equal(
+      hasCompletedCloudMutation({ ...base, [flag]: true }),
+      true,
+      `Expected ${flag}=true to count as completed cloud mutation`
+    );
+  }
+});
+
+test('Phase 8.1.2 (OT-only delete + switch): Overtime deletion succeeds then session changes -> partial_saved_reconcile_required', async () => {
+  const h = createOtHarness({
+    db: { attendance: [], overtime: [{ user_id: USER_A, date: DATE_1, hours: 3 }], calls: [] },
+    overrides: {
+      deleteOvertime: async ({ userId, date }) => {
+        h.db.overtime = h.db.overtime.filter((r) => !(r.user_id === userId && r.date === date));
+        h.switchUser(USER_B);
+        return { error: null };
+      },
+    },
+  });
+  const res = await h.runOtSave({ hours: 0, snackBill: false, nightBill: false, needsAttendanceFallback: false });
+  assert.equal(res.status, 'partial_saved_reconcile_required');
+  assert.equal(res.ok, false);
+  assert.equal(res.code, 'SESSION_CHANGED_AFTER_OVERTIME_DELETE');
+  assert.equal(res.cloudProgress.overtimeCleared, true);
+  assert.equal(res.cloudProgress.localStateCommitted, false);
+  assert.equal(h.sim.stateRef.current.user?.id, USER_B);
+  assert.equal(simulateDailyLogBottomSheetOutcome(res).closed, false);
+});
+
+test('Phase 8.1.2 (OT-only fallback + switch): Attendance fallback succeeds then session changes -> partial_saved_reconcile_required', async () => {
+  const h = createOtHarness({
+    overrides: {
+      upsertAttendance: async (payload) => {
+        h.db.attendance.push(payload);
+        h.switchUser(USER_B);
+        return { error: null };
+      },
+    },
+  });
+  const res = await h.runOtSave({ hours: 2, dutyType: 'regular_ot', needsAttendanceFallback: true });
+  assert.equal(res.status, 'partial_saved_reconcile_required');
+  assert.equal(res.ok, false);
+  assert.equal(res.code, 'SESSION_CHANGED_AFTER_ATTENDANCE_FALLBACK');
+  assert.equal(res.cloudProgress.overtimePersisted, true);
+  assert.equal(res.cloudProgress.attendanceFallbackPersisted, true);
+  assert.equal(res.cloudProgress.localStateCommitted, false);
+  assert.equal(simulateDailyLogBottomSheetOutcome(res).closed, false);
+});
+
+test('Phase 8.1.2 (OT-only local reject): Overtime upsert succeeds then commitLocalState returns false -> partial_saved_reconcile_required', async () => {
+  const h = createOtHarness();
+  const res = await executeOvertimeOnlySave({
+    userId: USER_A,
+    isSameActiveSession: () => (h.sim.stateRef.current.user?.id ?? '') === USER_A,
+    useCloud: true,
+    cloud: {
+      deleteAttendance: async () => ({ error: null }),
+      upsertAttendance: async (payload) => {
+        h.db.attendance.push(payload);
+        return { error: null };
+      },
+      upsertOvertime: async (payload) => {
+        h.db.overtime.push(payload);
+        return { error: null };
+      },
+      deleteOvertime: async () => ({ error: null }),
+    },
+    input: {
+      date: DATE_1,
+      rawHours: 2,
+      effectiveHours: 2,
+      snackBill: false,
+      nightBill: false,
+      otTotal: 128.84,
+      dutyType: 'overtime_duty',
+      overtimeBreakDuration: 0,
+      shouldRemoveAttendance: false,
+      needsAttendanceFallback: false,
+    },
+    commitLocalState: () => {
+      h.switchUser(USER_B);
+      return commitOwnerScopedState({
+        store: h.sim.store,
+        expectedUserId: USER_A,
+        isSameActiveSession: () => (h.sim.stateRef.current.user?.id ?? '') === USER_A,
+        computeNext: (prev) => ({
+          ...prev,
+          overtime: [
+            { id: 'ot-a', user_id: USER_A, date: DATE_1, hours: 2, snack_bill: false, night_bill: false },
+          ],
+        }),
+      });
+    },
+  });
+  assert.equal(res.status, 'partial_saved_reconcile_required');
+  assert.equal(res.ok, false);
+  assert.equal(res.code, 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT');
+  assert.equal(res.cloudProgress.overtimePersisted, true);
+  assert.equal(res.cloudProgress.localStateCommitted, false);
+  assert.equal(h.sim.stateRef.current.user?.id, USER_B);
+  assert.equal(h.sim.stateRef.current.overtime.length, 0);
+});
+
+test('Phase 8.1.2 (Attendance+OT post-delete & rejected commit): Cloud writes succeeded then session switch / rejected local commit -> partial_saved_reconcile_required', async () => {
+  // Case A: Attendance + OT delete succeed, then session changes after deleteOvertime
+  const hDel = createOtHarness();
+  const resDel = await executeAttendanceAndOtSave({
+    userId: USER_A,
+    isSameActiveSession: () => (hDel.sim.stateRef.current.user?.id ?? '') === USER_A,
+    useCloud: true,
+    cloud: {
+      updateHolidayConflict: async () => ({ error: null }),
+      upsertAttendance: async (payload) => {
+        hDel.db.attendance.push(payload);
+        return { error: null };
+      },
+      upsertOvertime: async () => ({ error: null }),
+      deleteOvertime: async () => {
+        hDel.switchUser(USER_B);
+        return { error: null };
+      },
+    },
+    input: {
+      date: DATE_1,
+      status: 'present',
+      note: '',
+      isHolidayAdjustment: false,
+      dutyType: 'normal',
+      alternativeHolidayDate: null,
+      holidayReason: '',
+      otHours: 0,
+      effectiveHours: 0,
+      effectiveSnack: false,
+      effectiveNight: false,
+      otTotal: 0,
+      overtimeDutyType: 'regular_ot',
+      overtimeBreakDuration: 0,
+    },
+    commitLocalState: () => {
+      throw new Error('Must not commit local state after session switch');
+    },
+  });
+  assert.equal(resDel.status, 'partial_saved_reconcile_required');
+  assert.equal(resDel.code, 'SESSION_CHANGED_AFTER_OVERTIME_DELETE');
+  assert.equal(resDel.cloudProgress.attendancePersisted, true);
+  assert.equal(resDel.cloudProgress.overtimeCleared, true);
+  assert.equal(resDel.cloudProgress.localStateCommitted, false);
+
+  // Case B: Attendance + OT upsert succeed, then commitLocalState rejects commit
+  const hCommit = createOtHarness();
+  const resCommit = await executeAttendanceAndOtSave({
+    userId: USER_A,
+    isSameActiveSession: () => (hCommit.sim.stateRef.current.user?.id ?? '') === USER_A,
+    useCloud: true,
+    cloud: {
+      updateHolidayConflict: async () => ({ error: null }),
+      upsertAttendance: async (payload) => {
+        hCommit.db.attendance.push(payload);
+        return { error: null };
+      },
+      upsertOvertime: async (payload) => {
+        hCommit.db.overtime.push(payload);
+        return { error: null };
+      },
+      deleteOvertime: async () => ({ error: null }),
+    },
+    input: {
+      date: DATE_1,
+      status: 'present',
+      note: '',
+      isHolidayAdjustment: false,
+      dutyType: 'normal',
+      alternativeHolidayDate: null,
+      holidayReason: '',
+      otHours: 2,
+      effectiveHours: 2,
+      effectiveSnack: false,
+      effectiveNight: false,
+      otTotal: 128.84,
+      overtimeDutyType: 'regular_ot',
+      overtimeBreakDuration: 0,
+    },
+    commitLocalState: () => {
+      hCommit.switchUser(USER_B);
+      return commitOwnerScopedState({
+        store: hCommit.sim.store,
+        expectedUserId: USER_A,
+        isSameActiveSession: () => (hCommit.sim.stateRef.current.user?.id ?? '') === USER_A,
+        computeNext: (prev) => ({
+          ...prev,
+          attendance: [{ id: 'att-a', user_id: USER_A, date: DATE_1, status: 'present' }],
+        }),
+      });
+    },
+  });
+  assert.equal(resCommit.status, 'partial_saved_reconcile_required');
+  assert.equal(resCommit.code, 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT');
+  assert.equal(resCommit.cloudProgress.attendancePersisted, true);
+  assert.equal(resCommit.cloudProgress.overtimePersisted, true);
+  assert.equal(resCommit.cloudProgress.localStateCommitted, false);
+  assert.equal(hCommit.sim.stateRef.current.attendance.length, 0);
+  assert.equal(hCommit.sim.stateRef.current.overtime.length, 0);
+
+  // Case C: Attendance schema compatibility fallback succeeds, then session changes
+  let attCalls = 0;
+  const hFb = createOtHarness();
+  const resFb = await executeAttendanceAndOtSave({
+    userId: USER_A,
+    isSameActiveSession: () => (hFb.sim.stateRef.current.user?.id ?? '') === USER_A,
+    useCloud: true,
+    cloud: {
+      updateHolidayConflict: async () => ({ error: null }),
+      upsertAttendance: async (payload) => {
+        attCalls += 1;
+        if (attCalls === 1) {
+          return { error: { message: 'column "duty_type" not in schema cache' } };
+        }
+        hFb.db.attendance.push(payload);
+        hFb.switchUser(USER_B);
+        return { error: null };
+      },
+      upsertOvertime: async () => {
+        throw new Error('Must not run OT upsert after session switch');
+      },
+      deleteOvertime: async () => ({ error: null }),
+    },
+    input: {
+      date: DATE_1,
+      status: 'present',
+      note: '',
+      isHolidayAdjustment: false,
+      dutyType: 'normal',
+      alternativeHolidayDate: null,
+      holidayReason: '',
+      otHours: 2,
+      effectiveHours: 2,
+      effectiveSnack: false,
+      effectiveNight: false,
+      otTotal: 128.84,
+      overtimeDutyType: 'regular_ot',
+      overtimeBreakDuration: 0,
+    },
+    commitLocalState: () => {
+      throw new Error('Must not commit local state after session switch');
+    },
+  });
+  assert.equal(attCalls, 2);
+  assert.equal(resFb.status, 'partial_saved_reconcile_required');
+  assert.equal(resFb.code, 'SESSION_CHANGED_AFTER_ATTENDANCE_UPSERT');
+  assert.equal(resFb.cloudProgress.attendancePersisted, true);
+  assert.equal(resFb.cloudProgress.overtimePersisted, false);
+  assert.equal(resFb.cloudProgress.localStateCommitted, false);
 });
