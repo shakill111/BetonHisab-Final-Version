@@ -6,7 +6,6 @@ import {
   OFFICIAL_HELPLINES,
   RMG_2026_GRADES,
   getDefaultDesignationIdForGrade,
-  getGradesForSchedule,
 } from '../data/rmgReference';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -95,6 +94,15 @@ import {
   normalizeGender,
   parseProfileMeta,
 } from '../utils/profileHydrationHelpers';
+import {
+  type ProfileSaveResult,
+  areNamesDuplicate,
+  isSafeImageUrl,
+  isValidIsoDate,
+  normalizeCompanyOrBranchName,
+  sanitizeNonNegativeNumber,
+  sanitizePositiveOrNull,
+} from '../utils/profileValidation';
 import {
   type LocalRegisteredAccount,
   type PersistedAppState,
@@ -274,31 +282,46 @@ function hydratePersistedStatePayload(
   const inferredScheduleId: WageScheduleId =
     normalizeWageScheduleId(parsedProfile?.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
 
+  const inferredCategory = normalizeEmploymentCategory(parsedProfile?.employment_category);
   const hydratedProfile: WorkerProfile = {
     ...defaultState.profile,
     ...(parsedProfile ?? {}),
+    join_date: isValidIsoDate(parsedProfile?.join_date)
+      ? parsedProfile.join_date.trim()
+      : defaultState.profile.join_date,
     wage_schedule_id: inferredScheduleId,
-    employment_category: normalizeEmploymentCategory(parsedProfile?.employment_category),
+    employment_category: inferredCategory,
     designation:
       parsedProfile?.designation ??
-      getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id),
+      (inferredCategory === 'employee'
+        ? ''
+        : getDefaultDesignationIdForGrade(parsedProfile?.grade_id ?? defaultState.profile.grade_id)),
     gender: normalizeGender(parsedProfile?.gender),
     height: typeof parsedProfile?.height === 'string' ? parsedProfile.height : '',
-    weight:
-      typeof parsedProfile?.weight === 'number' && Number.isFinite(parsedProfile.weight)
-        ? parsedProfile.weight
-        : null,
+    weight: sanitizePositiveOrNull(parsedProfile?.weight),
     address: typeof parsedProfile?.address === 'string' ? parsedProfile.address : '',
-    snack_bill_rate:
-      typeof parsedProfile?.snack_bill_rate === 'number'
-        ? parsedProfile.snack_bill_rate
-        : DEFAULT_SNACK_BILL_BDT,
-    night_bill_rate:
-      typeof parsedProfile?.night_bill_rate === 'number'
-        ? parsedProfile.night_bill_rate
-        : DEFAULT_NIGHT_BILL_BDT,
-    dearness_allowance:
-      typeof parsedProfile?.dearness_allowance === 'number' ? parsedProfile.dearness_allowance : 0,
+    base_salary: sanitizeNonNegativeNumber(
+      parsedProfile?.base_salary,
+      defaultState.profile.base_salary
+    ),
+    contract_basic_wage: sanitizePositiveOrNull(parsedProfile?.contract_basic_wage),
+    custom_ot_rate: sanitizePositiveOrNull(parsedProfile?.custom_ot_rate),
+    snack_bill_rate: sanitizeNonNegativeNumber(
+      parsedProfile?.snack_bill_rate,
+      DEFAULT_SNACK_BILL_BDT
+    ),
+    night_bill_rate: sanitizeNonNegativeNumber(
+      parsedProfile?.night_bill_rate,
+      DEFAULT_NIGHT_BILL_BDT
+    ),
+    dearness_allowance: sanitizeNonNegativeNumber(parsedProfile?.dearness_allowance, 0),
+    attendance_bonus: sanitizeNonNegativeNumber(
+      parsedProfile?.attendance_bonus,
+      defaultState.profile.attendance_bonus
+    ),
+    target_bonus: sanitizeNonNegativeNumber(parsedProfile?.target_bonus, 0),
+    festival_bonus: sanitizeNonNegativeNumber(parsedProfile?.festival_bonus, 0),
+    photo_url: isSafeImageUrl(parsedProfile?.photo_url) ? (parsedProfile?.photo_url ?? '').trim() : '',
   };
 
   return {
@@ -308,7 +331,7 @@ function hydratePersistedStatePayload(
     registeredAccounts: legacyAccounts,
     profile: hydratedProfile,
     companies: parsed.companies?.length ? parsed.companies : defaultState.companies,
-    grades: getGradesForSchedule(inferredScheduleId),
+    grades: getCategoryGradesForSchedule(hydratedProfile.employment_category, inferredScheduleId),
     helplines:
       parsed.helplines && parsed.helplines.length >= OFFICIAL_HELPLINES.length
         ? parsed.helplines
@@ -469,7 +492,7 @@ interface AppContextValue {
   }) => Promise<Company>;
   addCompanyBranch: (companyId: string, branchName: string) => Promise<void>;
   completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<void>;
-  updateProfile: (patch: Partial<WorkerProfile>) => Promise<void>;
+  updateProfile: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
   upsertAttendanceAndOt: (params: {
     date: string;
     status: AttendanceStatus;
@@ -592,6 +615,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   stateRef.current = state;
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
+  const latestProfileMutationSeqRef = useRef<number>(0);
   const pendingProfileSyncUidRef = useRef<string | null>(null);
   const hydrationEpochRef = useRef<number>(0);
   const lastHydratedUidRef = useRef<string | null>(null);
@@ -1347,6 +1371,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (prev.user?.id && prev.user.id !== uid && !isDemoUserId(prev.user.id)) {
             removeScopedUserCache(prev.user.id);
           }
+          const storedDob = loadUserDobFromStorage(uid);
           const nextProfile = mergeHydratedProfile({
             uid,
             dbProfile: (prof as Record<string, unknown> | null) ?? null,
@@ -1359,7 +1384,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...baseState,
             user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
             hasCompletedProfile: hasProfile,
-            profile: nextProfile,
+            profile: storedDob ? { ...nextProfile, date_of_birth: storedDob } : nextProfile,
           };
         });
         return { hasProfile, role: 'worker' };
@@ -1589,15 +1614,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addCustomCompany = useCallback(
     async (params: { name: string; branch: string; minWageGrade?: string }): Promise<Company> => {
-      const cleanName = params.name.trim();
-      const cleanBranch = params.branch.trim();
-      const existingMatch = stateRef.current.companies.find(
-        (c) => c.name.trim().toLowerCase() === cleanName.toLowerCase()
+      const cleanName = normalizeCompanyOrBranchName(params.name);
+      const cleanBranch = normalizeCompanyOrBranchName(params.branch);
+      if (!cleanName) {
+        throw new Error('COMPANY_NAME_REQUIRED');
+      }
+      const existingMatch = stateRef.current.companies.find((c) =>
+        areNamesDuplicate(c.name, cleanName)
       );
       if (existingMatch) {
         if (
           cleanBranch &&
-          !existingMatch.branches.some((b) => b.trim().toLowerCase() === cleanBranch.toLowerCase())
+          !existingMatch.branches.some((b) => areNamesDuplicate(b, cleanBranch))
         ) {
           const updated: Company = {
             ...existingMatch,
@@ -1621,7 +1649,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
         try {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('companies')
             .insert({
               name: newCompany.name,
@@ -1630,7 +1658,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             })
             .select('*')
             .single();
-          if (data) {
+          if (error) {
+            notifyNetworkFailure();
+          } else if (data) {
             const inserted = data as Company;
             setState((prev) => ({
               ...prev,
@@ -1654,11 +1684,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addCompanyBranch = useCallback(
     async (companyId: string, branchName: string) => {
-      const cleanBranch = branchName.trim();
+      const cleanBranch = normalizeCompanyOrBranchName(branchName);
       if (!companyId || !cleanBranch) return;
       const target = stateRef.current.companies.find((c) => c.id === companyId);
       if (!target) return;
-      if (target.branches.some((b) => b.trim().toLowerCase() === cleanBranch.toLowerCase())) {
+      if (target.branches.some((b) => areNamesDuplicate(b, cleanBranch))) {
         return;
       }
       const nextBranches = [...target.branches, cleanBranch];
@@ -1668,18 +1698,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           c.id === companyId ? { ...c, branches: nextBranches } : c
         ),
       }));
-      if (isSupabaseConfigured && supabase && isUuid(state.user?.id) && isUuid(companyId)) {
+      const targetCreatedBy = (target as Company & { created_by?: string | null }).created_by;
+      const canUpdateSharedCompany =
+        isSupabaseConfigured &&
+        supabase &&
+        isUuid(state.user?.id) &&
+        isUuid(companyId) &&
+        targetCreatedBy === state.user?.id;
+      if (canUpdateSharedCompany && supabase) {
         try {
-          await supabase
+          const { error } = await supabase
             .from('companies')
             .update({ branches: nextBranches })
             .eq('id', companyId);
+          if (error) {
+            notifyNetworkFailure();
+          }
         } catch {
-          // Local state remains updated
+          notifyNetworkFailure();
         }
       }
     },
-    [state.user?.id]
+    [notifyNetworkFailure, state.user?.id]
   );
 
   const completeOnboarding = useCallback(
@@ -1755,7 +1795,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       completedProfileUidRef.current = userId;
       pendingProfileSyncUidRef.current = userId;
-      profileMutationSeqRef.current += 1;
+      const mutationSeq = ++profileMutationSeqRef.current;
+      latestProfileMutationSeqRef.current = mutationSeq;
 
       setState((prev) => {
         const nextState: PersistedState = {
@@ -1781,7 +1822,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           const { data: sessionRes } = await supabase.auth.getSession();
           const activeSessionUser = sessionRes.session?.user;
-          if (activeSessionUser?.id === userId) {
+          if (
+            activeSessionUser?.id === userId &&
+            stateRef.current.user?.id === userId
+          ) {
             const { error: usersErr } = await supabase.from('users').upsert(
               {
                 id: userId,
@@ -1795,27 +1839,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             let { error: profileError } = await supabase
               .from('profiles')
               .upsert(profilePayload, { onConflict: 'id' });
-            if (profileError && /column|schema cache/i.test(profileError.message)) {
+            if (
+              profileError &&
+              /gender/i.test(profileError.message) &&
+              /column|schema cache/i.test(profileError.message)
+            ) {
               const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
               ({ error: profileError } = await supabase
                 .from('profiles')
                 .upsert(fallbackPayload, { onConflict: 'id' }));
             }
+            const isStillLatestForSameUser =
+              latestProfileMutationSeqRef.current === mutationSeq &&
+              stateRef.current.user?.id === userId;
             const dbSynced = !profileError && !usersErr;
             if (profileError || usersErr) {
               notifyNetworkFailure();
-            } else if (pendingProfileSyncUidRef.current === userId) {
+            } else if (isStillLatestForSameUser && pendingProfileSyncUidRef.current === userId) {
               pendingProfileSyncUidRef.current = null;
             }
-            profileMutationSeqRef.current += 1;
-            const { error: metaErr } = await supabase.auth.updateUser({
-              data: {
-                gender: normalizeGender(nextProfile.gender),
-                sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
-              },
-            });
-            if (metaErr) {
-              notifyNetworkFailure();
+            if (isStillLatestForSameUser) {
+              const { error: metaErr } = await supabase.auth.updateUser({
+                data: {
+                  gender: normalizeGender(nextProfile.gender),
+                  sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
+                },
+              });
+              if (metaErr) {
+                notifyNetworkFailure();
+              }
             }
           }
         } catch {
@@ -1827,7 +1879,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateProfile = useCallback(
-    async (patch: Partial<WorkerProfile>) => {
+    async (patch: Partial<WorkerProfile>): Promise<ProfileSaveResult> => {
       const curState = stateRef.current;
       const prevProfile = curState.profile;
       const nextScheduleId =
@@ -1848,17 +1900,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           patch.wage_schedule_id !== prevProfile.wage_schedule_id) ||
         (patch.grade_id !== undefined && patch.grade_id !== prevProfile.grade_id);
       const nextGrade = nextGradeId ? nextGrades.find((g) => g.id === nextGradeId) : undefined;
-      // Never silently overwrite compensation when switching employment category without explicit base_salary.
+      const gradeChanged = patch.grade_id !== undefined && patch.grade_id !== prevProfile.grade_id;
+      // Preserve custom/existing base_salary unless caller supplies patch.base_salary or explicitly switches to a worker preset grade.
       const computedBase =
-        !categoryChanged && gradeOrScheduleChanged && nextGrade
+        !categoryChanged && gradeChanged && nextGrade
           ? nextGrade.basic_wage +
             nextGrade.house_rent +
             nextGrade.medical +
             nextGrade.conveyance +
             nextGrade.food
-          : prevProfile.base_salary;
+          : !categoryChanged && gradeOrScheduleChanged && nextGrade && nextCategory === 'worker'
+            ? nextGrade.basic_wage +
+              nextGrade.house_rent +
+              nextGrade.medical +
+              nextGrade.conveyance +
+              nextGrade.food
+            : prevProfile.base_salary;
 
       const resolvedUid = curState.user?.id ?? prevProfile.id;
+      const companyChanged =
+        patch.company_id !== undefined && patch.company_id !== prevProfile.company_id;
       const nextCompanyId =
         patch.company_id !== undefined ? patch.company_id : prevProfile.company_id;
       const matchedCompany = curState.companies.find((c) => c.id === nextCompanyId);
@@ -1871,17 +1932,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? matchedCompany.name
               : ''
             : prevProfile.custom_company_name ?? '';
+      const resolvedBranch =
+        patch.branch !== undefined
+          ? patch.branch
+          : companyChanged
+            ? matchedCompany?.branches.some((b) => areNamesDuplicate(b, prevProfile.branch))
+              ? prevProfile.branch
+              : ''
+            : prevProfile.branch;
 
+      const rawBase = patch.base_salary ?? computedBase;
       const nextProfileSnapshot: WorkerProfile = {
         ...prevProfile,
         ...patch,
         id: resolvedUid,
         custom_company_name: resolvedCustomCompanyName,
+        branch: resolvedBranch,
         wage_schedule_id: nextScheduleId,
-        employment_category: normalizeEmploymentCategory(
-          patch.employment_category ?? prevProfile.employment_category
-        ),
-        base_salary: patch.base_salary ?? computedBase,
+        employment_category: nextCategory,
+        base_salary: sanitizeNonNegativeNumber(rawBase, prevProfile.base_salary),
+        contract_basic_wage:
+          patch.contract_basic_wage !== undefined
+            ? sanitizePositiveOrNull(patch.contract_basic_wage)
+            : prevProfile.contract_basic_wage,
+        custom_ot_rate:
+          patch.custom_ot_rate !== undefined
+            ? sanitizePositiveOrNull(patch.custom_ot_rate)
+            : prevProfile.custom_ot_rate,
+        dearness_allowance:
+          patch.dearness_allowance !== undefined
+            ? sanitizeNonNegativeNumber(patch.dearness_allowance, 0)
+            : sanitizeNonNegativeNumber(prevProfile.dearness_allowance, 0),
+        snack_bill_rate:
+          patch.snack_bill_rate !== undefined
+            ? sanitizeNonNegativeNumber(patch.snack_bill_rate, DEFAULT_SNACK_BILL_BDT)
+            : sanitizeNonNegativeNumber(prevProfile.snack_bill_rate, DEFAULT_SNACK_BILL_BDT),
+        night_bill_rate:
+          patch.night_bill_rate !== undefined
+            ? sanitizeNonNegativeNumber(patch.night_bill_rate, DEFAULT_NIGHT_BILL_BDT)
+            : sanitizeNonNegativeNumber(prevProfile.night_bill_rate, DEFAULT_NIGHT_BILL_BDT),
+        attendance_bonus:
+          patch.attendance_bonus !== undefined
+            ? sanitizeNonNegativeNumber(patch.attendance_bonus, 0)
+            : sanitizeNonNegativeNumber(prevProfile.attendance_bonus, 0),
+        target_bonus:
+          patch.target_bonus !== undefined
+            ? sanitizeNonNegativeNumber(patch.target_bonus, 0)
+            : sanitizeNonNegativeNumber(prevProfile.target_bonus, 0),
+        festival_bonus:
+          patch.festival_bonus !== undefined
+            ? sanitizeNonNegativeNumber(patch.festival_bonus, 0)
+            : sanitizeNonNegativeNumber(prevProfile.festival_bonus, 0),
+        weight:
+          patch.weight !== undefined
+            ? sanitizePositiveOrNull(patch.weight)
+            : sanitizePositiveOrNull(prevProfile.weight),
+        photo_url:
+          patch.photo_url !== undefined
+            ? isSafeImageUrl(patch.photo_url)
+              ? patch.photo_url.trim()
+              : ''
+            : prevProfile.photo_url,
       };
 
       const hasDobPatch = patch.date_of_birth !== undefined;
@@ -1891,8 +2002,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isDobOnlyPatch =
         hasDobPatch && Object.keys(patch).every((key) => key === 'date_of_birth');
 
-      profileMutationSeqRef.current += 1;
+      const mutationSeq = ++profileMutationSeqRef.current;
       if (!isDobOnlyPatch) {
+        latestProfileMutationSeqRef.current = mutationSeq;
         pendingProfileSyncUidRef.current = resolvedUid;
       }
 
@@ -1912,54 +2024,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (isDobOnlyPatch) {
-        return;
+        return { ok: true, dbSynced: false, savedLocally: true };
       }
 
       if (isSupabaseConfigured && supabase && isUuid(nextProfileSnapshot.id)) {
         try {
           const { data: sessionRes } = await supabase.auth.getSession();
           const activeSessionUser = sessionRes.session?.user;
-          if (activeSessionUser?.id === nextProfileSnapshot.id) {
-            const { error: usersErr } = await supabase.from('users').upsert(
-              {
-                id: nextProfileSnapshot.id,
-                email: activeSessionUser.email ?? curState.user?.email ?? '',
-                role: 'worker',
-                language_pref: curState.user?.language_pref ?? language,
-              },
-              { onConflict: 'id' }
-            );
-            const profilePayload = buildSupabaseProfilePayload(nextProfileSnapshot);
-            let { error: profileError } = await supabase
+          if (
+            !activeSessionUser ||
+            activeSessionUser.id !== nextProfileSnapshot.id ||
+            stateRef.current.user?.id !== nextProfileSnapshot.id
+          ) {
+            return {
+              ok: false,
+              dbSynced: false,
+              savedLocally: true,
+              errorMessage: 'Session changed before profile sync completed',
+            };
+          }
+          const { error: usersErr } = await supabase.from('users').upsert(
+            {
+              id: nextProfileSnapshot.id,
+              email: activeSessionUser.email ?? curState.user?.email ?? '',
+              role: 'worker',
+              language_pref: curState.user?.language_pref ?? language,
+            },
+            { onConflict: 'id' }
+          );
+          const profilePayload = buildSupabaseProfilePayload(nextProfileSnapshot);
+          let { error: profileError } = await supabase
+            .from('profiles')
+            .upsert(profilePayload, { onConflict: 'id' });
+          if (
+            profileError &&
+            /gender/i.test(profileError.message) &&
+            /column|schema cache/i.test(profileError.message)
+          ) {
+            const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
+            ({ error: profileError } = await supabase
               .from('profiles')
-              .upsert(profilePayload, { onConflict: 'id' });
-            if (profileError && /column|schema cache/i.test(profileError.message)) {
-              const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
-              ({ error: profileError } = await supabase
-                .from('profiles')
-                .upsert(fallbackPayload, { onConflict: 'id' }));
-            }
-            const dbSynced = !profileError && !usersErr;
-            if (profileError || usersErr) {
-              notifyNetworkFailure();
-            } else if (pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
-              pendingProfileSyncUidRef.current = null;
-            }
-            profileMutationSeqRef.current += 1;
-            const { error: metaErr } = await supabase.auth.updateUser({
+              .upsert(fallbackPayload, { onConflict: 'id' }));
+          }
+          const isStillLatestForSameUser =
+            latestProfileMutationSeqRef.current === mutationSeq &&
+            stateRef.current.user?.id === nextProfileSnapshot.id;
+          const dbSynced = !profileError && !usersErr;
+          if (dbSynced && isStillLatestForSameUser && pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
+            pendingProfileSyncUidRef.current = null;
+          }
+          let metaErr: { message: string } | null = null;
+          if (isStillLatestForSameUser) {
+            const res = await supabase.auth.updateUser({
               data: {
                 gender: normalizeGender(nextProfileSnapshot.gender),
                 sm_profile_meta: extractProfileMeta(nextProfileSnapshot, true, { dbSynced }),
               },
             });
-            if (metaErr) {
-              notifyNetworkFailure();
-            }
+            metaErr = res.error;
           }
-        } catch {
+          if (profileError || usersErr || metaErr) {
+            notifyNetworkFailure();
+            return {
+              ok: false,
+              dbSynced,
+              savedLocally: true,
+              errorMessage:
+                profileError?.message ?? usersErr?.message ?? metaErr?.message ?? 'Cloud sync failed',
+            };
+          }
+          return { ok: true, dbSynced: true, savedLocally: true };
+        } catch (err) {
           notifyNetworkFailure();
+          return {
+            ok: false,
+            dbSynced: false,
+            savedLocally: true,
+            errorMessage: err instanceof Error ? err.message : 'Cloud sync failed',
+          };
         }
       }
+
+      return { ok: true, dbSynced: false, savedLocally: true };
     },
     [language, notifyNetworkFailure]
   );

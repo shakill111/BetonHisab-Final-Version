@@ -5,6 +5,7 @@ import type {
   OvertimeRecord,
   PaySlip,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import { type LocalRegisteredAccount, isDemoUserId } from './authSessionHelpers';
 import { isValidEmailAddress } from './passwordStrength';
@@ -26,6 +27,7 @@ export interface AccountBackupPayload {
   paySlips: PaySlip[];
   holidayCompensationTarget: number;
   notificationPrefs: NotificationPreferences;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
 }
 
 export function findLocalAccount(
@@ -161,6 +163,7 @@ export function buildAccountBackupPayload(params: {
   paySlips: PaySlip[];
   holidayCompensationTarget: number;
   notificationPrefs: NotificationPreferences;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   exportedAt?: string;
 }): AccountBackupPayload {
   return {
@@ -179,6 +182,9 @@ export function buildAccountBackupPayload(params: {
     paySlips: params.paySlips,
     holidayCompensationTarget: params.holidayCompensationTarget,
     notificationPrefs: params.notificationPrefs,
+    ...(params.workplaceSettingsVersions
+      ? { workplaceSettingsVersions: params.workplaceSettingsVersions }
+      : {}),
   };
 }
 

@@ -6,7 +6,6 @@ import {
   RMG_2026_GRADES,
   createInitialSeedData,
   getDefaultDesignationIdForGrade,
-  getGradesForSchedule,
 } from '../data/rmgReference';
 import type {
   AdPlacement,
@@ -33,7 +32,14 @@ import { getCurrentMonthYear, getTodayIsoDate } from './dateHelpers';
 import { createDefaultLeavePolicySettings } from './leaveHolidayEngine';
 import type { ReminderTracker } from './notificationEngine';
 import { createBlankProfile, isUuid, normalizeGender } from './profileHydrationHelpers';
+import {
+  isSafeImageUrl,
+  isValidIsoDate,
+  sanitizeNonNegativeNumber,
+  sanitizePositiveOrNull,
+} from './profileValidation';
 import { resolveLegacyRecordsOwnership } from './salaryCore';
+import { getCategoryGradesForSchedule } from './wageExperienceHelpers';
 import {
   DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
   normalizeEmploymentCategory,
@@ -317,22 +323,44 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
       : {};
   const resolvedScheduleId =
     normalizeWageScheduleId(parsedProfile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+  const resolvedCategory = normalizeEmploymentCategory(parsedProfile.employment_category);
   const hydratedProfile: WorkerProfile = {
     ...defaultState.profile,
     ...parsedProfile,
     id: parsedProfile.id || userId,
+    join_date: isValidIsoDate(parsedProfile.join_date)
+      ? parsedProfile.join_date.trim()
+      : defaultState.profile.join_date,
     wage_schedule_id: resolvedScheduleId,
-    employment_category: normalizeEmploymentCategory(parsedProfile.employment_category),
+    employment_category: resolvedCategory,
     designation:
       parsedProfile.designation ??
-      getDefaultDesignationIdForGrade(parsedProfile.grade_id ?? defaultState.profile.grade_id),
+      (resolvedCategory === 'employee'
+        ? ''
+        : getDefaultDesignationIdForGrade(parsedProfile.grade_id ?? defaultState.profile.grade_id)),
     gender: normalizeGender(parsedProfile.gender),
     height: typeof parsedProfile.height === 'string' ? parsedProfile.height : '',
-    weight:
-      typeof parsedProfile.weight === 'number' && Number.isFinite(parsedProfile.weight)
-        ? parsedProfile.weight
-        : null,
+    weight: sanitizePositiveOrNull(parsedProfile.weight),
     address: typeof parsedProfile.address === 'string' ? parsedProfile.address : '',
+    base_salary: sanitizeNonNegativeNumber(parsedProfile.base_salary, defaultState.profile.base_salary),
+    contract_basic_wage: sanitizePositiveOrNull(parsedProfile.contract_basic_wage),
+    custom_ot_rate: sanitizePositiveOrNull(parsedProfile.custom_ot_rate),
+    dearness_allowance: sanitizeNonNegativeNumber(parsedProfile.dearness_allowance, 0),
+    snack_bill_rate: sanitizeNonNegativeNumber(
+      parsedProfile.snack_bill_rate,
+      defaultState.profile.snack_bill_rate ?? 0
+    ),
+    night_bill_rate: sanitizeNonNegativeNumber(
+      parsedProfile.night_bill_rate,
+      defaultState.profile.night_bill_rate ?? 0
+    ),
+    attendance_bonus: sanitizeNonNegativeNumber(
+      parsedProfile.attendance_bonus,
+      defaultState.profile.attendance_bonus
+    ),
+    target_bonus: sanitizeNonNegativeNumber(parsedProfile.target_bonus, 0),
+    festival_bonus: sanitizeNonNegativeNumber(parsedProfile.festival_bonus, 0),
+    photo_url: isSafeImageUrl(parsedProfile.photo_url) ? (parsedProfile.photo_url ?? '').trim() : '',
   };
 
   const sanitizedUser: AppUser = {
@@ -417,7 +445,7 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     companies: Array.isArray(parsed.companies) && parsed.companies.length > 0
       ? (parsed.companies as Company[])
       : defaultState.companies,
-    grades: getGradesForSchedule(resolvedScheduleId),
+    grades: getCategoryGradesForSchedule(hydratedProfile.employment_category, resolvedScheduleId),
     helplines:
       Array.isArray(parsed.helplines) && parsed.helplines.length >= OFFICIAL_HELPLINES.length
         ? (parsed.helplines as Helpline[])

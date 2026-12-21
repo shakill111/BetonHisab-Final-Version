@@ -3,12 +3,52 @@ import type { EmploymentCategory, Gender, WageScheduleId, WorkerProfile } from '
 import { DEFAULT_NIGHT_BILL_BDT, DEFAULT_SNACK_BILL_BDT } from './calculations';
 import { getTodayIsoDate, parseIsoDateParts } from './dateHelpers';
 import {
+  isSafeImageUrl,
+  isValidIsoDate,
+  normalizeWhitespace,
+  sanitizeNonNegativeNumber,
+  sanitizeNonNegativeOrNull,
+  sanitizePositiveOrNull,
+} from './profileValidation';
+import {
   DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
   normalizeEmploymentCategory,
   normalizeWageScheduleId,
 } from './wageScheduleResolver';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const WORKER_PROFILE_ALLOWED_KEYS: ReadonlySet<string> = new Set<keyof WorkerProfile>([
+  'id',
+  'full_name',
+  'company_id',
+  'custom_company_name',
+  'branch',
+  'worker_id',
+  'join_date',
+  'date_of_birth',
+  'wage_schedule_id',
+  'employment_category',
+  'grade_id',
+  'designation',
+  'gender',
+  'blood_group',
+  'height',
+  'weight',
+  'address',
+  'base_salary',
+  'contract_basic_wage',
+  'custom_ot_rate',
+  'dearness_allowance',
+  'snack_bill_rate',
+  'night_bill_rate',
+  'attendance_bonus',
+  'target_bonus',
+  'festival_bonus',
+  'emergency_contact_name',
+  'emergency_contact_phone',
+  'photo_url',
+]);
 
 export function isUuid(value: string | null | undefined): value is string {
   return typeof value === 'string' && UUID_REGEX.test(value);
@@ -93,12 +133,12 @@ export function extractProfileMeta(
     completed,
     updated_at_ms: options?.updatedAtMs ?? Date.now(),
     db_synced: options?.dbSynced ?? true,
-    full_name: prof.full_name,
+    full_name: normalizeWhitespace(prof.full_name ?? ''),
     company_id: prof.company_id,
     custom_company_name: prof.custom_company_name ?? '',
-    branch: prof.branch,
-    worker_id: prof.worker_id,
-    join_date: prof.join_date,
+    branch: prof.branch ?? '',
+    worker_id: prof.worker_id ?? '',
+    join_date: isValidIsoDate(prof.join_date) ? prof.join_date.trim() : getTodayIsoDate(),
     wage_schedule_id: normalizeWageScheduleId(prof.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
     employment_category: normalizeEmploymentCategory(prof.employment_category),
     grade_id: prof.grade_id,
@@ -106,22 +146,17 @@ export function extractProfileMeta(
     gender: prof.gender,
     blood_group: prof.blood_group,
     height: prof.height,
-    weight: prof.weight,
+    weight: sanitizePositiveOrNull(prof.weight),
     address: prof.address,
-    base_salary: prof.base_salary,
-    contract_basic_wage:
-      typeof prof.contract_basic_wage === 'number' &&
-      Number.isFinite(prof.contract_basic_wage) &&
-      prof.contract_basic_wage > 0
-        ? prof.contract_basic_wage
-        : null,
-    custom_ot_rate: prof.custom_ot_rate,
-    dearness_allowance: prof.dearness_allowance,
-    snack_bill_rate: prof.snack_bill_rate,
-    night_bill_rate: prof.night_bill_rate,
-    attendance_bonus: prof.attendance_bonus,
-    target_bonus: prof.target_bonus,
-    festival_bonus: prof.festival_bonus,
+    base_salary: sanitizeNonNegativeNumber(prof.base_salary, 0),
+    contract_basic_wage: sanitizePositiveOrNull(prof.contract_basic_wage),
+    custom_ot_rate: sanitizePositiveOrNull(prof.custom_ot_rate),
+    dearness_allowance: sanitizeNonNegativeNumber(prof.dearness_allowance, 0),
+    snack_bill_rate: sanitizeNonNegativeNumber(prof.snack_bill_rate, DEFAULT_SNACK_BILL_BDT),
+    night_bill_rate: sanitizeNonNegativeNumber(prof.night_bill_rate, DEFAULT_NIGHT_BILL_BDT),
+    attendance_bonus: sanitizeNonNegativeNumber(prof.attendance_bonus, 0),
+    target_bonus: sanitizeNonNegativeNumber(prof.target_bonus, 0),
+    festival_bonus: sanitizeNonNegativeNumber(prof.festival_bonus, 0),
     emergency_contact_name: prof.emergency_contact_name,
     emergency_contact_phone: prof.emergency_contact_phone,
   };
@@ -129,14 +164,15 @@ export function extractProfileMeta(
 
 export function buildSupabaseProfilePayload(prof: WorkerProfile) {
   const normalizedCategory = normalizeEmploymentCategory(prof.employment_category);
+  const cleanPhotoUrl = isSafeImageUrl(prof.photo_url) ? (prof.photo_url ?? '').trim() : '';
   return {
     id: prof.id,
-    full_name: prof.full_name.trim() || 'Worker',
+    full_name: normalizeWhitespace(prof.full_name ?? '') || 'Worker',
     company_id: isUuid(prof.company_id) ? prof.company_id : null,
     company_code: prof.company_id ?? '',
-    branch: prof.branch ?? '',
-    worker_id: prof.worker_id ?? '',
-    join_date: prof.join_date || getTodayIsoDate(),
+    branch: normalizeWhitespace(prof.branch ?? ''),
+    worker_id: normalizeWhitespace(prof.worker_id ?? ''),
+    join_date: isValidIsoDate(prof.join_date) ? prof.join_date.trim() : getTodayIsoDate(),
     wage_schedule_id: normalizeWageScheduleId(prof.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
     employment_category: normalizedCategory,
     grade_id: isUuid(prof.grade_id) ? prof.grade_id : null,
@@ -146,35 +182,20 @@ export function buildSupabaseProfilePayload(prof: WorkerProfile) {
       (normalizedCategory === 'employee' ? '' : getDefaultDesignationIdForGrade(prof.grade_id)),
     gender: prof.gender === 'male' || prof.gender === 'female' ? prof.gender : '',
     blood_group: prof.blood_group ?? '',
-    height: prof.height ?? '',
-    weight:
-      typeof prof.weight === 'number' && Number.isFinite(prof.weight) && prof.weight > 0
-        ? prof.weight
-        : null,
-    address: prof.address ?? '',
-    base_salary: Number.isFinite(prof.base_salary) ? prof.base_salary : 0,
-    custom_ot_rate:
-      typeof prof.custom_ot_rate === 'number' && Number.isFinite(prof.custom_ot_rate)
-        ? prof.custom_ot_rate
-        : null,
-    dearness_allowance:
-      typeof prof.dearness_allowance === 'number' && Number.isFinite(prof.dearness_allowance)
-        ? prof.dearness_allowance
-        : 0,
-    snack_bill_rate:
-      typeof prof.snack_bill_rate === 'number' && Number.isFinite(prof.snack_bill_rate)
-        ? prof.snack_bill_rate
-        : DEFAULT_SNACK_BILL_BDT,
-    night_bill_rate:
-      typeof prof.night_bill_rate === 'number' && Number.isFinite(prof.night_bill_rate)
-        ? prof.night_bill_rate
-        : DEFAULT_NIGHT_BILL_BDT,
-    attendance_bonus: Number.isFinite(prof.attendance_bonus) ? prof.attendance_bonus : 0,
-    target_bonus: Number.isFinite(prof.target_bonus) ? prof.target_bonus : 0,
-    festival_bonus: Number.isFinite(prof.festival_bonus) ? prof.festival_bonus : 0,
-    emergency_contact_name: prof.emergency_contact_name ?? '',
-    emergency_contact_phone: prof.emergency_contact_phone ?? '',
-    photo_url: prof.photo_url ?? '',
+    height: normalizeWhitespace(prof.height ?? ''),
+    weight: sanitizePositiveOrNull(prof.weight),
+    address: (prof.address ?? '').trim(),
+    base_salary: sanitizeNonNegativeNumber(prof.base_salary, 0),
+    custom_ot_rate: sanitizePositiveOrNull(prof.custom_ot_rate),
+    dearness_allowance: sanitizeNonNegativeNumber(prof.dearness_allowance, 0),
+    snack_bill_rate: sanitizeNonNegativeNumber(prof.snack_bill_rate, DEFAULT_SNACK_BILL_BDT),
+    night_bill_rate: sanitizeNonNegativeNumber(prof.night_bill_rate, DEFAULT_NIGHT_BILL_BDT),
+    attendance_bonus: sanitizeNonNegativeNumber(prof.attendance_bonus, 0),
+    target_bonus: sanitizeNonNegativeNumber(prof.target_bonus, 0),
+    festival_bonus: sanitizeNonNegativeNumber(prof.festival_bonus, 0),
+    emergency_contact_name: normalizeWhitespace(prof.emergency_contact_name ?? ''),
+    emergency_contact_phone: (prof.emergency_contact_phone ?? '').trim(),
+    photo_url: cleanPhotoUrl,
   };
 }
 
@@ -230,19 +251,92 @@ export function mergeHydratedProfile(params: {
 
   const dbIsStaleOrUnsynced = Boolean(params.preferLocalOrMeta || meta?.db_synced === false);
 
-  const orderedLayers: Array<Partial<WorkerProfile> | null | undefined> = dbIsStaleOrUnsynced
-    ? [blank, db, meta, local]
-    : [blank, local, meta, db];
+  const orderedLayers: Array<Record<string, unknown> | null | undefined> = dbIsStaleOrUnsynced
+    ? [
+        blank as unknown as Record<string, unknown>,
+        db as unknown as Record<string, unknown> | null,
+        meta as unknown as Record<string, unknown> | undefined,
+        local as unknown as Record<string, unknown> | null,
+      ]
+    : [
+        blank as unknown as Record<string, unknown>,
+        local as unknown as Record<string, unknown> | null,
+        meta as unknown as Record<string, unknown> | undefined,
+        db as unknown as Record<string, unknown> | null,
+      ];
 
   const merged: WorkerProfile = { ...blank };
   for (const layer of orderedLayers) {
     if (!layer) continue;
     for (const [k, v] of Object.entries(layer)) {
-      if (v !== undefined) {
+      if (v !== undefined && WORKER_PROFILE_ALLOWED_KEYS.has(k)) {
         (merged as unknown as Record<string, unknown>)[k] = v;
       }
     }
   }
+
+  const pickOrderedNumeric = (
+    key: keyof WorkerProfile,
+    sanitizer: (val: unknown) => number | null,
+    fallback: number | null
+  ): number | null => {
+    const layers = dbIsStaleOrUnsynced ? [local, meta, db] : [db, meta, local];
+    for (const layer of layers) {
+      if (!layer || !(key in layer)) continue;
+      const raw = (layer as Record<string, unknown>)[key];
+      if (raw === undefined) continue;
+      if (raw === null) return null;
+      const sanitized = sanitizer(raw);
+      if (sanitized !== null) return sanitized;
+    }
+    return fallback;
+  };
+
+  const resolvedBaseSalary =
+    pickOrderedNumeric('base_salary', (v) => sanitizeNonNegativeOrNull(v), blank.base_salary) ??
+    blank.base_salary;
+  const resolvedDearnessAllowance =
+    pickOrderedNumeric('dearness_allowance', (v) => sanitizeNonNegativeOrNull(v), 0) ?? 0;
+  const resolvedSnackBillRate =
+    pickOrderedNumeric(
+      'snack_bill_rate',
+      (v) => sanitizeNonNegativeOrNull(v),
+      DEFAULT_SNACK_BILL_BDT
+    ) ?? DEFAULT_SNACK_BILL_BDT;
+  const resolvedNightBillRate =
+    pickOrderedNumeric(
+      'night_bill_rate',
+      (v) => sanitizeNonNegativeOrNull(v),
+      DEFAULT_NIGHT_BILL_BDT
+    ) ?? DEFAULT_NIGHT_BILL_BDT;
+  const resolvedAttendanceBonus =
+    pickOrderedNumeric(
+      'attendance_bonus',
+      (v) => sanitizeNonNegativeOrNull(v),
+      blank.attendance_bonus
+    ) ?? blank.attendance_bonus;
+  const resolvedTargetBonus =
+    pickOrderedNumeric('target_bonus', (v) => sanitizeNonNegativeOrNull(v), 0) ?? 0;
+  const resolvedFestivalBonus =
+    pickOrderedNumeric('festival_bonus', (v) => sanitizeNonNegativeOrNull(v), 0) ?? 0;
+  const resolvedCustomOtRate = pickOrderedNumeric('custom_ot_rate', sanitizePositiveOrNull, null);
+  const resolvedWeight = pickOrderedNumeric('weight', sanitizePositiveOrNull, null);
+
+  const dbPhotoRaw = db && 'photo_url' in db ? db.photo_url : undefined;
+  const localPhotoRaw = local && 'photo_url' in local ? local.photo_url : undefined;
+  const resolvedPhotoUrl: string | undefined = dbIsStaleOrUnsynced
+    ? (typeof localPhotoRaw === 'string' && isSafeImageUrl(localPhotoRaw)
+        ? localPhotoRaw.trim()
+        : typeof dbPhotoRaw === 'string' && isSafeImageUrl(dbPhotoRaw)
+          ? dbPhotoRaw.trim()
+          : undefined)
+    : dbPhotoRaw === undefined
+      ? (typeof localPhotoRaw === 'string' && isSafeImageUrl(localPhotoRaw)
+          ? localPhotoRaw.trim()
+          : undefined)
+      : typeof dbPhotoRaw === 'string' && isSafeImageUrl(dbPhotoRaw)
+        ? dbPhotoRaw.trim()
+        : '';
 
   const resolvedGradeId = dbIsStaleOrUnsynced
     ? (typeof local?.grade_id === 'string' && local.grade_id) ||
@@ -359,20 +453,20 @@ export function mergeHydratedProfile(params: {
             '')
       : resolvedDesignation;
 
-  const positiveOrNull = (val: unknown): number | null =>
-    typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : null;
-
   const resolvedContractBasicWage: number | null = dbIsStaleOrUnsynced
     ? (local && 'contract_basic_wage' in local
-        ? positiveOrNull(local.contract_basic_wage)
+        ? sanitizePositiveOrNull(local.contract_basic_wage)
         : meta && 'contract_basic_wage' in meta
-          ? positiveOrNull(meta.contract_basic_wage)
-          : positiveOrNull(db?.contract_basic_wage))
+          ? sanitizePositiveOrNull(meta.contract_basic_wage)
+          : sanitizePositiveOrNull(db?.contract_basic_wage))
     : (meta && 'contract_basic_wage' in meta
-        ? positiveOrNull(meta.contract_basic_wage)
+        ? sanitizePositiveOrNull(meta.contract_basic_wage)
         : local && 'contract_basic_wage' in local
-          ? positiveOrNull(local.contract_basic_wage)
-          : positiveOrNull(db?.contract_basic_wage));
+          ? sanitizePositiveOrNull(local.contract_basic_wage)
+          : sanitizePositiveOrNull(db?.contract_basic_wage));
+
+  const resolvedDob =
+    local && 'date_of_birth' in local ? local.date_of_birth : undefined;
 
   return {
     ...merged,
@@ -385,6 +479,17 @@ export function mergeHydratedProfile(params: {
     employment_category: resolvedEmploymentCategory,
     designation: resolvedDesignationForCategory,
     gender: resolvedGender,
+    weight: resolvedWeight,
+    base_salary: resolvedBaseSalary,
     contract_basic_wage: resolvedContractBasicWage,
+    custom_ot_rate: resolvedCustomOtRate,
+    dearness_allowance: resolvedDearnessAllowance,
+    snack_bill_rate: resolvedSnackBillRate,
+    night_bill_rate: resolvedNightBillRate,
+    attendance_bonus: resolvedAttendanceBonus,
+    target_bonus: resolvedTargetBonus,
+    festival_bonus: resolvedFestivalBonus,
+    ...(resolvedPhotoUrl !== undefined ? { photo_url: resolvedPhotoUrl } : {}),
+    ...(resolvedDob !== undefined ? { date_of_birth: resolvedDob } : {}),
   };
 }

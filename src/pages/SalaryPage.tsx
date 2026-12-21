@@ -112,8 +112,14 @@ export const SalaryPage: React.FC = () => {
   }, [activeGrade.grade_name, activeGrade.grade_name_bn, language]);
 
   const designationLabel = useMemo(
-    () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
-    [language, profile.designation, profile.grade_id]
+    () =>
+      resolveDesignationLabel(
+        profile.designation,
+        profile.grade_id,
+        language,
+        profile.employment_category
+      ),
+    [language, profile.designation, profile.employment_category, profile.grade_id]
   );
 
   const slipRecon = useMemo(
@@ -229,7 +235,8 @@ export const SalaryPage: React.FC = () => {
         monthNumber: mo,
         yearNumber: yr,
         companyName: saved.company_name ?? companyName,
-        branchName: profile.branch,
+        branchName:
+          !saved.company_name || saved.company_name === companyName ? profile.branch : '',
         workerName: saved.worker_name ?? profile.full_name,
         workerId: saved.worker_id ?? profile.worker_id,
         gradeName: saved.designation
@@ -291,7 +298,7 @@ export const SalaryPage: React.FC = () => {
       branchName: profile.branch,
       workerName: profile.full_name,
       workerId: profile.worker_id,
-      gradeName: `${designationLabel} · ${gradeName}`,
+      gradeName: designationLabel ? `${designationLabel} · ${gradeName}` : gradeName,
       joinDate: profile.join_date,
       baseSalary: calc.baseSalary,
       otHours: calc.otHours,

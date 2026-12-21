@@ -15,7 +15,12 @@ import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 import { useApp } from '../context/AppContext';
 import type { ConfigProvenance, WorkplaceSettingsVersion } from '../types/rmg';
 import { formatDateLocalized, getTodayIsoDate } from '../utils/dateHelpers';
-import { isValidIsoDateString } from '../utils/fridayDutyEngine';
+import {
+  MAX_REASONABLE_ALLOWANCE_BDT,
+  isValidIsoDate,
+  parseNumericField,
+  validateDateOfBirth,
+} from '../utils/profileValidation';
 import {
   classifyWorkerAgeForDate,
   resolveSection117EarnedLeaveRule,
@@ -164,14 +169,24 @@ export const WorkplaceSettingsSection: React.FC = () => {
   };
 
   const handleSaveDob = async () => {
-    const clean = dobInput.trim();
-    if (clean && !isValidIsoDateString(clean)) {
-      toast.error(bn ? 'সঠিক জন্মতারিখ লিখুন (YYYY-MM-DD)' : 'Enter a valid date of birth (YYYY-MM-DD)');
+    const dobRes = validateDateOfBirth(dobInput, todayIso);
+    if (!dobRes.ok) {
+      if (dobRes.code === 'future_date') {
+        toast.error(bn ? 'জন্মতারিখ ভবিষ্যতের হতে পারবে না' : 'Date of birth cannot be in the future');
+      } else if (dobRes.code === 'too_old') {
+        toast.error(bn ? 'সঠিক জন্মসাল লিখুন (১৯০০ বা তার পরে)' : 'Enter a valid birth year (1900 or later)');
+      } else {
+        toast.error(bn ? 'সঠিক জন্মতারিখ লিখুন (YYYY-MM-DD)' : 'Enter a valid date of birth (YYYY-MM-DD)');
+      }
       return;
     }
-    await updateProfile({ date_of_birth: clean || null });
+    const res = await updateProfile({ date_of_birth: dobRes.value });
+    if (res && !res.ok) {
+      toast.error(bn ? 'জন্মতারিখ সংরক্ষণ করা যায়নি' : 'Could not save date of birth');
+      return;
+    }
     toast.success(
-      clean
+      dobRes.value
         ? bn
           ? 'জন্মতারিখ সংরক্ষিত হয়েছে (স্থানীয়ভাবে)'
           : 'Date of birth saved locally'
@@ -183,22 +198,85 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
   const handleSaveVersion = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!effectiveFrom.trim()) {
-      toast.error(bn ? 'কার্যকর তারিখ নির্বাচন করুন' : 'Select an effective date');
+    const cleanFrom = effectiveFrom.trim();
+    if (!cleanFrom || !isValidIsoDate(cleanFrom)) {
+      toast.error(bn ? 'সঠিক কার্যকর তারিখ নির্বাচন করুন' : 'Select a valid effective date');
+      return;
+    }
+    const cleanTo = effectiveTo.trim();
+    if (cleanTo) {
+      if (!isValidIsoDate(cleanTo)) {
+        toast.error(bn ? 'সঠিক শেষ তারিখ লিখুন' : 'Enter a valid end date');
+        return;
+      }
+      if (cleanTo < cleanFrom) {
+        toast.error(
+          bn
+            ? 'শেষ তারিখ কার্যকর তারিখের আগে হতে পারবে না'
+            : 'End date cannot be earlier than effective date'
+        );
+        return;
+      }
+    }
+
+    const hoursRes = parseNumericField(normalHours, { allowEmpty: true, max: 24, roundDecimals: 2 });
+    if (!hoursRes.ok) {
+      toast.error(
+        bn
+          ? 'স্বাভাবিক কর্মঘণ্টা ০ থেকে ২৪ এর মধ্যে হতে হবে'
+          : 'Normal daily hours must be between 0 and 24'
+      );
+      return;
+    }
+
+    const breakRes = parseNumericField(breakMinutes, { allowEmpty: true, max: 240, roundDecimals: 0 });
+    if (!breakRes.ok) {
+      toast.error(
+        bn
+          ? 'বিরতির সময় ০ থেকে ২৪০ মিনিটের মধ্যে হতে হবে'
+          : 'Break duration must be between 0 and 240 minutes'
+      );
+      return;
+    }
+
+    const snackRes = parseNumericField(snackAmount, {
+      allowEmpty: true,
+      max: MAX_REASONABLE_ALLOWANCE_BDT,
+    });
+    if (!snackRes.ok) {
+      toast.error(bn ? 'সঠিক নাস্তা বিলের পরিমাণ লিখুন (০ বা বেশি)' : 'Enter a valid snack bill amount (0 or higher)');
+      return;
+    }
+
+    const nightRes = parseNumericField(nightAmount, {
+      allowEmpty: true,
+      max: MAX_REASONABLE_ALLOWANCE_BDT,
+    });
+    if (!nightRes.ok) {
+      toast.error(bn ? 'সঠিক নাইট বিলের পরিমাণ লিখুন (০ বা বেশি)' : 'Enter a valid night bill amount (0 or higher)');
+      return;
+    }
+
+    const adhocRes = parseNumericField(adhocAllowance, {
+      allowEmpty: true,
+      max: MAX_REASONABLE_ALLOWANCE_BDT,
+    });
+    if (!adhocRes.ok) {
+      toast.error(bn ? 'সঠিক অন্তর্বর্তী ভাতার পরিমাণ লিখুন (০ বা বেশি)' : 'Enter a valid interim allowance amount (0 or higher)');
       return;
     }
 
     const base = createBlankWorkplaceSettingsVersion({
       id: editingId ?? `wps-${Date.now()}`,
-      effectiveFrom: effectiveFrom.trim(),
+      effectiveFrom: cleanFrom,
       weeklyOffDay,
     });
 
-    const parsedHours = normalHours.trim() === '' ? null : Math.max(0, Number(normalHours) || 0);
-    const parsedBreak = breakMinutes.trim() === '' ? null : Math.max(0, Math.round(Number(breakMinutes) || 0));
-    const parsedSnack = snackAmount.trim() === '' ? null : Math.max(0, Number(snackAmount) || 0);
-    const parsedNight = nightAmount.trim() === '' ? null : Math.max(0, Number(nightAmount) || 0);
-    const parsedAdhoc = adhocAllowance.trim() === '' ? null : Math.max(0, Number(adhocAllowance) || 0);
+    const parsedHours = hoursRes.value;
+    const parsedBreak = breakRes.value;
+    const parsedSnack = snackRes.value;
+    const parsedNight = nightRes.value;
+    const parsedAdhoc = adhocRes.value;
 
     const hasShiftCore = Boolean(
       shiftStart.trim() && shiftEnd.trim() && parsedHours !== null && parsedBreak !== null
@@ -206,7 +284,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
     const version: WorkplaceSettingsVersion = {
       ...base,
-      effective_to: effectiveTo.trim() || null,
+      effective_to: cleanTo || null,
       shift_start: shiftStart.trim() || null,
       shift_end: shiftEnd.trim() || null,
       normal_daily_working_hours: parsedHours,

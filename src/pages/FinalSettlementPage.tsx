@@ -1006,8 +1006,14 @@ export const FinalSettlementPage: React.FC = () => {
   );
 
   const designationLabel = useMemo(
-    () => resolveDesignationLabel(profile.designation, profile.grade_id, language),
-    [language, profile.designation, profile.grade_id]
+    () =>
+      resolveDesignationLabel(
+        profile.designation,
+        profile.grade_id,
+        language,
+        profile.employment_category
+      ),
+    [language, profile.designation, profile.employment_category, profile.grade_id]
   );
 
   const lifetimeStats = appReconciliation.lifetimeStats;

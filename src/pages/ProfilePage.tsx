@@ -50,7 +50,7 @@ import {
   isCustomGradeId,
   resolveDesignationLabel,
 } from '../data/rmgReference';
-import type { BloodGroup, EmploymentCategory, Gender, WageScheduleId } from '../types/rmg';
+import type { EmploymentCategory, Gender, WageScheduleId } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -88,6 +88,13 @@ import {
   normalizeEmploymentCategory,
   normalizeWageScheduleId,
 } from '../utils/wageScheduleResolver';
+import {
+  type JobProfileValidationErrors,
+  type PersonalProfileValidationErrors,
+  getEarliestHistoricalDate,
+  validateJobProfileInput,
+  validatePersonalProfileInput,
+} from '../utils/profileValidation';
 
 
 
@@ -134,6 +141,7 @@ export const ProfilePage: React.FC = () => {
     overtime,
     leaves,
     paySlips,
+    workplaceSettingsVersions,
     holidayCompensationTarget,
     notificationPrefs,
     setNotificationPrefs,
@@ -220,6 +228,9 @@ export const ProfilePage: React.FC = () => {
   const [customOtRate, setCustomOtRate] = useState(
     profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : ''
   );
+  const [dearnessAllowance, setDearnessAllowance] = useState(
+    String(profile.dearness_allowance ?? 0)
+  );
   const [snackBillRate, setSnackBillRate] = useState(
     String(profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT)
   );
@@ -231,6 +242,13 @@ export const ProfilePage: React.FC = () => {
   const [festivalBonus, setFestivalBonus] = useState(
     profile.festival_bonus > 0 ? String(profile.festival_bonus) : ''
   );
+  const [personalErrors, setPersonalErrors] = useState<PersonalProfileValidationErrors>({});
+  const [jobErrors, setJobErrors] = useState<JobProfileValidationErrors>({});
+  const [categorySwitchedNotice, setCategorySwitchedNotice] = useState<
+    'none' | 'requires_selection' | 'unverified_staff'
+  >('none');
+  const [isSavingPersonal, setIsSavingPersonal] = useState(false);
+  const [isSavingJob, setIsSavingJob] = useState(false);
 
   const selectedCompany = useMemo(
     () =>
@@ -303,12 +321,24 @@ export const ProfilePage: React.FC = () => {
 
   const designationDisplay = useMemo(
     () =>
-      profile.designation?.trim()
-        ? resolveDesignationLabel(profile.designation, profile.grade_id, language)
-        : profileCategory === 'employee'
-          ? t('profile.notSet')
-          : resolveDesignationLabel(profile.designation, profile.grade_id, language),
+      resolveDesignationLabel(
+        profile.designation,
+        profile.grade_id,
+        language,
+        profileCategory
+      ) || t('profile.notSet'),
     [language, profile.designation, profile.grade_id, profileCategory, t]
+  );
+
+  const earliestHistoryDate = useMemo(
+    () =>
+      getEarliestHistoricalDate({
+        attendance,
+        overtime,
+        leaves,
+        userId: user?.id ?? profile.id,
+      }),
+    [attendance, leaves, overtime, profile.id, user?.id]
   );
 
   const effectiveOtRate = useMemo(
@@ -341,6 +371,7 @@ export const ProfilePage: React.FC = () => {
     setAddress(profile.address ?? '');
     setEmergencyName(profile.emergency_contact_name ?? '');
     setEmergencyPhone(profile.emergency_contact_phone ?? '');
+    setPersonalErrors({});
     setPersonalEditOpen(true);
   };
 
@@ -398,11 +429,14 @@ export const ProfilePage: React.FC = () => {
         : ''
     );
     setCustomOtRate(profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : '');
+    setDearnessAllowance(String(profile.dearness_allowance ?? 0));
     setSnackBillRate(String(profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT));
     setNightBillRate(String(profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT));
     setTargetBonus(String(profile.target_bonus));
     setAttendanceBonus(String(profile.attendance_bonus));
     setFestivalBonus(profile.festival_bonus > 0 ? String(profile.festival_bonus) : '');
+    setJobErrors({});
+    setCategorySwitchedNotice('none');
     setJobEditOpen(true);
   };
 
@@ -447,7 +481,17 @@ export const ProfilePage: React.FC = () => {
     setEmploymentCategory(plan.nextCategory);
     setGradeId(plan.nextGradeId);
     setDesignationChoice(plan.nextDesignation);
-    setGradeNeedsSelection(plan.gradeAction === 'requires_selection');
+    const needsSel = plan.gradeAction === 'requires_selection';
+    setGradeNeedsSelection(needsSel);
+    setCategorySwitchedNotice(
+      needsSel
+        ? 'requires_selection'
+        : plan.nextCategory === 'employee' &&
+            getScheduleMetadataForCategory('employee', wageScheduleId).isUnverified
+          ? 'unverified_staff'
+          : 'none'
+    );
+    setJobErrors((prev) => ({ ...prev, grade_id: undefined, contract_basic_wage: undefined }));
     // Preserved compensation fields are NEVER overwritten when switching categories in Profile.
   };
 
@@ -519,79 +563,154 @@ export const ProfilePage: React.FC = () => {
 
   const handleSavePersonalDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return;
-
-    const trimmedWeight = weight.trim();
-    const numericWeight = trimmedWeight === '' ? null : Number(trimmedWeight);
-    const parsedWeight =
-      numericWeight != null && Number.isFinite(numericWeight) && numericWeight > 0
-        ? Math.round(numericWeight * 10) / 10
-        : null;
-
-    await updateProfile({
-      full_name: fullName.trim(),
+    const validation = validatePersonalProfileInput({
+      fullName,
       gender,
-      blood_group: (bloodGroup as BloodGroup | '') || '',
-      height: height.trim(),
-      weight: parsedWeight,
-      address: address.trim(),
-      emergency_contact_name: emergencyName.trim(),
-      emergency_contact_phone: emergencyPhone.trim(),
+      bloodGroup,
+      height,
+      weight,
+      address,
+      emergencyName,
+      emergencyPhone,
     });
-
-    toast.success(t('profile.savedToast'));
-    setPersonalEditOpen(false);
+    if (!validation.ok || !validation.sanitized) {
+      setPersonalErrors(validation.errors);
+      if (validation.errors.full_name) {
+        toast.error(t('profile.errFullNameRequired'));
+      } else if (validation.errors.weight) {
+        toast.error(t('profile.errWeightInvalid'));
+      } else if (validation.errors.emergency_contact_phone) {
+        toast.error(t('profile.errEmergencyPhoneInvalid'));
+      }
+      return;
+    }
+    setPersonalErrors({});
+    setIsSavingPersonal(true);
+    try {
+      const result = await updateProfile({
+        full_name: validation.sanitized.full_name,
+        gender: validation.sanitized.gender,
+        blood_group: validation.sanitized.blood_group,
+        height: validation.sanitized.height,
+        weight: validation.sanitized.weight,
+        address: validation.sanitized.address,
+        emergency_contact_name: validation.sanitized.emergency_contact_name,
+        emergency_contact_phone: validation.sanitized.emergency_contact_phone,
+      });
+      if (!result.ok) {
+        toast.error(t('profile.saveFailedCloudError'));
+        return;
+      }
+      toast.success(t('profile.savedToast'));
+      setPersonalEditOpen(false);
+    } finally {
+      setIsSavingPersonal(false);
+    }
   };
 
   const handleSaveJobDetails = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const parsedOt = customOtRate.trim() === '' ? null : Math.max(0, Number(customOtRate) || 0);
-    const parsedContractBasic =
-      employmentCategory === 'employee'
-        ? contractBasicWage.trim() === ''
-          ? null
-          : Math.max(0, Number(contractBasicWage) || 0) || null
-        : profile.contract_basic_wage ?? null;
-    const parsedFestivalBonus =
-      employmentCategory === 'employee' && formIsUnverifiedEmployeeContract
-        ? festivalBonus.trim() === ''
-          ? 0
-          : Math.max(0, Number(festivalBonus) || 0)
-        : profile.festival_bonus;
-    if (employmentCategory === 'worker' && !gradeId) {
-      toast.error(t('profile.selectCategoryGradeRequired'));
+    const validation = validateJobProfileInput({
+      workerId,
+      joinDate,
+      companyId,
+      branch,
+      wageScheduleId,
+      employmentCategory,
+      gradeId,
+      designation: designationChoice,
+      baseSalary,
+      contractBasicWage,
+      customOtRate,
+      dearnessAllowance,
+      snackBillRate,
+      nightBillRate,
+      attendanceBonus,
+      targetBonus,
+      festivalBonus,
+      allowFestivalBonusEdit: employmentCategory === 'employee' && formIsUnverifiedEmployeeContract,
+      earliestHistoryDate,
+    });
+    if (!validation.ok || !validation.sanitized) {
+      setJobErrors(validation.errors);
+      if (validation.errors.grade_id === 'required') {
+        toast.error(t('profile.selectCategoryGradeRequired'));
+      } else if (validation.errors.grade_id === 'incompatible') {
+        toast.error(t('profile.errGradeIncompatible'));
+      } else if (validation.errors.join_date === 'required') {
+        toast.error(t('profile.errJoinDateRequired'));
+      } else if (validation.errors.join_date === 'future_date') {
+        toast.error(t('profile.errJoinDateFuture'));
+      } else if (validation.errors.join_date === 'invalid_date') {
+        toast.error(t('profile.errJoinDateInvalid'));
+      } else if (validation.errors.contract_basic_wage === 'exceeds_gross') {
+        toast.error(t('profile.errContractBasicExceedsGross'));
+      } else if (validation.errors.base_salary) {
+        toast.error(t('profile.errBaseSalaryInvalid'));
+      } else if (validation.errors.custom_ot_rate) {
+        toast.error(t('profile.errOtRateInvalid'));
+      } else {
+        toast.error(t('profile.errAmountInvalid'));
+      }
       return;
     }
+
+    setJobErrors({});
+    const sanitized = validation.sanitized;
     const finalDesignation =
-      designationChoice.trim() ||
-      (employmentCategory === 'worker' ? getDefaultDesignationIdForGrade(gradeId) : 'supervisor');
-    const cleanBranch = branch.trim();
-    if (companyId && cleanBranch) {
-      await addCompanyBranch(companyId, cleanBranch);
+      sanitized.designation ||
+      (sanitized.employment_category === 'worker'
+        ? getDefaultDesignationIdForGrade(sanitized.grade_id)
+        : '');
+    setIsSavingJob(true);
+    try {
+      if (sanitized.company_id && sanitized.branch) {
+        await addCompanyBranch(sanitized.company_id, sanitized.branch);
+      }
+
+      const result = await updateProfile({
+        worker_id: sanitized.worker_id || profile.worker_id,
+        join_date: sanitized.join_date,
+        company_id: sanitized.company_id,
+        branch: sanitized.branch,
+        wage_schedule_id: sanitized.wage_schedule_id,
+        employment_category: sanitized.employment_category,
+        grade_id: sanitized.grade_id,
+        designation: finalDesignation,
+        base_salary: sanitized.base_salary,
+        contract_basic_wage:
+          sanitized.employment_category === 'employee'
+            ? sanitized.contract_basic_wage
+            : profile.contract_basic_wage ?? null,
+        custom_ot_rate: sanitized.custom_ot_rate,
+        dearness_allowance: sanitized.dearness_allowance,
+        snack_bill_rate: sanitized.snack_bill_rate,
+        night_bill_rate: sanitized.night_bill_rate,
+        target_bonus: sanitized.target_bonus,
+        attendance_bonus: sanitized.attendance_bonus,
+        festival_bonus:
+          sanitized.festival_bonus !== undefined
+            ? sanitized.festival_bonus
+            : profile.festival_bonus,
+      });
+
+      if (!result.ok) {
+        toast.error(t('profile.saveFailedCloudError'));
+        return;
+      }
+
+      if (validation.warnings.includes('join_date_after_history') && earliestHistoryDate) {
+        toast(
+          t('profile.joinDateAfterHistoryWarning', {
+            date: formatDateLocalized(earliestHistoryDate, language),
+          })
+        );
+      }
+      toast.success(t('profile.savedToast'));
+      setJobEditOpen(false);
+    } finally {
+      setIsSavingJob(false);
     }
-
-    await updateProfile({
-      worker_id: workerId.trim() || profile.worker_id,
-      join_date: joinDate || profile.join_date,
-      company_id: companyId || null,
-      branch: cleanBranch,
-      wage_schedule_id: wageScheduleId,
-      employment_category: employmentCategory,
-      grade_id: gradeId || null,
-      designation: finalDesignation,
-      base_salary: Math.max(0, Number(baseSalary) || profile.base_salary),
-      contract_basic_wage: parsedContractBasic,
-      custom_ot_rate: parsedOt,
-      snack_bill_rate: Math.max(0, Number(snackBillRate) || 0),
-      night_bill_rate: Math.max(0, Number(nightBillRate) || 0),
-      target_bonus: Math.max(0, Number(targetBonus) || 0),
-      attendance_bonus: Math.max(0, Number(attendanceBonus) || 0),
-      festival_bonus: parsedFestivalBonus,
-    });
-
-    toast.success(t('profile.savedToast'));
-    setJobEditOpen(false);
   };
 
   // Scroll to & briefly highlight Account & Security when navigated from Sidebar
@@ -812,6 +931,7 @@ export const ProfilePage: React.FC = () => {
       paySlips,
       holidayCompensationTarget,
       notificationPrefs,
+      workplaceSettingsVersions,
     });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -1052,9 +1172,7 @@ export const ProfilePage: React.FC = () => {
             gradeName={gradeName}
             language={language}
             isDemo={isDemoAccount}
-            onUpdatePhoto={async (photoUrl) => {
-              await updateProfile({ photo_url: photoUrl });
-            }}
+            onUpdatePhoto={async (photoUrl) => updateProfile({ photo_url: photoUrl })}
           />
 
           {/* 2. Personal Details Section */}
@@ -1390,6 +1508,17 @@ export const ProfilePage: React.FC = () => {
                 </dd>
               </div>
 
+              {(profile.dearness_allowance ?? 0) > 0 && (
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-xs font-bold text-[var(--text-muted)]">
+                    {t('profile.dearnessAllowanceLabel')}
+                  </dt>
+                  <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
+                    {formatCurrencyBDT(profile.dearness_allowance ?? 0, language)}
+                  </dd>
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-4 py-2.5">
                 <dt className="text-xs font-bold text-[var(--text-muted)]">
                   {t('profile.factoryPolicyHeading')}
@@ -1669,12 +1798,21 @@ export const ProfilePage: React.FC = () => {
                 id="edit-name"
                 type="text"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  if (personalErrors.full_name) {
+                    setPersonalErrors((prev) => ({ ...prev, full_name: undefined }));
+                  }
+                }}
                 className="app-input pr-9"
               />
               {fullName.trim().length > 0 && <FilledCheckBadge />}
             </div>
+            {personalErrors.full_name && (
+              <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                {t('profile.errFullNameRequired')}
+              </p>
+            )}
           </div>
 
           <div>
@@ -1746,12 +1884,22 @@ export const ProfilePage: React.FC = () => {
                   max="300"
                   step="0.5"
                   value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
+                  onChange={(e) => {
+                    setWeight(e.target.value);
+                    if (personalErrors.weight) {
+                      setPersonalErrors((prev) => ({ ...prev, weight: undefined }));
+                    }
+                  }}
                   placeholder={t('profile.weightPlaceholder')}
                   className="app-input pr-8 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 {weight.trim() !== '' && Number(weight) > 0 && <FilledCheckBadge />}
               </div>
+              {personalErrors.weight && (
+                <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                  {t('profile.errWeightInvalid')}
+                </p>
+              )}
             </div>
           </div>
 
@@ -1816,21 +1964,35 @@ export const ProfilePage: React.FC = () => {
                     id="edit-emergency-phone"
                     type="tel"
                     value={emergencyPhone}
-                    onChange={(e) => setEmergencyPhone(e.target.value)}
+                    onChange={(e) => {
+                      setEmergencyPhone(e.target.value);
+                      if (personalErrors.emergency_contact_phone) {
+                        setPersonalErrors((prev) => ({
+                          ...prev,
+                          emergency_contact_phone: undefined,
+                        }));
+                      }
+                    }}
                     placeholder="017XX-XXXXXX"
                     className="app-input pr-9 tabular-nums"
                   />
                   {emergencyPhone.trim().length > 0 && <FilledCheckBadge />}
                 </div>
+                {personalErrors.emergency_contact_phone && (
+                  <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                    {t('profile.errEmergencyPhoneInvalid')}
+                  </p>
+                )}
               </div>
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            disabled={isSavingPersonal}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
-            {t('profile.saveProfile')}
+            {isSavingPersonal ? t('profile.savingBtn') : t('profile.saveProfile')}
           </button>
         </form>
       </BottomSheet>
@@ -1886,11 +2048,34 @@ export const ProfilePage: React.FC = () => {
             <SmartDateInput
               id="edit-join-date"
               value={joinDate}
-              onChange={setJoinDate}
+              onChange={(val) => {
+                setJoinDate(val);
+                if (jobErrors.join_date) {
+                  setJobErrors((prev) => ({ ...prev, join_date: undefined }));
+                }
+              }}
               language={language}
               maxDate={getTodayIsoDate()}
               ariaLabel={t('profile.joinDate')}
             />
+            {jobErrors.join_date && (
+              <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                {jobErrors.join_date === 'required'
+                  ? t('profile.errJoinDateRequired')
+                  : jobErrors.join_date === 'future_date'
+                    ? t('profile.errJoinDateFuture')
+                    : t('profile.errJoinDateInvalid')}
+              </p>
+            )}
+            {!jobErrors.join_date &&
+              earliestHistoryDate &&
+              joinDate.trim() > earliestHistoryDate && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                  {t('profile.joinDateAfterHistoryWarning', {
+                    date: formatDateLocalized(earliestHistoryDate, language),
+                  })}
+                </p>
+              )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2085,9 +2270,21 @@ export const ProfilePage: React.FC = () => {
                 customAddInputPlaceholder={t('profile.customGradePlaceholder')}
                 customAddConfirmLabel={t('profile.addBtn')}
               />
-              {gradeNeedsSelection && (
+              {(gradeNeedsSelection || categorySwitchedNotice === 'requires_selection') && (
                 <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
                   {t('profile.categoryGradeResetNotice')}
+                </p>
+              )}
+              {categorySwitchedNotice === 'unverified_staff' && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                  {t('profile.categorySwitchedUnverifiedNotice')}
+                </p>
+              )}
+              {jobErrors.grade_id && (
+                <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                  {jobErrors.grade_id === 'incompatible'
+                    ? t('profile.errGradeIncompatible')
+                    : t('profile.selectCategoryGradeRequired')}
                 </p>
               )}
               {formCategoryScheduleMeta.isUnverified && !isCustomGradeId(gradeId) && (
@@ -2135,7 +2332,9 @@ export const ProfilePage: React.FC = () => {
                   htmlFor="edit-base-salary"
                   className="text-xs font-bold text-[var(--text-secondary)]"
                 >
-                  {t('profile.baseSalaryField')}
+                  {formIsUnverifiedEmployeeContract
+                    ? t('onboarding.contractGrossSalaryLabel')
+                    : t('profile.baseSalaryField')}
                 </label>
                 <InfoHintButton
                   title={t('profile.baseSalaryInfoTitle')}
@@ -2149,11 +2348,21 @@ export const ProfilePage: React.FC = () => {
                   type="number"
                   min="0"
                   value={baseSalary}
-                  onChange={(e) => setBaseSalary(e.target.value)}
+                  onChange={(e) => {
+                    setBaseSalary(e.target.value);
+                    if (jobErrors.base_salary) {
+                      setJobErrors((prev) => ({ ...prev, base_salary: undefined }));
+                    }
+                  }}
                   className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 {baseSalary.trim() !== '' && <FilledCheckBadge />}
               </div>
+              {jobErrors.base_salary && (
+                <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                  {t('profile.errBaseSalaryInvalid')}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col justify-between">
@@ -2186,17 +2395,60 @@ export const ProfilePage: React.FC = () => {
                               : formGrades.find((g) => g.id === gradeId)?.basic_wage ??
                                   activeGrade.basic_wage,
                             null,
-                            profile.dearness_allowance ?? 0
+                            Number(dearnessAllowance) || 0
                           )
                         )
                   }
                   value={customOtRate}
-                  onChange={(e) => setCustomOtRate(e.target.value)}
+                  onChange={(e) => {
+                    setCustomOtRate(e.target.value);
+                    if (jobErrors.custom_ot_rate) {
+                      setJobErrors((prev) => ({ ...prev, custom_ot_rate: undefined }));
+                    }
+                  }}
                   className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 {customOtRate.trim() !== '' && <FilledCheckBadge />}
               </div>
+              {jobErrors.custom_ot_rate && (
+                <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                  {t('profile.errOtRateInvalid')}
+                </p>
+              )}
             </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label
+                htmlFor="edit-dearness-allowance"
+                className="text-xs font-bold text-[var(--text-secondary)]"
+              >
+                {t('profile.dearnessAllowanceLabel')}
+              </label>
+              <OptionalBadge label={t('profile.optionalTag')} />
+            </div>
+            <div className="relative">
+              <input
+                id="edit-dearness-allowance"
+                type="number"
+                min="0"
+                value={dearnessAllowance}
+                onChange={(e) => {
+                  setDearnessAllowance(e.target.value);
+                  if (jobErrors.dearness_allowance) {
+                    setJobErrors((prev) => ({ ...prev, dearness_allowance: undefined }));
+                  }
+                }}
+                className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              {dearnessAllowance.trim() !== '' && <FilledCheckBadge />}
+            </div>
+            {jobErrors.dearness_allowance && (
+              <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                {t('profile.errAmountInvalid')}
+              </p>
+            )}
           </div>
 
           {formIsUnverifiedEmployeeContract && (
@@ -2364,11 +2616,16 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
+          <p className="rounded-xl bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+            {t('profile.historySnapshotPreservedNote')}
+          </p>
+
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            disabled={isSavingJob}
+            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
-            {t('profile.saveProfile')}
+            {isSavingJob ? t('profile.savingBtn') : t('profile.saveProfile')}
           </button>
         </form>
       </BottomSheet>

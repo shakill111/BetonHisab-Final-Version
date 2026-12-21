@@ -6,6 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { resolveDesignationLabel } from '../data/rmgReference';
 import type { LanguagePref, WorkerProfile } from '../types/rmg';
 import { formatDateLocalized, toBengaliDigits } from '../utils/dateHelpers';
+import {
+  type ProfileSaveResult,
+  isSafeImageUrl,
+  isValidPhotoFileType,
+} from '../utils/profileValidation';
 
 interface DigitalIdCardProps {
   profile: WorkerProfile;
@@ -13,7 +18,7 @@ interface DigitalIdCardProps {
   gradeName: string;
   language: LanguagePref;
   isDemo?: boolean;
-  onUpdatePhoto?: (photoUrl: string) => Promise<void>;
+  onUpdatePhoto?: (photoUrl: string) => Promise<ProfileSaveResult | void>;
 }
 
 function buildQrMatrix(seedText: string): boolean[][] {
@@ -89,8 +94,12 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
   const designationLabel = resolveDesignationLabel(
     profile.designation,
     profile.grade_id,
-    language
+    language,
+    profile.employment_category
   );
+  const displayDesignation = designationLabel || t('profile.notSet');
+  const hasSafePhoto = isSafeImageUrl(profile.photo_url);
+  const isEmployeeCategory = profile.employment_category === 'employee';
 
   const initial = (profile.full_name.trim().charAt(0) || 'W').toUpperCase();
 
@@ -98,7 +107,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
     const shareText = [
       `${profile.full_name}`,
       `${t('profile.workerId')}: ${profile.worker_id || t('profile.notSet')}`,
-      `${t('profile.designationLabel')}: ${designationLabel}`,
+      `${t('profile.designationLabel')}: ${displayDesignation}`,
       ...(profile.gender
         ? [`${t('profile.genderLabel')}: ${t(profile.gender === 'male' ? 'profile.genderMale' : 'profile.genderFemale')}`]
         : []),
@@ -137,6 +146,10 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !onUpdatePhoto) return;
+    if (!isValidPhotoFileType(file.type)) {
+      toast.error(t('profile.invalidPhotoTypeError'));
+      return;
+    }
     if (file.size > 4 * 1024 * 1024) {
       toast.error(t('profile.docTooLargeError'));
       return;
@@ -144,7 +157,15 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
     const reader = new FileReader();
     reader.onload = async () => {
       if (typeof reader.result === 'string') {
-        await onUpdatePhoto(reader.result);
+        if (!isSafeImageUrl(reader.result)) {
+          toast.error(t('profile.invalidPhotoTypeError'));
+          return;
+        }
+        const res = await onUpdatePhoto(reader.result);
+        if (res && !res.ok) {
+          toast.error(t('profile.saveFailedCloudError'));
+          return;
+        }
         toast.success(t('profile.savedToast'));
       }
     };
@@ -176,6 +197,11 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('demo.idBadge')}</span>
           </div>
+        ) : isEmployeeCategory ? (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#D97706]/55 bg-[#D97706]/20 px-2.5 py-1 text-[11px] font-bold text-[#FCD34D]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('profile.employeeBadgeUnverified')}</span>
+          </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#B8FF35]/14 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -197,7 +223,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       <div className="relative z-10 mt-4 flex items-center gap-3.5">
         <div className="relative shrink-0">
           <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#B8FF35] bg-[#141A16] text-xl font-extrabold text-white shadow-inner">
-            {profile.photo_url ? (
+            {hasSafePhoto ? (
               <img
                 src={profile.photo_url}
                 alt={profile.full_name}
@@ -212,7 +238,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
               <input
                 ref={photoInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={handlePhotoChange}
                 className="hidden"
                 aria-label={t('profile.idCardTitle')}
@@ -242,7 +268,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
             )}
           </div>
           <p className="mt-0.5 text-xs font-bold text-[#B8FF35] tabular-nums">
-            {designationLabel} · {displayWorkerId}
+            {displayDesignation} · {displayWorkerId}
           </p>
           <p className="mt-1 truncate text-xs text-white/75">
             {profile.branch ? `${companyName} · ${profile.branch}` : companyName}

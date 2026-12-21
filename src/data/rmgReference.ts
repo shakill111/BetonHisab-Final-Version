@@ -199,9 +199,14 @@ export function resolveEmploymentCategoryFromDesignation(
 export function resolveDesignationLabel(
   designation: string | undefined,
   gradeId: string | null | undefined,
-  language: LanguagePref
+  language: LanguagePref,
+  employmentCategory?: EmploymentCategory
 ): string {
-  const target = designation?.trim() || getDefaultDesignationIdForGrade(gradeId);
+  const trimmed = designation?.trim() ?? '';
+  if (!trimmed && employmentCategory === 'employee') {
+    return '';
+  }
+  const target = trimmed || getDefaultDesignationIdForGrade(gradeId);
   const matched = RMG_DESIGNATIONS.find((d) => d.id === target);
   if (matched) {
     return language === 'bn' ? matched.label_bn : matched.label_en;
