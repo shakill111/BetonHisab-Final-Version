@@ -42,10 +42,13 @@ test('Resignation under 1 year yields 0 service benefit and 0 statutory leave en
 });
 
 test('Amended 2026 Sec. 27(4) resignation tiers: 1–3 yrs = 7d/yr, >3–9 yrs = 15d/yr, 10+ yrs = 30d/yr', () => {
+  // 2023-06-01 to 2026-06-10 is 3y 0m 9d (strictly > 3 yrs => 15d/yr × 3 completed years)
   const threeYears = calculateFinalSettlement({
     joinDate: '2023-06-01',
     separationDate: '2026-06-10',
     basicWage: 9000,
+    dearnessAllowanceStatus: 'confirmed_zero',
+    adhocInterimWageStatus: 'confirmed_zero',
     grossSalary: 17000,
     hourlyOtRate: 86.54,
     separationReason: 'resignation',
@@ -56,9 +59,9 @@ test('Amended 2026 Sec. 27(4) resignation tiers: 1–3 yrs = 7d/yr, >3–9 yrs =
     pendingOtHours: 0,
   });
   assert.equal(threeYears.statutoryCompletedYears, 3);
-  assert.equal(threeYears.serviceBenefitDaysPerYear, 7);
-  // (9000/30) * 7 * 3 = 6300
-  assert.equal(threeYears.serviceBenefitAmount, 6300);
+  assert.equal(threeYears.serviceBenefitDaysPerYear, 15);
+  // (9000/30) * 15 * 3 = 13500
+  assert.equal(threeYears.serviceBenefitAmount, 13500);
 
   const sixYears = calculateFinalSettlement({
     joinDate: '2020-01-01',
@@ -319,7 +322,9 @@ test('Dearness Allowance, partial notice shortfall, workerCategory, Sec. 119 EL 
     noticeServedOrGiven: false,
     noticeServedDays: 20, // 60 - 20 = 40 days shortfall -> 40 * 400 = 16000 deduction
     leaveEncashmentWageBase: 'basic_da', // factory policy: 400/day
-    gratuityPolicy: 'statutory', // 3 yrs -> 7d/yr -> 400 * 7 * 3 = 8400
+    gratuityPolicy: 'statutory', // 2023-01-01 to 2026-01-10 = 3y 0m 9d (>3 yrs) -> 15d/yr × 3 completed yrs -> 400 * 15 * 3 = 18000
+    dearnessAllowanceStatus: 'amount_entered',
+    adhocInterimWageStatus: 'confirmed_zero',
     unavailedEarnedLeaveDays: 10, // 400 * 10 = 4000
     pendingWorkedDays: 45, // multi-month arrears -> 600 * 45 = 27000
     pendingOtHours: 0,
@@ -330,14 +335,15 @@ test('Dearness Allowance, partial notice shortfall, workerCategory, Sec. 119 EL 
   });
 
   assert.equal(partialResign.statutoryBasicBase, 12000);
-  assert.equal(partialResign.serviceBenefitAmount, 8400);
+  assert.equal(partialResign.serviceBenefitDaysPerYear, 15);
+  assert.equal(partialResign.serviceBenefitAmount, 18000);
   assert.equal(partialResign.noticeShortfallDays, 40);
   assert.equal(partialResign.resignationNoticeDeduction, 16000);
   assert.equal(partialResign.leaveEncashmentAmount, 4000);
   assert.equal(partialResign.pendingWagesAmount, 27000);
-  assert.equal(partialResign.totalEarnings, 8400 + 4000 + 27000 + 6000 + 10000);
+  assert.equal(partialResign.totalEarnings, 18000 + 4000 + 27000 + 6000 + 10000);
   assert.equal(partialResign.totalDeductions, 16000 + 1000 + 500);
-  assert.equal(partialResign.netSettlement, 55400 - 17500);
+  assert.equal(partialResign.netSettlement, 65000 - 17500);
 
   const nonMonthlyTerm = calculateFinalSettlement({
     joinDate: '2024-01-01',

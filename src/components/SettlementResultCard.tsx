@@ -537,6 +537,20 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         visible: true,
       },
       {
+        label: t('settlement.deathRetirementBenefitLine'),
+        value:
+          result.deathRetirementBenefitAmount > 0
+            ? formatCurrencyBDT(result.deathRetirementBenefitAmount, language, 0)
+            : result.hasPendingDeathRetirementBenefit
+              ? t('settlement.deathRetirementBenefitPendingShort')
+              : `${formatCurrencyBDT(0, language, 0)}`,
+        iconId: 'award' as const,
+        accentHex: result.hasPendingDeathRetirementBenefit ? '#FFB36B' : '#B8FF35',
+        valueHex: result.hasPendingDeathRetirementBenefit ? '#FFB36B' : '#B8FF35',
+        primary: true,
+        visible: result.deathRetirementBenefitStatus !== 'not_applicable',
+      },
+      {
         label: t('settlement.noticePayLine', {
           days: formatNumberLocalized(result.noticePayDays, language),
         }),
@@ -1012,6 +1026,38 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                       hiddenFields.netSettlement
                     ),
                   })}
+                </p>
+              )}
+
+              {result.hasPendingDeathRetirementBenefit && (
+                <p
+                  data-field-value="breakdown"
+                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                >
+                  {maskCardValue(
+                    result.deathRetirementBenefitWarning ===
+                      'death_retirement_benefit_contradicts_confirmed_zero'
+                      ? t('settlement.deathRetirementBenefitContradictionNote')
+                      : result.deathRetirementBenefitWarning ===
+                          'death_retirement_benefit_amount_missing'
+                        ? t('settlement.deathRetirementBenefitMissingNote')
+                        : t('settlement.deathRetirementBenefitPendingNote'),
+                    hiddenFields.breakdown
+                  )}
+                </p>
+              )}
+
+              {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
+                <p
+                  data-field-value="breakdown"
+                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                >
+                  {maskCardValue(
+                    result.wageBasisWarnings.some((w) => w.includes('contradicts') || w.includes('amount_missing'))
+                      ? t('settlement.wageBasisContradictionNote')
+                      : t('settlement.wageBasisPendingNote'),
+                    hiddenFields.breakdown
+                  )}
                 </p>
               )}
 
@@ -1836,6 +1882,56 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                       hiddenFields.netSettlement
                     ),
                   })}
+                </div>
+              )}
+
+              {result.hasPendingDeathRetirementBenefit && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '8px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 138, 36, 0.45)',
+                    backgroundColor: 'rgba(255, 138, 36, 0.14)',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: '#FFC98B',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {maskCardValue(
+                    result.deathRetirementBenefitWarning ===
+                      'death_retirement_benefit_contradicts_confirmed_zero'
+                      ? t('settlement.deathRetirementBenefitContradictionNote')
+                      : result.deathRetirementBenefitWarning ===
+                          'death_retirement_benefit_amount_missing'
+                        ? t('settlement.deathRetirementBenefitMissingNote')
+                        : t('settlement.deathRetirementBenefitPendingNote'),
+                    hiddenFields.breakdown
+                  )}
+                </div>
+              )}
+
+              {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '8px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 138, 36, 0.45)',
+                    backgroundColor: 'rgba(255, 138, 36, 0.14)',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: '#FFC98B',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {maskCardValue(
+                    result.wageBasisWarnings.some((w) => w.includes('contradicts') || w.includes('amount_missing'))
+                      ? t('settlement.wageBasisContradictionNote')
+                      : t('settlement.wageBasisPendingNote'),
+                    hiddenFields.breakdown
+                  )}
                 </div>
               )}
 

@@ -67,6 +67,7 @@ import {
   type SettlementLegalCoverage,
   type SettlementPrefSource,
   type SettlementWageBase,
+  type SettlementWageComponentStatus,
   type WorkerCategory,
 } from '../utils/finalSettlementEngine';
 import type {
@@ -196,6 +197,9 @@ export const FinalSettlementPage: React.FC = () => {
     'pending' | 'eligible' | 'excluded'
   >('pending');
   const [deathOnDuty, setDeathOnDuty] = useState<boolean>(false);
+  const [deathRetirementBenefitStatus, setDeathRetirementBenefitStatus] =
+    useState<SettlementWageComponentStatus>('unknown');
+  const [deathRetirementBenefitInput, setDeathRetirementBenefitInput] = useState<string>('0');
   const [noticeServedOrGiven, setNoticeServedOrGiven] = useState<boolean>(true);
   const [noticeServedDaysInput, setNoticeServedDaysInput] = useState<string>('0');
   const [noticePayWageBase, setNoticePayWageBase] = useState<SettlementWageBase>(
@@ -223,7 +227,11 @@ export const FinalSettlementPage: React.FC = () => {
   const [dearnessAllowanceInput, setDearnessAllowanceInput] = useState<string>(
     String(profile.dearness_allowance ?? 0)
   );
+  const [dearnessAllowanceStatus, setDearnessAllowanceStatus] =
+    useState<SettlementWageComponentStatus>('unknown');
   const [adhocInterimWageInput, setAdhocInterimWageInput] = useState<string>('0');
+  const [adhocInterimWageStatus, setAdhocInterimWageStatus] =
+    useState<SettlementWageComponentStatus>('unknown');
   const [contractualBenefitInput, setContractualBenefitInput] = useState<string>('0');
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(String(defaultGross));
 
@@ -731,7 +739,9 @@ export const FinalSettlementPage: React.FC = () => {
         todayIso: today,
         basicWage: numericBasic,
         dearnessAllowance: numericDearness,
+        dearnessAllowanceStatus,
         adhocInterimWage: numericAdhoc,
+        adhocInterimWageStatus,
         grossSalary: numericGross,
         hourlyOtRate: effectiveOtRate,
         separationReason: reason,
@@ -740,6 +750,8 @@ export const FinalSettlementPage: React.FC = () => {
         noticeExceptionSec16_7,
         dismissalGrossMisconductExcluded,
         deathOnDuty,
+        deathRetirementBenefitStatus,
+        deathRetirementBenefitAmount: Math.max(0, Number(deathRetirementBenefitInput) || 0),
         noticeServedOrGiven,
         noticeServedDays: Math.max(0, Number(noticeServedDaysInput) || 0),
         noticePayWageBase,
@@ -783,7 +795,11 @@ export const FinalSettlementPage: React.FC = () => {
       appReconciliation.unpaid.pendingOtAmount,
       appReconciliation.unpaid.uncertainOtDates,
       confirmedOtherDuesInput,
+      adhocInterimWageStatus,
+      dearnessAllowanceStatus,
       deathOnDuty,
+      deathRetirementBenefitInput,
+      deathRetirementBenefitStatus,
       dismissalGrossMisconductExcluded,
       earnedLeaveDaysInput,
       effectiveOtRate,
@@ -835,7 +851,9 @@ export const FinalSettlementPage: React.FC = () => {
         today,
         numericBasic,
         numericDearness,
+        dearnessAllowanceStatus,
         numericAdhoc,
+        adhocInterimWageStatus,
         numericContractualBenefit,
         numericGross,
         effectiveOtRate,
@@ -845,6 +863,8 @@ export const FinalSettlementPage: React.FC = () => {
         noticeExceptionSec16_7,
         dismissalMisconductMode,
         deathOnDuty,
+        deathRetirementBenefitStatus,
+        deathRetirementBenefitInput,
         noticeServedOrGiven,
         noticeServedDaysInput,
         noticePayWageBase,
@@ -878,7 +898,11 @@ export const FinalSettlementPage: React.FC = () => {
       alreadyEncashedLeaveInput,
       alreadyPaidFestivalInput,
       confirmedOtherDuesInput,
+      adhocInterimWageStatus,
+      dearnessAllowanceStatus,
       deathOnDuty,
+      deathRetirementBenefitInput,
+      deathRetirementBenefitStatus,
       dismissalMisconductMode,
       earnedLeaveDaysInput,
       effectiveOtRate,
@@ -1639,6 +1663,71 @@ export const FinalSettlementPage: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {/* Sec. 19 Additional Retirement Benefit (separate from death compensation) */}
+                <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
+                  <span className="block text-xs font-extrabold text-[var(--text-primary)]">
+                    {t('settlement.deathRetirementBenefitLabel')}
+                  </span>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+                    {t('settlement.deathRetirementBenefitHint')}
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['unknown', 'confirmed_zero', 'amount_entered'] as SettlementWageComponentStatus[]).map(
+                      (statusOpt) => {
+                        const selected = deathRetirementBenefitStatus === statusOpt;
+                        return (
+                          <button
+                            key={statusOpt}
+                            type="button"
+                            onClick={() => setDeathRetirementBenefitStatus(statusOpt)}
+                            aria-pressed={selected}
+                            className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                              selected
+                                ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {t(`settlement.wageComponentStatuses.${statusOpt}`)}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                  {(deathRetirementBenefitStatus === 'amount_entered' ||
+                    (Number(deathRetirementBenefitInput) || 0) > 0) && (
+                    <div>
+                      <label
+                        htmlFor="settlement-death-retirement-benefit"
+                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                      >
+                        {t('settlement.deathRetirementBenefitAmountLabel')}
+                      </label>
+                      <input
+                        id="settlement-death-retirement-benefit"
+                        type="number"
+                        min="0"
+                        value={deathRetirementBenefitInput}
+                        onChange={(e) => setDeathRetirementBenefitInput(e.target.value)}
+                        className="app-input font-extrabold tabular-nums"
+                      />
+                    </div>
+                  )}
+                  {result.hasPendingDeathRetirementBenefit && (
+                    <p
+                      role="note"
+                      className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed"
+                    >
+                      {result.deathRetirementBenefitWarning ===
+                      'death_retirement_benefit_contradicts_confirmed_zero'
+                        ? t('settlement.deathRetirementBenefitContradictionNote')
+                        : result.deathRetirementBenefitWarning ===
+                            'death_retirement_benefit_amount_missing'
+                          ? t('settlement.deathRetirementBenefitMissingNote')
+                          : t('settlement.deathRetirementBenefitPendingNote')}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1829,10 +1918,10 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-between gap-1.5">
                 <label
                   htmlFor="settlement-dearness"
-                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-snug"
                 >
                   {t('settlement.dearnessAllowanceLabel')}
                 </label>
@@ -1847,12 +1936,27 @@ export const FinalSettlementPage: React.FC = () => {
                   }}
                   className="app-input font-extrabold tabular-nums"
                 />
+                <select
+                  id="settlement-dearness-status"
+                  aria-label={`${t('settlement.dearnessAllowanceLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
+                  value={dearnessAllowanceStatus}
+                  onChange={(e) =>
+                    setDearnessAllowanceStatus(e.target.value as SettlementWageComponentStatus)
+                  }
+                  className="app-input text-[11px] font-bold py-1.5"
+                >
+                  {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
+                    <option key={s} value={s}>
+                      {t(`settlement.wageComponentStatuses.${s}`)}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-between gap-1.5">
                 <label
                   htmlFor="settlement-adhoc"
-                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-snug"
                 >
                   {t('settlement.adhocInterimWageLabel')}
                 </label>
@@ -1867,7 +1971,35 @@ export const FinalSettlementPage: React.FC = () => {
                   }}
                   className="app-input font-extrabold tabular-nums"
                 />
+                <select
+                  id="settlement-adhoc-status"
+                  aria-label={`${t('settlement.adhocInterimWageLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
+                  value={adhocInterimWageStatus}
+                  onChange={(e) =>
+                    setAdhocInterimWageStatus(e.target.value as SettlementWageComponentStatus)
+                  }
+                  className="app-input text-[11px] font-bold py-1.5"
+                >
+                  {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
+                    <option key={s} value={s}>
+                      {t(`settlement.wageComponentStatuses.${s}`)}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
+                <p
+                  role="note"
+                  className="col-span-2 rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                >
+                  {result.wageBasisWarnings.some(
+                    (w) => w.includes('contradicts') || w.includes('amount_missing')
+                  )
+                    ? t('settlement.wageBasisContradictionNote')
+                    : t('settlement.wageBasisPendingNote')}
+                </p>
+              )}
 
               <div className="flex flex-col justify-between">
                 <label

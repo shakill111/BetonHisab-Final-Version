@@ -501,6 +501,10 @@ export interface FinalSettlementInput {
   dismissalGrossMisconductExcluded?: boolean;
   /** BLA Sec. 19: true when death occurred due to workplace accident / on duty (45d/yr vs 30d/yr). */
   deathOnDuty?: boolean;
+  /** BLA Sec. 19: additional retirement benefit status (separate from death compensation). Defaults to 'unknown' when separationReason === 'death'. */
+  deathRetirementBenefitStatus?: SettlementWageComponentStatus;
+  /** BLA Sec. 19: user-entered additional retirement benefit amount (BDT). Never fabricated or duplicated from PF/gratuity. */
+  deathRetirementBenefitAmount?: number;
   noticeServedOrGiven: boolean;
   noticeServedDays?: number;
   noticePayWageBase?: SettlementWageBase;
@@ -557,10 +561,18 @@ export interface FinalSettlementResult {
   contractualServiceBenefitAmount: number;
   serviceBenefitAmount: number;
   dearnessAllowance: number;
+  dearnessAllowanceStatus: SettlementWageComponentStatus;
   adhocInterimWage: number;
+  adhocInterimWageStatus: SettlementWageComponentStatus;
   statutoryBasicBase: number;
   statutoryWageBasisVerified: boolean;
   wageBasisWarnings: string[];
+  /** BLA Sec. 19 additional retirement benefit (separate from death compensation). */
+  deathRetirementBenefitInputStatus: SettlementWageComponentStatus;
+  deathRetirementBenefitStatus: SettlementItemStatus;
+  deathRetirementBenefitAmount: number;
+  hasPendingDeathRetirementBenefit: boolean;
+  deathRetirementBenefitWarning: string | null;
   requiredNoticeDays: number;
   noticeServedDays: number;
   noticeShortfallDays: number;
@@ -792,24 +804,30 @@ export function resolveServiceBenefitEligibility(params: {
 
 /**
  * Computes statutory days per year for a given separation reason and law regime.
+ * Sec. 27(4) resignation tier (Ordinance 2025 & Act 43/2026) evaluates total continuous service
+ * duration (including months & days), NOT floored completed years, while payable years remain
+ * completed full years only unless Sec. 2(10) gratuity comparison applies.
  * Gratuity comparison (Sec. 2(10)) is evaluated separately so the two alternatives are NEVER summed.
  */
 function resolveStatutoryDaysPerYear(params: {
   reason: SeparationReason;
   lawRegime: SettlementLawRegime;
-  bandYears: number;
+  tenure: ServiceTenure;
   deathOnDuty?: boolean;
 }): number {
-  const { reason, lawRegime, bandYears, deathOnDuty } = params;
+  const { reason, lawRegime, tenure, deathOnDuty } = params;
   if (reason === 'resignation') {
     if (lawRegime === 'legacy_2006') {
-      if (bandYears >= 10) return 30;
-      if (bandYears >= 5) return 14;
+      if (tenure.years >= 10) return 30;
+      if (tenure.years >= 5) return 14;
       return 0;
     }
-    // Ordinance 2025 & Act No. 43 of 2026 Sec. 27(4)
-    if (bandYears >= 10) return 30;
-    if (bandYears > 3) return 15;
+    // Ordinance 2025 & Act No. 43 of 2026 Sec. 27(4):
+    // <= 3 yrs (incl. exact 3y 0m 0d) => 7d/yr; > 3 yrs (even 3y 0m 1d) and < 10 yrs => 15d/yr; >= 10 yrs => 30d/yr
+    const strictlyMoreThanThreeYears =
+      tenure.years > 3 || (tenure.years === 3 && (tenure.months > 0 || tenure.days > 0));
+    if (tenure.years >= 10) return 30;
+    if (strictlyMoreThanThreeYears) return 15;
     return 7;
   }
   if (reason === 'dismissal') {
@@ -841,24 +859,29 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
   );
   const statutoryBasicBase = roundCurrency(safeBasic + safeDearness + safeAdhoc);
 
+  const dearnessAllowanceStatus: SettlementWageComponentStatus =
+    input.dearnessAllowanceStatus ?? 'unknown';
+  const adhocInterimWageStatus: SettlementWageComponentStatus =
+    input.adhocInterimWageStatus ?? 'unknown';
+
   const wageBasisWarnings: string[] = [];
-  if (input.dearnessAllowanceStatus === 'unknown') {
+  if (dearnessAllowanceStatus === 'unknown') {
     wageBasisWarnings.push('dearness_allowance_unknown');
   }
-  if (input.adhocInterimWageStatus === 'unknown') {
+  if (adhocInterimWageStatus === 'unknown') {
     wageBasisWarnings.push('adhoc_interim_wage_unknown');
   }
-  if (
-    input.dearnessAllowanceStatus === 'confirmed_zero' &&
-    safeDearness > 0
-  ) {
+  if (dearnessAllowanceStatus === 'confirmed_zero' && safeDearness > 0) {
     wageBasisWarnings.push('dearness_allowance_contradicts_confirmed_zero');
   }
-  if (
-    input.adhocInterimWageStatus === 'confirmed_zero' &&
-    safeAdhoc > 0
-  ) {
+  if (adhocInterimWageStatus === 'confirmed_zero' && safeAdhoc > 0) {
     wageBasisWarnings.push('adhoc_interim_contradicts_confirmed_zero');
+  }
+  if (dearnessAllowanceStatus === 'amount_entered' && safeDearness <= 0) {
+    wageBasisWarnings.push('dearness_allowance_amount_missing');
+  }
+  if (adhocInterimWageStatus === 'amount_entered' && safeAdhoc <= 0) {
+    wageBasisWarnings.push('adhoc_interim_wage_amount_missing');
   }
   const statutoryWageBasisVerified =
     safeBasic > 0 && wageBasisWarnings.length === 0;
@@ -973,7 +996,7 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     ? resolveStatutoryDaysPerYear({
         reason: input.separationReason,
         lawRegime,
-        bandYears: serviceYearsForBand,
+        tenure,
         deathOnDuty: input.deathOnDuty,
       })
     : 0;
@@ -1144,6 +1167,47 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     ? Array.from(new Set(input.uncertainOtDates.filter((d) => typeof d === 'string' && d.trim()))).sort()
     : [];
 
+  // BLA Sec. 19: Death compensation is payable IN ADDITION to the retirement benefit the deceased
+  // would have received had they retired from service. Keep strictly separate — never fabricate
+  // or duplicate PF/gratuity/other dues.
+  const deathRetirementBenefitInputStatus: SettlementWageComponentStatus =
+    input.deathRetirementBenefitStatus ?? 'unknown';
+  const rawDeathRetirementAmt = normalizeNonNegativeCurrency(input.deathRetirementBenefitAmount);
+  let deathRetirementBenefitStatus: SettlementItemStatus = 'not_applicable';
+  let deathRetirementBenefitAmount = 0;
+  let hasPendingDeathRetirementBenefit = false;
+  let deathRetirementBenefitWarning: string | null = null;
+
+  if (input.separationReason === 'death') {
+    if (deathRetirementBenefitInputStatus === 'confirmed_zero') {
+      if (rawDeathRetirementAmt > 0) {
+        deathRetirementBenefitStatus = 'pending_confirmation';
+        deathRetirementBenefitAmount = 0;
+        hasPendingDeathRetirementBenefit = true;
+        deathRetirementBenefitWarning = 'death_retirement_benefit_contradicts_confirmed_zero';
+      } else {
+        deathRetirementBenefitStatus = 'confirmed';
+        deathRetirementBenefitAmount = 0;
+        hasPendingDeathRetirementBenefit = false;
+      }
+    } else if (deathRetirementBenefitInputStatus === 'amount_entered') {
+      if (rawDeathRetirementAmt > 0) {
+        deathRetirementBenefitStatus = 'confirmed';
+        deathRetirementBenefitAmount = rawDeathRetirementAmt;
+        hasPendingDeathRetirementBenefit = false;
+      } else {
+        deathRetirementBenefitStatus = 'pending_confirmation';
+        deathRetirementBenefitAmount = 0;
+        hasPendingDeathRetirementBenefit = true;
+        deathRetirementBenefitWarning = 'death_retirement_benefit_amount_missing';
+      }
+    } else {
+      deathRetirementBenefitStatus = 'pending_confirmation';
+      deathRetirementBenefitAmount = 0;
+      hasPendingDeathRetirementBenefit = true;
+    }
+  }
+
   // Build typed line-item summary separating confirmed / estimated / pending_confirmation / insufficient_data
   const lineItems: SettlementLineItemSummary[] = [
     {
@@ -1160,6 +1224,17 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
       legalRef: LEGAL_SECTIONS_BY_REGIME[lawRegime][input.separationReason],
     },
   ];
+  if (input.separationReason === 'death') {
+    lineItems.push({
+      key: 'death_retirement_benefit',
+      direction: 'earning',
+      amount: deathRetirementBenefitAmount,
+      status: deathRetirementBenefitStatus,
+      provenance:
+        deathRetirementBenefitStatus === 'pending_confirmation' ? 'statutory' : 'user_entered',
+      legalRef: 'BLA Sec. 19',
+    });
+  }
   if (noticePayAmount > 0) {
     lineItems.push({
       key: 'notice_pay',
@@ -1333,6 +1408,7 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
 
   const totalEarnings = roundCurrency(
     serviceBenefitAmount +
+      deathRetirementBenefitAmount +
       noticePayAmount +
       sec16_7ExtraPayAmount +
       leaveEncashmentAmount +
@@ -1374,10 +1450,17 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     contractualServiceBenefitAmount: safeContractualBenefit,
     serviceBenefitAmount,
     dearnessAllowance: roundCurrency(safeDearness),
+    dearnessAllowanceStatus,
     adhocInterimWage: roundCurrency(safeAdhoc),
+    adhocInterimWageStatus,
     statutoryBasicBase,
     statutoryWageBasisVerified,
     wageBasisWarnings,
+    deathRetirementBenefitInputStatus,
+    deathRetirementBenefitStatus,
+    deathRetirementBenefitAmount,
+    hasPendingDeathRetirementBenefit,
+    deathRetirementBenefitWarning,
     requiredNoticeDays,
     noticeServedDays,
     noticeShortfallDays,
@@ -2544,6 +2627,15 @@ export function formatSettlementShareText(params: {
         : []),
       `----------------------------`,
       `সার্ভিস বেনিফিট / গ্র্যাচুইটি (${formatNumberLocalized(result.serviceBenefitDaysPerYear, 'bn')} দিন/বছর): ${maskBreak(formatCurrencyBDT(result.serviceBenefitAmount, 'bn', 0))}`,
+      ...(result.deathRetirementBenefitStatus !== 'not_applicable'
+        ? [
+            result.deathRetirementBenefitAmount > 0
+              ? `অতিরিক্ত অবসরজনিত সুবিধা (ধারা ১৯): ${maskBreak(formatCurrencyBDT(result.deathRetirementBenefitAmount, 'bn', 0))}`
+              : result.hasPendingDeathRetirementBenefit
+                ? `অতিরিক্ত অবসরজনিত সুবিধা (ধারা ১৯): ${maskBreak('নথি যাচাই বাকি (অপেক্ষমাণ)')}`
+                : `অতিরিক্ত অবসরজনিত সুবিধা (ধারা ১৯): ${maskBreak(formatCurrencyBDT(0, 'bn', 0))} (নিশ্চিত ০)`,
+          ]
+        : []),
       ...(result.noticePayAmount > 0
         ? [
             `নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'bn', 0))}`,
@@ -2631,6 +2723,15 @@ export function formatSettlementShareText(params: {
       : []),
     `----------------------------`,
     `Service Benefit / Gratuity (${result.serviceBenefitDaysPerYear}d/yr): ${maskBreak(formatCurrencyBDT(result.serviceBenefitAmount, 'en', 0))}`,
+    ...(result.deathRetirementBenefitStatus !== 'not_applicable'
+      ? [
+          result.deathRetirementBenefitAmount > 0
+            ? `Additional Retirement Benefit (Sec. 19): ${maskBreak(formatCurrencyBDT(result.deathRetirementBenefitAmount, 'en', 0))}`
+            : result.hasPendingDeathRetirementBenefit
+              ? `Additional Retirement Benefit (Sec. 19): ${maskBreak('Awaiting documentation (pending)')}`
+              : `Additional Retirement Benefit (Sec. 19): ${maskBreak(formatCurrencyBDT(0, 'en', 0))} (confirmed 0)`,
+        ]
+      : []),
     ...(result.noticePayAmount > 0
       ? [
           `Notice Pay (${result.noticePayDays} days): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'en', 0))}`,
