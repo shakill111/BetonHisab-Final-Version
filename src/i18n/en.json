@@ -919,6 +919,8 @@
     "resetEmailLocalNotice": "In offline mode, tap Change Password directly to update your password.",
     "exportBackupBtn": "Export Backup",
     "backupExportedToast": "Backup exported ({{filename}})",
+    "backupPartialWarningToast": "Backup downloaded ({{filename}}), but festival compensation records could not be loaded from the cloud.",
+    "backupContentsHint": "Exports profile, attendance, OT, leave rules/adjustments/policy, holidays, festival compensation records, locked payslips, workplace settings, and custom factories as JSON. Passwords and auth tokens are never included.",
     "remindersManageBtn": "Reminders & Alerts",
     "remindersActiveCount": "{{active}}/4 active",
     "storageModeLabel": "Data Storage",

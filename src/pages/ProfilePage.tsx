@@ -141,6 +141,12 @@ export const ProfilePage: React.FC = () => {
     overtime,
     leaves,
     paySlips,
+    festivalCompensationInputs,
+    festivalCompensationLoadStatus,
+    holidayEvents,
+    leaveRules,
+    leaveAdjustments,
+    leavePolicy,
     workplaceSettingsVersions,
     holidayCompensationTarget,
     notificationPrefs,
@@ -957,6 +963,7 @@ export const ProfilePage: React.FC = () => {
     const payload = buildAccountBackupPayload({
       userId: user?.id ?? profile.id,
       email: user?.email ?? '',
+      language,
       profile,
       attendance,
       overtime,
@@ -965,6 +972,13 @@ export const ProfilePage: React.FC = () => {
       holidayCompensationTarget,
       notificationPrefs,
       workplaceSettingsVersions,
+      festivalCompensationInputs,
+      festivalCompensationLoadStatus,
+      holidayEvents,
+      leaveRules,
+      leaveAdjustments,
+      leavePolicy,
+      companies,
     });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -978,7 +992,11 @@ export const ProfilePage: React.FC = () => {
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
-      toast.success(t('profile.backupExportedToast', { filename }));
+      if (festivalCompensationLoadStatus === 'load_failed') {
+        toast.error(t('profile.backupPartialWarningToast', { filename }), { duration: 6000 });
+      } else {
+        toast.success(t('profile.backupExportedToast', { filename }));
+      }
     } finally {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -1797,6 +1815,9 @@ export const ProfilePage: React.FC = () => {
                 <span className="truncate">{t('profile.switchOrSignOutBtn')}</span>
               </button>
             </div>
+            <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-[var(--text-secondary)]">
+              {t('profile.backupContentsHint')}
+            </p>
           </motion.section>
 
           {/* 5. Personal Date-Effective Workplace Settings (Phase 4.4) */}
