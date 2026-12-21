@@ -162,6 +162,9 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
           return;
         }
         const res = await onUpdatePhoto(reader.result);
+        if (res && (res.status === 'superseded' || res.status === 'session_changed')) {
+          return;
+        }
         if (res && !res.ok) {
           toast.error(t('profile.saveFailedCloudError'));
           return;

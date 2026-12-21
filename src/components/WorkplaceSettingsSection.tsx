@@ -181,6 +181,9 @@ export const WorkplaceSettingsSection: React.FC = () => {
       return;
     }
     const res = await updateProfile({ date_of_birth: dobRes.value });
+    if (res && (res.status === 'superseded' || res.status === 'session_changed')) {
+      return;
+    }
     if (res && !res.ok) {
       toast.error(bn ? 'জন্মতারিখ সংরক্ষণ করা যায়নি' : 'Could not save date of birth');
       return;

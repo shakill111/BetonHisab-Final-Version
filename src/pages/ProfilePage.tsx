@@ -513,17 +513,28 @@ export const ProfilePage: React.FC = () => {
   const handleAddCustomFactory = async (factoryName: string) => {
     const clean = factoryName.trim();
     if (!clean) return;
-    const created = await addCustomCompany({ name: clean, branch: '' });
-    setCompanyId(created.id);
-    setBranch(created.branches[0] ?? '');
-    toast.success(t('profile.customAddedToast', { name: created.name }));
+    const res = await addCustomCompany({ name: clean, branch: '' });
+    if (res.status === 'session_changed') return;
+    setCompanyId(res.company.id);
+    setBranch(res.company.branches[0] ?? '');
+    if (res.status === 'cloud_failed') {
+      toast.error(t('profile.companyCloudFailedError', { name: res.company.name }));
+      return;
+    }
+    toast.success(t('profile.customAddedToast', { name: res.company.name }));
   };
 
   const handleAddCustomBranch = async (branchName: string) => {
     const clean = branchName.trim();
     if (!clean) return;
     if (companyId) {
-      await addCompanyBranch(companyId, clean);
+      const res = await addCompanyBranch(companyId, clean);
+      if (res.status === 'session_changed') return;
+      if (res.status === 'cloud_failed') {
+        setBranch(clean);
+        toast.error(t('profile.branchCloudFailedError', { name: clean }));
+        return;
+      }
     }
     setBranch(clean);
     toast.success(t('profile.customAddedToast', { name: clean }));
@@ -597,6 +608,9 @@ export const ProfilePage: React.FC = () => {
         emergency_contact_name: validation.sanitized.emergency_contact_name,
         emergency_contact_phone: validation.sanitized.emergency_contact_phone,
       });
+      if (result.status === 'superseded' || result.status === 'session_changed') {
+        return;
+      }
       if (!result.ok) {
         toast.error(t('profile.saveFailedCloudError'));
         return;
@@ -665,7 +679,13 @@ export const ProfilePage: React.FC = () => {
     setIsSavingJob(true);
     try {
       if (sanitized.company_id && sanitized.branch) {
-        await addCompanyBranch(sanitized.company_id, sanitized.branch);
+        const branchRes = await addCompanyBranch(sanitized.company_id, sanitized.branch);
+        if (branchRes.status === 'session_changed') {
+          return;
+        }
+        if (branchRes.status === 'cloud_failed') {
+          toast.error(t('profile.branchCloudFailedError', { name: sanitized.branch }));
+        }
       }
 
       const result = await updateProfile({
@@ -694,6 +714,9 @@ export const ProfilePage: React.FC = () => {
             : profile.festival_bonus,
       });
 
+      if (result.status === 'superseded' || result.status === 'session_changed') {
+        return;
+      }
       if (!result.ok) {
         toast.error(t('profile.saveFailedCloudError'));
         return;

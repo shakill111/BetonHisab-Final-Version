@@ -806,6 +806,8 @@
     "savedToast": "Profile updated",
     "savingBtn": "Saving...",
     "saveFailedCloudError": "Saved on this device, but cloud sync failed. Your edits are still open—please retry.",
+    "companyCloudFailedError": "Factory \"{{name}}\" kept locally for now, but cloud save failed. Please retry when online.",
+    "branchCloudFailedError": "Branch \"{{name}}\" kept locally for now, but cloud save failed. Please retry when online.",
     "invalidPhotoTypeError": "Please choose a PNG, JPG, WebP, or GIF image.",
     "employeeBadgeUnverified": "Employee · Unverified",
     "dearnessAllowanceLabel": "Dearness Allowance (৳/month)",

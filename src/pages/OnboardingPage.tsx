@@ -376,17 +376,28 @@ export const OnboardingPage: React.FC = () => {
   const handleAddCustomFactory = async (factoryName: string) => {
     const clean = factoryName.trim();
     if (!clean) return;
-    const created = await addCustomCompany({ name: clean, branch: '' });
-    setSelectedCompanyId(created.id);
-    setBranch(created.branches[0] ?? '');
-    toast.success(t('profile.customAddedToast', { name: created.name }));
+    const res = await addCustomCompany({ name: clean, branch: '' });
+    if (res.status === 'session_changed') return;
+    setSelectedCompanyId(res.company.id);
+    setBranch(res.company.branches[0] ?? '');
+    if (res.status === 'cloud_failed') {
+      toast.error(t('profile.companyCloudFailedError', { name: res.company.name }));
+      return;
+    }
+    toast.success(t('profile.customAddedToast', { name: res.company.name }));
   };
 
   const handleAddCustomBranch = async (branchName: string) => {
     const clean = branchName.trim();
     if (!clean) return;
     if (selectedCompanyId) {
-      await addCompanyBranch(selectedCompanyId, clean);
+      const res = await addCompanyBranch(selectedCompanyId, clean);
+      if (res.status === 'session_changed') return;
+      if (res.status === 'cloud_failed') {
+        setBranch(clean);
+        toast.error(t('profile.branchCloudFailedError', { name: clean }));
+        return;
+      }
     }
     setBranch(clean);
     toast.success(t('profile.customAddedToast', { name: clean }));
@@ -572,9 +583,13 @@ export const OnboardingPage: React.FC = () => {
     try {
       overlayHistory?.prepareRouteExit();
       if (fallbackCompanyId && fallbackBranch) {
-        await addCompanyBranch(fallbackCompanyId, fallbackBranch);
+        const branchRes = await addCompanyBranch(fallbackCompanyId, fallbackBranch);
+        if (branchRes.status === 'session_changed') return;
+        if (branchRes.status === 'cloud_failed') {
+          toast.error(t('profile.branchCloudFailedError', { name: fallbackBranch }));
+        }
       }
-      await completeOnboarding({
+      const saveRes = await completeOnboarding({
         full_name: fallbackName,
         worker_id: workerId.trim(),
         join_date: joinDate || getTodayIsoDate(),
@@ -595,7 +610,14 @@ export const OnboardingPage: React.FC = () => {
         night_bill_rate: 100,
         dearness_allowance: 0,
       });
-      toast.success(t('onboarding.skippedToast'));
+      if (saveRes.status === 'superseded' || saveRes.status === 'session_changed') {
+        return;
+      }
+      if (!saveRes.ok) {
+        toast.error(t('profile.saveFailedCloudError'));
+      } else {
+        toast.success(t('onboarding.skippedToast'));
+      }
       navigate('/', { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('common.networkError');
@@ -646,9 +668,13 @@ export const OnboardingPage: React.FC = () => {
     try {
       overlayHistory?.prepareRouteExit();
       if (selectedCompanyId && cleanBranch) {
-        await addCompanyBranch(selectedCompanyId, cleanBranch);
+        const branchRes = await addCompanyBranch(selectedCompanyId, cleanBranch);
+        if (branchRes.status === 'session_changed') return;
+        if (branchRes.status === 'cloud_failed') {
+          toast.error(t('profile.branchCloudFailedError', { name: cleanBranch }));
+        }
       }
-      await completeOnboarding({
+      const saveRes = await completeOnboarding({
         full_name: fullName.trim(),
         worker_id: workerId.trim(),
         join_date: joinDate,
@@ -669,7 +695,14 @@ export const OnboardingPage: React.FC = () => {
         night_bill_rate: 100,
         dearness_allowance: 0,
       });
-      toast.success(t('onboarding.savedToast'));
+      if (saveRes.status === 'superseded' || saveRes.status === 'session_changed') {
+        return;
+      }
+      if (!saveRes.ok) {
+        toast.error(t('profile.saveFailedCloudError'));
+      } else {
+        toast.success(t('onboarding.savedToast'));
+      }
       navigate('/', { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('common.networkError');

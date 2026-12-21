@@ -441,15 +441,24 @@ describe('Phase 7 — Integration, historical snapshots & save reliability contr
     );
   });
 
-  it('enforces honest ProfileSaveResult, concurrent mutation seq guard, and gender-specific retry', () => {
+  it('enforces honest ProfileSaveResult, serialized per-user write coordinator, and gender-specific retry', () => {
     const appCtx = readSource('src/context/AppContext.tsx');
     assert.match(appCtx, /updateProfile: \(patch: Partial<WorkerProfile>\) => Promise<ProfileSaveResult>/);
-    assert.match(appCtx, /latestProfileMutationSeqRef\.current === mutationSeq/);
-    assert.match(appCtx, /\/gender\/i\.test\(profileError\.message\)/);
-    assert.match(appCtx, /return\s*\{\s*ok:\s*false,/);
-    assert.match(appCtx, /return\s*\{\s*ok:\s*true,\s*dbSynced:\s*true,\s*savedLocally:\s*true\s*\}/);
+    assert.match(appCtx, /profileWriteCoordinatorRef = useRef\(createProfileWriteCoordinator\(\)\)/);
+    assert.match(appCtx, /profileWriteCoordinatorRef\.current\.enqueue\(/);
+    assert.match(appCtx, /persistProfileSnapshotToSupabase\(/);
+
+    const queueSrc = readSource('src/utils/profilePersistenceQueue.ts');
+    assert.match(queueSrc, /latestSeqByUser\.get\(userId\) !== seq/);
+    assert.match(queueSrc, /\/gender\/i\.test\(profileError\.message\)/);
+    assert.match(queueSrc, /status:\s*'cloud_failed'/);
+    assert.match(queueSrc, /status:\s*'synced'/);
 
     const profilePage = readSource('src/pages/ProfilePage.tsx');
+    assert.match(
+      profilePage,
+      /if \(result\.status === 'superseded' \|\| result\.status === 'session_changed'\) \{\s*return;\s*\}/
+    );
     assert.match(profilePage, /if \(!result\.ok\) \{\s*toast\.error\(t\('profile\.saveFailedCloudError'\)\);\s*return;/);
     assert.match(profilePage, /workplaceSettingsVersions,/);
   });

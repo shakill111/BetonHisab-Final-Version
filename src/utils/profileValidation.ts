@@ -11,10 +11,20 @@ import { getTodayIsoDate, parseIsoDateParts } from './dateHelpers';
 import { isGradeIdCompatibleWithCategory } from './wageExperienceHelpers';
 import { normalizeEmploymentCategory, normalizeWageScheduleId } from './wageScheduleResolver';
 
+export type ProfileSaveStatus =
+  | 'synced'
+  | 'local_only'
+  | 'cloud_failed'
+  | 'superseded'
+  | 'session_changed';
+
 export interface ProfileSaveResult {
   ok: boolean;
+  status: ProfileSaveStatus;
   dbSynced: boolean;
   savedLocally: boolean;
+  superseded?: boolean;
+  sessionChanged?: boolean;
   errorMessage?: string;
 }
 
@@ -185,9 +195,13 @@ export function getEarliestHistoricalDate(params: {
   userId?: string | null;
 }): string | null {
   const { attendance, overtime, leaves, userId } = params;
+  const normalizedUserId = typeof userId === 'string' ? userId.trim() : '';
+  if (!normalizedUserId) {
+    // Fail closed when strict owner scope cannot be verified.
+    return null;
+  }
   const matchesOwner = (recordUserId: string | undefined) => {
-    if (!userId) return true;
-    return !recordUserId || recordUserId === userId;
+    return typeof recordUserId === 'string' && recordUserId.trim() === normalizedUserId;
   };
   let earliest: string | null = null;
   const consider = (dateStr: string | undefined) => {

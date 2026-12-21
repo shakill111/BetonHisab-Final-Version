@@ -104,6 +104,13 @@ import {
   sanitizePositiveOrNull,
 } from '../utils/profileValidation';
 import {
+  type BranchPersistResult,
+  type CompanyPersistResult,
+  type ProfilePersistenceClient,
+  createProfileWriteCoordinator,
+  persistProfileSnapshotToSupabase,
+} from '../utils/profilePersistenceQueue';
+import {
   type LocalRegisteredAccount,
   type PersistedAppState,
   ACTIVE_SESSION_HINT_KEY,
@@ -489,9 +496,9 @@ interface AppContextValue {
     name: string;
     branch: string;
     minWageGrade?: string;
-  }) => Promise<Company>;
-  addCompanyBranch: (companyId: string, branchName: string) => Promise<void>;
-  completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<void>;
+  }) => Promise<CompanyPersistResult>;
+  addCompanyBranch: (companyId: string, branchName: string) => Promise<BranchPersistResult>;
+  completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
   updateProfile: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
   upsertAttendanceAndOt: (params: {
     date: string;
@@ -615,7 +622,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   stateRef.current = state;
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
-  const latestProfileMutationSeqRef = useRef<number>(0);
+  const profileWriteCoordinatorRef = useRef(createProfileWriteCoordinator());
   const pendingProfileSyncUidRef = useRef<string | null>(null);
   const hydrationEpochRef = useRef<number>(0);
   const lastHydratedUidRef = useRef<string | null>(null);
@@ -753,8 +760,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 8000);
 
     const clearAuthenticatedState = (prevUid?: string | null) => {
-      // Invalidate any in-flight hydration or retry requests from the previous session
+      // Invalidate any in-flight hydration, queued profile writes, or retry requests from the previous session
       hydrationEpochRef.current += 1;
+      profileWriteCoordinatorRef.current.invalidateAll();
+      profileMutationSeqRef.current += 1;
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
       lastHydratedUidRef.current = null;
@@ -1360,6 +1369,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (hasProfile) {
           completedProfileUidRef.current = uid;
         }
+        const prevUidBeforeSignIn = stateRef.current.user?.id;
+        if (prevUidBeforeSignIn && prevUidBeforeSignIn !== uid) {
+          profileWriteCoordinatorRef.current.invalidateUser(prevUidBeforeSignIn);
+        }
         profileMutationSeqRef.current += 1;
         setIsPasswordRecovery(false);
         setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
@@ -1391,6 +1404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const prevUid = stateRef.current.user?.id;
+      profileWriteCoordinatorRef.current.invalidateAll();
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
       lastHydratedUidRef.current = null;
@@ -1458,8 +1472,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const uid = data.user.id;
       const prevUid = stateRef.current.user?.id;
-      if (prevUid && prevUid !== uid && !isDemoUserId(prevUid)) {
-        removeScopedUserCache(prevUid);
+      if (prevUid && prevUid !== uid) {
+        profileWriteCoordinatorRef.current.invalidateUser(prevUid);
+        if (!isDemoUserId(prevUid)) {
+          removeScopedUserCache(prevUid);
+        }
       }
       completedProfileUidRef.current = null;
       profileMutationSeqRef.current += 1;
@@ -1546,6 +1563,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signOut = useCallback(async () => {
     const prevUid = stateRef.current.user?.id;
+    profileWriteCoordinatorRef.current.invalidateAll();
     completedProfileUidRef.current = null;
     pendingProfileSyncUidRef.current = null;
     lastHydratedUidRef.current = null;
@@ -1612,13 +1630,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [i18n, notifyNetworkFailure, state.user?.id]
   );
 
+  const createSupabasePersistenceClient = useCallback((): ProfilePersistenceClient | null => {
+    if (!isSupabaseConfigured || !supabase) return null;
+    const sb = supabase;
+    return {
+      getSessionUser: async () => {
+        const { data } = await sb.auth.getSession();
+        const user = data.session?.user;
+        return user ? { id: user.id, email: user.email } : null;
+      },
+      upsertUser: async (payload) => {
+        const { error } = await sb.from('users').upsert(payload, { onConflict: 'id' });
+        return { error };
+      },
+      upsertProfile: async (payload) => {
+        const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
+        return { error };
+      },
+      updateAuthMetadata: async (data) => {
+        const { error } = await sb.auth.updateUser({ data });
+        return { error };
+      },
+    };
+  }, []);
+
   const addCustomCompany = useCallback(
-    async (params: { name: string; branch: string; minWageGrade?: string }): Promise<Company> => {
+    async (params: {
+      name: string;
+      branch: string;
+      minWageGrade?: string;
+    }): Promise<CompanyPersistResult> => {
       const cleanName = normalizeCompanyOrBranchName(params.name);
       const cleanBranch = normalizeCompanyOrBranchName(params.branch);
       if (!cleanName) {
         throw new Error('COMPANY_NAME_REQUIRED');
       }
+      const initiatingUid = stateRef.current.user?.id ?? null;
       const existingMatch = stateRef.current.companies.find((c) =>
         areNamesDuplicate(c.name, cleanName)
       );
@@ -1631,13 +1678,111 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...existingMatch,
             branches: [...existingMatch.branches, cleanBranch],
           };
+          const existingCreatedBy = (existingMatch as Company & { created_by?: string | null })
+            .created_by;
+          const canUpdateCloud =
+            isSupabaseConfigured &&
+            supabase &&
+            isUuid(initiatingUid) &&
+            isUuid(existingMatch.id) &&
+            existingCreatedBy === initiatingUid;
+          if (canUpdateCloud && supabase) {
+            try {
+              const { data: sessionRes } = await supabase.auth.getSession();
+              if (
+                !sessionRes.session?.user ||
+                sessionRes.session.user.id !== initiatingUid ||
+                stateRef.current.user?.id !== initiatingUid
+              ) {
+                return {
+                  company: existingMatch,
+                  ok: false,
+                  status: 'session_changed',
+                  dbSynced: false,
+                  savedLocally: false,
+                  errorMessage: 'Session changed before company branch update completed',
+                };
+              }
+              const { error } = await supabase
+                .from('companies')
+                .update({ branches: updated.branches })
+                .eq('id', existingMatch.id);
+              if (stateRef.current.user?.id !== initiatingUid) {
+                return {
+                  company: existingMatch,
+                  ok: false,
+                  status: 'session_changed',
+                  dbSynced: false,
+                  savedLocally: false,
+                  errorMessage: 'Session changed before company branch update completed',
+                };
+              }
+              setState((prev) => ({
+                ...prev,
+                companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
+              }));
+              if (error) {
+                notifyNetworkFailure();
+                return {
+                  company: updated,
+                  ok: false,
+                  status: 'cloud_failed',
+                  dbSynced: false,
+                  savedLocally: true,
+                  errorMessage: error.message,
+                };
+              }
+              return {
+                company: updated,
+                ok: true,
+                status: 'synced',
+                dbSynced: true,
+                savedLocally: true,
+              };
+            } catch (err) {
+              if (stateRef.current.user?.id !== initiatingUid) {
+                return {
+                  company: existingMatch,
+                  ok: false,
+                  status: 'session_changed',
+                  dbSynced: false,
+                  savedLocally: false,
+                };
+              }
+              setState((prev) => ({
+                ...prev,
+                companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
+              }));
+              notifyNetworkFailure();
+              return {
+                company: updated,
+                ok: false,
+                status: 'cloud_failed',
+                dbSynced: false,
+                savedLocally: true,
+                errorMessage: err instanceof Error ? err.message : 'Cloud sync failed',
+              };
+            }
+          }
           setState((prev) => ({
             ...prev,
             companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
           }));
-          return updated;
+          return {
+            company: updated,
+            ok: true,
+            status: 'local_only',
+            dbSynced: false,
+            savedLocally: true,
+          };
         }
-        return existingMatch;
+        return {
+          company: existingMatch,
+          ok: true,
+          status: isUuid(existingMatch.id) && isSupabaseConfigured ? 'synced' : 'local_only',
+          dbSynced: isUuid(existingMatch.id) && isSupabaseConfigured,
+          savedLocally: true,
+        };
       }
 
       const newCompany: Company = {
@@ -1647,8 +1792,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         min_wage_grade: params.minWageGrade ?? 'Grade 4',
       };
 
-      if (isSupabaseConfigured && supabase && isUuid(state.user?.id)) {
+      if (isSupabaseConfigured && supabase && isUuid(initiatingUid)) {
         try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          if (
+            !sessionRes.session?.user ||
+            sessionRes.session.user.id !== initiatingUid ||
+            stateRef.current.user?.id !== initiatingUid
+          ) {
+            return {
+              company: newCompany,
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+              errorMessage: 'Session changed before company insert completed',
+            };
+          }
           const { data, error } = await supabase
             .from('companies')
             .insert({
@@ -1658,18 +1818,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             })
             .select('*')
             .single();
-          if (error) {
-            notifyNetworkFailure();
-          } else if (data) {
-            const inserted = data as Company;
+          if (stateRef.current.user?.id !== initiatingUid) {
+            return {
+              company: newCompany,
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+              errorMessage: 'Session changed before company insert completed',
+            };
+          }
+          if (error || !data) {
             setState((prev) => ({
               ...prev,
-              companies: [...prev.companies, inserted],
+              companies: [...prev.companies, newCompany],
             }));
-            return inserted;
+            notifyNetworkFailure();
+            return {
+              company: newCompany,
+              ok: false,
+              status: 'cloud_failed',
+              dbSynced: false,
+              savedLocally: true,
+              errorMessage: error?.message ?? 'Cloud company save failed',
+            };
           }
-        } catch {
+          const inserted = data as Company;
+          setState((prev) => ({
+            ...prev,
+            companies: [...prev.companies, inserted],
+          }));
+          return {
+            company: inserted,
+            ok: true,
+            status: 'synced',
+            dbSynced: true,
+            savedLocally: true,
+          };
+        } catch (err) {
+          if (stateRef.current.user?.id !== initiatingUid) {
+            return {
+              company: newCompany,
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+            };
+          }
+          setState((prev) => ({
+            ...prev,
+            companies: [...prev.companies, newCompany],
+          }));
           notifyNetworkFailure();
+          return {
+            company: newCompany,
+            ok: false,
+            status: 'cloud_failed',
+            dbSynced: false,
+            savedLocally: true,
+            errorMessage: err instanceof Error ? err.message : 'Cloud company save failed',
+          };
         }
       }
 
@@ -1677,53 +1885,130 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         companies: [...prev.companies, newCompany],
       }));
-      return newCompany;
+      return {
+        company: newCompany,
+        ok: true,
+        status: 'local_only',
+        dbSynced: false,
+        savedLocally: true,
+      };
     },
-    [notifyNetworkFailure, state.user?.id]
+    [notifyNetworkFailure]
   );
 
   const addCompanyBranch = useCallback(
-    async (companyId: string, branchName: string) => {
+    async (companyId: string, branchName: string): Promise<BranchPersistResult> => {
       const cleanBranch = normalizeCompanyOrBranchName(branchName);
-      if (!companyId || !cleanBranch) return;
+      if (!companyId || !cleanBranch) {
+        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
+      }
+      const initiatingUid = stateRef.current.user?.id ?? null;
       const target = stateRef.current.companies.find((c) => c.id === companyId);
-      if (!target) return;
+      if (!target) {
+        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
+      }
       if (target.branches.some((b) => areNamesDuplicate(b, cleanBranch))) {
-        return;
+        return {
+          ok: true,
+          status: isUuid(companyId) && isSupabaseConfigured ? 'synced' : 'local_only',
+          dbSynced: isUuid(companyId) && isSupabaseConfigured,
+          savedLocally: true,
+        };
       }
       const nextBranches = [...target.branches, cleanBranch];
+      const targetCreatedBy = (target as Company & { created_by?: string | null }).created_by;
+      const canUpdateOwnedCompany =
+        isSupabaseConfigured &&
+        supabase &&
+        isUuid(initiatingUid) &&
+        isUuid(companyId) &&
+        targetCreatedBy === initiatingUid;
+      if (canUpdateOwnedCompany && supabase) {
+        try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          if (
+            !sessionRes.session?.user ||
+            sessionRes.session.user.id !== initiatingUid ||
+            stateRef.current.user?.id !== initiatingUid
+          ) {
+            return {
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+              errorMessage: 'Session changed before branch update completed',
+            };
+          }
+          const { error } = await supabase
+            .from('companies')
+            .update({ branches: nextBranches })
+            .eq('id', companyId);
+          if (stateRef.current.user?.id !== initiatingUid) {
+            return {
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+              errorMessage: 'Session changed before branch update completed',
+            };
+          }
+          setState((prev) => ({
+            ...prev,
+            companies: prev.companies.map((c) =>
+              c.id === companyId ? { ...c, branches: nextBranches } : c
+            ),
+          }));
+          if (error) {
+            notifyNetworkFailure();
+            return {
+              ok: false,
+              status: 'cloud_failed',
+              dbSynced: false,
+              savedLocally: true,
+              errorMessage: error.message,
+            };
+          }
+          return { ok: true, status: 'synced', dbSynced: true, savedLocally: true };
+        } catch (err) {
+          if (stateRef.current.user?.id !== initiatingUid) {
+            return {
+              ok: false,
+              status: 'session_changed',
+              dbSynced: false,
+              savedLocally: false,
+            };
+          }
+          setState((prev) => ({
+            ...prev,
+            companies: prev.companies.map((c) =>
+              c.id === companyId ? { ...c, branches: nextBranches } : c
+            ),
+          }));
+          notifyNetworkFailure();
+          return {
+            ok: false,
+            status: 'cloud_failed',
+            dbSynced: false,
+            savedLocally: true,
+            errorMessage: err instanceof Error ? err.message : 'Cloud branch save failed',
+          };
+        }
+      }
+      // Shared/starter companies cannot be mutated by non-owners; keep locally for the user's session.
+      // Selected branch is persisted on the user's own `profiles.branch` row on profile save.
       setState((prev) => ({
         ...prev,
         companies: prev.companies.map((c) =>
           c.id === companyId ? { ...c, branches: nextBranches } : c
         ),
       }));
-      const targetCreatedBy = (target as Company & { created_by?: string | null }).created_by;
-      const canUpdateSharedCompany =
-        isSupabaseConfigured &&
-        supabase &&
-        isUuid(state.user?.id) &&
-        isUuid(companyId) &&
-        targetCreatedBy === state.user?.id;
-      if (canUpdateSharedCompany && supabase) {
-        try {
-          const { error } = await supabase
-            .from('companies')
-            .update({ branches: nextBranches })
-            .eq('id', companyId);
-          if (error) {
-            notifyNetworkFailure();
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
-      }
+      return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
     },
-    [notifyNetworkFailure, state.user?.id]
+    [notifyNetworkFailure]
   );
 
   const completeOnboarding = useCallback(
-    async (patch: Partial<WorkerProfile>) => {
+    async (patch: Partial<WorkerProfile>): Promise<ProfileSaveResult> => {
       const curState = stateRef.current;
       const userId = curState.user?.id ?? curState.profile.id;
       const scheduleId =
@@ -1795,8 +2080,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       completedProfileUidRef.current = userId;
       pendingProfileSyncUidRef.current = userId;
-      const mutationSeq = ++profileMutationSeqRef.current;
-      latestProfileMutationSeqRef.current = mutationSeq;
+      profileMutationSeqRef.current += 1;
 
       setState((prev) => {
         const nextState: PersistedState = {
@@ -1818,64 +2102,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return nextState;
       });
 
-      if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          const activeSessionUser = sessionRes.session?.user;
-          if (
-            activeSessionUser?.id === userId &&
-            stateRef.current.user?.id === userId
-          ) {
-            const { error: usersErr } = await supabase.from('users').upsert(
-              {
-                id: userId,
-                email: activeSessionUser.email ?? curState.user?.email ?? '',
-                role: 'worker',
-                language_pref: curState.user?.language_pref ?? language,
+      const persistenceClient = createSupabasePersistenceClient();
+      if (persistenceClient && isUuid(userId)) {
+        return profileWriteCoordinatorRef.current.enqueue({
+          userId,
+          isUserActive: (uid) => stateRef.current.user?.id === uid,
+          execute: (ctx) =>
+            persistProfileSnapshotToSupabase({
+              client: persistenceClient,
+              userId,
+              fallbackEmail: curState.user?.email ?? '',
+              languagePref: curState.user?.language_pref ?? language,
+              profile: nextProfile,
+              ctx,
+              onDbSynced: () => {
+                if (pendingProfileSyncUidRef.current === userId) {
+                  pendingProfileSyncUidRef.current = null;
+                }
               },
-              { onConflict: 'id' }
-            );
-            const profilePayload = buildSupabaseProfilePayload(nextProfile);
-            let { error: profileError } = await supabase
-              .from('profiles')
-              .upsert(profilePayload, { onConflict: 'id' });
-            if (
-              profileError &&
-              /gender/i.test(profileError.message) &&
-              /column|schema cache/i.test(profileError.message)
-            ) {
-              const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
-              ({ error: profileError } = await supabase
-                .from('profiles')
-                .upsert(fallbackPayload, { onConflict: 'id' }));
-            }
-            const isStillLatestForSameUser =
-              latestProfileMutationSeqRef.current === mutationSeq &&
-              stateRef.current.user?.id === userId;
-            const dbSynced = !profileError && !usersErr;
-            if (profileError || usersErr) {
-              notifyNetworkFailure();
-            } else if (isStillLatestForSameUser && pendingProfileSyncUidRef.current === userId) {
-              pendingProfileSyncUidRef.current = null;
-            }
-            if (isStillLatestForSameUser) {
-              const { error: metaErr } = await supabase.auth.updateUser({
-                data: {
-                  gender: normalizeGender(nextProfile.gender),
-                  sm_profile_meta: extractProfileMeta(nextProfile, true, { dbSynced }),
-                },
-              });
-              if (metaErr) {
+              onFailure: () => {
                 notifyNetworkFailure();
-              }
-            }
-          }
-        } catch {
-          notifyNetworkFailure();
-        }
+              },
+            }),
+        });
       }
+
+      return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
     },
-    [language, notifyNetworkFailure]
+    [createSupabasePersistenceClient, language, notifyNetworkFailure]
   );
 
   const updateProfile = useCallback(
@@ -2002,9 +2256,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isDobOnlyPatch =
         hasDobPatch && Object.keys(patch).every((key) => key === 'date_of_birth');
 
-      const mutationSeq = ++profileMutationSeqRef.current;
+      profileMutationSeqRef.current += 1;
       if (!isDobOnlyPatch) {
-        latestProfileMutationSeqRef.current = mutationSeq;
         pendingProfileSyncUidRef.current = resolvedUid;
       }
 
@@ -2024,90 +2277,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (isDobOnlyPatch) {
-        return { ok: true, dbSynced: false, savedLocally: true };
+        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
       }
 
-      if (isSupabaseConfigured && supabase && isUuid(nextProfileSnapshot.id)) {
-        try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          const activeSessionUser = sessionRes.session?.user;
-          if (
-            !activeSessionUser ||
-            activeSessionUser.id !== nextProfileSnapshot.id ||
-            stateRef.current.user?.id !== nextProfileSnapshot.id
-          ) {
-            return {
-              ok: false,
-              dbSynced: false,
-              savedLocally: true,
-              errorMessage: 'Session changed before profile sync completed',
-            };
-          }
-          const { error: usersErr } = await supabase.from('users').upsert(
-            {
-              id: nextProfileSnapshot.id,
-              email: activeSessionUser.email ?? curState.user?.email ?? '',
-              role: 'worker',
-              language_pref: curState.user?.language_pref ?? language,
-            },
-            { onConflict: 'id' }
-          );
-          const profilePayload = buildSupabaseProfilePayload(nextProfileSnapshot);
-          let { error: profileError } = await supabase
-            .from('profiles')
-            .upsert(profilePayload, { onConflict: 'id' });
-          if (
-            profileError &&
-            /gender/i.test(profileError.message) &&
-            /column|schema cache/i.test(profileError.message)
-          ) {
-            const { gender: _ignoredGender, ...fallbackPayload } = profilePayload;
-            ({ error: profileError } = await supabase
-              .from('profiles')
-              .upsert(fallbackPayload, { onConflict: 'id' }));
-          }
-          const isStillLatestForSameUser =
-            latestProfileMutationSeqRef.current === mutationSeq &&
-            stateRef.current.user?.id === nextProfileSnapshot.id;
-          const dbSynced = !profileError && !usersErr;
-          if (dbSynced && isStillLatestForSameUser && pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
-            pendingProfileSyncUidRef.current = null;
-          }
-          let metaErr: { message: string } | null = null;
-          if (isStillLatestForSameUser) {
-            const res = await supabase.auth.updateUser({
-              data: {
-                gender: normalizeGender(nextProfileSnapshot.gender),
-                sm_profile_meta: extractProfileMeta(nextProfileSnapshot, true, { dbSynced }),
+      const persistenceClient = createSupabasePersistenceClient();
+      if (persistenceClient && isUuid(nextProfileSnapshot.id)) {
+        return profileWriteCoordinatorRef.current.enqueue({
+          userId: nextProfileSnapshot.id,
+          isUserActive: (uid) => stateRef.current.user?.id === uid,
+          execute: (ctx) =>
+            persistProfileSnapshotToSupabase({
+              client: persistenceClient,
+              userId: nextProfileSnapshot.id,
+              fallbackEmail: curState.user?.email ?? '',
+              languagePref: curState.user?.language_pref ?? language,
+              profile: nextProfileSnapshot,
+              ctx,
+              onDbSynced: () => {
+                if (pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
+                  pendingProfileSyncUidRef.current = null;
+                }
               },
-            });
-            metaErr = res.error;
-          }
-          if (profileError || usersErr || metaErr) {
-            notifyNetworkFailure();
-            return {
-              ok: false,
-              dbSynced,
-              savedLocally: true,
-              errorMessage:
-                profileError?.message ?? usersErr?.message ?? metaErr?.message ?? 'Cloud sync failed',
-            };
-          }
-          return { ok: true, dbSynced: true, savedLocally: true };
-        } catch (err) {
-          notifyNetworkFailure();
-          return {
-            ok: false,
-            dbSynced: false,
-            savedLocally: true,
-            errorMessage: err instanceof Error ? err.message : 'Cloud sync failed',
-          };
-        }
+              onFailure: () => {
+                notifyNetworkFailure();
+              },
+            }),
+        });
       }
 
-      return { ok: true, dbSynced: false, savedLocally: true };
+      return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
     },
-    [language, notifyNetworkFailure]
+    [createSupabasePersistenceClient, language, notifyNetworkFailure]
   );
 
   const markQuickAttendance = useCallback(
