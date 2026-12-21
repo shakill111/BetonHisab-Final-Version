@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  type CompanyBranchUpdateResponse,
   type CompanyCloudClient,
   type CompanyWithProvenance,
   createCompanyPersistenceCoordinator,
@@ -98,7 +99,7 @@ describe('Phase 7.1.1 — Honest company & branch sync status', () => {
         insertCalls += 1;
         return { data: null, error: { message: 'Should not insert' } };
       },
-      updateCompanyBranches: async () => ({ error: null }),
+      updateCompanyBranches: async (companyId) => ({ data: { id: companyId }, error: null }),
     };
 
     const res = await executeAddCustomCompany({
@@ -204,7 +205,7 @@ describe('Phase 7.1.1 — Honest company & branch sync status', () => {
           error: null,
         };
       },
-      updateCompanyBranches: async () => ({ error: null }),
+      updateCompanyBranches: async (companyId) => ({ data: { id: companyId }, error: null }),
     };
 
     const first = await executeAddCustomCompany({
@@ -269,12 +270,12 @@ describe('Phase 7.1.1 — Honest company & branch sync status', () => {
     const client: CompanyCloudClient = {
       getSessionUser: async () => ({ id: UID_A }),
       insertCompany: async () => ({ data: null, error: null }),
-      updateCompanyBranches: async (_id, branches) => {
+      updateCompanyBranches: async (id, branches) => {
         updatePayloads.push([...branches]);
         if (failUpdate) {
-          return { error: { message: 'Network unavailable' } };
+          return { data: null, error: { message: 'Network unavailable' } };
         }
-        return { error: null };
+        return { data: { id }, error: null };
       },
     };
 
@@ -371,7 +372,7 @@ describe('Phase 7.1.1 — Honest company & branch sync status', () => {
       insertCompany: async () => ({ data: null, error: null }),
       updateCompanyBranches: async () => {
         updateCalls += 1;
-        return { error: null };
+        return { data: null, error: null };
       },
     };
 
@@ -432,19 +433,19 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     const store = createStore([row]);
 
     const firstEntered = createDeferred<void>();
-    const releaseFirst = createDeferred<{ error: { message: string } | null }>();
+    const releaseFirst = createDeferred<CompanyBranchUpdateResponse>();
     const cloudWrites: string[][] = [];
 
     const client: CompanyCloudClient = {
       getSessionUser: async () => ({ id: UID_A }),
       insertCompany: async () => ({ data: null, error: null }),
-      updateCompanyBranches: async (_id, branches) => {
+      updateCompanyBranches: async (id, branches) => {
         cloudWrites.push([...branches]);
         if (cloudWrites.length === 1) {
           firstEntered.resolve();
           return releaseFirst.promise;
         }
-        return { error: null };
+        return { data: { id }, error: null };
       },
     };
 
@@ -479,7 +480,7 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     assert.equal(cloudWrites.length, 1);
 
     // Release delayed B; C must run afterward and merge against ['A', 'B'] -> ['A', 'B', 'C'].
-    releaseFirst.resolve({ error: null });
+    releaseFirst.resolve({ data: { id: COMP_UUID_1 }, error: null });
     const [resB, resC] = await Promise.all([pB, pC]);
 
     assert.equal(resB.status, 'synced');
@@ -507,9 +508,9 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     const client: CompanyCloudClient = {
       getSessionUser: async () => ({ id: UID_A }),
       insertCompany: async () => ({ data: null, error: null }),
-      updateCompanyBranches: async () => {
+      updateCompanyBranches: async (id) => {
         if (shouldThrow) throw new Error('Socket reset');
-        return { error: null };
+        return { data: { id }, error: null };
       },
     };
 
@@ -566,7 +567,7 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     const store = createStore([row1, row2]);
 
     const c1Entered = createDeferred<void>();
-    const releaseC1 = createDeferred<{ error: { message: string } | null }>();
+    const releaseC1 = createDeferred<CompanyBranchUpdateResponse>();
     let c1Done = false;
 
     const client: CompanyCloudClient = {
@@ -577,7 +578,7 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
           c1Entered.resolve();
           return releaseC1.promise;
         }
-        return { error: null };
+        return { data: { id: companyId }, error: null };
       },
     };
 
@@ -612,7 +613,7 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     assert.equal(c1Done, false);
     assert.equal(r2.status, 'synced');
 
-    releaseC1.resolve({ error: null });
+    releaseC1.resolve({ data: { id: COMP_UUID_1 }, error: null });
     const r1 = await p1;
     assert.equal(r1.status, 'synced');
     assert.deepEqual(store.getById(COMP_UUID_1)?.branches, ['Main', 'North']);
@@ -633,7 +634,7 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     let activeUid = UID_A;
     let userBCompanyBranches = ['UserB-Branch'];
     const updateEntered = createDeferred<void>();
-    const releaseUpdate = createDeferred<{ error: { message: string } | null }>();
+    const releaseUpdate = createDeferred<CompanyBranchUpdateResponse>();
     let mutatedAfterSwitch = false;
     let failureNotified = false;
 
@@ -669,7 +670,10 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     activeUid = UID_B;
     coordinator.invalidateUser(UID_A);
 
-    releaseUpdate.resolve({ error: { message: 'Delayed error from old session' } });
+    releaseUpdate.resolve({
+      data: { id: COMP_UUID_1 },
+      error: { message: 'Delayed error from old session' },
+    });
     const res = await pWrite;
 
     assert.equal(res.ok, false);
@@ -696,5 +700,297 @@ describe('Phase 7.1.1 — Concurrent branch updates & account isolation', () => 
     assert.match(onboardingPage, /res\.status === 'local_only'/);
     assert.match(onboardingPage, /profile\.companySavedLocallyToast/);
     assert.match(onboardingPage, /profile\.branchSavedLocallyToast/);
+  });
+});
+
+describe('Phase 7.1.2 — Verified Supabase UPDATE row confirmation', () => {
+  it('returns synced only when UPDATE returns no error and exact matching company ID', async () => {
+    const coordinator = createCompanyPersistenceCoordinator();
+    const row: CompanyWithProvenance = {
+      id: COMP_UUID_1,
+      name: 'Verified Update Factory',
+      branches: ['Gazipur'],
+      min_wage_grade: 'Grade 4',
+      created_by: UID_A,
+    };
+    coordinator.hydrateFromCloudRows([row]);
+    const store = createStore([row]);
+    let failed = false;
+
+    const res = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'Ashulia',
+      initiatingUid: UID_A,
+      cloudClient: {
+        getSessionUser: async () => ({ id: UID_A }),
+        insertCompany: async () => ({ data: null, error: null }),
+        updateCompanyBranches: async (id) => ({ data: { id }, error: null }),
+      },
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+      onFailure: () => {
+        failed = true;
+      },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'synced');
+    assert.equal(res.dbSynced, true);
+    assert.equal(failed, false);
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Ashulia'), true);
+    assert.deepEqual(store.getById(COMP_UUID_1)?.branches, ['Gazipur', 'Ashulia']);
+  });
+
+  it('returns cloud_failed with COMPANY_UPDATE_NOT_CONFIRMED on null, empty, array, or malformed responses and never confirms provenance', async () => {
+    const badResponses: Array<{ label: string; response: unknown }> = [
+      { label: 'null data', response: { data: null, error: null } },
+      { label: 'empty object', response: { data: {}, error: null } },
+      { label: 'empty array', response: { data: [], error: null } },
+      { label: 'blank id', response: { data: { id: '' }, error: null } },
+      { label: 'non-string id', response: { data: { id: 12345 }, error: null } },
+      { label: 'unexpected response', response: undefined },
+    ];
+
+    for (const { label, response } of badResponses) {
+      const coordinator = createCompanyPersistenceCoordinator();
+      const row: CompanyWithProvenance = {
+        id: COMP_UUID_1,
+        name: 'Zero Row Factory',
+        branches: ['Gazipur'],
+        min_wage_grade: 'Grade 4',
+        created_by: UID_A,
+      };
+      coordinator.hydrateFromCloudRows([row]);
+      const store = createStore([row]);
+      let failureCalls = 0;
+
+      const res = await executeAddCompanyBranch({
+        coordinator,
+        companyId: COMP_UUID_1,
+        branchName: 'Tongi',
+        initiatingUid: UID_A,
+        cloudClient: {
+          getSessionUser: async () => ({ id: UID_A }),
+          insertCompany: async () => ({ data: null, error: null }),
+          updateCompanyBranches: async () => response as CompanyBranchUpdateResponse,
+        },
+        isUserActive: (u) => u === UID_A,
+        getLatestCompany: store.getById,
+        upsertLocalBranches: store.upsertBranches,
+        onFailure: () => {
+          failureCalls += 1;
+        },
+      });
+
+      assert.equal(res.ok, false, `Expected ok=false for ${label}`);
+      assert.equal(res.status, 'cloud_failed', `Expected cloud_failed for ${label}`);
+      assert.equal(res.dbSynced, false, `Expected dbSynced=false for ${label}`);
+      assert.equal(res.savedLocally, true, `Expected savedLocally=true for ${label}`);
+      assert.equal(res.errorMessage, 'COMPANY_UPDATE_NOT_CONFIRMED', `Expected reason for ${label}`);
+      assert.equal(failureCalls, 1, `Expected onFailure for ${label}`);
+      assert.equal(
+        coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Tongi'),
+        false,
+        `Provenance must not be confirmed for ${label}`
+      );
+      assert.deepEqual(store.getById(COMP_UUID_1)?.branches, ['Gazipur', 'Tongi']);
+    }
+  });
+
+  it('rejects a returned row with a different company ID and preserves explicit error messages', async () => {
+    const coordinator = createCompanyPersistenceCoordinator();
+    const row: CompanyWithProvenance = {
+      id: COMP_UUID_1,
+      name: 'Mismatch Factory',
+      branches: ['Gazipur'],
+      min_wage_grade: 'Grade 4',
+      created_by: UID_A,
+    };
+    coordinator.hydrateFromCloudRows([row]);
+    const store = createStore([row]);
+    let failureCalls = 0;
+
+    const mismatchRes = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'Savar',
+      initiatingUid: UID_A,
+      cloudClient: {
+        getSessionUser: async () => ({ id: UID_A }),
+        insertCompany: async () => ({ data: null, error: null }),
+        updateCompanyBranches: async () => ({ data: { id: COMP_UUID_2 }, error: null }),
+      },
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+      onFailure: () => {
+        failureCalls += 1;
+      },
+    });
+
+    assert.equal(mismatchRes.ok, false);
+    assert.equal(mismatchRes.status, 'cloud_failed');
+    assert.equal(mismatchRes.dbSynced, false);
+    assert.equal(mismatchRes.errorMessage, 'COMPANY_UPDATE_NOT_CONFIRMED');
+    assert.equal(failureCalls, 1);
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Savar'), false);
+
+    const errRes = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'Savar',
+      initiatingUid: UID_A,
+      cloudClient: {
+        getSessionUser: async () => ({ id: UID_A }),
+        insertCompany: async () => ({ data: null, error: null }),
+        updateCompanyBranches: async () => ({
+          data: { id: COMP_UUID_1 },
+          error: { message: 'RLS policy denied' },
+        }),
+      },
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+      onFailure: () => {
+        failureCalls += 1;
+      },
+    });
+
+    assert.equal(errRes.ok, false);
+    assert.equal(errRes.status, 'cloud_failed');
+    assert.equal(errRes.dbSynced, false);
+    assert.equal(errRes.errorMessage, 'RLS policy denied');
+    assert.equal(failureCalls, 2);
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Savar'), false);
+  });
+
+  it('retries cleanly after a zero-row update and confirms provenance once DB returns matching ID without duplicates', async () => {
+    const coordinator = createCompanyPersistenceCoordinator();
+    const row: CompanyWithProvenance = {
+      id: COMP_UUID_1,
+      name: 'Retry Zero Row Factory',
+      branches: ['Gazipur'],
+      min_wage_grade: 'Grade 4',
+      created_by: UID_A,
+    };
+    coordinator.hydrateFromCloudRows([row]);
+    const store = createStore([row]);
+    const payloads: string[][] = [];
+    let confirmRow = false;
+
+    const client: CompanyCloudClient = {
+      getSessionUser: async () => ({ id: UID_A }),
+      insertCompany: async () => ({ data: null, error: null }),
+      updateCompanyBranches: async (id, branches) => {
+        payloads.push([...branches]);
+        return confirmRow ? { data: { id }, error: null } : { data: null, error: null };
+      },
+    };
+
+    const r1 = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'Dhamrai',
+      initiatingUid: UID_A,
+      cloudClient: client,
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+    });
+    assert.equal(r1.status, 'cloud_failed');
+    assert.equal(r1.errorMessage, 'COMPANY_UPDATE_NOT_CONFIRMED');
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Dhamrai'), false);
+
+    // Retry while cloud confirms the exact matching row ID
+    confirmRow = true;
+    const r2 = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: '  dhamrai ',
+      initiatingUid: UID_A,
+      cloudClient: client,
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+    });
+    assert.equal(r2.ok, true);
+    assert.equal(r2.status, 'synced');
+    assert.equal(r2.dbSynced, true);
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'Dhamrai'), true);
+    assert.deepEqual(payloads, [
+      ['Gazipur', 'Dhamrai'],
+      ['Gazipur', 'Dhamrai'],
+    ]);
+    assert.deepEqual(store.getById(COMP_UUID_1)?.branches, ['Gazipur', 'Dhamrai']);
+
+    // Repeat call is now proven synced -> zero extra DB writes
+    const r3 = await executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'DHAMRAI',
+      initiatingUid: UID_A,
+      cloudClient: client,
+      isUserActive: (u) => u === UID_A,
+      getLatestCompany: store.getById,
+      upsertLocalBranches: store.upsertBranches,
+    });
+    assert.equal(r3.status, 'synced');
+    assert.equal(payloads.length, 2);
+  });
+
+  it('returns session_changed without mutating state or provenance even when delayed UPDATE returns matching ID', async () => {
+    const coordinator = createCompanyPersistenceCoordinator();
+    const rowA: CompanyWithProvenance = {
+      id: COMP_UUID_1,
+      name: 'User A Verified Factory',
+      branches: ['Old'],
+      min_wage_grade: 'Grade 4',
+      created_by: UID_A,
+    };
+    coordinator.hydrateFromCloudRows([rowA]);
+
+    let activeUid = UID_A;
+    let mutated = false;
+    let failed = false;
+    const entered = createDeferred<void>();
+    const release = createDeferred<CompanyBranchUpdateResponse>();
+
+    const pWrite = executeAddCompanyBranch({
+      coordinator,
+      companyId: COMP_UUID_1,
+      branchName: 'NewA',
+      initiatingUid: UID_A,
+      cloudClient: {
+        getSessionUser: async () => ({ id: activeUid }),
+        insertCompany: async () => ({ data: null, error: null }),
+        updateCompanyBranches: async () => {
+          entered.resolve();
+          return release.promise;
+        },
+      },
+      isUserActive: (u) => u === activeUid,
+      getLatestCompany: () => rowA,
+      upsertLocalBranches: () => {
+        mutated = true;
+      },
+      onFailure: () => {
+        failed = true;
+      },
+    });
+
+    await entered.promise;
+    activeUid = UID_B;
+    coordinator.invalidateUser(UID_A);
+    release.resolve({ data: { id: COMP_UUID_1 }, error: null });
+
+    const res = await pWrite;
+    assert.equal(res.status, 'session_changed');
+    assert.equal(res.dbSynced, false);
+    assert.equal(res.savedLocally, false);
+    assert.equal(mutated, false);
+    assert.equal(failed, false);
+    assert.equal(coordinator.isBranchConfirmedSynced(COMP_UUID_1, 'NewA'), false);
   });
 });

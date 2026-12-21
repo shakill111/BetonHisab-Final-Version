@@ -14,6 +14,11 @@ export interface CompanyBranchPersistResult extends BranchPersistResult {
   company?: Company;
 }
 
+export interface CompanyBranchUpdateResponse {
+  data: { id: string } | null;
+  error: { message: string } | null;
+}
+
 export interface CompanyCloudClient {
   getSessionUser: () => Promise<{ id: string } | null>;
   insertCompany: (payload: {
@@ -24,7 +29,7 @@ export interface CompanyCloudClient {
   updateCompanyBranches: (
     companyId: string,
     branches: string[]
-  ) => Promise<{ error: { message: string } | null }>;
+  ) => Promise<CompanyBranchUpdateResponse>;
 }
 
 export interface CompanyWriteExecutionContext {
@@ -391,7 +396,7 @@ export async function executeAddCompanyBranch(params: {
         };
       }
 
-      const { error } = await cloudClient.updateCompanyBranches(companyId, mergedBranches);
+      const updateRes = await cloudClient.updateCompanyBranches(companyId, mergedBranches);
       if (!ctx.isSessionValid()) {
         return {
           company: target,
@@ -406,7 +411,7 @@ export async function executeAddCompanyBranch(params: {
       // Always keep the merged branch list locally so user input is never lost.
       upsertLocalBranches(companyId, mergedBranches);
 
-      if (error) {
+      if (updateRes?.error) {
         onFailure?.();
         return {
           company: updatedSnapshot,
@@ -414,7 +419,28 @@ export async function executeAddCompanyBranch(params: {
           status: 'cloud_failed',
           dbSynced: false,
           savedLocally: true,
-          errorMessage: error.message,
+          errorMessage: updateRes.error.message,
+        };
+      }
+
+      const updatedRow = updateRes?.data;
+      const isConfirmedRowMatch =
+        updatedRow !== null &&
+        updatedRow !== undefined &&
+        typeof updatedRow === 'object' &&
+        !Array.isArray(updatedRow) &&
+        typeof updatedRow.id === 'string' &&
+        updatedRow.id === companyId;
+
+      if (!isConfirmedRowMatch) {
+        onFailure?.();
+        return {
+          company: updatedSnapshot,
+          ok: false,
+          status: 'cloud_failed',
+          dbSynced: false,
+          savedLocally: true,
+          errorMessage: 'COMPANY_UPDATE_NOT_CONFIRMED',
         };
       }
 

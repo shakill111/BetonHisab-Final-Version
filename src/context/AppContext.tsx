@@ -1694,8 +1694,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       },
       updateCompanyBranches: async (companyId, branches) => {
-        const { error } = await sb.from('companies').update({ branches }).eq('id', companyId);
-        return { error };
+        const { data, error } = await sb
+          .from('companies')
+          .update({ branches })
+          .eq('id', companyId)
+          .select('id')
+          .maybeSingle();
+        const confirmedId =
+          data &&
+          typeof data === 'object' &&
+          !Array.isArray(data) &&
+          typeof (data as { id?: unknown }).id === 'string'
+            ? (data as { id: string }).id
+            : null;
+        return {
+          data: confirmedId !== null ? { id: confirmedId } : null,
+          error,
+        };
       },
     };
   }, []);
