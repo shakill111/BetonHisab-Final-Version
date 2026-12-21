@@ -186,6 +186,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
   joinDate,
   separationDate,
   tenureText,
+  reason,
   reasonLabel,
   lifetimeStats,
   language,
@@ -521,10 +522,13 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
   const breakdownRows: BreakdownRowConfig[] = (
     [
       {
-        label: t('settlement.serviceBenefitLine', {
-          years: formatNumberLocalized(result.statutoryCompletedYears, language),
-          days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-        }),
+        label:
+          result.serviceBenefitBasis === 'contractual'
+            ? t('settlement.serviceBenefitContractualLine')
+            : t('settlement.serviceBenefitLine', {
+                years: formatNumberLocalized(result.statutoryCompletedYears, language),
+                days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
+              }),
         value: formatCurrencyBDT(result.serviceBenefitAmount, language, 0),
         iconId: 'award' as const,
         accentHex: '#B8FF35',
@@ -542,6 +546,17 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         valueHex: '#B8FF35',
         primary: true,
         visible: result.noticePayAmount > 0,
+      },
+      {
+        label: t('settlement.sec16_7ExtraPayLine', {
+          days: formatNumberLocalized(result.sec16_7ExtraPayDays, language),
+        }),
+        value: formatCurrencyBDT(result.sec16_7ExtraPayAmount, language, 0),
+        iconId: 'award' as const,
+        accentHex: '#B8FF35',
+        valueHex: '#B8FF35',
+        primary: true,
+        visible: result.sec16_7ExtraPayAmount > 0,
       },
       {
         label: t('settlement.leaveEncashmentLine', {
@@ -598,6 +613,14 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         visible: result.festivalBonusDue > 0,
       },
       {
+        label: t('settlement.confirmedOtherDuesLine'),
+        value: formatCurrencyBDT(result.confirmedOtherDues, language, 0),
+        iconId: 'wallet' as const,
+        accentHex: '#B8FF35',
+        valueHex: '#B8FF35',
+        visible: result.confirmedOtherDues > 0,
+      },
+      {
         label: t('settlement.providentFundLine'),
         value: formatCurrencyBDT(result.providentFundDue, language, 0),
         iconId: 'wallet' as const,
@@ -626,6 +649,15 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         visible: result.advanceDeduction > 0,
       },
       {
+        label: t('settlement.outstandingLoanLine'),
+        value: `-${formatCurrencyBDT(result.outstandingLoanDeduction, language, 0)}`,
+        iconId: 'danger' as const,
+        accentHex: '#FF4545',
+        valueHex: '#FF6B6B',
+        danger: true,
+        visible: result.outstandingLoanDeduction > 0,
+      },
+      {
         label: t('settlement.otherDeductionLine'),
         value: `-${formatCurrencyBDT(result.otherDeduction, language, 0)}`,
         iconId: 'danger' as const,
@@ -638,16 +670,32 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
   ).filter((row) => row.visible);
 
   const formattedNetAmount = formatCurrencyBDT(result.netSettlement, language, 0);
+  const activeLawRegimeLabel = t(`settlement.lawRegimes.${result.lawRegime}`);
+  const isTempAnyWorkerEligibleReason =
+    isTemporaryWorkerCategory(result.workerCategory) &&
+    (reason === 'retrenchment' || reason === 'discharge' || reason === 'death') &&
+    result.serviceBenefitEligible;
   const netEligibilityMessage = !result.isValidRange
     ? t('settlement.invalidDateRange')
-    : isTemporaryWorkerCategory(result.workerCategory)
-      ? t('settlement.temporaryWorkerNote')
-      : result.serviceBenefitEligible
-        ? t('settlement.eligibleSummary', {
-            years: formatNumberLocalized(result.statutoryCompletedYears, language),
-            days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
-          })
-        : t('settlement.under1YearNote');
+    : result.legalCoverage === 'contract_employee'
+      ? t('settlement.contractEmployeeSummary')
+      : result.serviceBenefitStatus === 'pending_confirmation'
+        ? t('settlement.serviceBenefitPendingNote')
+        : isTempAnyWorkerEligibleReason
+          ? t('settlement.temporaryRetrenchmentNote')
+          : isTemporaryWorkerCategory(result.workerCategory)
+            ? t('settlement.temporaryWorkerNote')
+            : result.lawRegime === 'legacy_2006' &&
+                reason === 'resignation' &&
+                result.tenure.years >= 1 &&
+                result.tenure.years < 5
+              ? t('settlement.legacyResignationUnder5Note')
+              : result.serviceBenefitEligible
+                ? t('settlement.eligibleSummary', {
+                    years: formatNumberLocalized(result.statutoryCompletedYears, language),
+                    days: formatNumberLocalized(result.serviceBenefitDaysPerYear, language),
+                  })
+                : t('settlement.under1YearNote');
 
   return (
     <>
@@ -834,10 +882,10 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   <div className="flex items-center gap-2 min-w-0">
                     <Scale className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
                     <span className="text-xs sm:text-[13px] font-extrabold text-white/95 truncate">
-                      {t('settlement.lawTag')}
+                      {activeLawRegimeLabel}
                     </span>
                   </div>
-                  {renderEyeButton('breakdown', t('settlement.lawTag'))}
+                  {renderEyeButton('breakdown', activeLawRegimeLabel)}
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025] divide-y divide-white/[0.07] tabular-nums">
@@ -933,13 +981,55 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 </div>
               </div>
 
+              {(result.estimatedEarnings > 0 || result.pendingEarnings > 0) && (
+                <p
+                  data-field-value="breakdown"
+                  className="text-[11px] font-bold text-white/75 tabular-nums"
+                >
+                  {maskCardValue(
+                    t('settlement.confirmedSummaryLine', {
+                      confirmed: formatCurrencyBDT(result.confirmedNetSettlement, language, 0),
+                      estimated: formatCurrencyBDT(result.estimatedEarnings, language, 0),
+                      pending: formatCurrencyBDT(result.pendingEarnings, language, 0),
+                    }),
+                    hiddenFields.breakdown
+                  )}
+                </p>
+              )}
+
+              {result.hasExcessDeduction && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
+                >
+                  {t('settlement.excessDeductionWarning', {
+                    excess: maskCardValue(
+                      formatCurrencyBDT(result.excessDeductionAmount, language, 0),
+                      hiddenFields.netSettlement
+                    ),
+                    rawNet: maskCardValue(
+                      formatCurrencyBDT(result.rawNetSettlement, language, 0),
+                      hiddenFields.netSettlement
+                    ),
+                  })}
+                </p>
+              )}
+
+              {result.isFutureProjection && (
+                <p className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed">
+                  {t('settlement.futureProjectionNote')}
+                </p>
+              )}
+
               <p
                 className={`border-t border-white/10 pt-2.5 text-[11.5px] font-semibold leading-relaxed ${
-                  !result.isValidRange
+                  !result.isValidRange || result.hasExcessDeduction
                     ? 'text-[#FF9E9E]'
-                    : result.serviceBenefitEligible
-                      ? 'text-[#B8FF35]/90'
-                      : 'text-[#FFC98B]'
+                    : result.serviceBenefitStatus === 'pending_confirmation'
+                      ? 'text-[#FFC98B]'
+                      : result.serviceBenefitEligible
+                        ? 'text-[#B8FF35]/90'
+                        : 'text-[#FFC98B]'
                 }`}
               >
                 {netEligibilityMessage}
@@ -1477,7 +1567,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 data-color="#B8FF35"
                 data-size="19"
                 data-font-size="19"
-                data-text={t('settlement.lawTag')}
+                data-text={activeLawRegimeLabel}
                 style={{
                   marginBottom: '14px',
                   display: 'flex',
@@ -1511,7 +1601,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                     color: '#FFFFFF',
                   }}
                 >
-                  {t('settlement.lawTag')}
+                  {activeLawRegimeLabel}
                 </span>
               </div>
 
@@ -1702,6 +1792,71 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 </div>
               </div>
 
+              {(result.estimatedEarnings > 0 || result.pendingEarnings > 0) && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: 'rgba(255, 255, 255, 0.78)',
+                  }}
+                >
+                  {maskCardValue(
+                    t('settlement.confirmedSummaryLine', {
+                      confirmed: formatCurrencyBDT(result.confirmedNetSettlement, language, 0),
+                      estimated: formatCurrencyBDT(result.estimatedEarnings, language, 0),
+                      pending: formatCurrencyBDT(result.pendingEarnings, language, 0),
+                    }),
+                    hiddenFields.breakdown
+                  )}
+                </div>
+              )}
+
+              {result.hasExcessDeduction && (
+                <div
+                  style={{
+                    marginTop: '12px',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 69, 69, 0.45)',
+                    backgroundColor: 'rgba(255, 69, 69, 0.14)',
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: '#FF9E9E',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {t('settlement.excessDeductionWarning', {
+                    excess: maskCardValue(
+                      formatCurrencyBDT(result.excessDeductionAmount, language, 0),
+                      hiddenFields.netSettlement
+                    ),
+                    rawNet: maskCardValue(
+                      formatCurrencyBDT(result.rawNetSettlement, language, 0),
+                      hiddenFields.netSettlement
+                    ),
+                  })}
+                </div>
+              )}
+
+              {result.isFutureProjection && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    padding: '8px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 138, 36, 0.45)',
+                    backgroundColor: 'rgba(255, 138, 36, 0.14)',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: '#FFC98B',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {t('settlement.futureProjectionNote')}
+                </div>
+              )}
+
               <div
                 style={{
                   marginTop: '14px',
@@ -1710,11 +1865,13 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   fontSize: '17px',
                   fontWeight: 600,
                   lineHeight: 1.55,
-                  color: !result.isValidRange
+                  color: !result.isValidRange || result.hasExcessDeduction
                     ? '#FF9E9E'
-                    : result.serviceBenefitEligible
-                      ? 'rgba(184, 255, 53, 0.92)'
-                      : '#FFC98B',
+                    : result.serviceBenefitStatus === 'pending_confirmation'
+                      ? '#FFC98B'
+                      : result.serviceBenefitEligible
+                        ? 'rgba(184, 255, 53, 0.92)'
+                        : '#FFC98B',
                 }}
               >
                 {netEligibilityMessage}

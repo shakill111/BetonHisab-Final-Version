@@ -16,11 +16,14 @@ import {
   CheckCircle2,
   ChevronDown,
   FileCheck2,
+  HeartPulse,
   LogOut,
   PhoneCall,
   RotateCcw,
   Scale,
   ShieldAlert,
+  ShieldX,
+  Skull,
   Sparkles,
   UserCheck,
 } from 'lucide-react';
@@ -58,12 +61,18 @@ import {
   type EarnedLeaveMaxCap,
   type EarnedLeaveSourceMode,
   type GratuityPolicy,
+  type LeaveEncashmentWageMode,
   type PersistedSettlementPrefs,
   type SeparationReason,
+  type SettlementLegalCoverage,
   type SettlementPrefSource,
   type SettlementWageBase,
   type WorkerCategory,
 } from '../utils/finalSettlementEngine';
+import type {
+  FestivalFoodGrainStatus,
+  FestivalWageComponentStatus,
+} from '../types/rmg';
 import { resolveEffectiveHourlyOtRate } from '../utils/salaryCore';
 import type { HiddenSettlementFields } from '../utils/settlementCardExport';
 
@@ -75,6 +84,9 @@ const REASON_OPTIONS: Array<{
   { key: 'retrenchment', icon: Building2 },
   { key: 'termination', icon: ShieldAlert },
   { key: 'retirement', icon: UserCheck },
+  { key: 'discharge', icon: HeartPulse },
+  { key: 'dismissal', icon: ShieldX },
+  { key: 'death', icon: Skull },
 ];
 
 const POLICY_OPTIONS: GratuityPolicy[] = ['statutory', 'gratuity_auto', 'gratuity_30'];
@@ -176,6 +188,14 @@ export const FinalSettlementPage: React.FC = () => {
   const [workerCategory, setWorkerCategory] = useState<WorkerCategory>(
     () => resolvedInitialPrefs.prefs.workerCategory ?? 'permanent_monthly'
   );
+  const [legalCoverage, setLegalCoverage] = useState<SettlementLegalCoverage>(() =>
+    profile.employment_category === 'employee' ? 'unverified' : 'labour_act_worker'
+  );
+  const [noticeExceptionSec16_7, setNoticeExceptionSec16_7] = useState<boolean>(false);
+  const [dismissalMisconductMode, setDismissalMisconductMode] = useState<
+    'pending' | 'eligible' | 'excluded'
+  >('pending');
+  const [deathOnDuty, setDeathOnDuty] = useState<boolean>(false);
   const [noticeServedOrGiven, setNoticeServedOrGiven] = useState<boolean>(true);
   const [noticeServedDaysInput, setNoticeServedDaysInput] = useState<string>('0');
   const [noticePayWageBase, setNoticePayWageBase] = useState<SettlementWageBase>(
@@ -184,6 +204,16 @@ export const FinalSettlementPage: React.FC = () => {
   const [leaveEncashmentWageBase, setLeaveEncashmentWageBase] = useState<SettlementWageBase>(
     () => resolvedInitialPrefs.prefs.leaveEncashmentWageBase ?? 'gross'
   );
+  const [leaveEncashmentWageMode, setLeaveEncashmentWageMode] = useState<LeaveEncashmentWageMode>(
+    () => resolvedInitialPrefs.prefs.leaveEncashmentWageBase ?? 'gross'
+  );
+  const [sec119FullTimeWagesInput, setSec119FullTimeWagesInput] = useState<string>('');
+  const [sec119WorkedDaysInput, setSec119WorkedDaysInput] = useState<string>('');
+  const [sec119DaStatus, setSec119DaStatus] = useState<FestivalWageComponentStatus>('unknown');
+  const [sec119AdhocStatus, setSec119AdhocStatus] = useState<FestivalWageComponentStatus>('unknown');
+  const [sec119FoodGrainStatus, setSec119FoodGrainStatus] =
+    useState<FestivalFoodGrainStatus>('unknown');
+  const [sec119FoodGrainAmountInput, setSec119FoodGrainAmountInput] = useState<string>('0');
   const [gratuityPolicy, setGratuityPolicy] = useState<GratuityPolicy>(
     () => resolvedInitialPrefs.prefs.gratuityPolicy ?? 'statutory'
   );
@@ -193,6 +223,8 @@ export const FinalSettlementPage: React.FC = () => {
   const [dearnessAllowanceInput, setDearnessAllowanceInput] = useState<string>(
     String(profile.dearness_allowance ?? 0)
   );
+  const [adhocInterimWageInput, setAdhocInterimWageInput] = useState<string>('0');
+  const [contractualBenefitInput, setContractualBenefitInput] = useState<string>('0');
   const [grossSalaryInput, setGrossSalaryInput] = useState<string>(String(defaultGross));
 
   const prefersReducedMotion = useReducedMotion();
@@ -423,6 +455,12 @@ export const FinalSettlementPage: React.FC = () => {
     String(Math.round(appReconciliation.unpaid.pendingFestivalBonus))
   );
   const [providentFundInput, setProvidentFundInput] = useState<string>('0');
+  const [pfEmployeeInput, setPfEmployeeInput] = useState<string>('');
+  const [pfEmployerInput, setPfEmployerInput] = useState<string>('');
+  const [alreadyEncashedLeaveInput, setAlreadyEncashedLeaveInput] = useState<string>('0');
+  const [alreadyPaidFestivalInput, setAlreadyPaidFestivalInput] = useState<string>('0');
+  const [confirmedOtherDuesInput, setConfirmedOtherDuesInput] = useState<string>('0');
+  const [outstandingLoanInput, setOutstandingLoanInput] = useState<string>('0');
   const [advanceInput, setAdvanceInput] = useState<string>(
     String(Math.round(appReconciliation.unpaid.pendingAdvanceDeduction))
   );
@@ -541,6 +579,8 @@ export const FinalSettlementPage: React.FC = () => {
 
   const numericBasic = Math.max(0, Number(basicWageInput) || 0);
   const numericDearness = Math.max(0, Number(dearnessAllowanceInput) || 0);
+  const numericAdhoc = Math.max(0, Number(adhocInterimWageInput) || 0);
+  const numericContractualBenefit = Math.max(0, Number(contractualBenefitInput) || 0);
   const numericGross = Math.max(0, Number(grossSalaryInput) || 0);
   const effectiveOtRate = useMemo(
     () =>
@@ -610,8 +650,13 @@ export const FinalSettlementPage: React.FC = () => {
   };
 
   const requiredNoticeDays = useMemo(
-    () => resolveRequiredNoticeDays(reason, workerCategory),
-    [reason, workerCategory]
+    () =>
+      resolveRequiredNoticeDays(reason, workerCategory, {
+        tenureYears: elEligibility.tenure.years,
+        noticeExceptionSec16_7,
+        legalCoverage,
+      }),
+    [elEligibility.tenure.years, legalCoverage, noticeExceptionSec16_7, reason, workerCategory]
   );
 
   const parsedVoluntaryBenefit = Number(voluntaryLeaveBenefitInput);
@@ -626,25 +671,87 @@ export const FinalSettlementPage: React.FC = () => {
   const useReconciledPendingOtAmount =
     Math.abs(numericPendingOtHours - appReconciliation.unpaid.pendingOtHours) < 1e-6;
 
+  const hasPfSplitEntered =
+    pfEmployeeInput.trim() !== '' || pfEmployerInput.trim() !== '';
+  const dismissalGrossMisconductExcluded =
+    reason === 'dismissal'
+      ? dismissalMisconductMode === 'excluded'
+        ? true
+        : dismissalMisconductMode === 'eligible'
+          ? false
+          : undefined
+      : undefined;
+  const sec119LeaveWageInput = useMemo(() => {
+    if (leaveEncashmentWageMode !== 'sec119') return null;
+    const fullTime = Number(sec119FullTimeWagesInput);
+    const workedDays = Number(sec119WorkedDaysInput);
+    const hasCore =
+      sec119FullTimeWagesInput.trim() !== '' &&
+      Number.isFinite(fullTime) &&
+      fullTime > 0 &&
+      sec119WorkedDaysInput.trim() !== '' &&
+      Number.isFinite(workedDays) &&
+      workedDays > 0;
+    return {
+      fullTimeWagesPaid: hasCore ? fullTime : undefined,
+      dearnessAllowancePaid: sec119DaStatus === 'amount_entered' ? numericDearness : 0,
+      daStatus: sec119DaStatus,
+      adhocInterimWagePaid: sec119AdhocStatus === 'amount_entered' ? numericAdhoc : 0,
+      adhocStatus: sec119AdhocStatus,
+      foodGrainApplicable: sec119FoodGrainStatus === 'applicable',
+      foodGrainApplicabilityStatus: sec119FoodGrainStatus,
+      foodGrainCashEquivalent:
+        sec119FoodGrainStatus === 'applicable'
+          ? Math.max(0, Number(sec119FoodGrainAmountInput) || 0)
+          : 0,
+      actualWorkedDaysInPrecedingMonth: hasCore ? workedDays : undefined,
+      sourceVerified:
+        hasCore &&
+        sec119DaStatus !== 'unknown' &&
+        sec119AdhocStatus !== 'unknown' &&
+        sec119FoodGrainStatus !== 'unknown',
+    };
+  }, [
+    leaveEncashmentWageMode,
+    numericAdhoc,
+    numericDearness,
+    sec119AdhocStatus,
+    sec119DaStatus,
+    sec119FoodGrainAmountInput,
+    sec119FoodGrainStatus,
+    sec119FullTimeWagesInput,
+    sec119WorkedDaysInput,
+  ]);
+
   const result = useMemo(
     () =>
       calculateFinalSettlement({
         joinDate,
         separationDate,
+        todayIso: today,
         basicWage: numericBasic,
         dearnessAllowance: numericDearness,
+        adhocInterimWage: numericAdhoc,
         grossSalary: numericGross,
         hourlyOtRate: effectiveOtRate,
         separationReason: reason,
         workerCategory,
+        legalCoverage,
+        noticeExceptionSec16_7,
+        dismissalGrossMisconductExcluded,
+        deathOnDuty,
         noticeServedOrGiven,
         noticeServedDays: Math.max(0, Number(noticeServedDaysInput) || 0),
         noticePayWageBase,
         leaveEncashmentWageBase,
+        leaveEncashmentWageMode,
+        sec119LeaveWageInput,
         gratuityPolicy,
+        contractualServiceBenefitAmount: numericContractualBenefit,
         unavailedEarnedLeaveDays: isStatutoryElEligible
           ? Math.max(0, Number(earnedLeaveDaysInput) || 0)
           : 0,
+        alreadyEncashedLeaveDays: Math.max(0, Number(alreadyEncashedLeaveInput) || 0),
         voluntaryCompanyLeaveBenefitAmount: safeVoluntaryBenefitInput,
         pendingWorkedDays: Math.max(0, Number(pendingDaysInput) || 0),
         pendingOtHours: numericPendingOtHours,
@@ -656,35 +763,60 @@ export const FinalSettlementPage: React.FC = () => {
           : [],
         pendingAllowances: Math.max(0, Number(pendingBonusInput) || 0),
         festivalBonusDue: Math.max(0, Number(festivalBonusInput) || 0),
+        alreadyPaidFestivalBonus: Math.max(0, Number(alreadyPaidFestivalInput) || 0),
+        confirmedOtherDues: Math.max(0, Number(confirmedOtherDuesInput) || 0),
         providentFundDue: Math.max(0, Number(providentFundInput) || 0),
+        ...(hasPfSplitEntered
+          ? {
+              pfEmployeeContribution: Math.max(0, Number(pfEmployeeInput) || 0),
+              pfEmployerContribution: Math.max(0, Number(pfEmployerInput) || 0),
+            }
+          : {}),
         advanceDeduction: Math.max(0, Number(advanceInput) || 0),
+        outstandingLoanDeduction: Math.max(0, Number(outstandingLoanInput) || 0),
         otherDeduction: Math.max(0, Number(otherDeductionInput) || 0),
       }),
     [
       advanceInput,
+      alreadyEncashedLeaveInput,
+      alreadyPaidFestivalInput,
       appReconciliation.unpaid.pendingOtAmount,
       appReconciliation.unpaid.uncertainOtDates,
+      confirmedOtherDuesInput,
+      deathOnDuty,
+      dismissalGrossMisconductExcluded,
       earnedLeaveDaysInput,
       effectiveOtRate,
       festivalBonusInput,
       gratuityPolicy,
+      hasPfSplitEntered,
       isStatutoryElEligible,
       joinDate,
       leaveEncashmentWageBase,
+      leaveEncashmentWageMode,
+      legalCoverage,
+      noticeExceptionSec16_7,
       noticePayWageBase,
       noticeServedDaysInput,
       noticeServedOrGiven,
+      numericAdhoc,
       numericBasic,
+      numericContractualBenefit,
       numericDearness,
       numericGross,
       numericPendingOtHours,
       otherDeductionInput,
+      outstandingLoanInput,
       pendingBonusInput,
       pendingDaysInput,
+      pfEmployeeInput,
+      pfEmployerInput,
       providentFundInput,
       reason,
       safeVoluntaryBenefitInput,
+      sec119LeaveWageInput,
       separationDate,
+      today,
       useReconciledPendingOtAmount,
       workerCategory,
     ]
@@ -700,29 +832,54 @@ export const FinalSettlementPage: React.FC = () => {
       JSON.stringify([
         joinDate,
         separationDate,
+        today,
         numericBasic,
         numericDearness,
+        numericAdhoc,
+        numericContractualBenefit,
         numericGross,
         effectiveOtRate,
         reason,
         workerCategory,
+        legalCoverage,
+        noticeExceptionSec16_7,
+        dismissalMisconductMode,
+        deathOnDuty,
         noticeServedOrGiven,
         noticeServedDaysInput,
         noticePayWageBase,
         leaveEncashmentWageBase,
+        leaveEncashmentWageMode,
+        sec119FullTimeWagesInput,
+        sec119WorkedDaysInput,
+        sec119DaStatus,
+        sec119AdhocStatus,
+        sec119FoodGrainStatus,
+        sec119FoodGrainAmountInput,
         gratuityPolicy,
         isStatutoryElEligible ? earnedLeaveDaysInput : '0',
+        alreadyEncashedLeaveInput,
         safeVoluntaryBenefitInput,
         pendingDaysInput,
         pendingOtInput,
         pendingBonusInput,
         festivalBonusInput,
+        alreadyPaidFestivalInput,
+        confirmedOtherDuesInput,
         providentFundInput,
+        pfEmployeeInput,
+        pfEmployerInput,
         advanceInput,
+        outstandingLoanInput,
         otherDeductionInput,
       ]),
     [
       advanceInput,
+      alreadyEncashedLeaveInput,
+      alreadyPaidFestivalInput,
+      confirmedOtherDuesInput,
+      deathOnDuty,
+      dismissalMisconductMode,
       earnedLeaveDaysInput,
       effectiveOtRate,
       festivalBonusInput,
@@ -730,20 +887,35 @@ export const FinalSettlementPage: React.FC = () => {
       isStatutoryElEligible,
       joinDate,
       leaveEncashmentWageBase,
+      leaveEncashmentWageMode,
+      legalCoverage,
+      noticeExceptionSec16_7,
       noticePayWageBase,
       noticeServedDaysInput,
       noticeServedOrGiven,
+      numericAdhoc,
       numericBasic,
+      numericContractualBenefit,
       numericDearness,
       numericGross,
       otherDeductionInput,
+      outstandingLoanInput,
       pendingBonusInput,
       pendingDaysInput,
       pendingOtInput,
+      pfEmployeeInput,
+      pfEmployerInput,
       providentFundInput,
       reason,
       safeVoluntaryBenefitInput,
+      sec119AdhocStatus,
+      sec119DaStatus,
+      sec119FoodGrainAmountInput,
+      sec119FoodGrainStatus,
+      sec119FullTimeWagesInput,
+      sec119WorkedDaysInput,
       separationDate,
+      today,
       workerCategory,
     ]
   );
@@ -909,7 +1081,9 @@ export const FinalSettlementPage: React.FC = () => {
     }
   };
 
-  const showNoticeToggle = reason !== 'retirement' && requiredNoticeDays > 0;
+  const showNoticeToggle =
+    requiredNoticeDays > 0 &&
+    (reason === 'resignation' || reason === 'retrenchment' || reason === 'termination');
   const noticeServedNum = Math.max(
     0,
     Math.min(requiredNoticeDays, Math.round(Number(noticeServedDaysInput) || 0))
@@ -1179,6 +1353,24 @@ export const FinalSettlementPage: React.FC = () => {
                     {t('settlement.sixMonthRoundedNotice')}
                   </p>
                 )}
+
+                <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)] text-[10.5px]">
+                  <span className="font-extrabold text-[var(--text-secondary)]">
+                    {t(`settlement.lawRegimes.${result.lawRegime}`)}
+                  </span>
+                  <span className="font-semibold text-[var(--text-muted)] tabular-nums">
+                    {result.legalSectionRef}
+                  </span>
+                </div>
+
+                {result.isFutureProjection && (
+                  <p
+                    role="note"
+                    className="w-full rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                  >
+                    {t('settlement.futureProjectionNote')}
+                  </p>
+                )}
               </div>
             )}
             <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
@@ -1327,10 +1519,128 @@ export const FinalSettlementPage: React.FC = () => {
               </div>
               {isTemporaryWorkerCategory(workerCategory) && result.tenure.years >= 1 && (
                 <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
-                  {t('settlement.temporaryServiceNote')}
+                  {reason === 'retrenchment' || reason === 'discharge' || reason === 'death'
+                    ? t('settlement.temporaryRetrenchmentNote')
+                    : t('settlement.temporaryServiceNote')}
                 </p>
               )}
             </div>
+
+            {/* Legal Coverage (BLA Sec. 2(65) Worker Definition) */}
+            <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+              <span className="block text-xs font-extrabold text-[var(--text-primary)]">
+                {t('settlement.legalCoverageLabel')}
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['labour_act_worker', 'contract_employee', 'unverified'] as SettlementLegalCoverage[]).map(
+                  (cov) => {
+                    const selected = legalCoverage === cov;
+                    return (
+                      <button
+                        key={cov}
+                        type="button"
+                        onClick={() => setLegalCoverage(cov)}
+                        aria-pressed={selected}
+                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                          selected
+                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {t(`settlement.legalCoverages.${cov}`)}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+              {legalCoverage === 'contract_employee' && (
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed">
+                  {t('settlement.legalCoverageContractNote')}
+                </p>
+              )}
+              {legalCoverage === 'unverified' && (
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed">
+                  {t('settlement.legalCoverageUnverifiedNote')}
+                </p>
+              )}
+            </div>
+
+            {/* Contextual Sec. 16(7) exception toggle for retrenchment */}
+            {reason === 'retrenchment' && (
+              <label className="flex items-start gap-2.5 rounded-2xl glossy-subcard p-3.5 text-[11.5px] font-bold text-[var(--text-secondary)] cursor-pointer select-none">
+                <input
+                  id="settlement-sec16-7-toggle"
+                  type="checkbox"
+                  checked={noticeExceptionSec16_7}
+                  onChange={(e) => setNoticeExceptionSec16_7(e.target.checked)}
+                  className="mt-0.5 rounded border-[var(--border-subtle)] accent-[#75E900]"
+                />
+                <span>{t('settlement.sec16_7ToggleLabel')}</span>
+              </label>
+            )}
+
+            {/* Contextual dismissal gross misconduct gate (BLA Act 43/2026 Sec. 23(3) / 23(4)) */}
+            {reason === 'dismissal' && (
+              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+                <span className="block text-xs font-extrabold text-[var(--text-primary)]">
+                  {t('settlement.dismissalStatusLabel')}
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['pending', 'eligible', 'excluded'] as const).map((mode) => {
+                    const selected = dismissalMisconductMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setDismissalMisconductMode(mode)}
+                        aria-pressed={selected}
+                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                          selected
+                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {t(`settlement.dismissalStatuses.${mode}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {dismissalMisconductMode === 'pending' && (
+                  <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed">
+                    {t('settlement.dismissalPendingNote')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Contextual death-in-service selector (BLA Sec. 19) */}
+            {reason === 'death' && (
+              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+                <span className="block text-xs font-extrabold text-[var(--text-primary)]">
+                  {t('settlement.deathTypeLabel')}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([false, true] as const).map((isOnDuty) => {
+                    const selected = deathOnDuty === isOnDuty;
+                    return (
+                      <button
+                        key={String(isOnDuty)}
+                        type="button"
+                        onClick={() => setDeathOnDuty(isOnDuty)}
+                        aria-pressed={selected}
+                        className={`min-h-[40px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold leading-tight transition-all active:scale-95 ${
+                          selected
+                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {t(`settlement.deathTypes.${isOnDuty ? 'on_duty' : 'normal'}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {showNoticeToggle && (
               <div className="rounded-2xl glossy-subcard p-3.5 space-y-2.5">
@@ -1539,15 +1849,55 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="rounded-xl glossy-subcard px-3 py-2 flex flex-col justify-center">
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-adhoc"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.adhocInterimWageLabel')}
+                </label>
+                <input
+                  id="settlement-adhoc"
+                  type="number"
+                  min="0"
+                  value={adhocInterimWageInput}
+                  onChange={(e) => {
+                    hasManualWageEditRef.current = true;
+                    setAdhocInterimWageInput(e.target.value);
+                  }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-contractual-benefit"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.contractualServiceBenefitLabel')}
+                </label>
+                <input
+                  id="settlement-contractual-benefit"
+                  type="number"
+                  min="0"
+                  value={contractualBenefitInput}
+                  onChange={(e) => setContractualBenefitInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="col-span-2 rounded-xl glossy-subcard px-3 py-2 flex flex-col justify-center">
                 <span className="text-[10.5px] font-bold text-[var(--text-muted)] leading-tight">
                   {t('settlement.statutoryWageSummaryLabel')}
                 </span>
                 <span className="mt-0.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
-                  {formatCurrencyBDT(numericBasic + numericDearness, language, 0)} · OT{' '}
+                  {formatCurrencyBDT(numericBasic + numericDearness + numericAdhoc, language, 0)} · OT{' '}
                   <span className="text-accent-neon">
                     {formatCurrencyBDT(effectiveOtRate, language, 2)}/h
                   </span>
+                </span>
+                <span className="mt-0.5 text-[10px] font-medium text-[var(--text-muted)] leading-snug">
+                  {t('settlement.contractualServiceBenefitHint')}
                 </span>
               </div>
             </div>
@@ -1608,29 +1958,179 @@ export const FinalSettlementPage: React.FC = () => {
                     {t('settlement.sec119Tag')}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['gross', 'basic_da'] as SettlementWageBase[]).map((base) => {
-                    const active = leaveEncashmentWageBase === base;
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['gross', 'basic_da', 'sec119'] as LeaveEncashmentWageMode[]).map((mode) => {
+                    const active = leaveEncashmentWageMode === mode;
                     return (
                       <button
-                        key={base}
+                        key={mode}
                         type="button"
                         onClick={() => {
-                          setLeaveEncashmentWageBase(base);
-                          persistSettlementPrefs({ leaveEncashmentWageBase: base });
+                          setLeaveEncashmentWageMode(mode);
+                          if (mode === 'gross' || mode === 'basic_da') {
+                            setLeaveEncashmentWageBase(mode);
+                            persistSettlementPrefs({ leaveEncashmentWageBase: mode });
+                          }
                         }}
                         aria-pressed={active}
-                        className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
+                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
                           active
                             ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
-                        {t(`settlement.leaveWageBases.${base}`)}
+                        {t(`settlement.leaveWageBases.${mode}`)}
                       </button>
                     );
                   })}
                 </div>
+                {leaveEncashmentWageMode === 'sec119' && (
+                  <div className="mt-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5">
+                    <div>
+                      <p className="text-[11px] font-extrabold text-[var(--text-primary)]">
+                        {t('settlement.sec119Inputs.title')}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-[var(--text-muted)] leading-snug">
+                        {t('settlement.sec119Inputs.hint')}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label
+                          htmlFor="settlement-sec119-wages"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                        >
+                          {t('settlement.sec119Inputs.fullTimeWagesLabel')}
+                        </label>
+                        <input
+                          id="settlement-sec119-wages"
+                          type="number"
+                          min="0"
+                          value={sec119FullTimeWagesInput}
+                          onChange={(e) => setSec119FullTimeWagesInput(e.target.value)}
+                          className="app-input font-extrabold tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="settlement-sec119-days"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                        >
+                          {t('settlement.sec119Inputs.workedDaysLabel')}
+                        </label>
+                        <input
+                          id="settlement-sec119-days"
+                          type="number"
+                          min="0"
+                          max="31"
+                          value={sec119WorkedDaysInput}
+                          onChange={(e) => setSec119WorkedDaysInput(e.target.value)}
+                          className="app-input font-extrabold tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="settlement-sec119-da"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                        >
+                          {t('settlement.sec119Inputs.daStatusLabel')}
+                        </label>
+                        <select
+                          id="settlement-sec119-da"
+                          value={sec119DaStatus}
+                          onChange={(e) =>
+                            setSec119DaStatus(e.target.value as FestivalWageComponentStatus)
+                          }
+                          className="app-input font-bold text-[11px]"
+                        >
+                          {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
+                            <option key={s} value={s}>
+                              {t(`settlement.sec119Inputs.componentStatuses.${s}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="settlement-sec119-adhoc"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                        >
+                          {t('settlement.sec119Inputs.adhocStatusLabel')}
+                        </label>
+                        <select
+                          id="settlement-sec119-adhoc"
+                          value={sec119AdhocStatus}
+                          onChange={(e) =>
+                            setSec119AdhocStatus(e.target.value as FestivalWageComponentStatus)
+                          }
+                          className="app-input font-bold text-[11px]"
+                        >
+                          {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
+                            <option key={s} value={s}>
+                              {t(`settlement.sec119Inputs.componentStatuses.${s}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="settlement-sec119-food"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                        >
+                          {t('settlement.sec119Inputs.foodGrainStatusLabel')}
+                        </label>
+                        <select
+                          id="settlement-sec119-food"
+                          value={sec119FoodGrainStatus}
+                          onChange={(e) =>
+                            setSec119FoodGrainStatus(e.target.value as FestivalFoodGrainStatus)
+                          }
+                          className="app-input font-bold text-[11px]"
+                        >
+                          {(['unknown', 'not_applicable', 'applicable'] as const).map((s) => (
+                            <option key={s} value={s}>
+                              {t(`settlement.sec119Inputs.foodGrainStatuses.${s}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {sec119FoodGrainStatus === 'applicable' && (
+                        <div>
+                          <label
+                            htmlFor="settlement-sec119-food-amt"
+                            className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          >
+                            {t('settlement.sec119Inputs.foodGrainAmountLabel')}
+                          </label>
+                          <input
+                            id="settlement-sec119-food-amt"
+                            type="number"
+                            min="0"
+                            value={sec119FoodGrainAmountInput}
+                            onChange={(e) => setSec119FoodGrainAmountInput(e.target.value)}
+                            className="app-input font-extrabold tabular-nums"
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {result.leaveEncashmentSource === 'sec119_verified' &&
+                    result.leaveEncashmentDailyRate !== null ? (
+                      <p className="text-[11px] font-bold text-accent-neon tabular-nums">
+                        {t('settlement.sec119Inputs.verifiedResult', {
+                          rate: formatCurrencyBDT(result.leaveEncashmentDailyRate, language, 2),
+                          days: formatNumberLocalized(
+                            result.leaveEncashmentDenominatorDays ?? 0,
+                            language
+                          ),
+                        })}
+                      </p>
+                    ) : result.leaveEncashmentStatus === 'insufficient_data' ? (
+                      <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B]">
+                        {t('settlement.sec119Inputs.incompleteWarning')}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
               </div>
 
               {(reason === 'retrenchment' || reason === 'termination') && (
@@ -1899,6 +2399,20 @@ export const FinalSettlementPage: React.FC = () => {
                       months: appReconciliation.unpaid.unverifiedTargetBonusMonths
                         .map((ym) => formatMonthYearLocalized(ym, language))
                         .join(', '),
+                    })}
+                  </p>
+                )}
+
+                {appReconciliation.unpaid.festivalCompensationPendingDays > 0 && (
+                  <p
+                    role="note"
+                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#C85A00] dark:text-[#FFB36B]"
+                  >
+                    {t('settlement.festivalPendingDaysNote', {
+                      days: formatNumberLocalized(
+                        appReconciliation.unpaid.festivalCompensationPendingDays,
+                        language
+                      ),
                     })}
                   </p>
                 )}
@@ -2568,6 +3082,109 @@ export const FinalSettlementPage: React.FC = () => {
                     hasManualDuesEditRef.current = true;
                     setOtherDeductionInput(e.target.value);
                   }}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-already-encashed-leave"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.alreadyEncashedLeaveLabel')}
+                </label>
+                <input
+                  id="settlement-already-encashed-leave"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={alreadyEncashedLeaveInput}
+                  onChange={(e) => setAlreadyEncashedLeaveInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-already-paid-festival"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.alreadyPaidFestivalBonusLabel')}
+                </label>
+                <input
+                  id="settlement-already-paid-festival"
+                  type="number"
+                  min="0"
+                  value={alreadyPaidFestivalInput}
+                  onChange={(e) => setAlreadyPaidFestivalInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-confirmed-other-dues"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.confirmedOtherDuesLabel')}
+                </label>
+                <input
+                  id="settlement-confirmed-other-dues"
+                  type="number"
+                  min="0"
+                  value={confirmedOtherDuesInput}
+                  onChange={(e) => setConfirmedOtherDuesInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-outstanding-loan"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.outstandingLoanLabel')}
+                </label>
+                <input
+                  id="settlement-outstanding-loan"
+                  type="number"
+                  min="0"
+                  value={outstandingLoanInput}
+                  onChange={(e) => setOutstandingLoanInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-pf-employee"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.pfEmployeeLabel')}
+                </label>
+                <input
+                  id="settlement-pf-employee"
+                  type="number"
+                  min="0"
+                  value={pfEmployeeInput}
+                  onChange={(e) => setPfEmployeeInput(e.target.value)}
+                  className="app-input font-extrabold tabular-nums"
+                />
+              </div>
+
+              <div className="flex flex-col justify-between">
+                <label
+                  htmlFor="settlement-pf-employer"
+                  className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
+                >
+                  {t('settlement.pfEmployerLabel')}
+                </label>
+                <input
+                  id="settlement-pf-employer"
+                  type="number"
+                  min="0"
+                  value={pfEmployerInput}
+                  onChange={(e) => setPfEmployerInput(e.target.value)}
                   className="app-input font-extrabold tabular-nums"
                 />
               </div>

@@ -62,7 +62,7 @@ test('Amended 2026 Sec. 27(4) resignation tiers: 1–3 yrs = 7d/yr, >3–9 yrs =
 
   const sixYears = calculateFinalSettlement({
     joinDate: '2020-01-01',
-    separationDate: '2025-08-10',
+    separationDate: '2026-08-10',
     basicWage: 9000,
     grossSalary: 17000,
     hourlyOtRate: 86.54,
@@ -73,7 +73,8 @@ test('Amended 2026 Sec. 27(4) resignation tiers: 1–3 yrs = 7d/yr, >3–9 yrs =
     pendingWorkedDays: 0,
     pendingOtHours: 0,
   });
-  assert.equal(sixYears.roundedUpBySixMonthRule, true);
+  assert.equal(sixYears.lawRegime, 'amended_2026');
+  assert.equal(sixYears.roundedUpBySixMonthRule, false);
   assert.equal(sixYears.statutoryCompletedYears, 6);
   assert.equal(sixYears.serviceBenefitDaysPerYear, 15);
   // (9000/30) * 15 * 6 = 27000
@@ -268,7 +269,7 @@ test('Localized Bengali share summary formats cleanly with 2026 Sec. 30 & Sec. 1
   assert.equal(res.wagesPaymentDeadlineWorkingDays, 30);
 });
 
-test('Sec. 2(65) 6-month rounding at 9 yrs 6 mos steps up Auto Gratuity to 45d/yr and invalid range safely zeros severance', () => {
+test('Sec. 2(10) exceeding-6-months rounding at 9 yrs 6 mos+ steps up Auto Gratuity to 45d/yr and invalid range safely zeros severance', () => {
   const nineHalf = calculateFinalSettlement({
     joinDate: '2016-01-01',
     separationDate: '2025-07-10',

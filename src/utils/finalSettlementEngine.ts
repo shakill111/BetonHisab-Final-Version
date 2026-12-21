@@ -55,7 +55,9 @@ import {
 import {
   type FestivalHolidayWarningCode,
   type FestivalSec119WageBasisInput,
+  type FestivalSec119WageBreakdown,
   evaluateFestivalHolidayDutyMonth,
+  resolveSec119TwoDayCompensatoryWage,
 } from './festivalHolidayEngine';
 import {
   ACTIVE_LEAVE_STATUSES,
@@ -83,7 +85,14 @@ import {
 } from './workplaceSettingsResolver';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
 
-export type SeparationReason = 'resignation' | 'retrenchment' | 'termination' | 'retirement';
+export type SeparationReason =
+  | 'resignation'
+  | 'retrenchment'
+  | 'termination'
+  | 'retirement'
+  | 'discharge'
+  | 'dismissal'
+  | 'death';
 export type GratuityPolicy = 'statutory' | 'gratuity_auto' | 'gratuity_30' | 'gratuity_45';
 export type EarnedLeaveDivisor = 18 | 14;
 export type EarnedLeaveMaxCap = 40 | 60;
@@ -94,7 +103,65 @@ export type WorkerCategory =
   | 'temporary_other'
   | 'temporary';
 export type SettlementWageBase = 'basic_da' | 'gross';
+export type LeaveEncashmentWageMode = SettlementWageBase | 'sec119';
 export type EarnedLeaveSourceMode = 'hybrid' | 'tenure' | 'logs';
+export type SettlementLawRegime = 'legacy_2006' | 'ordinance_2025' | 'amended_2026';
+export type SettlementLawRegimeOverride = 'auto_by_date' | SettlementLawRegime;
+export type SettlementLegalCoverage = 'labour_act_worker' | 'contract_employee' | 'unverified';
+export type SettlementItemStatus =
+  | 'confirmed'
+  | 'estimated'
+  | 'pending_confirmation'
+  | 'insufficient_data'
+  | 'not_applicable';
+export type SettlementWageComponentStatus = 'confirmed_zero' | 'amount_entered' | 'unknown';
+export type SettlementLineProvenance =
+  | 'statutory'
+  | 'gratuity_comparison'
+  | 'contractual'
+  | 'company_policy'
+  | 'app_record'
+  | 'user_entered'
+  | 'estimated';
+
+export interface SettlementLineItemSummary {
+  key: string;
+  direction: 'earning' | 'deduction';
+  amount: number;
+  status: SettlementItemStatus;
+  provenance: SettlementLineProvenance;
+  legalRef?: string;
+}
+
+/** Official statutory commencement dates for BLA 2006 reforms. */
+export const BLA_2025_ORDINANCE_EFFECTIVE_DATE = '2025-11-17'; // Ordinance No. 65 of 2025
+export const BLA_2026_ACT_EFFECTIVE_DATE = '2026-04-10'; // Act No. 43 of 2026
+
+export function resolveSettlementLawRegime(
+  separationDate: string,
+  override: SettlementLawRegimeOverride = 'auto_by_date'
+): { regime: SettlementLawRegime; effectiveDate: string } {
+  if (override === 'legacy_2006') {
+    return { regime: 'legacy_2006', effectiveDate: '2006-10-11' };
+  }
+  if (override === 'ordinance_2025') {
+    return { regime: 'ordinance_2025', effectiveDate: BLA_2025_ORDINANCE_EFFECTIVE_DATE };
+  }
+  if (override === 'amended_2026') {
+    return { regime: 'amended_2026', effectiveDate: BLA_2026_ACT_EFFECTIVE_DATE };
+  }
+  const clean = (separationDate ?? '').trim();
+  if (!parseIsoDateParts(clean)) {
+    return { regime: 'amended_2026', effectiveDate: BLA_2026_ACT_EFFECTIVE_DATE };
+  }
+  if (compareIsoDates(clean, BLA_2026_ACT_EFFECTIVE_DATE) >= 0) {
+    return { regime: 'amended_2026', effectiveDate: BLA_2026_ACT_EFFECTIVE_DATE };
+  }
+  if (compareIsoDates(clean, BLA_2025_ORDINANCE_EFFECTIVE_DATE) >= 0) {
+    return { regime: 'ordinance_2025', effectiveDate: BLA_2025_ORDINANCE_EFFECTIVE_DATE };
+  }
+  return { regime: 'legacy_2006', effectiveDate: '2006-10-11' };
+}
 
 export function isTemporaryWorkerCategory(category: WorkerCategory): boolean {
   return (
@@ -412,18 +479,41 @@ export function normalizeNonNegativeCurrency(value: unknown): number {
 export interface FinalSettlementInput {
   joinDate: string;
   separationDate: string;
+  /** Optional ISO reference date to detect future-dated settlement projections. */
+  todayIso?: string;
   basicWage: number;
   dearnessAllowance?: number;
+  dearnessAllowanceStatus?: SettlementWageComponentStatus;
+  /** BLA Sec. 2(45) & Sec. 119(1): optional ad-hoc or interim wage component. */
+  adhocInterimWage?: number;
+  adhocInterimWageStatus?: SettlementWageComponentStatus;
   grossSalary: number;
   hourlyOtRate: number;
   separationReason: SeparationReason;
   workerCategory?: WorkerCategory;
+  /** Legal applicability under BLA Sec. 2(65). Defaults to 'labour_act_worker' for backward compatibility. */
+  legalCoverage?: SettlementLegalCoverage;
+  /** Optional law regime override; defaults to date-effective resolution from separationDate. */
+  lawRegimeOverride?: SettlementLawRegimeOverride;
+  /** BLA Sec. 20(3)/16(7): when retrenchment skips notice under Sec. 16(7), +15 days' additional wages apply. */
+  noticeExceptionSec16_7?: boolean;
+  /** BLA Sec. 23(3) vs Sec. 23(4)(b)/(g): true if excluded gross misconduct, false if confirmed eligible, undefined if pending review. */
+  dismissalGrossMisconductExcluded?: boolean;
+  /** BLA Sec. 19: true when death occurred due to workplace accident / on duty (45d/yr vs 30d/yr). */
+  deathOnDuty?: boolean;
   noticeServedOrGiven: boolean;
   noticeServedDays?: number;
   noticePayWageBase?: SettlementWageBase;
   leaveEncashmentWageBase?: SettlementWageBase;
+  /** Optional Sec. 119(1) mode using preceding-month actual worked-day average wage. */
+  leaveEncashmentWageMode?: LeaveEncashmentWageMode;
+  sec119LeaveWageInput?: FestivalSec119WageBasisInput | null;
   gratuityPolicy: GratuityPolicy;
+  /** Explicit contractual / company-policy service benefit (used for staff or higher company policy). */
+  contractualServiceBenefitAmount?: number;
   unavailedEarnedLeaveDays: number;
+  /** Previously encashed earned leave days deducted to prevent double-counting. */
+  alreadyEncashedLeaveDays?: number;
   voluntaryCompanyLeaveBenefitAmount?: number;
   pendingWorkedDays: number;
   pendingOtHours: number;
@@ -432,25 +522,51 @@ export interface FinalSettlementInput {
   pendingAllowances?: number;
   uncertainOtDates?: string[];
   festivalBonusDue?: number;
+  /** Previously paid festival bonus deducted to prevent double-counting. */
+  alreadyPaidFestivalBonus?: number;
+  /** Other explicitly confirmed statutory or contractual dues. */
+  confirmedOtherDues?: number;
   providentFundDue?: number;
+  pfEmployeeContribution?: number;
+  pfEmployerContribution?: number;
   advanceDeduction?: number;
+  outstandingLoanDeduction?: number;
   otherDeduction?: number;
 }
 
 export interface FinalSettlementResult {
   isValidRange: boolean;
+  isFutureProjection: boolean;
+  lawRegime: SettlementLawRegime;
+  lawEffectiveDate: string;
+  legalCoverage: SettlementLegalCoverage;
   tenure: ServiceTenure;
+  /** Completed full years of continuous service used for tier/band selection (before >6m rounding). */
+  serviceYearsForBand: number;
+  /** True ONLY when the applicable statutory provision or Sec. 2(10) gratuity counts >6 months as a full year. */
+  sixMonthRuleApplies: boolean;
   statutoryCompletedYears: number;
   roundedUpBySixMonthRule: boolean;
   workerCategory: WorkerCategory;
   serviceBenefitEligible: boolean;
+  serviceBenefitStatus: SettlementItemStatus;
+  serviceBenefitBasis: 'statutory' | 'gratuity_comparison' | 'contractual' | 'none';
   serviceBenefitDaysPerYear: number;
+  statutoryOnlyBenefitAmount: number;
+  statutoryGratuityAmount: number;
+  contractualServiceBenefitAmount: number;
   serviceBenefitAmount: number;
   dearnessAllowance: number;
+  adhocInterimWage: number;
   statutoryBasicBase: number;
+  statutoryWageBasisVerified: boolean;
+  wageBasisWarnings: string[];
   requiredNoticeDays: number;
   noticeServedDays: number;
   noticeShortfallDays: number;
+  noticeExceptionSec16_7: boolean;
+  sec16_7ExtraPayDays: number;
+  sec16_7ExtraPayAmount: number;
   noticePayWageBase: SettlementWageBase;
   noticePayDays: number;
   noticePayAmount: number;
@@ -459,6 +575,12 @@ export interface FinalSettlementResult {
   statutoryEarnedLeaveEligibility: StatutoryEarnedLeaveEligibilityStatus;
   statutoryEarnedLeaveEligible: boolean;
   leaveEncashmentWageBase: SettlementWageBase;
+  leaveEncashmentWageMode: LeaveEncashmentWageMode;
+  leaveEncashmentStatus: SettlementItemStatus;
+  leaveEncashmentDailyRate: number | null;
+  leaveEncashmentDenominatorDays: number | null;
+  leaveEncashmentSource: 'sec119_verified' | 'policy_gross_30' | 'policy_basic_da_30' | 'insufficient_data' | 'not_applicable';
+  alreadyEncashedLeaveDays: number;
   leaveEncashmentDays: number;
   leaveEncashmentAmount: number;
   voluntaryCompanyLeaveBenefitAmount: number;
@@ -470,36 +592,109 @@ export interface FinalSettlementResult {
   pendingAllowances: number;
   uncertainOtDates: string[];
   festivalBonusDue: number;
+  alreadyPaidFestivalBonus: number;
+  confirmedOtherDues: number;
+  pfEmployeeContribution: number;
+  pfEmployerContribution: number;
   providentFundDue: number;
   advanceDeduction: number;
+  outstandingLoanDeduction: number;
   otherDeduction: number;
   totalEarnings: number;
   totalDeductions: number;
+  /** Exact signed difference (totalEarnings - totalDeductions), preserved even when negative. */
+  rawNetSettlement: number;
+  /** Excess deduction amount when totalDeductions > totalEarnings (0 otherwise). */
+  excessDeductionAmount: number;
+  hasExcessDeduction: boolean;
+  /** Clamped payable amount (Math.max(0, rawNetSettlement)) for backward compatibility. */
   netSettlement: number;
+  confirmedEarnings: number;
+  estimatedEarnings: number;
+  pendingEarnings: number;
+  confirmedDeductions: number;
+  estimatedDeductions: number;
+  /** Net confirmed amount ONLY — never silently includes estimated or pending_confirmation amounts. */
+  confirmedNetSettlement: number;
+  lineItems: SettlementLineItemSummary[];
   paymentDeadlineWorkingDays: number;
   wagesPaymentDeadlineWorkingDays: number;
   legalSectionRef: string;
 }
 
-const LEGAL_SECTIONS: Record<SeparationReason, string> = {
-  resignation: 'BLA (2026) Sec. 27(4), 30, 117 & 123(2)',
-  retrenchment: 'BLA Sec. 20, 30, 117 & 123(2)',
-  termination: 'BLA Sec. 26, 30, 117 & 123(2)',
-  retirement: 'BLA Sec. 28, 30, 117 & 123(2)',
+const LEGAL_SECTIONS_BY_REGIME: Record<
+  SettlementLawRegime,
+  Record<SeparationReason, string>
+> = {
+  legacy_2006: {
+    resignation: 'BLA 2006 Sec. 27(4), 30, 117 & 123(2)',
+    retrenchment: 'BLA 2006 Sec. 20, 30, 117 & 123(2)',
+    termination: 'BLA 2006 Sec. 26, 30, 117 & 123(2)',
+    retirement: 'BLA 2006 Sec. 28, 30, 117 & 123(2)',
+    discharge: 'BLA 2006 Sec. 22, 30, 117 & 123(2)',
+    dismissal: 'BLA 2006 Sec. 23, 24, 30 & 123(2)',
+    death: 'BLA 2006 Sec. 19, 30, 117 & 123(2)',
+  },
+  ordinance_2025: {
+    resignation: 'BLA (Ord. 2025) Sec. 27(4), 30, 117 & 123(2)',
+    retrenchment: 'BLA (Ord. 2025) Sec. 20, 30, 117 & 123(2)',
+    termination: 'BLA (Ord. 2025) Sec. 26, 30, 117 & 123(2)',
+    retirement: 'BLA (Ord. 2025) Sec. 28, 30, 117 & 123(2)',
+    discharge: 'BLA (Ord. 2025) Sec. 22, 30, 117 & 123(2)',
+    dismissal: 'BLA (Ord. 2025) Sec. 23, 24, 30 & 123(2)',
+    death: 'BLA (Ord. 2025) Sec. 19, 30, 117 & 123(2)',
+  },
+  amended_2026: {
+    resignation: 'BLA (Act 43/2026) Sec. 27(4), 30, 117 & 123(2)',
+    retrenchment: 'BLA (Act 43/2026) Sec. 20, 30, 117 & 123(2)',
+    termination: 'BLA (Act 43/2026) Sec. 26, 30, 117 & 123(2)',
+    retirement: 'BLA (Act 43/2026) Sec. 28, 30, 117 & 123(2)',
+    discharge: 'BLA (Act 43/2026) Sec. 22, 30, 117 & 123(2)',
+    dismissal: 'BLA (Act 43/2026) Sec. 23(3), 24, 30 & 123(2)',
+    death: 'BLA (Act 43/2026) Sec. 19, 30, 117 & 123(2)',
+  },
 };
 
+/**
+ * Reason-specific notice resolver under Bangladesh Labour Act 2006 (as amended 2025/2026):
+ * - Retirement (Sec. 28), Discharge (Sec. 22), Dismissal (Sec. 23), Death (Sec. 19): 0 notice days.
+ * - Resignation (Sec. 27): Permanent = 60d, Temporary monthly = 30d, Temporary other = 14d.
+ * - Retrenchment (Sec. 20): 30d for ANY worker with 1+ yr continuous service (temporary included!);
+ *   0 notice if Sec. 20(3)/16(7) exception applies (replaced by 15d extra wages).
+ * - Termination simpliciter (Sec. 26): Permanent monthly = 120d, Permanent other = 60d,
+ *   Temporary monthly = 30d, Temporary other = 14d.
+ * - Contract employees outside verified Labour Act worker coverage: 0 statutory notice days.
+ */
 export function resolveRequiredNoticeDays(
   reason: SeparationReason,
-  workerCategory: WorkerCategory = 'permanent_monthly'
+  workerCategory: WorkerCategory = 'permanent_monthly',
+  options?: {
+    tenureYears?: number;
+    noticeExceptionSec16_7?: boolean;
+    legalCoverage?: SettlementLegalCoverage;
+  }
 ): number {
-  if (reason === 'retirement') return 0;
+  if (options?.legalCoverage === 'contract_employee') return 0;
+  if (
+    reason === 'retirement' ||
+    reason === 'discharge' ||
+    reason === 'dismissal' ||
+    reason === 'death'
+  ) {
+    return 0;
+  }
   if (reason === 'resignation') {
     if (workerCategory === 'temporary_other') return 14;
     if (workerCategory === 'temporary_monthly' || workerCategory === 'temporary') return 30;
     return 60;
   }
   if (reason === 'retrenchment') {
-    return isTemporaryWorkerCategory(workerCategory) ? 0 : 30;
+    if (options?.noticeExceptionSec16_7) return 0;
+    // BLA Sec. 20(2)(a): applies to any worker with >= 1 year continuous service
+    if (typeof options?.tenureYears === 'number' && options.tenureYears < 1) {
+      return 0;
+    }
+    return 30;
   }
   // Employer termination (Sec. 26)
   if (workerCategory === 'temporary_other') return 14;
@@ -509,41 +704,129 @@ export function resolveRequiredNoticeDays(
 }
 
 /**
- * Computes separation compensation / gratuity days per completed year:
- * - Statutory 2025/2026 Amended Sec. 27(4) (Resignation, min 1 year):
- *   1–3 yrs = 7 days/yr; >3–9 yrs = 15 days/yr; 10+ yrs = 30 days/yr
- * - Statutory Sec. 20 / 26 / 28 (Retrenchment, Termination, Retirement, min 1 year):
- *   30 days/yr
- * - Gratuity Auto (Sec. 2(10), min 1 year):
- *   <10 yrs = 30 days/yr; 10+ yrs = 45 days/yr (whichever is higher than statutory)
+ * Reason-specific service-benefit eligibility resolver.
+ * Never applies a blanket temporary-worker exclusion to Sec. 20 retrenchment, Sec. 22 discharge,
+ * or Sec. 19 death compensation.
  */
-function resolveDaysPerYear(params: {
+export function resolveServiceBenefitEligibility(params: {
+  isValidRange: boolean;
   reason: SeparationReason;
-  policy: GratuityPolicy;
-  completedYears: number;
+  workerCategory: WorkerCategory;
+  tenureYears: number;
+  lawRegime: SettlementLawRegime;
+  legalCoverage: SettlementLegalCoverage;
+  dismissalGrossMisconductExcluded?: boolean;
+}): {
+  eligible: boolean;
+  status: SettlementItemStatus;
+  reasonCode: string;
+} {
+  const {
+    isValidRange,
+    reason,
+    workerCategory,
+    tenureYears,
+    lawRegime,
+    legalCoverage,
+    dismissalGrossMisconductExcluded,
+  } = params;
+  if (!isValidRange) {
+    return { eligible: false, status: 'insufficient_data', reasonCode: 'invalid_date_range' };
+  }
+  if (legalCoverage === 'contract_employee') {
+    return { eligible: false, status: 'not_applicable', reasonCode: 'contract_employee_non_statutory' };
+  }
+  if (legalCoverage === 'unverified') {
+    return { eligible: false, status: 'pending_confirmation', reasonCode: 'unverified_legal_coverage' };
+  }
+
+  const isTemp = isTemporaryWorkerCategory(workerCategory);
+
+  if (reason === 'retrenchment' || reason === 'discharge') {
+    if (tenureYears < 1) {
+      return { eligible: false, status: 'not_applicable', reasonCode: 'under_1_year' };
+    }
+    return { eligible: true, status: 'confirmed', reasonCode: 'eligible_any_worker_1yr' };
+  }
+
+  if (reason === 'death') {
+    const minYears = lawRegime === 'legacy_2006' ? 2 : 1;
+    if (tenureYears < minYears) {
+      return { eligible: false, status: 'not_applicable', reasonCode: `under_${minYears}_year` };
+    }
+    return { eligible: true, status: 'confirmed', reasonCode: 'eligible_sec19_death' };
+  }
+
+  if (reason === 'dismissal') {
+    if (lawRegime === 'legacy_2006') {
+      return { eligible: false, status: 'not_applicable', reasonCode: 'legacy_dismissal_no_severance' };
+    }
+    if (tenureYears < 1) {
+      return { eligible: false, status: 'not_applicable', reasonCode: 'under_1_year' };
+    }
+    if (dismissalGrossMisconductExcluded === true) {
+      return { eligible: false, status: 'not_applicable', reasonCode: 'gross_misconduct_excluded' };
+    }
+    if (dismissalGrossMisconductExcluded === false) {
+      return { eligible: true, status: 'confirmed', reasonCode: 'eligible_sec23_3_dismissal' };
+    }
+    return {
+      eligible: true,
+      status: 'pending_confirmation',
+      reasonCode: 'dismissal_misconduct_review_required',
+    };
+  }
+
+  // Resignation (Sec. 27(4)), Termination simpliciter (Sec. 26(4)), Retirement (Sec. 28)
+  if (isTemp) {
+    return { eligible: false, status: 'not_applicable', reasonCode: 'temporary_worker_excluded' };
+  }
+  if (tenureYears < 1) {
+    return { eligible: false, status: 'not_applicable', reasonCode: 'under_1_year' };
+  }
+  if (reason === 'resignation' && lawRegime === 'legacy_2006' && tenureYears < 5) {
+    return { eligible: false, status: 'not_applicable', reasonCode: 'legacy_resignation_under_5_years' };
+  }
+  return { eligible: true, status: 'confirmed', reasonCode: 'eligible_permanent' };
+}
+
+/**
+ * Computes statutory days per year for a given separation reason and law regime.
+ * Gratuity comparison (Sec. 2(10)) is evaluated separately so the two alternatives are NEVER summed.
+ */
+function resolveStatutoryDaysPerYear(params: {
+  reason: SeparationReason;
+  lawRegime: SettlementLawRegime;
+  bandYears: number;
+  deathOnDuty?: boolean;
 }): number {
-  const { reason, policy, completedYears } = params;
+  const { reason, lawRegime, bandYears, deathOnDuty } = params;
+  if (reason === 'resignation') {
+    if (lawRegime === 'legacy_2006') {
+      if (bandYears >= 10) return 30;
+      if (bandYears >= 5) return 14;
+      return 0;
+    }
+    // Ordinance 2025 & Act No. 43 of 2026 Sec. 27(4)
+    if (bandYears >= 10) return 30;
+    if (bandYears > 3) return 15;
+    return 7;
+  }
+  if (reason === 'dismissal') {
+    return lawRegime === 'legacy_2006' ? 0 : 15;
+  }
+  if (reason === 'death') {
+    return deathOnDuty ? 45 : 30;
+  }
+  // Retrenchment (Sec. 20), Discharge (Sec. 22), Termination (Sec. 26), Retirement (Sec. 28)
+  return 30;
+}
 
-  const statutoryDays =
-    reason === 'resignation'
-      ? completedYears >= 10
-        ? 30
-        : completedYears > 3
-          ? 15
-          : 7
-      : 30;
-
-  if (policy === 'gratuity_auto') {
-    const gratuityDays = completedYears >= 10 ? 45 : 30;
-    return Math.max(statutoryDays, gratuityDays);
-  }
-  if (policy === 'gratuity_45') {
-    return Math.max(statutoryDays, 45);
-  }
-  if (policy === 'gratuity_30') {
-    return Math.max(statutoryDays, 30);
-  }
-  return statutoryDays;
+function resolveGratuityDaysPerYear(policy: GratuityPolicy, gratuityYears: number): number {
+  if (policy === 'gratuity_45') return 45;
+  if (policy === 'gratuity_30') return 30;
+  if (policy === 'gratuity_auto') return gratuityYears >= 10 ? 45 : 30;
+  return 0;
 }
 
 export function calculateFinalSettlement(input: FinalSettlementInput): FinalSettlementResult {
@@ -552,86 +835,209 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     0,
     Number.isFinite(input.dearnessAllowance ?? 0) ? (input.dearnessAllowance ?? 0) : 0
   );
-  const statutoryBasicBase = roundCurrency(safeBasic + safeDearness);
+  const safeAdhoc = Math.max(
+    0,
+    Number.isFinite(input.adhocInterimWage ?? 0) ? (input.adhocInterimWage ?? 0) : 0
+  );
+  const statutoryBasicBase = roundCurrency(safeBasic + safeDearness + safeAdhoc);
+
+  const wageBasisWarnings: string[] = [];
+  if (input.dearnessAllowanceStatus === 'unknown') {
+    wageBasisWarnings.push('dearness_allowance_unknown');
+  }
+  if (input.adhocInterimWageStatus === 'unknown') {
+    wageBasisWarnings.push('adhoc_interim_wage_unknown');
+  }
+  if (
+    input.dearnessAllowanceStatus === 'confirmed_zero' &&
+    safeDearness > 0
+  ) {
+    wageBasisWarnings.push('dearness_allowance_contradicts_confirmed_zero');
+  }
+  if (
+    input.adhocInterimWageStatus === 'confirmed_zero' &&
+    safeAdhoc > 0
+  ) {
+    wageBasisWarnings.push('adhoc_interim_contradicts_confirmed_zero');
+  }
+  const statutoryWageBasisVerified =
+    safeBasic > 0 && wageBasisWarnings.length === 0;
 
   const safeGross = Math.max(0, Number.isFinite(input.grossSalary) ? input.grossSalary : 0);
   const safeOtRate = Math.max(0, Number.isFinite(input.hourlyOtRate) ? input.hourlyOtRate : 0);
+  const { regime: lawRegime, effectiveDate: lawEffectiveDate } = resolveSettlementLawRegime(
+    input.separationDate,
+    input.lawRegimeOverride ?? 'auto_by_date'
+  );
+  const legalCoverage: SettlementLegalCoverage = input.legalCoverage ?? 'labour_act_worker';
+  const isFutureProjection = Boolean(
+    input.todayIso &&
+      parseIsoDateParts(input.todayIso) &&
+      parseIsoDateParts(input.separationDate) &&
+      compareIsoDates(input.separationDate, input.todayIso) > 0
+  );
+
   const elEligibility = resolveStatutoryEarnedLeaveEligibility({
     joinDate: input.joinDate,
     separationDate: input.separationDate,
   });
+  const alreadyEncashedLeaveDays = Math.max(
+    0,
+    Number.isFinite(input.alreadyEncashedLeaveDays ?? 0)
+      ? (input.alreadyEncashedLeaveDays ?? 0)
+      : 0
+  );
   const requestedLeaveDays = Math.max(
     0,
     Math.min(120, Number.isFinite(input.unavailedEarnedLeaveDays) ? input.unavailedEarnedLeaveDays : 0)
   );
-  // BLA Sec. 117(1): Statutory Earned Leave encashment requires valid join date and 12+ completed months.
-  const safeLeaveDays = elEligibility.isEligible ? requestedLeaveDays : 0;
+  // BLA Sec. 117(1): Statutory Earned Leave encashment requires valid join date, 12+ completed months, and Labour Act worker coverage.
+  const statutoryElAllowed =
+    elEligibility.isEligible && legalCoverage === 'labour_act_worker';
+  const safeLeaveDays = statutoryElAllowed
+    ? roundCurrency(Math.max(0, requestedLeaveDays - alreadyEncashedLeaveDays))
+    : 0;
   // Separate voluntary company/contractual benefit (user-entered BDT amount; never feeds into statutory EL days).
   const safeVoluntaryLeaveBenefit = normalizeNonNegativeCurrency(
     input.voluntaryCompanyLeaveBenefitAmount
+  );
+  const safeContractualBenefit = normalizeNonNegativeCurrency(
+    input.contractualServiceBenefitAmount
   );
   const safeWorkedDays = Math.max(
     0,
     Math.min(365, Number.isFinite(input.pendingWorkedDays) ? input.pendingWorkedDays : 0)
   );
   const safeOtHours = Math.max(0, Number.isFinite(input.pendingOtHours) ? input.pendingOtHours : 0);
-  const safeAllowances = Math.max(
-    0,
-    Number.isFinite(input.pendingAllowances ?? 0) ? (input.pendingAllowances ?? 0) : 0
+  const safeAllowances = normalizeNonNegativeCurrency(input.pendingAllowances);
+  const safeAlreadyPaidFestival = normalizeNonNegativeCurrency(input.alreadyPaidFestivalBonus);
+  const safeFestivalDue = roundCurrency(
+    Math.max(0, normalizeNonNegativeCurrency(input.festivalBonusDue) - safeAlreadyPaidFestival)
   );
-  const safeFestivalDue = Math.max(
-    0,
-    Number.isFinite(input.festivalBonusDue ?? 0) ? (input.festivalBonusDue ?? 0) : 0
-  );
-  const safeProvidentFund = Math.max(
-    0,
-    Number.isFinite(input.providentFundDue ?? 0) ? (input.providentFundDue ?? 0) : 0
-  );
-  const safeAdvance = Math.max(
-    0,
-    Number.isFinite(input.advanceDeduction ?? 0) ? (input.advanceDeduction ?? 0) : 0
-  );
-  const safeOtherDeduction = Math.max(
-    0,
-    Number.isFinite(input.otherDeduction ?? 0) ? (input.otherDeduction ?? 0) : 0
-  );
+  const safeConfirmedOtherDues = normalizeNonNegativeCurrency(input.confirmedOtherDues);
+
+  const hasPfSplit =
+    typeof input.pfEmployeeContribution === 'number' ||
+    typeof input.pfEmployerContribution === 'number';
+  const pfEmployeeContribution = normalizeNonNegativeCurrency(input.pfEmployeeContribution);
+  const pfEmployerContribution = normalizeNonNegativeCurrency(input.pfEmployerContribution);
+  const safeProvidentFund = hasPfSplit
+    ? roundCurrency(pfEmployeeContribution + pfEmployerContribution)
+    : normalizeNonNegativeCurrency(input.providentFundDue);
+
+  const safeAdvance = normalizeNonNegativeCurrency(input.advanceDeduction);
+  const safeOutstandingLoan = normalizeNonNegativeCurrency(input.outstandingLoanDeduction);
+  const safeOtherDeduction = normalizeNonNegativeCurrency(input.otherDeduction);
 
   const workerCategory: WorkerCategory = input.workerCategory ?? 'permanent_monthly';
   const noticePayWageBase: SettlementWageBase =
     input.noticePayWageBase === 'gross' ? 'gross' : 'basic_da';
+  const leaveEncashmentWageMode: LeaveEncashmentWageMode =
+    input.leaveEncashmentWageMode ??
+    (input.leaveEncashmentWageBase === 'basic_da' ? 'basic_da' : 'gross');
   const leaveEncashmentWageBase: SettlementWageBase =
-    input.leaveEncashmentWageBase === 'basic_da' ? 'basic_da' : 'gross';
+    leaveEncashmentWageMode === 'basic_da' ? 'basic_da' : 'gross';
 
   const tenure = elEligibility.tenure;
   const isValidRange = tenure.isValid;
 
-  // Under Bangladesh Labour Act (including 2025/2026 Amendments), 1+ year of permanent continuous service
-  // triggers statutory exit benefit / gratuity.
-  const serviceBenefitEligible =
-    isValidRange && !isTemporaryWorkerCategory(workerCategory) && tenure.years >= 1;
+  const eligibility = resolveServiceBenefitEligibility({
+    isValidRange,
+    reason: input.separationReason,
+    workerCategory,
+    tenureYears: tenure.years,
+    lawRegime,
+    legalCoverage,
+    dismissalGrossMisconductExcluded: input.dismissalGrossMisconductExcluded,
+  });
 
-  // Under BLA Sec. 2(65), once eligible, 6+ months in the final partial year counts as 1 full completed year.
-  const roundedUpBySixMonthRule = serviceBenefitEligible && tenure.months >= 6;
-  const statutoryCompletedYears = serviceBenefitEligible
-    ? tenure.years + (roundedUpBySixMonthRule ? 1 : 0)
+  // Strict statutory "part thereof exceeding six months" rule (Sec. 2(10), 19, 20(2)(c), 22, 26(4), 28).
+  // Sec. 27(4) resignation wording refers to "each completed year of continuous service" (no auto round-up unless gratuity comparison applies).
+  const strictlyExceedsSixMonths =
+    tenure.months > 6 || (tenure.months === 6 && tenure.days > 0);
+  const sixMonthAppliesToStatutoryReason =
+    input.separationReason !== 'resignation' && input.separationReason !== 'dismissal';
+  const serviceYearsForBand = isValidRange ? tenure.years : 0;
+  const statutoryYearsCount = eligibility.eligible
+    ? tenure.years + (sixMonthAppliesToStatutoryReason && strictlyExceedsSixMonths ? 1 : 0)
     : 0;
-
-  const serviceBenefitDaysPerYear = serviceBenefitEligible
-    ? resolveDaysPerYear({
-        reason: input.separationReason,
-        policy: input.gratuityPolicy,
-        completedYears: statutoryCompletedYears,
-      })
+  // Sec. 2(10) gratuity ALWAYS rounds up strictly exceeding six months.
+  const gratuityYearsCount = eligibility.eligible
+    ? tenure.years + (strictlyExceedsSixMonths ? 1 : 0)
     : 0;
 
   const dailyBasic = statutoryBasicBase / 30;
   const dailyGross = safeGross / 30;
 
-  const serviceBenefitAmount = serviceBenefitEligible
-    ? roundCurrency(dailyBasic * serviceBenefitDaysPerYear * statutoryCompletedYears)
+  const statutoryDaysPerYear = eligibility.eligible
+    ? resolveStatutoryDaysPerYear({
+        reason: input.separationReason,
+        lawRegime,
+        bandYears: serviceYearsForBand,
+        deathOnDuty: input.deathOnDuty,
+      })
+    : 0;
+  const statutoryOnlyBenefitAmount = eligibility.eligible
+    ? roundCurrency(dailyBasic * statutoryDaysPerYear * statutoryYearsCount)
     : 0;
 
-  const requiredNoticeDays = resolveRequiredNoticeDays(input.separationReason, workerCategory);
+  // Evaluate gratuity separately (NEVER sum statutory compensation + gratuity together).
+  const gratuityDaysPerYear = eligibility.eligible
+    ? resolveGratuityDaysPerYear(input.gratuityPolicy, gratuityYearsCount)
+    : 0;
+  const statutoryGratuityAmount = eligibility.eligible
+    ? roundCurrency(dailyBasic * gratuityDaysPerYear * gratuityYearsCount)
+    : 0;
+
+  const useGratuityWinner =
+    eligibility.eligible &&
+    input.gratuityPolicy !== 'statutory' &&
+    statutoryGratuityAmount > statutoryOnlyBenefitAmount;
+
+  const serviceBenefitEligible = eligibility.eligible;
+  const roundedUpBySixMonthRule = useGratuityWinner
+    ? strictlyExceedsSixMonths
+    : eligibility.eligible && sixMonthAppliesToStatutoryReason && strictlyExceedsSixMonths;
+  const sixMonthRuleApplies = useGratuityWinner
+    ? true
+    : sixMonthAppliesToStatutoryReason;
+  const statutoryCompletedYears = useGratuityWinner ? gratuityYearsCount : statutoryYearsCount;
+  const serviceBenefitDaysPerYear = useGratuityWinner ? gratuityDaysPerYear : statutoryDaysPerYear;
+  const statutoryWinnerAmount = useGratuityWinner
+    ? statutoryGratuityAmount
+    : statutoryOnlyBenefitAmount;
+
+  let serviceBenefitAmount = statutoryWinnerAmount;
+  let serviceBenefitBasis: FinalSettlementResult['serviceBenefitBasis'] = useGratuityWinner
+    ? 'gratuity_comparison'
+    : eligibility.eligible
+      ? 'statutory'
+      : 'none';
+  let serviceBenefitStatus: SettlementItemStatus = eligibility.status;
+
+  if (safeContractualBenefit > 0 && legalCoverage !== 'labour_act_worker') {
+    serviceBenefitAmount = safeContractualBenefit;
+    serviceBenefitBasis = 'contractual';
+    serviceBenefitStatus = 'confirmed';
+  } else if (
+    safeContractualBenefit > statutoryWinnerAmount &&
+    legalCoverage === 'labour_act_worker'
+  ) {
+    // Explicit contractual/company policy better than statutory minimum
+    serviceBenefitAmount = safeContractualBenefit;
+    serviceBenefitBasis = 'contractual';
+    serviceBenefitStatus = 'confirmed';
+  } else if (serviceBenefitAmount > 0 && !statutoryWageBasisVerified && serviceBenefitStatus === 'confirmed') {
+    serviceBenefitStatus = 'pending_confirmation';
+  }
+
+  const noticeExceptionSec16_7 =
+    input.separationReason === 'retrenchment' && Boolean(input.noticeExceptionSec16_7);
+  const requiredNoticeDays = resolveRequiredNoticeDays(input.separationReason, workerCategory, {
+    tenureYears: tenure.years,
+    noticeExceptionSec16_7,
+    legalCoverage,
+  });
   const noticeServedDays = input.noticeServedOrGiven
     ? requiredNoticeDays
     : Math.max(
@@ -643,12 +1049,27 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
       );
   const noticeShortfallDays = Math.max(0, requiredNoticeDays - noticeServedDays);
 
+  let sec16_7ExtraPayDays = 0;
+  let sec16_7ExtraPayAmount = 0;
+  if (
+    isValidRange &&
+    noticeExceptionSec16_7 &&
+    legalCoverage === 'labour_act_worker' &&
+    tenure.years >= 1
+  ) {
+    // BLA Sec. 20(3) proviso: when retrenchment follows Sec. 16(7), pay 15 days' additional wages instead of 30d notice.
+    sec16_7ExtraPayDays = 15;
+    sec16_7ExtraPayAmount = roundCurrency(
+      (noticePayWageBase === 'gross' ? dailyGross : dailyBasic) * 15
+    );
+  }
+
   let noticePayDays = 0;
   let noticePayAmount = 0;
   let resignationNoticeDeductionDays = 0;
   let resignationNoticeDeduction = 0;
 
-  if (isValidRange && noticeShortfallDays > 0) {
+  if (isValidRange && noticeShortfallDays > 0 && legalCoverage === 'labour_act_worker') {
     if (input.separationReason === 'retrenchment' || input.separationReason === 'termination') {
       noticePayDays = noticeShortfallDays;
       const noticeRate = noticePayWageBase === 'gross' ? dailyGross : dailyBasic;
@@ -658,15 +1079,57 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
           : roundCurrency(noticeRate * noticePayDays);
     } else if (input.separationReason === 'resignation') {
       resignationNoticeDeductionDays = noticeShortfallDays;
-      // Under BLA Sec. 27, worker notice shortfall deduction is calculated on Basic + Dearness Allowance.
+      // Under BLA Sec. 27, worker notice shortfall deduction is calculated on statutory basic wage base.
       resignationNoticeDeduction = roundCurrency(dailyBasic * resignationNoticeDeductionDays);
     }
   }
 
-  // BLA Sec. 119 mandates full-time wages (excluding OT & bonus) for Earned Leave encashment;
-  // factories paying Basic+DA only can toggle leaveEncashmentWageBase to 'basic_da'.
-  const leaveDailyRate = leaveEncashmentWageBase === 'basic_da' ? dailyBasic : dailyGross;
-  const leaveEncashmentAmount = roundCurrency(leaveDailyRate * safeLeaveDays);
+  // Earned Leave encashment — reuse Sec. 119(1) calculator from festivalHolidayEngine when selected
+  let leaveEncashmentAmount = 0;
+  let leaveEncashmentStatus: SettlementItemStatus = statutoryElAllowed
+    ? 'estimated'
+    : legalCoverage === 'unverified'
+      ? 'pending_confirmation'
+      : 'not_applicable';
+  let leaveEncashmentDailyRate: number | null = null;
+  let leaveEncashmentDenominatorDays: number | null = null;
+  let leaveEncashmentSource: FinalSettlementResult['leaveEncashmentSource'] = 'not_applicable';
+
+  if (statutoryElAllowed && safeLeaveDays > 0) {
+    if (leaveEncashmentWageMode === 'sec119') {
+      const sec119Res: FestivalSec119WageBreakdown = resolveSec119TwoDayCompensatoryWage({
+        festivalDate: input.separationDate,
+        input: input.sec119LeaveWageInput ?? null,
+      });
+      if (sec119Res.status === 'verified_statutory' && sec119Res.dailyAverageWage !== null) {
+        leaveEncashmentDailyRate = sec119Res.dailyAverageWage;
+        leaveEncashmentDenominatorDays = sec119Res.denominatorActualWorkedDays;
+        leaveEncashmentAmount = roundCurrency(sec119Res.dailyAverageWage * safeLeaveDays);
+        leaveEncashmentStatus = 'confirmed';
+        leaveEncashmentSource = 'sec119_verified';
+      } else {
+        leaveEncashmentAmount = 0;
+        leaveEncashmentStatus = 'insufficient_data';
+        leaveEncashmentSource = 'insufficient_data';
+      }
+    } else if (leaveEncashmentWageMode === 'basic_da') {
+      leaveEncashmentDailyRate = roundCurrency(dailyBasic);
+      leaveEncashmentDenominatorDays = 30;
+      leaveEncashmentAmount = roundCurrency(dailyBasic * safeLeaveDays);
+      leaveEncashmentStatus = 'estimated';
+      leaveEncashmentSource = 'policy_basic_da_30';
+    } else {
+      leaveEncashmentDailyRate = roundCurrency(dailyGross);
+      leaveEncashmentDenominatorDays = 30;
+      leaveEncashmentAmount = roundCurrency(dailyGross * safeLeaveDays);
+      leaveEncashmentStatus = 'estimated';
+      leaveEncashmentSource = 'policy_gross_30';
+    }
+  } else if (statutoryElAllowed && safeLeaveDays === 0) {
+    leaveEncashmentStatus = 'not_applicable';
+    leaveEncashmentSource = 'not_applicable';
+  }
+
   const pendingWagesAmount = roundCurrency(dailyGross * safeWorkedDays);
   const hasExplicitPendingOtAmount =
     typeof input.pendingOtAmount === 'number' &&
@@ -681,45 +1144,260 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     ? Array.from(new Set(input.uncertainOtDates.filter((d) => typeof d === 'string' && d.trim()))).sort()
     : [];
 
+  // Build typed line-item summary separating confirmed / estimated / pending_confirmation / insufficient_data
+  const lineItems: SettlementLineItemSummary[] = [
+    {
+      key: 'service_benefit',
+      direction: 'earning',
+      amount: serviceBenefitAmount,
+      status: serviceBenefitStatus,
+      provenance:
+        serviceBenefitBasis === 'contractual'
+          ? 'contractual'
+          : serviceBenefitBasis === 'gratuity_comparison'
+            ? 'gratuity_comparison'
+            : 'statutory',
+      legalRef: LEGAL_SECTIONS_BY_REGIME[lawRegime][input.separationReason],
+    },
+  ];
+  if (noticePayAmount > 0) {
+    lineItems.push({
+      key: 'notice_pay',
+      direction: 'earning',
+      amount: noticePayAmount,
+      status: statutoryWageBasisVerified ? 'confirmed' : 'pending_confirmation',
+      provenance: 'statutory',
+    });
+  }
+  if (sec16_7ExtraPayAmount > 0) {
+    lineItems.push({
+      key: 'sec16_7_extra_pay',
+      direction: 'earning',
+      amount: sec16_7ExtraPayAmount,
+      status: statutoryWageBasisVerified ? 'confirmed' : 'pending_confirmation',
+      provenance: 'statutory',
+      legalRef: 'BLA Sec. 20(3) / Sec. 16(7)',
+    });
+  }
+  lineItems.push({
+    key: 'leave_encashment',
+    direction: 'earning',
+    amount: leaveEncashmentAmount,
+    status: leaveEncashmentStatus,
+    provenance:
+      leaveEncashmentSource === 'sec119_verified' ||
+      leaveEncashmentSource === 'insufficient_data'
+        ? 'statutory'
+        : 'estimated',
+    legalRef: 'BLA Sec. 117 & Sec. 119(1)',
+  });
+  if (safeVoluntaryLeaveBenefit > 0) {
+    lineItems.push({
+      key: 'voluntary_leave_benefit',
+      direction: 'earning',
+      amount: safeVoluntaryLeaveBenefit,
+      status: 'confirmed',
+      provenance: 'company_policy',
+    });
+  }
+  if (pendingWagesAmount > 0) {
+    lineItems.push({
+      key: 'pending_wages',
+      direction: 'earning',
+      amount: pendingWagesAmount,
+      status: 'estimated',
+      provenance: 'app_record',
+    });
+  }
+  if (pendingOtAmount > 0) {
+    const otStatus: SettlementItemStatus =
+      pendingOtAmountSource === 'authoritative_resolved' && uncertainOtDates.length === 0
+        ? 'confirmed'
+        : uncertainOtDates.length > 0
+          ? 'pending_confirmation'
+          : 'estimated';
+    const otProvenance: SettlementLineProvenance =
+      pendingOtAmountSource === 'authoritative_resolved' ? 'app_record' : 'estimated';
+    lineItems.push({
+      key: 'pending_ot',
+      direction: 'earning',
+      amount: pendingOtAmount,
+      status: otStatus,
+      provenance: otProvenance,
+    });
+  }
+  if (safeAllowances > 0) {
+    lineItems.push({
+      key: 'pending_allowances',
+      direction: 'earning',
+      amount: safeAllowances,
+      status: 'confirmed',
+      provenance: 'app_record',
+    });
+  }
+  if (safeFestivalDue > 0) {
+    lineItems.push({
+      key: 'festival_bonus',
+      direction: 'earning',
+      amount: safeFestivalDue,
+      status: 'confirmed',
+      provenance: 'user_entered',
+    });
+  }
+  if (safeConfirmedOtherDues > 0) {
+    lineItems.push({
+      key: 'confirmed_other_dues',
+      direction: 'earning',
+      amount: safeConfirmedOtherDues,
+      status: 'confirmed',
+      provenance: 'contractual',
+    });
+  }
+  if (safeProvidentFund > 0) {
+    lineItems.push({
+      key: 'provident_fund',
+      direction: 'earning',
+      amount: safeProvidentFund,
+      status: 'confirmed',
+      provenance: 'user_entered',
+    });
+  }
+  if (resignationNoticeDeduction > 0) {
+    lineItems.push({
+      key: 'resignation_notice_deduction',
+      direction: 'deduction',
+      amount: resignationNoticeDeduction,
+      status: statutoryWageBasisVerified ? 'confirmed' : 'pending_confirmation',
+      provenance: 'statutory',
+      legalRef: 'BLA Sec. 27',
+    });
+  }
+  if (safeAdvance > 0) {
+    lineItems.push({
+      key: 'advance_deduction',
+      direction: 'deduction',
+      amount: safeAdvance,
+      status: 'confirmed',
+      provenance: 'user_entered',
+    });
+  }
+  if (safeOutstandingLoan > 0) {
+    lineItems.push({
+      key: 'outstanding_loan_deduction',
+      direction: 'deduction',
+      amount: safeOutstandingLoan,
+      status: 'confirmed',
+      provenance: 'user_entered',
+    });
+  }
+  if (safeOtherDeduction > 0) {
+    lineItems.push({
+      key: 'other_deduction',
+      direction: 'deduction',
+      amount: safeOtherDeduction,
+      status: 'confirmed',
+      provenance: 'user_entered',
+    });
+  }
+
+  const confirmedEarnings = roundCurrency(
+    lineItems
+      .filter((i) => i.direction === 'earning' && i.status === 'confirmed')
+      .reduce((s, i) => s + i.amount, 0)
+  );
+  const estimatedEarnings = roundCurrency(
+    lineItems
+      .filter((i) => i.direction === 'earning' && i.status === 'estimated')
+      .reduce((s, i) => s + i.amount, 0)
+  );
+  const pendingEarnings = roundCurrency(
+    lineItems
+      .filter(
+        (i) =>
+          i.direction === 'earning' &&
+          (i.status === 'pending_confirmation' || i.status === 'insufficient_data')
+      )
+      .reduce((s, i) => s + i.amount, 0)
+  );
+  const confirmedDeductions = roundCurrency(
+    lineItems
+      .filter((i) => i.direction === 'deduction' && i.status === 'confirmed')
+      .reduce((s, i) => s + i.amount, 0)
+  );
+  const estimatedDeductions = roundCurrency(
+    lineItems
+      .filter((i) => i.direction === 'deduction' && i.status !== 'confirmed')
+      .reduce((s, i) => s + i.amount, 0)
+  );
+  const confirmedNetSettlement = roundCurrency(confirmedEarnings - confirmedDeductions);
+
   const totalEarnings = roundCurrency(
     serviceBenefitAmount +
       noticePayAmount +
+      sec16_7ExtraPayAmount +
       leaveEncashmentAmount +
       safeVoluntaryLeaveBenefit +
       pendingWagesAmount +
       pendingOtAmount +
       safeAllowances +
       safeFestivalDue +
+      safeConfirmedOtherDues +
       safeProvidentFund
   );
 
   const totalDeductions = roundCurrency(
-    safeAdvance + safeOtherDeduction + resignationNoticeDeduction
+    safeAdvance + safeOutstandingLoan + safeOtherDeduction + resignationNoticeDeduction
   );
-  const netSettlement = roundCurrency(Math.max(0, totalEarnings - totalDeductions));
+  const rawNetSettlement = roundCurrency(totalEarnings - totalDeductions);
+  const excessDeductionAmount = rawNetSettlement < 0 ? roundCurrency(Math.abs(rawNetSettlement)) : 0;
+  const hasExcessDeduction = excessDeductionAmount > 0;
+  const netSettlement = roundCurrency(Math.max(0, rawNetSettlement));
 
   return {
     isValidRange,
+    isFutureProjection,
+    lawRegime,
+    lawEffectiveDate,
+    legalCoverage,
     tenure,
+    serviceYearsForBand,
+    sixMonthRuleApplies,
     statutoryCompletedYears,
     roundedUpBySixMonthRule,
     workerCategory,
     serviceBenefitEligible,
+    serviceBenefitStatus,
+    serviceBenefitBasis,
     serviceBenefitDaysPerYear,
+    statutoryOnlyBenefitAmount,
+    statutoryGratuityAmount,
+    contractualServiceBenefitAmount: safeContractualBenefit,
     serviceBenefitAmount,
     dearnessAllowance: roundCurrency(safeDearness),
+    adhocInterimWage: roundCurrency(safeAdhoc),
     statutoryBasicBase,
+    statutoryWageBasisVerified,
+    wageBasisWarnings,
     requiredNoticeDays,
     noticeServedDays,
     noticeShortfallDays,
+    noticeExceptionSec16_7,
+    sec16_7ExtraPayDays,
+    sec16_7ExtraPayAmount,
     noticePayWageBase,
     noticePayDays,
     noticePayAmount,
     resignationNoticeDeductionDays,
     resignationNoticeDeduction,
     statutoryEarnedLeaveEligibility: elEligibility.status,
-    statutoryEarnedLeaveEligible: elEligibility.isEligible,
+    statutoryEarnedLeaveEligible: statutoryElAllowed,
     leaveEncashmentWageBase,
+    leaveEncashmentWageMode,
+    leaveEncashmentStatus,
+    leaveEncashmentDailyRate,
+    leaveEncashmentDenominatorDays,
+    leaveEncashmentSource,
+    alreadyEncashedLeaveDays,
     leaveEncashmentDays: safeLeaveDays,
     leaveEncashmentAmount,
     voluntaryCompanyLeaveBenefitAmount: safeVoluntaryLeaveBenefit,
@@ -728,18 +1406,33 @@ export function calculateFinalSettlement(input: FinalSettlementInput): FinalSett
     pendingOtHours: safeOtHours,
     pendingOtAmount,
     pendingOtAmountSource,
-    pendingAllowances: roundCurrency(safeAllowances),
+    pendingAllowances: safeAllowances,
     uncertainOtDates,
-    festivalBonusDue: roundCurrency(safeFestivalDue),
-    providentFundDue: roundCurrency(safeProvidentFund),
-    advanceDeduction: roundCurrency(safeAdvance),
-    otherDeduction: roundCurrency(safeOtherDeduction),
+    festivalBonusDue: safeFestivalDue,
+    alreadyPaidFestivalBonus: safeAlreadyPaidFestival,
+    confirmedOtherDues: safeConfirmedOtherDues,
+    pfEmployeeContribution,
+    pfEmployerContribution,
+    providentFundDue: safeProvidentFund,
+    advanceDeduction: safeAdvance,
+    outstandingLoanDeduction: safeOutstandingLoan,
+    otherDeduction: safeOtherDeduction,
     totalEarnings,
     totalDeductions,
+    rawNetSettlement,
+    excessDeductionAmount,
+    hasExcessDeduction,
     netSettlement,
+    confirmedEarnings,
+    estimatedEarnings,
+    pendingEarnings,
+    confirmedDeductions,
+    estimatedDeductions,
+    confirmedNetSettlement,
+    lineItems,
     paymentDeadlineWorkingDays: 30, // BLA Sec. 30 & Sec. 123(2) final F&F settlement & exit wages ceiling
     wagesPaymentDeadlineWorkingDays: 30, // BLA Sec. 123(2) post-termination unpaid wages ceiling (Sec. 123(1) is 7d for regular cycles)
-    legalSectionRef: LEGAL_SECTIONS[input.separationReason],
+    legalSectionRef: LEGAL_SECTIONS_BY_REGIME[lawRegime][input.separationReason],
   };
 }
 
@@ -1820,8 +2513,14 @@ export function formatSettlementShareText(params: {
   );
 
   if (language === 'bn') {
+    const regimeTitleBn =
+      result.lawRegime === 'amended_2026'
+        ? 'সংশোধিত শ্রম আইন ২০২৬'
+        : result.lawRegime === 'ordinance_2025'
+          ? 'শ্রম (সংশোধন) অধ্যাদেশ ২০২৫'
+          : 'বাংলাদেশ শ্রম আইন ২০০৬';
     const lines = [
-      `BetonHisab (বেতন হিসাব) — চূড়ান্ত পাওনা হিসাব (সংশোধিত শ্রম আইন ২০২৬)`,
+      `BetonHisab (বেতন হিসাব) — চূড়ান্ত পাওনা হিসাব (${regimeTitleBn})`,
       `নাম: ${safeName} (আইডি: ${safeId})`,
       `কারখানা: ${safeFactory}`,
       ...(safeRole ? [`পদবি / রোল: ${safeRole}`] : []),
@@ -1850,6 +2549,11 @@ export function formatSettlementShareText(params: {
             `নোটিশ পে (${formatNumberLocalized(result.noticePayDays, 'bn')} দিন): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'bn', 0))}`,
           ]
         : []),
+      ...(result.sec16_7ExtraPayAmount > 0
+        ? [
+            `অতিরিক্ত ১৫ দিনের মজুরি (ধারা ২০(৩)/১৬(৭)): ${maskBreak(formatCurrencyBDT(result.sec16_7ExtraPayAmount, 'bn', 0))}`,
+          ]
+        : []),
       `আইনগত অব্যবহৃত অর্জিত ছুটি নগদায়ন (${formatNumberLocalized(result.leaveEncashmentDays, 'bn', 1)} দিন): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'bn', 0))}`,
       ...(result.voluntaryCompanyLeaveBenefitAmount > 0
         ? [
@@ -1866,9 +2570,19 @@ export function formatSettlementShareText(params: {
       ...(result.festivalBonusDue > 0
         ? [`বকেয়া উৎসব বোনাস: ${maskBreak(formatCurrencyBDT(result.festivalBonusDue, 'bn', 0))}`]
         : []),
+      ...(result.confirmedOtherDues > 0
+        ? [
+            `অন্যান্য নিশ্চিত প্রাপ্য: ${maskBreak(formatCurrencyBDT(result.confirmedOtherDues, 'bn', 0))}`,
+          ]
+        : []),
       ...(result.providentFundDue > 0
         ? [
             `প্রভিডেন্ট ফান্ড (নিজ + মালিক): ${maskBreak(formatCurrencyBDT(result.providentFundDue, 'bn', 0))}`,
+          ]
+        : []),
+      ...(result.outstandingLoanDeduction > 0
+        ? [
+            `ঋণ কর্তন: ${maskBreak(`-${formatCurrencyBDT(result.outstandingLoanDeduction, 'bn', 0)}`)}`,
           ]
         : []),
       ...(result.totalDeductions > 0
@@ -1876,13 +2590,27 @@ export function formatSettlementShareText(params: {
         : []),
       `----------------------------`,
       `সর্বমোট প্রাপ্য (নিট): ${safeNet}`,
+      ...(result.estimatedEarnings > 0 || result.pendingEarnings > 0
+        ? [
+            `নিশ্চিত নিট: ${maskBreak(formatCurrencyBDT(result.confirmedNetSettlement, 'bn', 0))} | আনুমানিক: ${maskBreak(formatCurrencyBDT(result.estimatedEarnings, 'bn', 0))} | অনিশ্চিত/অপেক্ষমাণ: ${maskBreak(formatCurrencyBDT(result.pendingEarnings, 'bn', 0))}`,
+          ]
+        : []),
+      ...(result.hasExcessDeduction
+        ? [
+            `সতর্কতা: মোট কর্তন মোট প্রাপ্যের চেয়ে ${maskBreak(formatCurrencyBDT(result.excessDeductionAmount, 'bn', 0))} বেশি (প্রকৃত নিট: ${maskBreak(formatCurrencyBDT(result.rawNetSettlement, 'bn', 0))})।`,
+          ]
+        : []),
+      ...(result.isFutureProjection
+        ? [`দ্রষ্টব্য: এটি ভবিষ্যৎ তারিখের প্রাক্কলন (সম্পন্ন হিসাব নয়)।`]
+        : []),
+      `আইনগত রেফারেন্স: ${result.legalSectionRef}`,
       `আইনগত সময়সীমা: চাকরি অবসানে বকেয়া মজুরি ও সকল চূড়ান্ত পাওনা ৩০ কর্মদিবসের মধ্যে পরিশোধ বাধ্যতামূলক (ধারা ৩০ ও ধারা ১২৩(২); নিয়মিত মাসিক মজুরি ৭ কর্মদিবস — ধারা ১২৩(১))।`,
     ];
     return lines.join('\n');
   }
 
   const lines = [
-    `BetonHisab — Final Settlement Estimate (Bangladesh Labour Act, Amended 2026)`,
+    `BetonHisab — Final Settlement Estimate (${result.lawRegime === 'amended_2026' ? 'Bangladesh Labour Act, Amended 2026' : result.lawRegime === 'ordinance_2025' ? 'Bangladesh Labour Act, Ordinance 2025' : 'Bangladesh Labour Act, 2006'})`,
     `Worker: ${safeName} (ID: ${safeId})`,
     `Factory: ${safeFactory}`,
     ...(safeRole ? [`Role: ${safeRole}`] : []),
@@ -1908,6 +2636,11 @@ export function formatSettlementShareText(params: {
           `Notice Pay (${result.noticePayDays} days): ${maskBreak(formatCurrencyBDT(result.noticePayAmount, 'en', 0))}`,
         ]
       : []),
+    ...(result.sec16_7ExtraPayAmount > 0
+      ? [
+          `Additional 15 Days Wages (Sec. 20(3)/16(7)): ${maskBreak(formatCurrencyBDT(result.sec16_7ExtraPayAmount, 'en', 0))}`,
+        ]
+      : []),
     `Statutory Earned Leave Encashment (${result.leaveEncashmentDays} days): ${maskBreak(formatCurrencyBDT(result.leaveEncashmentAmount, 'en', 0))}`,
     ...(result.voluntaryCompanyLeaveBenefitAmount > 0
       ? [
@@ -1924,9 +2657,19 @@ export function formatSettlementShareText(params: {
     ...(result.festivalBonusDue > 0
       ? [`Due Festival Bonus: ${maskBreak(formatCurrencyBDT(result.festivalBonusDue, 'en', 0))}`]
       : []),
+    ...(result.confirmedOtherDues > 0
+      ? [
+          `Other Confirmed Dues: ${maskBreak(formatCurrencyBDT(result.confirmedOtherDues, 'en', 0))}`,
+        ]
+      : []),
     ...(result.providentFundDue > 0
       ? [
           `Provident Fund (Own + Employer): ${maskBreak(formatCurrencyBDT(result.providentFundDue, 'en', 0))}`,
+        ]
+      : []),
+    ...(result.outstandingLoanDeduction > 0
+      ? [
+          `Outstanding Loan: ${maskBreak(`-${formatCurrencyBDT(result.outstandingLoanDeduction, 'en', 0)}`)}`,
         ]
       : []),
     ...(result.totalDeductions > 0
@@ -1934,6 +2677,20 @@ export function formatSettlementShareText(params: {
       : []),
     `----------------------------`,
     `Net Payable Settlement: ${safeNet}`,
+    ...(result.estimatedEarnings > 0 || result.pendingEarnings > 0
+      ? [
+          `Confirmed Net: ${maskBreak(formatCurrencyBDT(result.confirmedNetSettlement, 'en', 0))} | Estimated: ${maskBreak(formatCurrencyBDT(result.estimatedEarnings, 'en', 0))} | Pending/Unverified: ${maskBreak(formatCurrencyBDT(result.pendingEarnings, 'en', 0))}`,
+        ]
+      : []),
+    ...(result.hasExcessDeduction
+      ? [
+          `Warning: Deductions exceed earnings by ${maskBreak(formatCurrencyBDT(result.excessDeductionAmount, 'en', 0))} (Raw Net: ${maskBreak(formatCurrencyBDT(result.rawNetSettlement, 'en', 0))}).`,
+        ]
+      : []),
+    ...(result.isFutureProjection
+      ? [`Note: Future-dated projection (not a completed settlement).`]
+      : []),
+    `Legal Reference: ${result.legalSectionRef}`,
     `Legal Deadline: All post-separation wages & final settlement dues are payable within 30 working days (Sec. 30 & Sec. 123(2); regular monthly wage cycle is 7 working days under Sec. 123(1)).`,
   ];
   return lines.join('\n');

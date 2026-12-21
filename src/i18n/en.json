@@ -1088,23 +1088,29 @@
     "countedYearsLabel": "Counted Service",
     "yearsValue": "{{years}} yrs",
     "notEligibleYetShort": "Benefit not triggered",
-    "sixMonthRuleTitle": "6-Month Full-Year Rule (Sec. 2(65))",
-    "sixMonthRuleBody": "Once 1+ year of service is reached, working 6 months (180+ days) or more in your final partial year rounds up to 1 full completed year.",
-    "sixMonthRoundedNotice": "Rounded up by 1 year under Sec. 2(65) because your final partial year reached 6+ months.",
+    "sixMonthRuleTitle": "Exceeding 6 Months Rule (Sec. 2(10), 19, 20, 22, 26, 28)",
+    "sixMonthRuleBody": "For gratuity (Sec. 2(10)), retrenchment (Sec. 20), discharge (Sec. 22), termination (Sec. 26), retirement (Sec. 28), and death (Sec. 19), a final partial year strictly exceeding 6 months counts as 1 full year. Pure Sec. 27(4) resignation uses completed years only.",
+    "sixMonthRoundedNotice": "Rounded up by 1 year because your final partial year strictly exceeded 6 months under the applicable provision / Sec. 2(10) gratuity.",
     "reasonHeading": "Reason for Separation",
-    "reasonInfoTitle": "How Separation Reason Changes Pay (2026)",
-    "reasonInfoBody": "Under amended Sec. 27(4), permanent workers resigning after 1+ year receive 7 days/yr (1–3 yrs), 15 days/yr (>3 to <10 yrs), and 30 days/yr (10+ yrs). Retrenchment (Sec. 20) & Employer Termination (Sec. 26) pay 30 days' (Basic + DA)/yr after 1+ year plus notice pay.",
+    "reasonInfoTitle": "How Separation Reason Changes Pay (Date-Effective)",
+    "reasonInfoBody": "Amended Sec. 27(4) (effective 17 Nov 2025 / Act 43 of 2026) pays permanent resigning workers 7d/yr (1–3 yrs), 15d/yr (>3 to <10 yrs), and 30d/yr (10+ yrs). Before 17 Nov 2025, legacy BLA 2006 pays 0 (<5 yrs), 14d/yr (5–<10 yrs), and 30d/yr (10+ yrs). Retrenchment (Sec. 20), discharge (Sec. 22), and death (Sec. 19) cover eligible temporary workers too.",
     "reasons": {
       "resignation": "Voluntary Resignation",
       "retrenchment": "Retrenchment / Closure",
       "termination": "Employer Termination",
-      "retirement": "Retirement (Age 60)"
+      "retirement": "Retirement (Age 60)",
+      "discharge": "Discharge (Medical)",
+      "dismissal": "Dismissal (Sec. 23)",
+      "death": "Death in Service"
     },
     "reasonLaw": {
-      "resignation": "Sec. 27(4) · 1+ yr (7/15/30d/yr)",
-      "retrenchment": "Sec. 20 · 30 days/yr after 1+ yr",
+      "resignation": "Sec. 27(4) · Date-effective tiers",
+      "retrenchment": "Sec. 20 · 30d/yr (incl. temp >=1 yr)",
       "termination": "Sec. 26 · Benefit + Notice Pay",
-      "retirement": "Sec. 28 · 30 days/yr after 1+ yr"
+      "retirement": "Sec. 28 · 30 days/yr after 1+ yr",
+      "discharge": "Sec. 22 · 30d/yr (medical incapacity)",
+      "dismissal": "Sec. 23(3) · 15d/yr unless excluded",
+      "death": "Sec. 19 · 30d/yr (45d/yr on duty)"
     },
     "workerCategoryLabel": "Employment Category (BLA Sec. 4, 20, 26, 27)",
     "workerCategoryInfoTitle": "Permanent vs Temporary Worker Rules",
@@ -1163,8 +1169,9 @@
     "leaveWageBaseLabel": "Earned Leave Encashment Rate",
     "sec119Tag": "BLA Sec. 119 Default",
     "leaveWageBases": {
-      "gross": "Gross Wage (Sec. 119 Law)",
-      "basic_da": "Basic + DA (Factory Policy)"
+      "gross": "Gross Wage / 30 (Est.)",
+      "basic_da": "Basic + DA / 30 (Policy)",
+      "sec119": "Sec. 119(1) Verified Avg."
     },
     "noticeWageBaseLabel": "Employer Notice Pay Rate (Sec. 20 / 26)",
     "noticeWageBases": {
@@ -1264,7 +1271,77 @@
     "viewResultBtn": "View Final Settlement",
     "calculateBtn": "Calculate Final Settlement",
     "recalculateBtn": "Recalculate Final Settlement",
-    "calculatingStep1": "Verifying tenure & Sec. 2(65)...",
+    "calculatingStep1": "Verifying tenure, law regime & eligibility...",
+    "lawRegimes": {
+      "legacy_2006": "BLA 2006 (Pre-17 Nov 2025)",
+      "ordinance_2025": "BLA Ord. 2025 (17 Nov 2025–9 Apr 2026)",
+      "amended_2026": "BLA Act 43/2026 (From 10 Apr 2026)"
+    },
+    "futureProjectionNote": "Future-dated projection — separation date is after today, so results are not a completed settlement.",
+    "legalCoverageLabel": "Legal Coverage (BLA Sec. 2(65) Worker Definition)",
+    "legalCoverages": {
+      "labour_act_worker": "Labour Act Worker",
+      "contract_employee": "Contract / Exempt Staff",
+      "unverified": "Needs Confirmation"
+    },
+    "legalCoverageContractNote": "Contractual or exempt staff do not automatically receive statutory Labour Act severance or notice deductions — enter any confirmed contractual benefit in Step 3.",
+    "legalCoverageUnverifiedNote": "Coverage is unverified, so statutory severance is held as pending confirmation instead of confirmed payable.",
+    "sec16_7ToggleLabel": "Retrenchment follows Sec. 16(7) exception (0 notice + 15 days' additional wages)",
+    "sec16_7ExtraPayLine": "Additional Wages — Sec. 20(3)/16(7) ({{days}}d)",
+    "dismissalStatusLabel": "Dismissal Gross Misconduct Status (Sec. 23(3) / 23(4))",
+    "dismissalStatuses": {
+      "pending": "Pending Review",
+      "eligible": "Eligible (15d/yr)",
+      "excluded": "Excluded (Sec. 23(4)(b)/(g))"
+    },
+    "dismissalPendingNote": "Dismissal compensation under Act 43/2026 Sec. 23(3) is pending confirmation until gross misconduct exclusion (Sec. 23(4)(b)/(g)) is verified.",
+    "deathTypeLabel": "Cause of Death (BLA Sec. 19)",
+    "deathTypes": {
+      "normal": "Normal Death (30d/yr)",
+      "on_duty": "Workplace Accident / On Duty (45d/yr)"
+    },
+    "adhocInterimWageLabel": "Ad-Hoc / Interim Wage (৳)",
+    "contractualServiceBenefitLabel": "Confirmed Contractual / Policy Benefit (৳)",
+    "contractualServiceBenefitHint": "Optional. If your contract or company policy guarantees a higher exit benefit than the statutory minimum, enter it here (never summed with statutory severance).",
+    "serviceBenefitContractualLine": "Contractual / Policy Exit Benefit",
+    "sec119Inputs": {
+      "title": "Preceding-Month Verified Daily Average (BLA Sec. 119(1))",
+      "hint": "Excludes overtime and bonus. Never divides by 26 or 30 automatically — all components must be confirmed or marked zero.",
+      "fullTimeWagesLabel": "Preceding-Month Full-Time Wages (৳)",
+      "workedDaysLabel": "Actual Days Worked in Preceding Month",
+      "daStatusLabel": "DA Status",
+      "adhocStatusLabel": "Ad-Hoc/Interim Status",
+      "foodGrainStatusLabel": "Food-Grain Proviso",
+      "foodGrainAmountLabel": "Food-Grain Cash Equivalent (৳)",
+      "componentStatuses": {
+        "unknown": "Unknown",
+        "confirmed_zero": "Confirmed 0",
+        "amount_entered": "Entered"
+      },
+      "foodGrainStatuses": {
+        "unknown": "Unknown",
+        "not_applicable": "Not Applicable",
+        "applicable": "Applicable"
+      },
+      "verifiedResult": "Verified Sec. 119(1) rate: {{rate}}/day (÷ {{days}} actual days).",
+      "incompleteWarning": "Incomplete Sec. 119(1) inputs — leave encashment stays 0 (insufficient data) rather than estimating with /30."
+    },
+    "alreadyEncashedLeaveLabel": "Already Encashed EL (Days)",
+    "alreadyPaidFestivalBonusLabel": "Already Paid Festival Bonus (৳)",
+    "confirmedOtherDuesLabel": "Other Confirmed Dues (৳)",
+    "confirmedOtherDuesLine": "Other Confirmed Dues",
+    "outstandingLoanLabel": "Outstanding Loan Deduction (৳)",
+    "outstandingLoanLine": "Outstanding Loan Deduction",
+    "pfEmployeeLabel": "PF — Employee Share (৳)",
+    "pfEmployerLabel": "PF — Employer Share (৳)",
+    "excessDeductionWarning": "Deductions exceed earnings by {{excess}} (raw net: {{rawNet}}). Verify deductions before accepting zero payable.",
+    "confirmedSummaryLine": "Confirmed net: {{confirmed}} · Estimated: {{estimated}} · Pending: {{pending}}",
+    "festivalPendingDaysNote": "{{days}} festival holiday duty day(s) still lack verified Sec. 119(1) wage basis or attendance review — excluded from confirmed unpaid totals.",
+    "temporaryRetrenchmentNote": "Eligible temporary worker (1+ yr): covered for Sec. 20 retrenchment / Sec. 22 discharge / Sec. 19 death compensation and Sec. 20 notice.",
+    "serviceBenefitPendingNote": "Service benefit is pending confirmation (verify legal coverage, wage basis, or dismissal review status before treating as confirmed payable).",
+    "contractEmployeeSummary": "Contract/exempt staff — statutory severance is not auto-applied. Contractual benefits, pending wages, and confirmed dues are included.",
+    "legacyResignationUnder5Note": "Under legacy BLA 2006 (pre-17 Nov 2025), voluntary resignation under 5 completed years does not trigger statutory Sec. 27(4) benefit.",
+    "wageBasisUnknownNote": "Wage component status is incomplete; statutory benefit is held as pending confirmation.",
     "calculatingStep2": "Computing service benefit & gratuity...",
     "calculatingStep3": "Reconciling earned leave & unpaid OT...",
     "calculatingStep4": "Compiling lifetime OT & worker profile...",
