@@ -521,6 +521,10 @@ export const ProfilePage: React.FC = () => {
       toast.error(t('profile.companyCloudFailedError', { name: res.company.name }));
       return;
     }
+    if (res.status === 'local_only') {
+      toast(t('profile.companySavedLocallyToast', { name: res.company.name }));
+      return;
+    }
     toast.success(t('profile.customAddedToast', { name: res.company.name }));
   };
 
@@ -530,14 +534,20 @@ export const ProfilePage: React.FC = () => {
     if (companyId) {
       const res = await addCompanyBranch(companyId, clean);
       if (res.status === 'session_changed') return;
+      setBranch(clean);
       if (res.status === 'cloud_failed') {
-        setBranch(clean);
         toast.error(t('profile.branchCloudFailedError', { name: clean }));
         return;
       }
+      if (res.status === 'local_only') {
+        toast(t('profile.branchSavedLocallyToast', { name: clean }));
+        return;
+      }
+      toast.success(t('profile.customAddedToast', { name: clean }));
+      return;
     }
     setBranch(clean);
-    toast.success(t('profile.customAddedToast', { name: clean }));
+    toast(t('profile.branchSavedLocallyToast', { name: clean }));
   };
 
   const handleAddCustomGrade = (gradeLabel: string) => {

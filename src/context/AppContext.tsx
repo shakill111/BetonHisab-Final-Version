@@ -99,7 +99,6 @@ import {
   areNamesDuplicate,
   isSafeImageUrl,
   isValidIsoDate,
-  normalizeCompanyOrBranchName,
   sanitizeNonNegativeNumber,
   sanitizePositiveOrNull,
 } from '../utils/profileValidation';
@@ -110,6 +109,14 @@ import {
   createProfileWriteCoordinator,
   persistProfileSnapshotToSupabase,
 } from '../utils/profilePersistenceQueue';
+import {
+  type CompanyCloudClient,
+  type CompanyWithProvenance,
+  createCompanyPersistenceCoordinator,
+  executeAddCompanyBranch,
+  executeAddCustomCompany,
+  mergeUniqueBranches,
+} from '../utils/companyPersistenceCoordinator';
 import {
   type LocalRegisteredAccount,
   type PersistedAppState,
@@ -623,6 +630,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
   const profileWriteCoordinatorRef = useRef(createProfileWriteCoordinator());
+  const companyPersistenceCoordinatorRef = useRef(createCompanyPersistenceCoordinator());
   const pendingProfileSyncUidRef = useRef<string | null>(null);
   const hydrationEpochRef = useRef<number>(0);
   const lastHydratedUidRef = useRef<string | null>(null);
@@ -763,6 +771,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Invalidate any in-flight hydration, queued profile writes, or retry requests from the previous session
       hydrationEpochRef.current += 1;
       profileWriteCoordinatorRef.current.invalidateAll();
+      companyPersistenceCoordinatorRef.current.invalidateAll();
       profileMutationSeqRef.current += 1;
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
@@ -959,6 +968,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const meta = parseProfileMeta(userMetadata);
         const scopedCache = readScopedUserCache(uid, stateRef.current.registeredAccounts);
+
+        if (Array.isArray(compData)) {
+          companyPersistenceCoordinatorRef.current.hydrateFromCloudRows(
+            compData as CompanyWithProvenance[]
+          );
+        }
 
         lastHydratedUidRef.current = uid;
 
@@ -1372,6 +1387,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const prevUidBeforeSignIn = stateRef.current.user?.id;
         if (prevUidBeforeSignIn && prevUidBeforeSignIn !== uid) {
           profileWriteCoordinatorRef.current.invalidateUser(prevUidBeforeSignIn);
+          companyPersistenceCoordinatorRef.current.invalidateUser(prevUidBeforeSignIn);
         }
         profileMutationSeqRef.current += 1;
         setIsPasswordRecovery(false);
@@ -1405,6 +1421,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const prevUid = stateRef.current.user?.id;
       profileWriteCoordinatorRef.current.invalidateAll();
+      companyPersistenceCoordinatorRef.current.invalidateAll();
       completedProfileUidRef.current = null;
       pendingProfileSyncUidRef.current = null;
       lastHydratedUidRef.current = null;
@@ -1474,6 +1491,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const prevUid = stateRef.current.user?.id;
       if (prevUid && prevUid !== uid) {
         profileWriteCoordinatorRef.current.invalidateUser(prevUid);
+        companyPersistenceCoordinatorRef.current.invalidateUser(prevUid);
         if (!isDemoUserId(prevUid)) {
           removeScopedUserCache(prevUid);
         }
@@ -1564,6 +1582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signOut = useCallback(async () => {
     const prevUid = stateRef.current.user?.id;
     profileWriteCoordinatorRef.current.invalidateAll();
+    companyPersistenceCoordinatorRef.current.invalidateAll();
     completedProfileUidRef.current = null;
     pendingProfileSyncUidRef.current = null;
     lastHydratedUidRef.current = null;
@@ -1654,357 +1673,141 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
+  const createSupabaseCompanyCloudClient = useCallback((): CompanyCloudClient | null => {
+    if (!isSupabaseConfigured || !supabase) return null;
+    const sb = supabase;
+    return {
+      getSessionUser: async () => {
+        const { data } = await sb.auth.getSession();
+        const u = data.session?.user;
+        return u ? { id: u.id } : null;
+      },
+      insertCompany: async (payload) => {
+        const { data, error } = await sb
+          .from('companies')
+          .insert(payload)
+          .select('*')
+          .single();
+        return {
+          data: (data as CompanyWithProvenance | null) ?? null,
+          error,
+        };
+      },
+      updateCompanyBranches: async (companyId, branches) => {
+        const { error } = await sb.from('companies').update({ branches }).eq('id', companyId);
+        return { error };
+      },
+    };
+  }, []);
+
+  const upsertLocalCompanyState = useCallback(
+    (company: CompanyWithProvenance, replaceTempId?: string) => {
+      const computeNext = (prev: PersistedState): PersistedState => {
+        const existingIdx = prev.companies.findIndex(
+          (c) =>
+            (replaceTempId && c.id === replaceTempId) ||
+            c.id === company.id ||
+            areNamesDuplicate(c.name, company.name)
+        );
+        let nextCompanies: Company[];
+        if (existingIdx >= 0) {
+          nextCompanies = prev.companies.map((c, idx) =>
+            idx === existingIdx
+              ? {
+                  ...company,
+                  branches: mergeUniqueBranches(c.branches, company.branches),
+                }
+              : c
+          );
+        } else {
+          nextCompanies = [...prev.companies, company];
+        }
+        const shouldRepointProfileCompany =
+          Boolean(replaceTempId) && prev.profile.company_id === replaceTempId;
+        return {
+          ...prev,
+          companies: nextCompanies,
+          profile: shouldRepointProfileCompany
+            ? { ...prev.profile, company_id: company.id }
+            : prev.profile,
+        };
+      };
+      stateRef.current = computeNext(stateRef.current);
+      setState(computeNext);
+    },
+    []
+  );
+
+  const upsertLocalCompanyBranchesState = useCallback(
+    (companyId: string, branchesToMerge: string[]) => {
+      const computeNext = (prev: PersistedState): PersistedState => ({
+        ...prev,
+        companies: prev.companies.map((c) =>
+          c.id === companyId
+            ? { ...c, branches: mergeUniqueBranches(c.branches, branchesToMerge) }
+            : c
+        ),
+      });
+      stateRef.current = computeNext(stateRef.current);
+      setState(computeNext);
+    },
+    []
+  );
+
   const addCustomCompany = useCallback(
     async (params: {
       name: string;
       branch: string;
       minWageGrade?: string;
     }): Promise<CompanyPersistResult> => {
-      const cleanName = normalizeCompanyOrBranchName(params.name);
-      const cleanBranch = normalizeCompanyOrBranchName(params.branch);
-      if (!cleanName) {
-        throw new Error('COMPANY_NAME_REQUIRED');
-      }
       const initiatingUid = stateRef.current.user?.id ?? null;
-      const existingMatch = stateRef.current.companies.find((c) =>
-        areNamesDuplicate(c.name, cleanName)
-      );
-      if (existingMatch) {
-        if (
-          cleanBranch &&
-          !existingMatch.branches.some((b) => areNamesDuplicate(b, cleanBranch))
-        ) {
-          const updated: Company = {
-            ...existingMatch,
-            branches: [...existingMatch.branches, cleanBranch],
-          };
-          const existingCreatedBy = (existingMatch as Company & { created_by?: string | null })
-            .created_by;
-          const canUpdateCloud =
-            isSupabaseConfigured &&
-            supabase &&
-            isUuid(initiatingUid) &&
-            isUuid(existingMatch.id) &&
-            existingCreatedBy === initiatingUid;
-          if (canUpdateCloud && supabase) {
-            try {
-              const { data: sessionRes } = await supabase.auth.getSession();
-              if (
-                !sessionRes.session?.user ||
-                sessionRes.session.user.id !== initiatingUid ||
-                stateRef.current.user?.id !== initiatingUid
-              ) {
-                return {
-                  company: existingMatch,
-                  ok: false,
-                  status: 'session_changed',
-                  dbSynced: false,
-                  savedLocally: false,
-                  errorMessage: 'Session changed before company branch update completed',
-                };
-              }
-              const { error } = await supabase
-                .from('companies')
-                .update({ branches: updated.branches })
-                .eq('id', existingMatch.id);
-              if (stateRef.current.user?.id !== initiatingUid) {
-                return {
-                  company: existingMatch,
-                  ok: false,
-                  status: 'session_changed',
-                  dbSynced: false,
-                  savedLocally: false,
-                  errorMessage: 'Session changed before company branch update completed',
-                };
-              }
-              setState((prev) => ({
-                ...prev,
-                companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
-              }));
-              if (error) {
-                notifyNetworkFailure();
-                return {
-                  company: updated,
-                  ok: false,
-                  status: 'cloud_failed',
-                  dbSynced: false,
-                  savedLocally: true,
-                  errorMessage: error.message,
-                };
-              }
-              return {
-                company: updated,
-                ok: true,
-                status: 'synced',
-                dbSynced: true,
-                savedLocally: true,
-              };
-            } catch (err) {
-              if (stateRef.current.user?.id !== initiatingUid) {
-                return {
-                  company: existingMatch,
-                  ok: false,
-                  status: 'session_changed',
-                  dbSynced: false,
-                  savedLocally: false,
-                };
-              }
-              setState((prev) => ({
-                ...prev,
-                companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
-              }));
-              notifyNetworkFailure();
-              return {
-                company: updated,
-                ok: false,
-                status: 'cloud_failed',
-                dbSynced: false,
-                savedLocally: true,
-                errorMessage: err instanceof Error ? err.message : 'Cloud sync failed',
-              };
-            }
-          }
-          setState((prev) => ({
-            ...prev,
-            companies: prev.companies.map((c) => (c.id === existingMatch.id ? updated : c)),
-          }));
-          return {
-            company: updated,
-            ok: true,
-            status: 'local_only',
-            dbSynced: false,
-            savedLocally: true,
-          };
-        }
-        return {
-          company: existingMatch,
-          ok: true,
-          status: isUuid(existingMatch.id) && isSupabaseConfigured ? 'synced' : 'local_only',
-          dbSynced: isUuid(existingMatch.id) && isSupabaseConfigured,
-          savedLocally: true,
-        };
-      }
-
-      const newCompany: Company = {
-        id: `comp-${Date.now()}`,
-        name: cleanName,
-        branches: cleanBranch ? [cleanBranch] : [],
-        min_wage_grade: params.minWageGrade ?? 'Grade 4',
-      };
-
-      if (isSupabaseConfigured && supabase && isUuid(initiatingUid)) {
-        try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          if (
-            !sessionRes.session?.user ||
-            sessionRes.session.user.id !== initiatingUid ||
-            stateRef.current.user?.id !== initiatingUid
-          ) {
-            return {
-              company: newCompany,
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-              errorMessage: 'Session changed before company insert completed',
-            };
-          }
-          const { data, error } = await supabase
-            .from('companies')
-            .insert({
-              name: newCompany.name,
-              branches: newCompany.branches,
-              min_wage_grade: newCompany.min_wage_grade,
-            })
-            .select('*')
-            .single();
-          if (stateRef.current.user?.id !== initiatingUid) {
-            return {
-              company: newCompany,
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-              errorMessage: 'Session changed before company insert completed',
-            };
-          }
-          if (error || !data) {
-            setState((prev) => ({
-              ...prev,
-              companies: [...prev.companies, newCompany],
-            }));
-            notifyNetworkFailure();
-            return {
-              company: newCompany,
-              ok: false,
-              status: 'cloud_failed',
-              dbSynced: false,
-              savedLocally: true,
-              errorMessage: error?.message ?? 'Cloud company save failed',
-            };
-          }
-          const inserted = data as Company;
-          setState((prev) => ({
-            ...prev,
-            companies: [...prev.companies, inserted],
-          }));
-          return {
-            company: inserted,
-            ok: true,
-            status: 'synced',
-            dbSynced: true,
-            savedLocally: true,
-          };
-        } catch (err) {
-          if (stateRef.current.user?.id !== initiatingUid) {
-            return {
-              company: newCompany,
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-            };
-          }
-          setState((prev) => ({
-            ...prev,
-            companies: [...prev.companies, newCompany],
-          }));
-          notifyNetworkFailure();
-          return {
-            company: newCompany,
-            ok: false,
-            status: 'cloud_failed',
-            dbSynced: false,
-            savedLocally: true,
-            errorMessage: err instanceof Error ? err.message : 'Cloud company save failed',
-          };
-        }
-      }
-
-      setState((prev) => ({
-        ...prev,
-        companies: [...prev.companies, newCompany],
-      }));
-      return {
-        company: newCompany,
-        ok: true,
-        status: 'local_only',
-        dbSynced: false,
-        savedLocally: true,
-      };
+      return executeAddCustomCompany({
+        coordinator: companyPersistenceCoordinatorRef.current,
+        name: params.name,
+        branch: params.branch,
+        minWageGrade: params.minWageGrade,
+        initiatingUid,
+        cloudClient: createSupabaseCompanyCloudClient(),
+        isUserActive: (uid) => (stateRef.current.user?.id ?? null) === uid,
+        findCompanyByName: (cleanName) =>
+          stateRef.current.companies.find((c) => areNamesDuplicate(c.name, cleanName)),
+        getLatestCompany: (cid) => stateRef.current.companies.find((c) => c.id === cid),
+        upsertLocalCompany: upsertLocalCompanyState,
+        upsertLocalBranches: upsertLocalCompanyBranchesState,
+        onFailure: notifyNetworkFailure,
+      });
     },
-    [notifyNetworkFailure]
+    [
+      createSupabaseCompanyCloudClient,
+      notifyNetworkFailure,
+      upsertLocalCompanyBranchesState,
+      upsertLocalCompanyState,
+    ]
   );
 
   const addCompanyBranch = useCallback(
     async (companyId: string, branchName: string): Promise<BranchPersistResult> => {
-      const cleanBranch = normalizeCompanyOrBranchName(branchName);
-      if (!companyId || !cleanBranch) {
-        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
-      }
       const initiatingUid = stateRef.current.user?.id ?? null;
-      const target = stateRef.current.companies.find((c) => c.id === companyId);
-      if (!target) {
-        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
-      }
-      if (target.branches.some((b) => areNamesDuplicate(b, cleanBranch))) {
-        return {
-          ok: true,
-          status: isUuid(companyId) && isSupabaseConfigured ? 'synced' : 'local_only',
-          dbSynced: isUuid(companyId) && isSupabaseConfigured,
-          savedLocally: true,
-        };
-      }
-      const nextBranches = [...target.branches, cleanBranch];
-      const targetCreatedBy = (target as Company & { created_by?: string | null }).created_by;
-      const canUpdateOwnedCompany =
-        isSupabaseConfigured &&
-        supabase &&
-        isUuid(initiatingUid) &&
-        isUuid(companyId) &&
-        targetCreatedBy === initiatingUid;
-      if (canUpdateOwnedCompany && supabase) {
-        try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          if (
-            !sessionRes.session?.user ||
-            sessionRes.session.user.id !== initiatingUid ||
-            stateRef.current.user?.id !== initiatingUid
-          ) {
-            return {
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-              errorMessage: 'Session changed before branch update completed',
-            };
-          }
-          const { error } = await supabase
-            .from('companies')
-            .update({ branches: nextBranches })
-            .eq('id', companyId);
-          if (stateRef.current.user?.id !== initiatingUid) {
-            return {
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-              errorMessage: 'Session changed before branch update completed',
-            };
-          }
-          setState((prev) => ({
-            ...prev,
-            companies: prev.companies.map((c) =>
-              c.id === companyId ? { ...c, branches: nextBranches } : c
-            ),
-          }));
-          if (error) {
-            notifyNetworkFailure();
-            return {
-              ok: false,
-              status: 'cloud_failed',
-              dbSynced: false,
-              savedLocally: true,
-              errorMessage: error.message,
-            };
-          }
-          return { ok: true, status: 'synced', dbSynced: true, savedLocally: true };
-        } catch (err) {
-          if (stateRef.current.user?.id !== initiatingUid) {
-            return {
-              ok: false,
-              status: 'session_changed',
-              dbSynced: false,
-              savedLocally: false,
-            };
-          }
-          setState((prev) => ({
-            ...prev,
-            companies: prev.companies.map((c) =>
-              c.id === companyId ? { ...c, branches: nextBranches } : c
-            ),
-          }));
-          notifyNetworkFailure();
-          return {
-            ok: false,
-            status: 'cloud_failed',
-            dbSynced: false,
-            savedLocally: true,
-            errorMessage: err instanceof Error ? err.message : 'Cloud branch save failed',
-          };
-        }
-      }
-      // Shared/starter companies cannot be mutated by non-owners; keep locally for the user's session.
-      // Selected branch is persisted on the user's own `profiles.branch` row on profile save.
-      setState((prev) => ({
-        ...prev,
-        companies: prev.companies.map((c) =>
-          c.id === companyId ? { ...c, branches: nextBranches } : c
-        ),
-      }));
-      return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
+      const res = await executeAddCompanyBranch({
+        coordinator: companyPersistenceCoordinatorRef.current,
+        companyId,
+        branchName,
+        initiatingUid,
+        cloudClient: createSupabaseCompanyCloudClient(),
+        isUserActive: (uid) => (stateRef.current.user?.id ?? null) === uid,
+        getLatestCompany: (cid) => stateRef.current.companies.find((c) => c.id === cid),
+        upsertLocalBranches: upsertLocalCompanyBranchesState,
+        onFailure: notifyNetworkFailure,
+      });
+      return {
+        ok: res.ok,
+        status: res.status,
+        dbSynced: res.dbSynced,
+        savedLocally: res.savedLocally,
+        errorMessage: res.errorMessage,
+      };
     },
-    [notifyNetworkFailure]
+    [createSupabaseCompanyCloudClient, notifyNetworkFailure, upsertLocalCompanyBranchesState]
   );
 
   const completeOnboarding = useCallback(
