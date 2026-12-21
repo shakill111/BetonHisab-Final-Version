@@ -15,6 +15,7 @@ export type AttendanceSaveStatus =
 export type AttendanceSaveStage =
   | 'validation'
   | 'holiday_conflict_update'
+  | 'attendance_delete'
   | 'attendance_upsert'
   | 'attendance_fallback_upsert'
   | 'overtime_upsert'
@@ -27,20 +28,26 @@ export type AttendanceSaveCode =
   | 'INVALID_OT_HOURS'
   | 'SESSION_CHANGED_BEFORE_SAVE'
   | 'SESSION_CHANGED_AFTER_HOLIDAY_CONFLICT_UPDATE'
+  | 'SESSION_CHANGED_AFTER_ATTENDANCE_DELETE'
   | 'SESSION_CHANGED_BEFORE_ATTENDANCE_FALLBACK'
   | 'SESSION_CHANGED_AFTER_ATTENDANCE_UPSERT'
+  | 'SESSION_CHANGED_AFTER_ATTENDANCE_FALLBACK'
   | 'SESSION_CHANGED_BEFORE_OVERTIME_FALLBACK'
   | 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT'
   | 'SESSION_CHANGED_AFTER_OVERTIME_DELETE'
   | 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT'
   | 'HOLIDAY_CONFLICT_UPDATE_FAILED'
+  | 'ATTENDANCE_DELETE_FAILED'
   | 'ATTENDANCE_SAVE_FAILED'
+  | 'ATTENDANCE_FALLBACK_FAILED'
   | 'OVERTIME_SAVE_FAILED'
   | 'OVERTIME_CLEAR_FAILED';
 
 export interface AttendanceSaveCloudProgress {
   holidayConflictUpdated: boolean;
+  attendanceDeleted?: boolean;
   attendancePersisted: boolean;
+  attendanceFallbackPersisted?: boolean;
   overtimePersisted: boolean;
   overtimeCleared: boolean;
   localStateCommitted: boolean;
@@ -63,6 +70,46 @@ export interface AttendanceCloudErrorLike {
 
 export interface AttendanceCloudResult {
   error: AttendanceCloudErrorLike | null;
+}
+
+export interface OwnerScopedStateStore<TState> {
+  /** Reads the authoritative synchronous current state snapshot. */
+  getSnapshot: () => TState;
+  /** Extracts the owner ID from the exact snapshot being committed. */
+  getOwnerId: (snapshot: TState) => string;
+  /** Synchronously updates both the ref snapshot and React state with a concrete next snapshot. */
+  commitSnapshot: (nextState: TState) => void;
+}
+
+/**
+ * Deterministically commits an owner-scoped local state transition against the authoritative
+ * synchronous state snapshot. Unlike calling React `setState(updater)` and returning `true`
+ * optimistically, this returns `true` ONLY when the transition was actually verified and
+ * committed for `expectedUserId`.
+ */
+export function commitOwnerScopedState<TState>(params: {
+  store: OwnerScopedStateStore<TState>;
+  expectedUserId: string;
+  isSameActiveSession: () => boolean;
+  computeNext: (verifiedSnapshot: TState) => TState;
+}): boolean {
+  const { store, expectedUserId, isSameActiveSession, computeNext } = params;
+  if (!isSameActiveSession()) {
+    return false;
+  }
+  const snapshot = store.getSnapshot();
+  if (store.getOwnerId(snapshot) !== expectedUserId) {
+    return false;
+  }
+  const nextState = computeNext(snapshot);
+  // Guard against any synchronous session/owner mutation occurring while computing nextState.
+  if (!isSameActiveSession() || store.getOwnerId(store.getSnapshot()) !== expectedUserId) {
+    return false;
+  }
+  if (nextState !== snapshot) {
+    store.commitSnapshot(nextState);
+  }
+  return true;
 }
 
 export interface AttendanceCloudClient {
@@ -390,6 +437,339 @@ export async function executeAttendanceAndOtSave(
           ok: false,
           stage: 'overtime_delete',
           code: 'SESSION_CHANGED_AFTER_OVERTIME_DELETE',
+          cloudProgress,
+        };
+      }
+    }
+  }
+
+  if (!isSameActiveSession()) {
+    return {
+      status: 'cancelled_account_changed',
+      ok: false,
+      stage: 'local_state_commit',
+      code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',
+      cloudProgress,
+    };
+  }
+
+  const committed = commitLocalState();
+  if (!committed) {
+    return {
+      status: 'cancelled_account_changed',
+      ok: false,
+      stage: 'local_state_commit',
+      code: 'SESSION_CHANGED_BEFORE_LOCAL_COMMIT',
+      cloudProgress,
+    };
+  }
+
+  cloudProgress.localStateCommitted = true;
+  return {
+    status: 'saved',
+    ok: true,
+    cloudProgress,
+  };
+}
+
+export interface OvertimeOnlyCloudClient {
+  deleteAttendance: (params: { userId: string; date: string }) => Promise<AttendanceCloudResult>;
+  upsertAttendance: (payload: Record<string, unknown>) => Promise<AttendanceCloudResult>;
+  upsertOvertime: (payload: Record<string, unknown>) => Promise<AttendanceCloudResult>;
+  deleteOvertime: (params: { userId: string; date: string }) => Promise<AttendanceCloudResult>;
+}
+
+export interface ExecuteOvertimeOnlySaveParams {
+  /** Authenticated or local owner ID captured once before any awaited boundary. */
+  userId: string;
+  /** Returns true only while the active session still belongs to `userId`. */
+  isSameActiveSession: () => boolean;
+  /** True when mutations should be persisted to Supabase before committing local state. */
+  useCloud: boolean;
+  cloud?: OvertimeOnlyCloudClient | null;
+  onNetworkFailure?: () => void;
+  input: {
+    date: string;
+    rawHours: number;
+    effectiveHours: number;
+    snackBill: boolean;
+    nightBill: boolean;
+    otTotal: number;
+    dutyType: OvertimeDutyType;
+    overtimeEntryMethod?: OvertimeEntryMethod;
+    overtimeStartTime?: string | null;
+    overtimeEndTime?: string | null;
+    overtimeBreakDuration: number;
+    shouldRemoveAttendance: boolean;
+    needsAttendanceFallback: boolean;
+  };
+  /** Deterministically commits owner-scoped local state. Returns true ONLY when actually committed. */
+  commitLocalState: () => boolean;
+}
+
+/**
+ * Executes an Overtime-Only save with strict session-identity checks across every async
+ * boundary: optional Attendance deletion, Overtime upsert (with schema-column fallback) or
+ * Overtime deletion, optional Attendance fallback upsert, and deterministic local commit.
+ *
+ * Never reports success when cancelled, partially persisted, or rejected by local state commit.
+ */
+export async function executeOvertimeOnlySave(
+  params: ExecuteOvertimeOnlySaveParams
+): Promise<AttendanceSaveResult> {
+  const { userId, isSameActiveSession, useCloud, cloud, onNetworkFailure, input, commitLocalState } =
+    params;
+
+  const cloudProgress: AttendanceSaveCloudProgress = {
+    holidayConflictUpdated: false,
+    attendanceDeleted: false,
+    attendancePersisted: false,
+    attendanceFallbackPersisted: false,
+    overtimePersisted: false,
+    overtimeCleared: false,
+    localStateCommitted: false,
+  };
+
+  if (!isValidIsoDateString(input.date)) {
+    return {
+      status: 'failed',
+      ok: false,
+      stage: 'validation',
+      code: 'INVALID_DATE',
+      cloudProgress,
+    };
+  }
+
+  if (!Number.isFinite(input.rawHours) || input.rawHours < 0 || input.rawHours > 16) {
+    return {
+      status: 'failed',
+      ok: false,
+      stage: 'validation',
+      code: 'INVALID_OT_HOURS',
+      cloudProgress,
+    };
+  }
+
+  const hasAnyCompletedCloudWrite = () =>
+    Boolean(
+      cloudProgress.attendanceDeleted ||
+        cloudProgress.overtimePersisted ||
+        cloudProgress.overtimeCleared ||
+        cloudProgress.attendanceFallbackPersisted
+    );
+
+  const shouldPersistOt = input.effectiveHours > 0 || input.snackBill || input.nightBill;
+
+  if (!isSameActiveSession()) {
+    return {
+      status: 'cancelled_account_changed',
+      ok: false,
+      stage: input.shouldRemoveAttendance
+        ? 'attendance_delete'
+        : shouldPersistOt
+          ? 'overtime_upsert'
+          : 'overtime_delete',
+      code: 'SESSION_CHANGED_BEFORE_SAVE',
+      cloudProgress,
+    };
+  }
+
+  if (useCloud && cloud) {
+    if (input.shouldRemoveAttendance) {
+      let rmErr: AttendanceCloudErrorLike | null = null;
+      try {
+        const res = await cloud.deleteAttendance({ userId, date: input.date });
+        rmErr = res?.error ?? null;
+      } catch (err) {
+        rmErr = { message: err instanceof Error ? err.message : 'Network error' };
+      }
+
+      if (rmErr) {
+        onNetworkFailure?.();
+        return {
+          status: 'failed',
+          ok: false,
+          stage: 'attendance_delete',
+          code: 'ATTENDANCE_DELETE_FAILED',
+          diagnostic: rmErr.message ?? undefined,
+          cloudProgress,
+        };
+      }
+
+      cloudProgress.attendanceDeleted = true;
+
+      if (!isSameActiveSession()) {
+        return {
+          status: 'partial_saved_reconcile_required',
+          ok: false,
+          stage: 'attendance_delete',
+          code: 'SESSION_CHANGED_AFTER_ATTENDANCE_DELETE',
+          cloudProgress,
+        };
+      }
+    }
+
+    if (shouldPersistOt) {
+      const fullOtPayload: Record<string, unknown> = {
+        user_id: userId,
+        date: input.date,
+        hours: input.effectiveHours,
+        snack_bill: input.snackBill,
+        night_bill: input.nightBill,
+        calculated_amount: input.otTotal,
+        duty_type: input.dutyType,
+        overtime_entry_method: input.overtimeEntryMethod ?? 'hours',
+        overtime_start_time: input.overtimeStartTime ?? null,
+        overtime_end_time: input.overtimeEndTime ?? null,
+        overtime_break_duration: input.overtimeBreakDuration,
+      };
+
+      let otErr: AttendanceCloudErrorLike | null = null;
+      try {
+        const otRes = await cloud.upsertOvertime(fullOtPayload);
+        otErr = otRes?.error ?? null;
+      } catch (err) {
+        otErr = { message: err instanceof Error ? err.message : 'Network error' };
+      }
+
+      let finalOtErr = otErr;
+      let otFailedStage: AttendanceSaveStage = 'overtime_upsert';
+      if (otErr && isSchemaColumnError(otErr)) {
+        if (!isSameActiveSession()) {
+          return {
+            status: hasAnyCompletedCloudWrite()
+              ? 'partial_saved_reconcile_required'
+              : 'cancelled_account_changed',
+            ok: false,
+            stage: 'overtime_fallback_upsert',
+            code: 'SESSION_CHANGED_BEFORE_OVERTIME_FALLBACK',
+            cloudProgress,
+          };
+        }
+        otFailedStage = 'overtime_fallback_upsert';
+        try {
+          const fallbackRes = await cloud.upsertOvertime({
+            user_id: userId,
+            date: input.date,
+            hours: input.effectiveHours,
+            snack_bill: input.snackBill,
+            night_bill: input.nightBill,
+            calculated_amount: input.otTotal,
+          });
+          finalOtErr = fallbackRes?.error ?? null;
+        } catch (err) {
+          finalOtErr = { message: err instanceof Error ? err.message : 'Network error' };
+        }
+      }
+
+      if (finalOtErr) {
+        onNetworkFailure?.();
+        return {
+          status: hasAnyCompletedCloudWrite() ? 'partial_saved_reconcile_required' : 'failed',
+          ok: false,
+          stage: otFailedStage,
+          code: 'OVERTIME_SAVE_FAILED',
+          diagnostic: finalOtErr.message ?? undefined,
+          cloudProgress,
+        };
+      }
+
+      cloudProgress.overtimePersisted = true;
+
+      if (!isSameActiveSession()) {
+        return {
+          status: input.needsAttendanceFallback
+            ? 'partial_saved_reconcile_required'
+            : 'cancelled_account_changed',
+          ok: false,
+          stage: 'overtime_upsert',
+          code: 'SESSION_CHANGED_AFTER_OVERTIME_UPSERT',
+          cloudProgress,
+        };
+      }
+    } else {
+      let delOtErr: AttendanceCloudErrorLike | null = null;
+      try {
+        const delRes = await cloud.deleteOvertime({ userId, date: input.date });
+        delOtErr = delRes?.error ?? null;
+      } catch (err) {
+        delOtErr = { message: err instanceof Error ? err.message : 'Network error' };
+      }
+
+      if (delOtErr) {
+        onNetworkFailure?.();
+        return {
+          status: hasAnyCompletedCloudWrite() ? 'partial_saved_reconcile_required' : 'failed',
+          ok: false,
+          stage: 'overtime_delete',
+          code: 'OVERTIME_CLEAR_FAILED',
+          diagnostic: delOtErr.message ?? undefined,
+          cloudProgress,
+        };
+      }
+
+      cloudProgress.overtimeCleared = true;
+
+      if (!isSameActiveSession()) {
+        return {
+          status: input.needsAttendanceFallback
+            ? 'partial_saved_reconcile_required'
+            : 'cancelled_account_changed',
+          ok: false,
+          stage: 'overtime_delete',
+          code: 'SESSION_CHANGED_AFTER_OVERTIME_DELETE',
+          cloudProgress,
+        };
+      }
+    }
+
+    if (input.needsAttendanceFallback) {
+      if (!isSameActiveSession()) {
+        return {
+          status: hasAnyCompletedCloudWrite()
+            ? 'partial_saved_reconcile_required'
+            : 'cancelled_account_changed',
+          ok: false,
+          stage: 'attendance_fallback_upsert',
+          code: 'SESSION_CHANGED_BEFORE_ATTENDANCE_FALLBACK',
+          cloudProgress,
+        };
+      }
+
+      let fbAttErr: AttendanceCloudErrorLike | null = null;
+      try {
+        const fbRes = await cloud.upsertAttendance({
+          user_id: userId,
+          date: input.date,
+          status: 'present',
+          note: '',
+          is_holiday_adjustment: false,
+        });
+        fbAttErr = fbRes?.error ?? null;
+      } catch (err) {
+        fbAttErr = { message: err instanceof Error ? err.message : 'Network error' };
+      }
+
+      if (fbAttErr) {
+        onNetworkFailure?.();
+        return {
+          status: 'partial_saved_reconcile_required',
+          ok: false,
+          stage: 'attendance_fallback_upsert',
+          code: 'ATTENDANCE_FALLBACK_FAILED',
+          diagnostic: fbAttErr.message ?? undefined,
+          cloudProgress,
+        };
+      }
+
+      cloudProgress.attendanceFallbackPersisted = true;
+
+      if (!isSameActiveSession()) {
+        return {
+          status: 'cancelled_account_changed',
+          ok: false,
+          stage: 'attendance_fallback_upsert',
+          code: 'SESSION_CHANGED_AFTER_ATTENDANCE_FALLBACK',
           cloudProgress,
         };
       }

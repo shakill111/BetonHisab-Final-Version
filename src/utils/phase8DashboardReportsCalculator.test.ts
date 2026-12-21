@@ -569,8 +569,11 @@ test('Phase 8 (Source Safety Contracts): Verify Dashboard, Reports, Calculator &
   assert.ok(calcSrc.includes("result.status === 'cancelled_account_changed'"));
   assert.ok(calcSrc.includes("result.status === 'partial_saved_reconcile_required'"));
 
-  // AppContext guards mid-flight account switches & owner-scopes upserts
-  assert.ok(appCtxSrc.includes('isSameActiveSession()'));
+  // AppContext guards mid-flight account switches & owner-scopes upserts via coordinators
+  assert.ok(appCtxSrc.includes('isSameActiveSession,'));
+  assert.ok(appCtxSrc.includes('commitOwnerScopedState({'));
+  assert.ok(appCtxSrc.includes('executeAttendanceAndOtSave({'));
+  assert.ok(appCtxSrc.includes('executeOvertimeOnlySave({'));
   assert.ok(appCtxSrc.includes('matchesScopedUser(a.user_id, userId)'));
   assert.ok(appCtxSrc.includes('matchesScopedUser(o.user_id, userId)'));
 });

@@ -1045,7 +1045,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
       setSaving(true);
       try {
-        await upsertOvertimeOnly({
+        const result = await upsertOvertimeOnly({
           date,
           hours: computedOtHours,
           snackBill,
@@ -1060,8 +1060,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               : 0,
           removeExistingAttendance: true,
         });
-        toast.success(t('dailyLog.savedToast'));
-        onClose();
+        handleAttendanceSaveResult(result);
       } catch {
         toast.error(t('attendanceSave.saveFailed'));
       } finally {

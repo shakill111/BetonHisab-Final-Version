@@ -112,7 +112,9 @@ import {
 } from '../utils/profilePersistenceQueue';
 import {
   type AttendanceSaveResult,
+  commitOwnerScopedState,
   executeAttendanceAndOtSave,
+  executeOvertimeOnlySave,
 } from '../utils/attendancePersistenceCoordinator';
 import {
   type CompanyCloudClient,
@@ -546,7 +548,7 @@ interface AppContextValue {
     overtimeEndTime?: string | null;
     overtimeBreakDuration?: number;
     removeExistingAttendance?: boolean;
-  }) => Promise<void>;
+  }) => Promise<AttendanceSaveResult>;
   deleteDayLog: (date: string) => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
@@ -613,7 +615,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return hasUrlPasswordRecoverySignal(window.location.search, window.location.hash);
   });
   const [hasEmailIdentity, setHasEmailIdentity] = useState<boolean>(false);
-  const [state, setState] = useState<PersistedState>(() => {
+  const [state, setRawState] = useState<PersistedState>(() => {
     const loaded = loadInitialState();
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -631,7 +633,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const stateRef = useRef<PersistedState>(state);
-  stateRef.current = state;
+  /**
+   * Authoritative synchronous state dispatcher. Computes `next` from `stateRef.current`,
+   * commits it synchronously to `stateRef.current`, and forwards the concrete snapshot to React
+   * so no stale render snapshot can overwrite `stateRef` and no concurrent updates are lost.
+   */
+  const setState: React.Dispatch<React.SetStateAction<PersistedState>> = useCallback((action) => {
+    const prev = stateRef.current;
+    const next =
+      typeof action === 'function'
+        ? (action as (prevState: PersistedState) => PersistedState)(prev)
+        : action;
+    if (next === prev) {
+      return;
+    }
+    stateRef.current = next;
+    setRawState(next);
+  }, []);
   const completedProfileUidRef = useRef<string | null>(null);
   const profileMutationSeqRef = useRef<number>(0);
   const profileWriteCoordinatorRef = useRef(createProfileWriteCoordinator());
@@ -1752,7 +1770,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : prev.profile,
         };
       };
-      stateRef.current = computeNext(stateRef.current);
       setState(computeNext);
     },
     []
@@ -1768,7 +1785,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : c
         ),
       });
-      stateRef.current = computeNext(stateRef.current);
       setState(computeNext);
     },
     []
@@ -2239,8 +2255,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       overtimeEndTime?: string | null;
       overtimeBreakDuration?: number;
       removeExistingAttendance?: boolean;
-    }) => {
+    }): Promise<AttendanceSaveResult> => {
       const userId = state.user?.id ?? state.profile.id;
+      const isSameActiveSession = () =>
+        (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
       const hourlyRate = resolveEffectiveHourlyOtRate({
         basicWage: activeGrade.basic_wage,
         customOtRate: state.profile.custom_ot_rate,
@@ -2278,137 +2296,139 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const needsAttendanceFallback =
         !isStrictOvertimeOnly &&
         !shouldRemoveAttendance &&
-        !stateRef.current.attendance.some((a) => a.date === params.date) &&
+        !stateRef.current.attendance.some(
+          (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
+        ) &&
         (effectiveHours > 0 || params.snackBill || params.nightBill);
 
-      if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        if (shouldRemoveAttendance) {
-          const { error: rmErr } = await supabase
-            .from('attendance')
-            .delete()
-            .eq('user_id', userId)
-            .eq('date', params.date);
-          if (rmErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(rmErr, 'Failed to remove attendance'));
-          }
-        }
+      const useCloud = Boolean(isSupabaseConfigured && supabase && isUuid(userId));
+      const sb = supabase;
 
-        if (effectiveHours > 0 || params.snackBill || params.nightBill) {
-          const fullOtPayload = {
-            user_id: userId,
-            date: params.date,
-            hours: effectiveHours,
-            snack_bill: params.snackBill,
-            night_bill: params.nightBill,
-            calculated_amount: otCalc.total,
-            duty_type: resolvedDutyType,
-            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-            overtime_start_time: params.overtimeStartTime ?? null,
-            overtime_end_time: params.overtimeEndTime ?? null,
-            overtime_break_duration: clampedBreakDuration,
-          };
-          const { error: otErr } = await supabase
-            .from('overtime')
-            .upsert(fullOtPayload, { onConflict: 'user_id,date' });
-          let finalOtErr = otErr;
-          if (otErr && /column|schema cache/i.test(otErr.message)) {
-            const fallbackRes = await supabase.from('overtime').upsert(
-              {
-                user_id: userId,
-                date: params.date,
-                hours: effectiveHours,
-                snack_bill: params.snackBill,
-                night_bill: params.nightBill,
-                calculated_amount: otCalc.total,
+      return executeOvertimeOnlySave({
+        userId,
+        isSameActiveSession,
+        useCloud,
+        cloud:
+          useCloud && sb
+            ? {
+                deleteAttendance: async ({ userId: ownerId, date: targetDate }) => {
+                  const res = await sb
+                    .from('attendance')
+                    .delete()
+                    .eq('user_id', ownerId)
+                    .eq('date', targetDate);
+                  return { error: res.error };
+                },
+                upsertAttendance: async (payload) => {
+                  const res = await sb
+                    .from('attendance')
+                    .upsert(payload, { onConflict: 'user_id,date' });
+                  return { error: res.error };
+                },
+                upsertOvertime: async (payload) => {
+                  const res = await sb
+                    .from('overtime')
+                    .upsert(payload, { onConflict: 'user_id,date' });
+                  return { error: res.error };
+                },
+                deleteOvertime: async ({ userId: ownerId, date: targetDate }) => {
+                  const res = await sb
+                    .from('overtime')
+                    .delete()
+                    .eq('user_id', ownerId)
+                    .eq('date', targetDate);
+                  return { error: res.error };
+                },
+              }
+            : null,
+        onNetworkFailure: notifyNetworkFailure,
+        input: {
+          date: params.date,
+          rawHours: params.hours,
+          effectiveHours,
+          snackBill: params.snackBill,
+          nightBill: params.nightBill,
+          otTotal: otCalc.total,
+          dutyType: resolvedDutyType,
+          overtimeEntryMethod: params.overtimeEntryMethod,
+          overtimeStartTime: params.overtimeStartTime,
+          overtimeEndTime: params.overtimeEndTime,
+          overtimeBreakDuration: clampedBreakDuration,
+          shouldRemoveAttendance,
+          needsAttendanceFallback,
+        },
+        commitLocalState: () =>
+          commitOwnerScopedState({
+            store: {
+              getSnapshot: () => stateRef.current,
+              getOwnerId: (snap) => snap.user?.id ?? snap.profile.id,
+              commitSnapshot: (nextState) => {
+                stateRef.current = nextState;
+                setRawState(nextState);
               },
-              { onConflict: 'user_id,date' }
-            );
-            finalOtErr = fallbackRes.error;
-          }
-          if (finalOtErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(finalOtErr, 'Failed to save overtime'));
-          }
-        } else {
-          const { error: delOtErr } = await supabase
-            .from('overtime')
-            .delete()
-            .eq('user_id', userId)
-            .eq('date', params.date);
-          if (delOtErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(delOtErr, 'Failed to delete overtime'));
-          }
-        }
-
-        if (needsAttendanceFallback) {
-          const { error: fbAttErr } = await supabase.from('attendance').upsert(
-            {
-              user_id: userId,
-              date: params.date,
-              status: 'present',
-              note: '',
-              is_holiday_adjustment: false,
             },
-            { onConflict: 'user_id,date' }
-          );
-          if (fbAttErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(fbAttErr, 'Failed to save attendance'));
-          }
-        }
-      }
+            expectedUserId: userId,
+            isSameActiveSession,
+            computeNext: (prev) => {
+              const existingOtIdx = prev.overtime.findIndex(
+                (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
+              );
+              let nextOvertime = prev.overtime;
+              if (effectiveHours > 0 || params.snackBill || params.nightBill) {
+                const otRecord: OvertimeRecord = {
+                  id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
+                  user_id: userId,
+                  date: params.date,
+                  hours: effectiveHours,
+                  snack_bill: params.snackBill,
+                  night_bill: params.nightBill,
+                  calculated_amount: otCalc.total,
+                  duty_type: resolvedDutyType,
+                  overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
+                  overtime_start_time: params.overtimeStartTime ?? null,
+                  overtime_end_time: params.overtimeEndTime ?? null,
+                  overtime_break_duration: clampedBreakDuration,
+                };
+                nextOvertime =
+                  existingOtIdx >= 0
+                    ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
+                    : [otRecord, ...prev.overtime];
+              } else if (existingOtIdx >= 0) {
+                nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
+              }
 
-      setState((prev) => {
-        const existingOtIdx = prev.overtime.findIndex((o) => o.date === params.date);
-        let nextOvertime = prev.overtime;
-        if (effectiveHours > 0 || params.snackBill || params.nightBill) {
-          const otRecord: OvertimeRecord = {
-            id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
-            user_id: userId,
-            date: params.date,
-            hours: effectiveHours,
-            snack_bill: params.snackBill,
-            night_bill: params.nightBill,
-            calculated_amount: otCalc.total,
-            duty_type: resolvedDutyType,
-            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-            overtime_start_time: params.overtimeStartTime ?? null,
-            overtime_end_time: params.overtimeEndTime ?? null,
-            overtime_break_duration: clampedBreakDuration,
-          };
-          nextOvertime =
-            existingOtIdx >= 0
-              ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
-              : [otRecord, ...prev.overtime];
-        } else if (existingOtIdx >= 0) {
-          nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
-        }
+              let nextAttendance = prev.attendance;
+              if (shouldRemoveAttendance) {
+                nextAttendance = prev.attendance.filter(
+                  (a) => !(matchesScopedUser(a.user_id, userId) && a.date === params.date)
+                );
+              } else if (
+                needsAttendanceFallback &&
+                !prev.attendance.some(
+                  (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
+                )
+              ) {
+                nextAttendance = [
+                  {
+                    id: `att-${Date.now()}`,
+                    user_id: userId,
+                    date: params.date,
+                    status: 'present' as AttendanceStatus,
+                    note: '',
+                    is_holiday_adjustment: false,
+                    duty_type: 'normal',
+                  },
+                  ...prev.attendance,
+                ];
+              }
 
-        let nextAttendance = prev.attendance;
-        if (shouldRemoveAttendance) {
-          nextAttendance = prev.attendance.filter((a) => a.date !== params.date);
-        } else if (needsAttendanceFallback) {
-          nextAttendance = [
-            {
-              id: `att-${Date.now()}`,
-              user_id: userId,
-              date: params.date,
-              status: 'present' as AttendanceStatus,
-              note: '',
-              is_holiday_adjustment: false,
-              duty_type: 'normal',
+              return {
+                ...prev,
+                attendance: nextAttendance,
+                overtime: nextOvertime,
+              };
             },
-            ...prev.attendance,
-          ];
-        }
-
-        return {
-          ...prev,
-          attendance: nextAttendance,
-          overtime: nextOvertime,
-        };
+          }),
       });
     },
     [
@@ -2865,84 +2885,88 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           overtimeBreakDuration: clampedBreakDuration,
           replaceHolidayConflictWorkDate: params.replaceHolidayConflictWorkDate,
         },
-        commitLocalState: () => {
-          if (!isSameActiveSession()) {
-            return false;
-          }
-          setState((prev) => {
-            if ((prev.user?.id ?? prev.profile.id) !== userId) {
-              return prev;
-            }
-            const cleanedAttendance = params.replaceHolidayConflictWorkDate
-              ? prev.attendance.map((a) =>
-                  matchesScopedUser(a.user_id, userId) &&
-                  a.date === params.replaceHolidayConflictWorkDate
-                    ? {
-                        ...a,
-                        duty_type: 'normal' as AttendanceDutyType,
-                        alternative_holiday_date: null,
-                        holiday_reason: '',
-                        alternative_holiday_status: null,
-                      }
-                    : a
-                )
-              : prev.attendance;
+        commitLocalState: () =>
+          commitOwnerScopedState({
+            store: {
+              getSnapshot: () => stateRef.current,
+              getOwnerId: (snap) => snap.user?.id ?? snap.profile.id,
+              commitSnapshot: (nextState) => {
+                stateRef.current = nextState;
+                setRawState(nextState);
+              },
+            },
+            expectedUserId: userId,
+            isSameActiveSession,
+            computeNext: (prev) => {
+              const cleanedAttendance = params.replaceHolidayConflictWorkDate
+                ? prev.attendance.map((a) =>
+                    matchesScopedUser(a.user_id, userId) &&
+                    a.date === params.replaceHolidayConflictWorkDate
+                      ? {
+                          ...a,
+                          duty_type: 'normal' as AttendanceDutyType,
+                          alternative_holiday_date: null,
+                          holiday_reason: '',
+                          alternative_holiday_status: null,
+                        }
+                      : a
+                  )
+                : prev.attendance;
 
-            const existingAttIdx = cleanedAttendance.findIndex(
-              (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
-            );
-            const attRecord: AttendanceRecord = {
-              id: existingAttIdx >= 0 ? cleanedAttendance[existingAttIdx].id : `att-${Date.now()}`,
-              user_id: userId,
-              date: params.date,
-              status: params.status,
-              note: resolvedNote,
-              is_holiday_adjustment: params.isHolidayAdjustment,
-              duty_type: resolvedDutyType,
-              alternative_holiday_date: cleanAltHoliday,
-              holiday_reason: cleanHolidayReason,
-              alternative_holiday_status: resolvedAltStatus,
-            };
-            const nextAttendance =
-              existingAttIdx >= 0
-                ? cleanedAttendance.map((a, idx) => (idx === existingAttIdx ? attRecord : a))
-                : [attRecord, ...cleanedAttendance];
-
-            const existingOtIdx = prev.overtime.findIndex(
-              (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
-            );
-            let nextOvertime = prev.overtime;
-            if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
-              const otRecord: OvertimeRecord = {
-                id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
+              const existingAttIdx = cleanedAttendance.findIndex(
+                (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
+              );
+              const attRecord: AttendanceRecord = {
+                id: existingAttIdx >= 0 ? cleanedAttendance[existingAttIdx].id : `att-${Date.now()}`,
                 user_id: userId,
                 date: params.date,
-                hours: effectiveHours,
-                snack_bill: effectiveSnack,
-                night_bill: effectiveNight,
-                calculated_amount: otCalc.total,
-                duty_type: resolvedOtDutyType,
-                overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-                overtime_start_time: params.overtimeStartTime ?? null,
-                overtime_end_time: params.overtimeEndTime ?? null,
-                overtime_break_duration: clampedBreakDuration,
+                status: params.status,
+                note: resolvedNote,
+                is_holiday_adjustment: params.isHolidayAdjustment,
+                duty_type: resolvedDutyType,
+                alternative_holiday_date: cleanAltHoliday,
+                holiday_reason: cleanHolidayReason,
+                alternative_holiday_status: resolvedAltStatus,
               };
-              nextOvertime =
-                existingOtIdx >= 0
-                  ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
-                  : [otRecord, ...prev.overtime];
-            } else if (existingOtIdx >= 0) {
-              nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
-            }
+              const nextAttendance =
+                existingAttIdx >= 0
+                  ? cleanedAttendance.map((a, idx) => (idx === existingAttIdx ? attRecord : a))
+                  : [attRecord, ...cleanedAttendance];
 
-            return {
-              ...prev,
-              attendance: nextAttendance,
-              overtime: nextOvertime,
-            };
-          });
-          return true;
-        },
+              const existingOtIdx = prev.overtime.findIndex(
+                (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
+              );
+              let nextOvertime = prev.overtime;
+              if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
+                const otRecord: OvertimeRecord = {
+                  id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
+                  user_id: userId,
+                  date: params.date,
+                  hours: effectiveHours,
+                  snack_bill: effectiveSnack,
+                  night_bill: effectiveNight,
+                  calculated_amount: otCalc.total,
+                  duty_type: resolvedOtDutyType,
+                  overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
+                  overtime_start_time: params.overtimeStartTime ?? null,
+                  overtime_end_time: params.overtimeEndTime ?? null,
+                  overtime_break_duration: clampedBreakDuration,
+                };
+                nextOvertime =
+                  existingOtIdx >= 0
+                    ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
+                    : [otRecord, ...prev.overtime];
+              } else if (existingOtIdx >= 0) {
+                nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
+              }
+
+              return {
+                ...prev,
+                attendance: nextAttendance,
+                overtime: nextOvertime,
+              };
+            },
+          }),
       });
     },
     [
