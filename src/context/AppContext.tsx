@@ -111,6 +111,10 @@ import {
   persistProfileSnapshotToSupabase,
 } from '../utils/profilePersistenceQueue';
 import {
+  type AttendanceSaveResult,
+  executeAttendanceAndOtSave,
+} from '../utils/attendancePersistenceCoordinator';
+import {
   type CompanyCloudClient,
   type CompanyWithProvenance,
   createCompanyPersistenceCoordinator,
@@ -525,7 +529,7 @@ interface AppContextValue {
     overtimeEndTime?: string | null;
     overtimeBreakDuration?: number;
     replaceHolidayConflictWorkDate?: string | null;
-  }) => Promise<void>;
+  }) => Promise<AttendanceSaveResult>;
   markQuickAttendance: (params: {
     date: string;
     status: AttendanceStatus;
@@ -2743,14 +2747,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       overtimeEndTime?: string | null;
       overtimeBreakDuration?: number;
       replaceHolidayConflictWorkDate?: string | null;
-    }) => {
+    }): Promise<AttendanceSaveResult> => {
       const userId = state.user?.id ?? state.profile.id;
-      if (!isValidIsoDateString(params.date)) {
-        throw new Error('Invalid attendance date');
-      }
-      if (!Number.isFinite(params.otHours) || params.otHours < 0 || params.otHours > 16) {
-        throw new Error('Invalid overtime hours');
-      }
       const isSameActiveSession = () =>
         (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
       const hourlyRate = resolveEffectiveHourlyOtRate({
@@ -2802,186 +2800,149 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         params.overtimeDutyType ??
         (resolvedDutyType === 'general_duty' ? 'general_duty_ot' : 'regular_ot');
 
-      if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        if (params.replaceHolidayConflictWorkDate) {
-          const { error: conflictErr } = await supabase
-            .from('attendance')
-            .update({
-              alternative_holiday_date: null,
-              duty_type: 'normal',
-              holiday_reason: '',
-            })
-            .eq('user_id', userId)
-            .eq('date', params.replaceHolidayConflictWorkDate);
-          if (conflictErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(conflictErr, 'Failed to update holiday conflict'));
-          }
-        }
+      const useCloud = Boolean(isSupabaseConfigured && supabase && isUuid(userId));
+      const sb = supabase;
 
-        if (!isSameActiveSession()) {
-          return;
-        }
-        const fullAttPayload = {
-          user_id: userId,
+      return executeAttendanceAndOtSave({
+        userId,
+        isSameActiveSession,
+        useCloud,
+        cloud:
+          useCloud && sb
+            ? {
+                updateHolidayConflict: async ({ userId: ownerId, workDate }) => {
+                  const res = await sb
+                    .from('attendance')
+                    .update({
+                      alternative_holiday_date: null,
+                      duty_type: 'normal',
+                      holiday_reason: '',
+                    })
+                    .eq('user_id', ownerId)
+                    .eq('date', workDate);
+                  return { error: res.error };
+                },
+                upsertAttendance: async (payload) => {
+                  const res = await sb
+                    .from('attendance')
+                    .upsert(payload, { onConflict: 'user_id,date' });
+                  return { error: res.error };
+                },
+                upsertOvertime: async (payload) => {
+                  const res = await sb
+                    .from('overtime')
+                    .upsert(payload, { onConflict: 'user_id,date' });
+                  return { error: res.error };
+                },
+                deleteOvertime: async ({ userId: ownerId, date: targetDate }) => {
+                  const res = await sb
+                    .from('overtime')
+                    .delete()
+                    .eq('user_id', ownerId)
+                    .eq('date', targetDate);
+                  return { error: res.error };
+                },
+              }
+            : null,
+        onNetworkFailure: notifyNetworkFailure,
+        input: {
           date: params.date,
           status: params.status,
           note: resolvedNote,
-          is_holiday_adjustment: params.isHolidayAdjustment,
-          duty_type: resolvedDutyType,
-          alternative_holiday_date: cleanAltHoliday,
-          holiday_reason: cleanHolidayReason,
-        };
+          isHolidayAdjustment: params.isHolidayAdjustment,
+          dutyType: resolvedDutyType,
+          alternativeHolidayDate: cleanAltHoliday,
+          holidayReason: cleanHolidayReason,
+          otHours: params.otHours,
+          effectiveHours,
+          effectiveSnack,
+          effectiveNight,
+          otTotal: otCalc.total,
+          overtimeDutyType: resolvedOtDutyType,
+          overtimeEntryMethod: params.overtimeEntryMethod,
+          overtimeStartTime: params.overtimeStartTime,
+          overtimeEndTime: params.overtimeEndTime,
+          overtimeBreakDuration: clampedBreakDuration,
+          replaceHolidayConflictWorkDate: params.replaceHolidayConflictWorkDate,
+        },
+        commitLocalState: () => {
+          if (!isSameActiveSession()) {
+            return false;
+          }
+          setState((prev) => {
+            if ((prev.user?.id ?? prev.profile.id) !== userId) {
+              return prev;
+            }
+            const cleanedAttendance = params.replaceHolidayConflictWorkDate
+              ? prev.attendance.map((a) =>
+                  matchesScopedUser(a.user_id, userId) &&
+                  a.date === params.replaceHolidayConflictWorkDate
+                    ? {
+                        ...a,
+                        duty_type: 'normal' as AttendanceDutyType,
+                        alternative_holiday_date: null,
+                        holiday_reason: '',
+                        alternative_holiday_status: null,
+                      }
+                    : a
+                )
+              : prev.attendance;
 
-        const { error: attErr } = await supabase
-          .from('attendance')
-          .upsert(fullAttPayload, { onConflict: 'user_id,date' });
-        let finalAttErr = attErr;
-        if (attErr && /column|schema cache/i.test(attErr.message)) {
-          const fallbackRes = await supabase.from('attendance').upsert(
-            {
+            const existingAttIdx = cleanedAttendance.findIndex(
+              (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
+            );
+            const attRecord: AttendanceRecord = {
+              id: existingAttIdx >= 0 ? cleanedAttendance[existingAttIdx].id : `att-${Date.now()}`,
               user_id: userId,
               date: params.date,
               status: params.status,
               note: resolvedNote,
               is_holiday_adjustment: params.isHolidayAdjustment,
-            },
-            { onConflict: 'user_id,date' }
-          );
-          finalAttErr = fallbackRes.error;
-        }
-        if (finalAttErr) {
-          notifyNetworkFailure();
-          throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
-        }
+              duty_type: resolvedDutyType,
+              alternative_holiday_date: cleanAltHoliday,
+              holiday_reason: cleanHolidayReason,
+              alternative_holiday_status: resolvedAltStatus,
+            };
+            const nextAttendance =
+              existingAttIdx >= 0
+                ? cleanedAttendance.map((a, idx) => (idx === existingAttIdx ? attRecord : a))
+                : [attRecord, ...cleanedAttendance];
 
-        if (!isSameActiveSession()) {
-          return;
-        }
-        if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
-          const fullOtPayload = {
-            user_id: userId,
-            date: params.date,
-            hours: effectiveHours,
-            snack_bill: effectiveSnack,
-            night_bill: effectiveNight,
-            calculated_amount: otCalc.total,
-            duty_type: resolvedOtDutyType,
-            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-            overtime_start_time: params.overtimeStartTime ?? null,
-            overtime_end_time: params.overtimeEndTime ?? null,
-            overtime_break_duration: clampedBreakDuration,
-          };
-          const { error: otErr } = await supabase
-            .from('overtime')
-            .upsert(fullOtPayload, { onConflict: 'user_id,date' });
-          let finalOtErr = otErr;
-          if (otErr && /column|schema cache/i.test(otErr.message)) {
-            const fallbackRes = await supabase.from('overtime').upsert(
-              {
+            const existingOtIdx = prev.overtime.findIndex(
+              (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
+            );
+            let nextOvertime = prev.overtime;
+            if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
+              const otRecord: OvertimeRecord = {
+                id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
                 user_id: userId,
                 date: params.date,
                 hours: effectiveHours,
                 snack_bill: effectiveSnack,
                 night_bill: effectiveNight,
                 calculated_amount: otCalc.total,
-              },
-              { onConflict: 'user_id,date' }
-            );
-            finalOtErr = fallbackRes.error;
-          }
-          if (finalOtErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(finalOtErr, 'Failed to save overtime'));
-          }
-        } else {
-          const { error: otDelErr } = await supabase
-            .from('overtime')
-            .delete()
-            .eq('user_id', userId)
-            .eq('date', params.date);
-          if (otDelErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(otDelErr, 'Failed to clear overtime'));
-          }
-        }
-      }
+                duty_type: resolvedOtDutyType,
+                overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
+                overtime_start_time: params.overtimeStartTime ?? null,
+                overtime_end_time: params.overtimeEndTime ?? null,
+                overtime_break_duration: clampedBreakDuration,
+              };
+              nextOvertime =
+                existingOtIdx >= 0
+                  ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
+                  : [otRecord, ...prev.overtime];
+            } else if (existingOtIdx >= 0) {
+              nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
+            }
 
-      if (!isSameActiveSession()) {
-        return;
-      }
-
-      setState((prev) => {
-        if ((prev.user?.id ?? prev.profile.id) !== userId) {
-          return prev;
-        }
-        const cleanedAttendance = params.replaceHolidayConflictWorkDate
-          ? prev.attendance.map((a) =>
-              matchesScopedUser(a.user_id, userId) &&
-              a.date === params.replaceHolidayConflictWorkDate
-                ? {
-                    ...a,
-                    duty_type: 'normal' as AttendanceDutyType,
-                    alternative_holiday_date: null,
-                    holiday_reason: '',
-                    alternative_holiday_status: null,
-                  }
-                : a
-            )
-          : prev.attendance;
-
-        const existingAttIdx = cleanedAttendance.findIndex(
-          (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
-        );
-        const attRecord: AttendanceRecord = {
-          id: existingAttIdx >= 0 ? cleanedAttendance[existingAttIdx].id : `att-${Date.now()}`,
-          user_id: userId,
-          date: params.date,
-          status: params.status,
-          note: resolvedNote,
-          is_holiday_adjustment: params.isHolidayAdjustment,
-          duty_type: resolvedDutyType,
-          alternative_holiday_date: cleanAltHoliday,
-          holiday_reason: cleanHolidayReason,
-          alternative_holiday_status: resolvedAltStatus,
-        };
-        const nextAttendance =
-          existingAttIdx >= 0
-            ? cleanedAttendance.map((a, idx) => (idx === existingAttIdx ? attRecord : a))
-            : [attRecord, ...cleanedAttendance];
-
-        const existingOtIdx = prev.overtime.findIndex(
-          (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
-        );
-        let nextOvertime = prev.overtime;
-        if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
-          const otRecord: OvertimeRecord = {
-            id: existingOtIdx >= 0 ? prev.overtime[existingOtIdx].id : `ot-${Date.now()}`,
-            user_id: userId,
-            date: params.date,
-            hours: effectiveHours,
-            snack_bill: effectiveSnack,
-            night_bill: effectiveNight,
-            calculated_amount: otCalc.total,
-            duty_type: resolvedOtDutyType,
-            overtime_entry_method: params.overtimeEntryMethod ?? 'hours',
-            overtime_start_time: params.overtimeStartTime ?? null,
-            overtime_end_time: params.overtimeEndTime ?? null,
-            overtime_break_duration: clampedBreakDuration,
-          };
-          nextOvertime =
-            existingOtIdx >= 0
-              ? prev.overtime.map((o, idx) => (idx === existingOtIdx ? otRecord : o))
-              : [otRecord, ...prev.overtime];
-        } else if (existingOtIdx >= 0) {
-          nextOvertime = prev.overtime.filter((_, idx) => idx !== existingOtIdx);
-        }
-
-        return {
-          ...prev,
-          attendance: nextAttendance,
-          overtime: nextOvertime,
-        };
+            return {
+              ...prev,
+              attendance: nextAttendance,
+              overtime: nextOvertime,
+            };
+          });
+          return true;
+        },
       });
     },
     [

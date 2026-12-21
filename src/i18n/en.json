@@ -1057,6 +1057,11 @@
       "invalidDailyOtHours": "Daily OT hours must be between 0 and 16."
     }
   },
+  "attendanceSave": {
+    "cancelledAccountChanged": "Save stopped because the active account changed. No data was added to the current account.",
+    "partialSavedWarning": "Attendance was saved, but the full update could not finish because of an interruption or account change. Please check History and save again to reconcile.",
+    "saveFailed": "Could not save your attendance and overtime log. Please try again."
+  },
   "reports": {
     "title": "Financial Reports",
     "subtitle": "Yearly income summary, overtime trends, and exportable statements",

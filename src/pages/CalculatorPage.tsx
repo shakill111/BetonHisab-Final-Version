@@ -449,7 +449,7 @@ export const CalculatorPage: React.FC = () => {
     }
     setSavingToday(true);
     try {
-      await upsertAttendanceAndOt({
+      const result = await upsertAttendanceAndOt({
         date: getTodayIsoDate(),
         status: dutyType,
         note: '',
@@ -461,10 +461,17 @@ export const CalculatorPage: React.FC = () => {
         overtimeDutyType: dailyValidation.dailyOtHours > 0 ? 'regular_ot' : undefined,
         overtimeEntryMethod: dailyValidation.dailyOtHours > 0 ? 'hours' : undefined,
       });
-      toast.success(t('calculator.savedTodayToast'));
-    } catch (err) {
-      const msg = err instanceof Error && err.message ? err.message : t('calculator.saveTodayFailedToast');
-      toast.error(msg || t('calculator.saveTodayFailedToast'));
+      if (result.status === 'saved' && result.ok) {
+        toast.success(t('calculator.savedTodayToast'));
+      } else if (result.status === 'cancelled_account_changed') {
+        toast.error(t('attendanceSave.cancelledAccountChanged'));
+      } else if (result.status === 'partial_saved_reconcile_required') {
+        toast.error(t('attendanceSave.partialSavedWarning'));
+      } else {
+        toast.error(t('calculator.saveTodayFailedToast'));
+      }
+    } catch {
+      toast.error(t('calculator.saveTodayFailedToast'));
     } finally {
       setSavingToday(false);
     }

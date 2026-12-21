@@ -65,6 +65,7 @@ import {
   resolveWeeklyOffDayForDate,
   resolveWorkplaceSettingsForDate,
 } from '../utils/workplaceSettingsResolver';
+import type { AttendanceSaveResult } from '../utils/attendancePersistenceCoordinator';
 
 interface DailyLogBottomSheetProps {
   isOpen: boolean;
@@ -295,6 +296,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const [breakMinutesInput, setBreakMinutesInput] = useState('0');
   const [snackBill, setSnackBill] = useState(false);
   const [nightBill, setNightBill] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const wasOpenRef = useRef(false);
   const prevTargetDateRef = useRef(targetDate);
@@ -941,7 +943,26 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     onClose();
   };
 
+  const handleAttendanceSaveResult = (result: AttendanceSaveResult) => {
+    if (result.status === 'saved' && result.ok) {
+      toast.success(t('dailyLog.savedToast'));
+      onClose();
+      return;
+    }
+    if (result.status === 'cancelled_account_changed') {
+      toast.error(t('attendanceSave.cancelledAccountChanged'));
+      return;
+    }
+    if (result.status === 'partial_saved_reconcile_required') {
+      toast.error(t('attendanceSave.partialSavedWarning'));
+      return;
+    }
+    toast.error(t('attendanceSave.saveFailed'));
+  };
+
   const handleSave = async () => {
+    if (saving) return;
+
     if (isGeneralDutyMode) {
       setShowValidationErrors(true);
       if (!generalDutyValidation.valid) {
@@ -973,35 +994,40 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             ? 'end_time'
             : 'hours';
 
-      await upsertAttendanceAndOt({
-        date,
-        status: 'present',
-        dutyType: 'general_duty',
-        alternativeHolidayDate: altHolidayDate.trim(),
-        holidayReason: holidayReason.trim(),
-        note: note.trim(),
-        isHolidayAdjustment: false,
-        otHours: hasOt ? computedOtHours : 0,
-        snackBill: hasOt ? snackBill : false,
-        nightBill: hasOt ? nightBill : false,
-        overtimeDutyType: hasOt ? 'general_duty_ot' : undefined,
-        overtimeEntryMethod: hasOt ? methodToken : undefined,
-        overtimeStartTime: hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
-        overtimeEndTime:
-          hasOt && inputMethod === 'timeRange'
-            ? rangeEndTimeInput
-            : hasOt && inputMethod === 'endTime'
-              ? endTimeInput
-              : null,
-        overtimeBreakDuration:
-          hasOt && inputMethod === 'timeRange'
-            ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-            : 0,
-        replaceHolidayConflictWorkDate: generalDutyValidation.holidayConflictWith?.date ?? null,
-      });
-
-      toast.success(t('dailyLog.savedToast'));
-      onClose();
+      setSaving(true);
+      try {
+        const result = await upsertAttendanceAndOt({
+          date,
+          status: 'present',
+          dutyType: 'general_duty',
+          alternativeHolidayDate: altHolidayDate.trim(),
+          holidayReason: holidayReason.trim(),
+          note: note.trim(),
+          isHolidayAdjustment: false,
+          otHours: hasOt ? computedOtHours : 0,
+          snackBill: hasOt ? snackBill : false,
+          nightBill: hasOt ? nightBill : false,
+          overtimeDutyType: hasOt ? 'general_duty_ot' : undefined,
+          overtimeEntryMethod: hasOt ? methodToken : undefined,
+          overtimeStartTime: hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
+          overtimeEndTime:
+            hasOt && inputMethod === 'timeRange'
+              ? rangeEndTimeInput
+              : hasOt && inputMethod === 'endTime'
+                ? endTimeInput
+                : null,
+          overtimeBreakDuration:
+            hasOt && inputMethod === 'timeRange'
+              ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+              : 0,
+          replaceHolidayConflictWorkDate: generalDutyValidation.holidayConflictWith?.date ?? null,
+        });
+        handleAttendanceSaveResult(result);
+      } catch {
+        toast.error(t('attendanceSave.saveFailed'));
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
@@ -1017,24 +1043,30 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
       const methodToken: OvertimeEntryMethod = inputMethod === 'timeRange' ? 'time_range' : 'hours';
 
-      await upsertOvertimeOnly({
-        date,
-        hours: computedOtHours,
-        snackBill,
-        nightBill,
-        dutyType: 'overtime_duty',
-        overtimeEntryMethod: methodToken,
-        overtimeStartTime: inputMethod === 'timeRange' ? startTimeInput : null,
-        overtimeEndTime: inputMethod === 'timeRange' ? rangeEndTimeInput : null,
-        overtimeBreakDuration:
-          inputMethod === 'timeRange'
-            ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-            : 0,
-        removeExistingAttendance: true,
-      });
-
-      toast.success(t('dailyLog.savedToast'));
-      onClose();
+      setSaving(true);
+      try {
+        await upsertOvertimeOnly({
+          date,
+          hours: computedOtHours,
+          snackBill,
+          nightBill,
+          dutyType: 'overtime_duty',
+          overtimeEntryMethod: methodToken,
+          overtimeStartTime: inputMethod === 'timeRange' ? startTimeInput : null,
+          overtimeEndTime: inputMethod === 'timeRange' ? rangeEndTimeInput : null,
+          overtimeBreakDuration:
+            inputMethod === 'timeRange'
+              ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+              : 0,
+          removeExistingAttendance: true,
+        });
+        toast.success(t('dailyLog.savedToast'));
+        onClose();
+      } catch {
+        toast.error(t('attendanceSave.saveFailed'));
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
@@ -1045,33 +1077,39 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
           ? 'end_time'
           : 'hours';
 
-    await upsertAttendanceAndOt({
-      date,
-      status: activeChoiceMeta.status,
-      note: note.trim(),
-      isHolidayAdjustment: activeChoiceMeta.isHolidayAdjustment,
-      dutyType: 'normal',
-      alternativeHolidayDate: null,
-      holidayReason: '',
-      otHours: isAbsentMode || !hasOt ? 0 : computedOtHours,
-      snackBill: isAbsentMode || !hasOt ? false : snackBill,
-      nightBill: isAbsentMode || !hasOt ? false : nightBill,
-      overtimeDutyType: !isAbsentMode && hasOt ? 'regular_ot' : undefined,
-      overtimeEntryMethod: !isAbsentMode && hasOt ? methodToken : undefined,
-      overtimeStartTime: !isAbsentMode && hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
-      overtimeEndTime:
-        !isAbsentMode && hasOt && inputMethod === 'timeRange'
-          ? rangeEndTimeInput
-          : !isAbsentMode && hasOt && inputMethod === 'endTime'
-            ? endTimeInput
-            : null,
-      overtimeBreakDuration:
-        !isAbsentMode && hasOt && inputMethod === 'timeRange'
-          ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
-          : 0,
-    });
-    toast.success(t('dailyLog.savedToast'));
-    onClose();
+    setSaving(true);
+    try {
+      const result = await upsertAttendanceAndOt({
+        date,
+        status: activeChoiceMeta.status,
+        note: note.trim(),
+        isHolidayAdjustment: activeChoiceMeta.isHolidayAdjustment,
+        dutyType: 'normal',
+        alternativeHolidayDate: null,
+        holidayReason: '',
+        otHours: isAbsentMode || !hasOt ? 0 : computedOtHours,
+        snackBill: isAbsentMode || !hasOt ? false : snackBill,
+        nightBill: isAbsentMode || !hasOt ? false : nightBill,
+        overtimeDutyType: !isAbsentMode && hasOt ? 'regular_ot' : undefined,
+        overtimeEntryMethod: !isAbsentMode && hasOt ? methodToken : undefined,
+        overtimeStartTime: !isAbsentMode && hasOt && inputMethod === 'timeRange' ? startTimeInput : null,
+        overtimeEndTime:
+          !isAbsentMode && hasOt && inputMethod === 'timeRange'
+            ? rangeEndTimeInput
+            : !isAbsentMode && hasOt && inputMethod === 'endTime'
+              ? endTimeInput
+              : null,
+        overtimeBreakDuration:
+          !isAbsentMode && hasOt && inputMethod === 'timeRange'
+            ? Math.min(360, Math.max(0, Math.round(Number(breakMinutesInput) || 0)))
+            : 0,
+      });
+      handleAttendanceSaveResult(result);
+    } catch {
+      toast.error(t('attendanceSave.saveFailed'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const altHolidayStatusPreview = altHolidayDate
@@ -2184,8 +2222,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               <div className="shrink-0 px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={handleSave}
-                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold"
+                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold disabled:opacity-50"
                 >
                   {t('dailyLog.saveDailyLog')}
                 </button>

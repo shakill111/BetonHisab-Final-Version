@@ -565,7 +565,9 @@ test('Phase 8 (Source Safety Contracts): Verify Dashboard, Reports, Calculator &
   assert.ok(calcSrc.includes('monthlyPreview.calculation?.baseSalary'));
   assert.ok(calcSrc.includes('resolveWorkplaceSettingsForDate'));
   assert.ok(calcSrc.includes('validateDailyCalculatorInput'));
-  assert.ok(calcSrc.includes("catch (err)"));
+  assert.ok(calcSrc.includes('catch {'));
+  assert.ok(calcSrc.includes("result.status === 'cancelled_account_changed'"));
+  assert.ok(calcSrc.includes("result.status === 'partial_saved_reconcile_required'"));
 
   // AppContext guards mid-flight account switches & owner-scopes upserts
   assert.ok(appCtxSrc.includes('isSameActiveSession()'));
