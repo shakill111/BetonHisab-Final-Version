@@ -279,10 +279,11 @@ function resolveArrayCategoryStatus(
 
 function resolveFestivalCategoryStatus(
   loadStatus: FestivalCompensationLoadStatus,
-  filteredLength: number
+  filteredLength: number,
+  explicitState?: BackupCategoryLoadState
 ): BackupCategoryStatus {
-  if (loadStatus === 'load_failed') return 'failed';
-  if (loadStatus !== 'available') return 'unavailable';
+  if (loadStatus === 'load_failed' || explicitState === 'failed') return 'failed';
+  if (loadStatus !== 'available' || explicitState === 'unavailable') return 'unavailable';
   return filteredLength > 0 ? 'loaded' : 'empty';
 }
 
@@ -673,12 +674,20 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
           parseMetaCategoryState(rawMeta, 'workplaceSettingsVersions')
         )
       : 'unavailable',
-    festivalCompensationInputs:
-      version === 2 && hasFestivalArr
-        ? resolveFestivalCategoryStatus(festivalStatus, festivalCompensationInputs.length)
-        : version === 2 && festivalStatus === 'load_failed'
+    festivalCompensationInputs: (() => {
+      const festivalDeclaredState = parseMetaCategoryState(rawMeta, 'festivalCompensationInputs');
+      if (version !== 2) return 'unavailable';
+      if (!hasFestivalArr) {
+        return festivalStatus === 'load_failed' || festivalDeclaredState === 'failed'
           ? 'failed'
-          : 'unavailable',
+          : 'unavailable';
+      }
+      return resolveFestivalCategoryStatus(
+        festivalStatus,
+        festivalCompensationInputs.length,
+        festivalDeclaredState
+      );
+    })(),
     holidayEvents: hasHolidayArr
       ? resolveArrayCategoryStatus(
           holidayEvents,

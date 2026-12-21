@@ -1360,5 +1360,180 @@ test('Phase 10 (16): parseAndNormalizeBackupPayload strictly requires valid v2 m
   assert.equal(v1Norm.metadata.complete, false);
 });
 
+test('Phase 10 (17): parseAndNormalizeBackupPayload enforces fail-closed parity for festivalCompensationInputs', () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const sampleFestivalRow = {
+    id: 'fest-1',
+    user_id: ownerId,
+    festival_date: '2026-03-31',
+    preceding_month_year: '2026-02',
+    full_time_wages_paid: 12500,
+    dearness_allowance_paid: 0,
+    da_status: 'confirmed_zero' as const,
+    adhoc_interim_wage_paid: 0,
+    adhoc_status: 'confirmed_zero' as const,
+    food_grain_applicable: false,
+    food_grain_status: 'not_applicable' as const,
+    food_grain_cash_equivalent: null,
+    actual_worked_days_in_preceding_month: 24,
+    source_verified: true,
+    verification_provenance: 'user_attested_payroll_record' as const,
+    source_note: 'Feb payroll slip',
+    manual_confirmed_amount: null,
+    manual_confirmation_note: '',
+  };
+
+  const makeValidV2 = (rows: typeof sampleFestivalRow[] = [sampleFestivalRow]) =>
+    buildAccountBackupPayload({
+      userId: ownerId,
+      email: 'festival@example.com',
+      publicId: '482910375',
+      profile: makeSampleProfile(ownerId),
+      attendance: [],
+      overtime: [],
+      leaves: [],
+      paySlips: [],
+      holidayCompensationTarget: 1,
+      notificationPrefs: {
+        pushEnabled: false,
+        dailyLogReminder: false,
+        paydayAlert: false,
+        holidayCompAlert: false,
+      },
+      workplaceSettingsVersions: [],
+      festivalCompensationInputs: rows,
+      festivalCompensationLoadStatus: 'available',
+      holidayEvents: [],
+      leaveRules: [],
+      leaveAdjustments: [],
+      leavePolicy: null,
+      companies: [],
+      categoryLoadStatus: {
+        attendance: 'loaded',
+        overtime: 'loaded',
+        leaves: 'loaded',
+        paySlips: 'loaded',
+        workplaceSettingsVersions: 'loaded',
+        holidayEvents: 'loaded',
+        leaveRules: 'loaded',
+        leaveAdjustments: 'loaded',
+        leavePolicy: 'loaded',
+        personalCompanies: 'loaded',
+      },
+    });
+
+  // 1. Declared 'unavailable' + loadStatus 'available' + valid array + complete=true -> fails closed to 'unavailable'
+  const declaredUnavailable = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  const meta1 = declaredUnavailable.metadata as Record<string, unknown>;
+  (meta1.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'unavailable';
+  meta1.complete = true;
+  meta1.incompleteCategories = [];
+  const res1 = parseAndNormalizeBackupPayload(declaredUnavailable);
+  assert.equal(res1.metadata.categoryStatus.festivalCompensationInputs, 'unavailable');
+  assert.ok(res1.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res1.metadata.complete, false);
+
+  // 2. Declared 'failed' + loadStatus 'available' + valid array + complete=true -> fails closed to 'failed'
+  const declaredFailed = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  const meta2 = declaredFailed.metadata as Record<string, unknown>;
+  (meta2.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'failed';
+  meta2.complete = true;
+  meta2.incompleteCategories = [];
+  const res2 = parseAndNormalizeBackupPayload(declaredFailed);
+  assert.equal(res2.metadata.categoryStatus.festivalCompensationInputs, 'failed');
+  assert.ok(res2.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res2.metadata.complete, false);
+
+  // 3. Declared 'loaded' + loadStatus 'load_failed' + valid array + complete=true -> fails closed to 'failed'
+  const loadFailed = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  const meta3 = loadFailed.metadata as Record<string, unknown>;
+  (meta3.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'loaded';
+  meta3.festivalCompensationLoadStatus = 'load_failed';
+  meta3.complete = true;
+  meta3.incompleteCategories = [];
+  const res3 = parseAndNormalizeBackupPayload(loadFailed);
+  assert.equal(res3.metadata.categoryStatus.festivalCompensationInputs, 'failed');
+  assert.ok(res3.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res3.metadata.complete, false);
+
+  // 4. Declared 'empty' + loadStatus 'available' + empty array + complete=true -> stays 'empty' and complete=true
+  const validEmpty = JSON.parse(JSON.stringify(makeValidV2([]))) as Record<string, unknown>;
+  const res4 = parseAndNormalizeBackupPayload(validEmpty);
+  assert.equal(res4.metadata.categoryStatus.festivalCompensationInputs, 'empty');
+  assert.deepEqual(res4.metadata.incompleteCategories, []);
+  assert.equal(res4.metadata.complete, true);
+
+  // 5. Declared 'loaded' + loadStatus 'available' + valid non-empty array + complete=true -> stays 'loaded' and complete=true
+  const validLoaded = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  const res5 = parseAndNormalizeBackupPayload(validLoaded);
+  assert.equal(res5.metadata.categoryStatus.festivalCompensationInputs, 'loaded');
+  assert.equal(res5.festivalCompensationInputs.length, 1);
+  assert.deepEqual(res5.metadata.incompleteCategories, []);
+  assert.equal(res5.metadata.complete, true);
+
+  // 6. Declared 'loaded' + loadStatus 'idle' | 'loading' | 'migration_pending' + valid array + complete=true -> fails closed to 'unavailable'
+  for (const nonAvailableStatus of ['idle', 'loading', 'migration_pending'] as const) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    (meta.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'loaded';
+    meta.festivalCompensationLoadStatus = nonAvailableStatus;
+    meta.complete = true;
+    meta.incompleteCategories = [];
+    const res = parseAndNormalizeBackupPayload(p);
+    assert.equal(
+      res.metadata.categoryStatus.festivalCompensationInputs,
+      'unavailable',
+      `loadStatus ${nonAvailableStatus} must fail closed to unavailable`
+    );
+    assert.ok(res.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+    assert.equal(res.metadata.complete, false);
+  }
+
+  // 7. Missing festivalCompensationInputs array + complete=true -> fails closed to 'unavailable'
+  const missingArr = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  delete missingArr.festivalCompensationInputs;
+  (missingArr.metadata as Record<string, unknown>).complete = true;
+  (missingArr.metadata as Record<string, unknown>).incompleteCategories = [];
+  const res7 = parseAndNormalizeBackupPayload(missingArr);
+  assert.equal(res7.metadata.categoryStatus.festivalCompensationInputs, 'unavailable');
+  assert.ok(res7.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res7.metadata.complete, false);
+
+  // 8. Non-array festivalCompensationInputs + loadStatus 'available' + declared 'loaded' -> fails closed to 'unavailable'
+  const nonArr = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  nonArr.festivalCompensationInputs = { bad: true };
+  (nonArr.metadata as Record<string, unknown>).complete = true;
+  const res8 = parseAndNormalizeBackupPayload(nonArr);
+  assert.equal(res8.metadata.categoryStatus.festivalCompensationInputs, 'unavailable');
+  assert.ok(res8.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res8.metadata.complete, false);
+
+  // 9. Failure precedence: declared 'failed' overrides non-available loadStatus ('idle')
+  const declaredFailedIdle = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  const meta9 = declaredFailedIdle.metadata as Record<string, unknown>;
+  (meta9.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'failed';
+  meta9.festivalCompensationLoadStatus = 'idle';
+  meta9.complete = true;
+  meta9.incompleteCategories = [];
+  const res9 = parseAndNormalizeBackupPayload(declaredFailedIdle);
+  assert.equal(res9.metadata.categoryStatus.festivalCompensationInputs, 'failed');
+  assert.ok(res9.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res9.metadata.complete, false);
+
+  // 10. Failure precedence: load_failed overrides declared 'unavailable' even when array is missing
+  const loadFailedMissing = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  delete loadFailedMissing.festivalCompensationInputs;
+  const meta10 = loadFailedMissing.metadata as Record<string, unknown>;
+  (meta10.categoryStatus as Record<string, unknown>).festivalCompensationInputs = 'unavailable';
+  meta10.festivalCompensationLoadStatus = 'load_failed';
+  meta10.complete = true;
+  meta10.incompleteCategories = [];
+  const res10 = parseAndNormalizeBackupPayload(loadFailedMissing);
+  assert.equal(res10.metadata.categoryStatus.festivalCompensationInputs, 'failed');
+  assert.ok(res10.metadata.incompleteCategories.includes('festivalCompensationInputs'));
+  assert.equal(res10.metadata.complete, false);
+});
+
+
 
 
