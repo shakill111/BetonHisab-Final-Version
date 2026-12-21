@@ -42,7 +42,7 @@ import {
   resolveAllowanceRatesForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
-import { scopeRecordsByOwner } from '../utils/salaryCore';
+import { reconcileMonthlyPaySlips, scopeRecordsByOwner } from '../utils/salaryCore';
 import {
   formatCurrencyBDT,
   formatDateLocalized,
@@ -224,7 +224,10 @@ export const DashboardPage: React.FC = () => {
         subtitle: isOtOnly
           ? t('fridayDuty.otOnlyZeroBaseNote')
           : t('dashboard.thisMonthOt'),
-        valueLabel: formatCurrencyBDT(otResolved.finalRecognizedOtAmount, language),
+        valueLabel:
+          otResolved.storedAmountProvenance === 'unknown_legacy'
+            ? t('dashboard.unverifiedOtBadge')
+            : formatCurrencyBDT(otResolved.finalRecognizedOtAmount, language),
       });
     }
 
@@ -290,13 +293,43 @@ export const DashboardPage: React.FC = () => {
     return formatNumberLocalized(value, language, decimals);
   };
 
+  const currentMonthSlipState = useMemo(() => {
+    const recon = reconcileMonthlyPaySlips(paySlips, activeUserId, {
+      yearPrefix: `${currentMonth.slice(0, 4)}-`,
+    });
+    const isConflict = recon.conflictingMonths.includes(currentMonth);
+    const saved = !isConflict ? recon.resolvedByMonth.get(currentMonth) ?? null : null;
+    const lockedSlip = saved && saved.locked !== false ? saved : null;
+    return { isConflict, lockedSlip };
+  }, [activeUserId, currentMonth, paySlips]);
+
+  const lockedCardMetrics = useMemo(() => {
+    const slip = currentMonthSlipState.lockedSlip;
+    if (!slip) return null;
+    const otCombined = roundCurrency((Number(slip.ot_amount) || 0) + (Number(slip.allowances) || 0));
+    const adjustments = roundCurrency(
+      (Number(slip.attendance_bonus) || 0) +
+        (Number(slip.target_bonus) || 0) +
+        (Number(slip.festival_bonus) || 0) -
+        (Number(slip.deductions) || 0)
+    );
+    return {
+      netSalary: roundCurrency(Number(slip.net_salary) || 0),
+      baseSalary: roundCurrency(Number(slip.basic_salary) || 0),
+      otCombined,
+      adjustments,
+    };
+  }, [currentMonthSlipState.lockedSlip]);
+
   const todayAttendance = useMemo(
-    () => attendance.find((a) => a.date === today) ?? null,
-    [attendance, today]
+    () =>
+      scopeRecordsByOwner(attendance, activeUserId).find((a) => a.date === today) ?? null,
+    [activeUserId, attendance, today]
   );
   const todayOvertime = useMemo(
-    () => overtime.find((o) => o.date === today) ?? null,
-    [overtime, today]
+    () =>
+      scopeRecordsByOwner(overtime, activeUserId).find((o) => o.date === today) ?? null,
+    [activeUserId, overtime, today]
   );
 
   const paydayInfo = useMemo(() => {
@@ -639,69 +672,115 @@ export const DashboardPage: React.FC = () => {
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
-                {t('dashboard.estSalaryCard')}
+                {currentMonthSlipState.isConflict
+                  ? t('dashboard.conflictSlipCard')
+                  : lockedCardMetrics
+                    ? t('dashboard.lockedSlipCard')
+                    : t('dashboard.estSalaryCard')}
               </span>
               <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-              <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
-                {formatCurrencyBDT(payroll.netSalary, language)}
-              </p>
+            {currentMonthSlipState.isConflict ? (
+              <div className="mt-2">
+                <p className="text-[20px] sm:text-[25px] font-black text-[#C81E1E] dark:text-[#FF7B7B] tabular-nums leading-none tracking-tight">
+                  —
+                </p>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
+                  {formatCurrencyBDT(
+                    lockedCardMetrics ? lockedCardMetrics.netSalary : payroll.netSalary,
+                    language
+                  )}
+                </p>
 
-              <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/18 text-[#A84700] dark:text-[#FFA754]">
-                    {t('dashboard.salaryBasePart')}
-                  </span>
-                  <span className="font-extrabold text-[var(--text-primary)]">
-                    {formatCurrencyBDT(payroll.grossBaseSalary, language)}
-                  </span>
-                </div>
+                <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/18 text-[#A84700] dark:text-[#FFA754]">
+                      {t('dashboard.salaryBasePart')}
+                    </span>
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      {formatCurrencyBDT(
+                        lockedCardMetrics ? lockedCardMetrics.baseSalary : payroll.grossBaseSalary,
+                        language
+                      )}
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:text-[#B8FF35]">
-                    {t('dashboard.salaryOtBillsPart')}
-                  </span>
-                  <span className="font-extrabold text-[var(--text-primary)]">
-                    +{formatCurrencyBDT(monthOtTotalTaka, language)}
-                  </span>
-                </div>
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:text-[#B8FF35]">
+                      {t('dashboard.salaryOtBillsPart')}
+                    </span>
+                    <span className="font-extrabold text-[var(--text-primary)]">
+                      +{formatCurrencyBDT(
+                        lockedCardMetrics ? lockedCardMetrics.otCombined : monthOtTotalTaka,
+                        language
+                      )}
+                    </span>
+                  </div>
 
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span
-                    className={`rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
-                      salaryNetAdjustments < 0
-                        ? 'bg-[#FF4545]/16 text-[#C81E1E] dark:text-[#FF7B7B]'
-                        : 'bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]'
-                    }`}
-                  >
-                    {t('dashboard.salaryBonusPart')}
-                  </span>
-                  <span
-                    className={`font-extrabold ${
-                      salaryNetAdjustments < 0
-                        ? 'text-[#D91E18] dark:text-[#FF7B7B]'
-                        : 'text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {salaryNetAdjustments < 0
-                      ? `-${formatCurrencyBDT(Math.abs(salaryNetAdjustments), language)}`
-                      : `+${formatCurrencyBDT(salaryNetAdjustments, language)}`}
-                  </span>
+                  {(() => {
+                    const adj = lockedCardMetrics
+                      ? lockedCardMetrics.adjustments
+                      : salaryNetAdjustments;
+                    return (
+                      <div className="flex items-center gap-1 whitespace-nowrap">
+                        <span
+                          className={`rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
+                            adj < 0
+                              ? 'bg-[#FF4545]/16 text-[#C81E1E] dark:text-[#FF7B7B]'
+                              : 'bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]'
+                          }`}
+                        >
+                          {t('dashboard.salaryBonusPart')}
+                        </span>
+                        <span
+                          className={`font-extrabold ${
+                            adj < 0
+                              ? 'text-[#D91E18] dark:text-[#FF7B7B]'
+                              : 'text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {adj < 0
+                            ? `-${formatCurrencyBDT(Math.abs(adj), language)}`
+                            : `+${formatCurrencyBDT(adj, language)}`}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
           <p className="mt-2 pt-1.5 border-t border-[#FF8A24]/20 w-full text-[8.5px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
-            {t('dashboard.salaryNetHint')}
-            {(payroll.targetBonusUnverifiedAmount ?? 0) > 0 && (
+            {currentMonthSlipState.isConflict
+              ? t('dashboard.conflictSlipHint')
+              : lockedCardMetrics
+                ? t('dashboard.lockedSlipHint')
+                : t('dashboard.salaryNetHint')}
+            {!currentMonthSlipState.isConflict && !lockedCardMetrics && (payroll.targetBonusUnverifiedAmount ?? 0) > 0 && (
               <span className="block mt-0.5 text-[8px] sm:text-[9px] font-semibold text-[var(--text-muted)] tabular-nums">
                 {t('dashboard.targetBonusUnverifiedHint', {
                   amount: formatCurrencyBDT(payroll.targetBonusUnverifiedAmount ?? 0, language, 0),
+                })}
+              </span>
+            )}
+            {!currentMonthSlipState.isConflict && !lockedCardMetrics && payroll.uncertainOtDates.length > 0 && (
+              <span className="block mt-0.5 text-[8px] sm:text-[9px] font-semibold text-[#C85A00] dark:text-[#FDBA74] tabular-nums">
+                {t('dashboard.uncertainOtHint', {
+                  count: formatNumberLocalized(payroll.uncertainOtDates.length, language),
+                })}
+              </span>
+            )}
+            {!currentMonthSlipState.isConflict && !lockedCardMetrics && payroll.festivalCompensationPendingDays > 0 && (
+              <span className="block mt-0.5 text-[8px] sm:text-[9px] font-semibold text-[#C85A00] dark:text-[#FDBA74] tabular-nums">
+                {t('dashboard.festivalCompPendingHint', {
+                  days: formatNumberLocalized(payroll.festivalCompensationPendingDays, language),
                 })}
               </span>
             )}
@@ -803,13 +882,22 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
-              {t('dashboard.totalOtCombinedLabel')}
-            </span>
-            <span className="text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
-              {formatCurrencyBDT(lifetimeOtSummary.totalCombinedPay, language)}
-            </span>
+          <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full space-y-0.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.totalOtCombinedLabel')}
+              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
+                {formatCurrencyBDT(lifetimeOtSummary.totalCombinedPay, language)}
+              </span>
+            </div>
+            {lifetimeOtSummary.uncertainOtDates.length > 0 && (
+              <p className="text-[8px] sm:text-[9px] font-semibold text-[#C85A00] dark:text-[#FDBA74] tabular-nums leading-tight">
+                {t('dashboard.uncertainOtHint', {
+                  count: formatNumberLocalized(lifetimeOtSummary.uncertainOtDates.length, language),
+                })}
+              </p>
+            )}
           </div>
         </motion.button>
       </section>

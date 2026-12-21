@@ -2,7 +2,9 @@ import type {
   AttendanceRecord,
   OvertimeRecord,
   WageGrade,
+  WageScheduleId,
   WorkerProfile,
+  WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
   MAX_DAILY_OT_HOURS,
@@ -20,7 +22,18 @@ export type MonthlyPreviewValidationError =
   | 'days_exceed_calendar_month'
   | 'snack_exceeds_month_days'
   | 'night_exceeds_month_days'
-  | 'ot_exceeds_month_capacity';
+  | 'ot_exceeds_month_capacity'
+  | 'invalid_basic_wage'
+  | 'invalid_custom_ot_rate'
+  | 'invalid_daily_ot_hours';
+
+export interface DailyCalculatorValidationResult {
+  valid: boolean;
+  errors: MonthlyPreviewValidationError[];
+  basicWage: number;
+  dailyOtHours: number;
+  customOtRate: number | null;
+}
 
 export interface MonthlyPreviewInput {
   /** Target preview month (`YYYY-MM`). Defaults to `'2026-01'` when omitted. */
@@ -43,6 +56,13 @@ export interface MonthlyPreviewInput {
   snackRate: number;
   nightRate: number;
   festivalBonus: number;
+  wageScheduleId?: WageScheduleId;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+  weeklyOffDay?: number;
+  /** Optional raw strings so UI can detect invalid/negative basic wage or custom OT rate explicitly. */
+  basicWageInput?: string | number;
+  useCustomOtRate?: boolean;
+  customOtInput?: string | number;
 }
 
 export interface MonthlyPreviewResult {
@@ -81,6 +101,54 @@ function parseStrictFiniteNumber(raw: string | number): { ok: boolean; value: nu
   }
   const num = Number(trimmed);
   return Number.isFinite(num) ? { ok: true, value: num } : { ok: false, value: 0 };
+}
+
+/**
+ * Validates Daily Calculator inputs strictly before computing or saving to Today's log.
+ * Rejects NaN, Infinity, malformed strings, negative basic wage, invalid custom OT rate, or OT outside [0, 16].
+ */
+export function validateDailyCalculatorInput(input: {
+  basicWageInput: string | number;
+  dailyOtHoursInput: string | number;
+  useCustomOtRate: boolean;
+  customOtInput: string | number;
+}): DailyCalculatorValidationResult {
+  const errors: MonthlyPreviewValidationError[] = [];
+  const addError = (code: MonthlyPreviewValidationError) => {
+    if (!errors.includes(code)) errors.push(code);
+  };
+
+  const basicParsed = parseStrictFiniteNumber(input.basicWageInput);
+  if (!basicParsed.ok || basicParsed.value < 0) {
+    addError('invalid_basic_wage');
+  }
+
+  const otParsed = parseStrictFiniteNumber(input.dailyOtHoursInput);
+  if (!otParsed.ok || otParsed.value < 0 || otParsed.value > MAX_DAILY_OT_HOURS) {
+    addError('invalid_daily_ot_hours');
+  }
+
+  let customOtRate: number | null = null;
+  if (input.useCustomOtRate) {
+    const rawStr = typeof input.customOtInput === 'string' ? input.customOtInput.trim() : String(input.customOtInput);
+    const customParsed = parseStrictFiniteNumber(input.customOtInput);
+    if (!rawStr || !customParsed.ok || customParsed.value <= 0) {
+      addError('invalid_custom_ot_rate');
+    } else {
+      customOtRate = customParsed.value;
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    basicWage: basicParsed.ok && basicParsed.value >= 0 ? basicParsed.value : 0,
+    dailyOtHours:
+      otParsed.ok && otParsed.value >= 0 && otParsed.value <= MAX_DAILY_OT_HOURS
+        ? otParsed.value
+        : 0,
+    customOtRate,
+  };
 }
 
 /**
@@ -128,6 +196,34 @@ export function validateAndBuildMonthlyPreview(
   }
   if (allParsed.some((p) => p.ok && p.value < 0)) {
     addError('negative_value');
+  }
+
+  if (input.basicWageInput !== undefined) {
+    const bParsed = parseStrictFiniteNumber(input.basicWageInput);
+    if (!bParsed.ok || bParsed.value < 0) {
+      addError('invalid_basic_wage');
+    }
+  } else if (!Number.isFinite(input.basicWage) || input.basicWage < 0) {
+    addError('invalid_basic_wage');
+  }
+
+  if (input.useCustomOtRate) {
+    if (input.customOtInput !== undefined) {
+      const rawCustom =
+        typeof input.customOtInput === 'string'
+          ? input.customOtInput.trim()
+          : String(input.customOtInput);
+      const cParsed = parseStrictFiniteNumber(input.customOtInput);
+      if (!rawCustom || !cParsed.ok || cParsed.value <= 0) {
+        addError('invalid_custom_ot_rate');
+      }
+    } else if (
+      typeof input.customOtRate !== 'number' ||
+      !Number.isFinite(input.customOtRate) ||
+      input.customOtRate <= 0
+    ) {
+      addError('invalid_custom_ot_rate');
+    }
   }
 
   const intFields = [pDays, aDays, fDays, sCount, nCount];
@@ -269,8 +365,11 @@ export function validateAndBuildMonthlyPreview(
   const calc = calculateMonthSalary(previewUserId, previewMonth, previewYear, {
     profile: previewProfile,
     grade: previewGrade,
+    wageScheduleId: input.wageScheduleId,
     attendance: previewAttendance,
     overtime: previewOvertime,
+    weeklyOffDay: input.weeklyOffDay,
+    workplaceSettingsVersions: input.workplaceSettingsVersions,
     manualTargetBonus: extraBonus,
     targetBonusEligible: extraBonus > 0 ? true : undefined,
     advanceDeduction,

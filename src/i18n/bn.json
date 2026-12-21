@@ -240,6 +240,13 @@
     "salaryBonusPart": "বোনাস",
     "salaryNetHint": "মূল + ওটি + বিল ও বোনাস",
     "targetBonusUnverifiedHint": "{{amount}} টার্গেট বোনাস বাদ (যাচাইবিহীন)",
+    "lockedSlipCard": "লক করা পে-স্লিপ",
+    "lockedSlipHint": "এই মাসের সংরক্ষিত নিশ্চিত স্লিপ",
+    "conflictSlipCard": "পে-স্লিপ অসামঞ্জস্য",
+    "conflictSlipHint": "ভিন্ন তথ্যের একাধিক স্লিপ পাওয়া গেছে — পে-স্লিপে দেখুন",
+    "uncertainOtHint": "{{count}} দিনের ওটি অর্থ যাচাইবিহীন",
+    "festivalCompPendingHint": "{{days}} দিনের উৎসব ছুটি ডিউটির মজুরি তথ্য বাকি",
+    "unverifiedOtBadge": "যাচাইবিহীন",
     "recentActivity": "সাম্প্রতিক হাজিরা ও ওটি",
     "quickLinks": "শ্রমিক সেবা",
     "helplineCta": "মজুরি ও জরুরি হেল্পলাইন",
@@ -1014,6 +1021,9 @@
     "dailyTotalLabel": "আজকের মোট অতিরিক্ত আয়",
     "saveTodayBtn": "আজকের হাজিরা ও ওটি হিসেবে সেভ করুন",
     "savedTodayToast": "ক্যালকুলেটরের হিসাব আজকের দৈনিক লগে সংরক্ষিত হয়েছে!",
+    "saveTodayFailedToast": "আজকের লগ সংরক্ষণ করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।",
+    "hypotheticalEstimateBadge": "আন্তঃক্রিয় অনুমান · সংরক্ষিত পে-স্লিপ পরিবর্তন করে না",
+    "employeeCustomOtNotice": "কর্মচারী/স্টাফ বিভাগ: সঠিক ওটি হিসাবের জন্য চুক্তিভিত্তিক ওটি রেট লিখুন।",
     "monthlyResultTitle": "মাসিক আনুমানিক নিট বেতন",
     "monthlyGrossBase": "মোট মূল বেতন",
     "monthlyOtPay": "মোট ওটি আয়",
@@ -1041,7 +1051,10 @@
       "daysExceedMonth": "উপস্থিত + অনুপস্থিত দিন এই মাসের মোট {{days}} দিনের বেশি হতে পারবে না।",
       "snackExceedsMonth": "নাস্তা / টিফিন বিলের সংখ্যা এই মাসের {{days}} দিনের বেশি হতে পারবে না।",
       "nightExceedsMonth": "নাইট বিলের সংখ্যা এই মাসের {{days}} দিনের বেশি হতে পারবে না।",
-      "otExceedsCapacity": "মোট মাসিক ওটি ঘণ্টা {{maxOt}} ঘণ্টার বেশি হতে পারবে না (সর্বোচ্চ ১৬ ঘণ্টা/দিন)।"
+      "otExceedsCapacity": "মোট মাসিক ওটি ঘণ্টা {{maxOt}} ঘণ্টার বেশি হতে পারবে না (সর্বোচ্চ ১৬ ঘণ্টা/দিন)।",
+      "invalidBasicWage": "একটি বৈধ অ-ঋণাত্মক মূল বেতন লিখুন।",
+      "invalidCustomOtRate": "০-এর চেয়ে বড় বৈধ কাস্টম ওটি রেট লিখুন।",
+      "invalidDailyOtHours": "দৈনিক ওটি ঘণ্টা ০ থেকে ১৬-এর মধ্যে হতে হবে।"
     }
   },
   "reports": {
@@ -1076,6 +1089,12 @@
     "noLogLabel": "কোনো তথ্য নেই",
     "lockedLabel": "লক করা স্লিপ",
     "estimatedLabel": "আনুমানিক",
+    "conflictLabel": "অসামঞ্জস্য",
+    "prevYearAria": "পূর্ববর্তী বছর",
+    "nextYearAria": "পরবর্তী বছর",
+    "uncertainOtNote": "{{count}} দিনের ওটি রেকর্ড যাচাইবিহীন",
+    "festivalCompPendingNote": "{{days}} দিনের উৎসব ছুটি ডিউটির মজুরি তথ্য বাকি",
+    "targetBonusUnverifiedNote": "{{amount}} যাচাইবিহীন টার্গেট বোনাস বাদ",
     "summaryInfoTitle": "বার্ষিক আর্থিক রিপোর্ট যেভাবে তৈরি হয়",
     "summaryInfoBody": "লক করা মাসিক পে-স্লিপ এবং দৈনিক হাজিরা-ওটির আনুমানিক হিসাব মিলিয়ে পুরো বছরের গ্রাফ তৈরি হয়। ব্যক্তিগত ব্যাকআপের জন্য CSV ফাইল ডাউনলোড করে রাখতে পারবেন।"
   },

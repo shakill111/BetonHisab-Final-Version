@@ -40,8 +40,13 @@ import {
 import { calculateHolidayDutyBonus } from '../utils/salaryCore';
 import {
   validateAndBuildMonthlyPreview,
+  validateDailyCalculatorInput,
   type MonthlyPreviewValidationError,
 } from '../utils/calculatorPreview';
+import {
+  resolveAllowanceRatesForDate,
+  resolveWorkplaceSettingsForDate,
+} from '../utils/workplaceSettingsResolver';
 import {
   formatCurrencyBDT,
   formatNumberLocalized,
@@ -67,21 +72,47 @@ export const CalculatorPage: React.FC = () => {
     language,
     profile,
     activeGrade,
+    workplaceSettingsVersions,
+    leavePolicy,
     upsertAttendanceAndOt,
   } = useApp();
 
-  const snackRate =
-    typeof profile.snack_bill_rate === 'number' &&
-    Number.isFinite(profile.snack_bill_rate) &&
-    profile.snack_bill_rate >= 0
-      ? profile.snack_bill_rate
-      : DEFAULT_SNACK_BILL_BDT;
-  const nightRate =
-    typeof profile.night_bill_rate === 'number' &&
-    Number.isFinite(profile.night_bill_rate) &&
-    profile.night_bill_rate >= 0
-      ? profile.night_bill_rate
-      : DEFAULT_NIGHT_BILL_BDT;
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
+  const resolvedTodayWorkplace = useMemo(
+    () =>
+      resolveWorkplaceSettingsForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: todayIso,
+        profileFallback: profile,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      }),
+    [leavePolicy.weekly_off_day, profile, todayIso, workplaceSettingsVersions]
+  );
+  const resolvedTodayRates = useMemo(
+    () =>
+      resolveAllowanceRatesForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: todayIso,
+        profileSnackRate: profile.snack_bill_rate,
+        profileNightRate: profile.night_bill_rate,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [profile.night_bill_rate, profile.snack_bill_rate, todayIso, workplaceSettingsVersions]
+  );
+
+  const shiftEndMinutes = useMemo(() => {
+    if (resolvedTodayWorkplace.shiftEnd) {
+      const [h, m] = resolvedTodayWorkplace.shiftEnd.split(':').map(Number);
+      if (Number.isFinite(h) && Number.isFinite(m)) {
+        return h * 60 + m;
+      }
+    }
+    return 17 * 60;
+  }, [resolvedTodayWorkplace.shiftEnd]);
+
+  const snackRate = resolvedTodayRates.snackRate;
+  const nightRate = resolvedTodayRates.nightRate;
   const dearnessAllowance =
     typeof profile.dearness_allowance === 'number' &&
     Number.isFinite(profile.dearness_allowance) &&
@@ -226,7 +257,18 @@ export const CalculatorPage: React.FC = () => {
     [language, scheduleGrades, t]
   );
 
-  const numericBasicWage = Math.max(0, Number(basicWageInput) || 0);
+  const dailyValidation = useMemo(
+    () =>
+      validateDailyCalculatorInput({
+        basicWageInput,
+        dailyOtHoursInput: dailyOtHours,
+        useCustomOtRate,
+        customOtInput,
+      }),
+    [basicWageInput, customOtInput, dailyOtHours, useCustomOtRate]
+  );
+
+  const numericBasicWage = dailyValidation.basicWage;
   const numericGrossSalary = useMemo(() => {
     const nonBasic =
       selectedGrade.house_rent +
@@ -237,12 +279,18 @@ export const CalculatorPage: React.FC = () => {
   }, [numericBasicWage, selectedGrade]);
 
   const effectiveHourlyOtRate = useMemo(() => {
-    const customVal = useCustomOtRate ? Math.max(0, Number(customOtInput) || 0) : null;
+    const customVal = useCustomOtRate ? dailyValidation.customOtRate : null;
     if (selectedGrade.is_contractual_unverified) {
       return customVal != null && customVal > 0 ? roundCurrency(customVal) : 0;
     }
     return calculateHourlyOtRate(numericBasicWage, customVal, dearnessAllowance);
-  }, [customOtInput, dearnessAllowance, numericBasicWage, selectedGrade.is_contractual_unverified, useCustomOtRate]);
+  }, [
+    dailyValidation.customOtRate,
+    dearnessAllowance,
+    numericBasicWage,
+    selectedGrade.is_contractual_unverified,
+    useCustomOtRate,
+  ]);
 
   const handleDailyHoursChange = (nextHoursStr: string) => {
     setDailyOtHours(nextHoursStr);
@@ -253,7 +301,7 @@ export const CalculatorPage: React.FC = () => {
   };
 
   const dailySummary = useMemo(() => {
-    const hrs = Math.max(0, Math.min(16, Number(dailyOtHours) || 0));
+    const hrs = dailyValidation.dailyOtHours;
     const otCalc = calculateDailyOtAmount({
       hours: hrs,
       hourlyOtRate: effectiveHourlyOtRate,
@@ -267,7 +315,7 @@ export const CalculatorPage: React.FC = () => {
         ? calculateHolidayDutyBonus(numericBasicWage, dearnessAllowance, 1)
         : 0;
     const totalExtra = roundCurrency(otCalc.total + holidayShare);
-    const shiftEndTimeLabel = formatShiftTimeLabel(17 * 60 + hrs * 60, language);
+    const shiftEndTimeLabel = formatShiftTimeLabel(shiftEndMinutes + hrs * 60, language);
     return {
       hours: hrs,
       otPay: otCalc.otPay,
@@ -280,14 +328,15 @@ export const CalculatorPage: React.FC = () => {
     };
   }, [
     dailyNightBill,
-    dailyOtHours,
     dailySnackBill,
+    dailyValidation.dailyOtHours,
     dearnessAllowance,
     dutyType,
     effectiveHourlyOtRate,
     language,
     nightRate,
     numericBasicWage,
+    shiftEndMinutes,
     snackRate,
   ]);
 
@@ -307,10 +356,16 @@ export const CalculatorPage: React.FC = () => {
       includeFestivalBonus,
       profile,
       grade: selectedGrade,
+      wageScheduleId: scheduleId,
+      workplaceSettingsVersions,
+      weeklyOffDay: leavePolicy.weekly_off_day,
       basicWage: numericBasicWage,
+      basicWageInput,
       grossSalary: numericGrossSalary,
       dearnessAllowance,
-      customOtRate: useCustomOtRate ? effectiveHourlyOtRate : null,
+      useCustomOtRate,
+      customOtInput,
+      customOtRate: useCustomOtRate ? dailyValidation.customOtRate : null,
       snackRate,
       nightRate,
       festivalBonus: profileFestivalBonus,
@@ -318,11 +373,14 @@ export const CalculatorPage: React.FC = () => {
   }, [
     absentDaysInput,
     advanceInput,
+    basicWageInput,
+    customOtInput,
+    dailyValidation.customOtRate,
     dearnessAllowance,
-    effectiveHourlyOtRate,
     extraBonusInput,
     fridayDaysInput,
     includeFestivalBonus,
+    leavePolicy.weekly_off_day,
     monthlyOtInput,
     nightCountInput,
     nightRate,
@@ -331,17 +389,19 @@ export const CalculatorPage: React.FC = () => {
     previewMonthYear,
     profile,
     profileFestivalBonus,
+    scheduleId,
     selectedGrade,
     snackCountInput,
     snackRate,
     useCustomOtRate,
     workDaysInput,
+    workplaceSettingsVersions,
   ]);
 
-  const monthlyValidationMessages = useMemo(() => {
+  const mapValidationError = useMemo(() => {
     const daysText = formatNumberLocalized(monthlyPreview.calendarDaysInMonth, language);
     const maxOtText = formatNumberLocalized(monthlyPreview.calendarDaysInMonth * 16, language);
-    const mapError = (code: MonthlyPreviewValidationError): string => {
+    return (code: MonthlyPreviewValidationError): string => {
       switch (code) {
         case 'invalid_month':
           return t('calculator.validation.invalidMonth');
@@ -361,12 +421,32 @@ export const CalculatorPage: React.FC = () => {
           return t('calculator.validation.nightExceedsMonth', { days: daysText });
         case 'ot_exceeds_month_capacity':
           return t('calculator.validation.otExceedsCapacity', { maxOt: maxOtText });
+        case 'invalid_basic_wage':
+          return t('calculator.validation.invalidBasicWage');
+        case 'invalid_custom_ot_rate':
+          return t('calculator.validation.invalidCustomOtRate');
+        case 'invalid_daily_ot_hours':
+          return t('calculator.validation.invalidDailyOtHours');
       }
     };
-    return monthlyPreview.errors.map(mapError);
-  }, [language, monthlyPreview.calendarDaysInMonth, monthlyPreview.errors, t]);
+  }, [language, monthlyPreview.calendarDaysInMonth, t]);
+
+  const monthlyValidationMessages = useMemo(
+    () => monthlyPreview.errors.map(mapValidationError),
+    [mapValidationError, monthlyPreview.errors]
+  );
+
+  const dailyValidationMessages = useMemo(
+    () => dailyValidation.errors.map(mapValidationError),
+    [dailyValidation.errors, mapValidationError]
+  );
 
   const handleSaveToday = async () => {
+    if (savingToday) return;
+    if (!dailyValidation.valid) {
+      toast.error(dailyValidationMessages[0] ?? t('calculator.saveTodayFailedToast'));
+      return;
+    }
     setSavingToday(true);
     try {
       await upsertAttendanceAndOt({
@@ -375,13 +455,16 @@ export const CalculatorPage: React.FC = () => {
         note: '',
         isHolidayAdjustment: false,
         dutyType: dutyType === 'holiday_duty' ? 'holiday_duty' : 'normal',
-        otHours: dailySummary.hours,
+        otHours: dailyValidation.dailyOtHours,
         snackBill: dailySnackBill,
         nightBill: dailyNightBill,
-        overtimeDutyType: dailySummary.hours > 0 ? 'regular_ot' : undefined,
-        overtimeEntryMethod: dailySummary.hours > 0 ? 'hours' : undefined,
+        overtimeDutyType: dailyValidation.dailyOtHours > 0 ? 'regular_ot' : undefined,
+        overtimeEntryMethod: dailyValidation.dailyOtHours > 0 ? 'hours' : undefined,
       });
       toast.success(t('calculator.savedTodayToast'));
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : t('calculator.saveTodayFailedToast');
+      toast.error(msg || t('calculator.saveTodayFailedToast'));
     } finally {
       setSavingToday(false);
     }
@@ -608,6 +691,11 @@ export const CalculatorPage: React.FC = () => {
                 <span className="font-extrabold text-[var(--text-primary)]">
                   {formatCurrencyBDT(numericGrossSalary, language)}
                 </span>
+              </p>
+            )}
+            {selectedGrade.is_contractual_unverified && !useCustomOtRate && (
+              <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-snug">
+                {t('calculator.employeeCustomOtNotice')}
               </p>
             )}
           </div>
@@ -1084,11 +1172,27 @@ export const CalculatorPage: React.FC = () => {
                 )}
               </div>
 
+              {!dailyValidation.valid && dailyValidationMessages.length > 0 && (
+                <div
+                  role="alert"
+                  className="relative z-10 rounded-2xl border border-[#FF5C5C]/45 bg-[#FF5C5C]/20 px-3.5 py-2.5 text-xs text-[#FFD1D1] flex items-start gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-0.5">
+                    {dailyValidationMessages.map((msg, idx) => (
+                      <p key={idx} className="font-bold leading-snug">
+                        {msg}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
-                disabled={savingToday}
+                disabled={savingToday || !dailyValidation.valid}
                 onClick={handleSaveToday}
-                className="relative z-10 w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2"
+                className="relative z-10 w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('calculator.saveTodayBtn')}</span>
@@ -1124,10 +1228,16 @@ export const CalculatorPage: React.FC = () => {
 
               {monthlyPreview.valid && monthlyPreview.summary && (
                 <div className="relative z-10 space-y-2 border-t border-white/15 pt-3 text-xs sm:text-[13px] tabular-nums">
+                  <p className="text-[11px] font-medium text-white/65 leading-snug">
+                    {t('calculator.hypotheticalEstimateBadge')}
+                  </p>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-white/75">{t('calculator.monthlyGrossBase')}</span>
                     <span className="font-bold text-white">
-                      {formatCurrencyBDT(numericGrossSalary, language)}
+                      {formatCurrencyBDT(
+                        monthlyPreview.calculation?.baseSalary ?? numericGrossSalary,
+                        language
+                      )}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">

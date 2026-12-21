@@ -7,6 +7,7 @@ import type {
   OvertimeRecord,
   PaySlip,
   WageGrade,
+  WageScheduleId,
   WorkerProfile,
   WorkplaceSettingsVersion,
 } from '../types/rmg';
@@ -108,6 +109,9 @@ export interface YearlyReportSummary {
   hasPaySlipConflict: boolean;
   paySlipConflictMonths: string[];
   paySlipConflictDetails: MonthlyPaySlipConflictDetail[];
+  uncertainOtDaysCount: number;
+  festivalCompensationPendingDaysTotal: number;
+  targetBonusUnverifiedTotal: number;
 }
 
 export interface BuildYearlyReportParams {
@@ -116,6 +120,7 @@ export interface BuildYearlyReportParams {
   profile: WorkerProfile;
   grade?: Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> &
     Partial<Pick<WageGrade, 'unallocated_gross' | 'is_contractual_unverified'>>;
+  wageScheduleId?: WageScheduleId;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves?: LeaveRequest[];
@@ -144,6 +149,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     year,
     profile,
     grade,
+    wageScheduleId,
     attendance,
     overtime,
     leaves = [],
@@ -175,6 +181,9 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
   let totalBaseSalary = 0;
   let totalOtAndAllowances = 0;
   let activeMonthsCount = 0;
+  let uncertainOtDaysCount = 0;
+  let festivalCompensationPendingDaysTotal = 0;
+  let targetBonusUnverifiedTotal = 0;
 
   for (let m = 1; m <= 12; m++) {
     const monthYear = `${year}-${String(m).padStart(2, '0')}`;
@@ -263,6 +272,7 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
       const calc = calculateMonthSalary(userId, m, year, {
         profile,
         grade,
+        wageScheduleId,
         attendance,
         overtime,
         leaves,
@@ -284,6 +294,11 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
       totalBonuses = round2(totalBonuses + bonuses);
       totalBaseSalary = round2(totalBaseSalary + calc.baseSalary);
       totalOtAndAllowances = round2(totalOtAndAllowances + otCombined);
+      uncertainOtDaysCount += calc.uncertainOtDates.length;
+      festivalCompensationPendingDaysTotal += calc.festivalCompensationPendingDays;
+      targetBonusUnverifiedTotal = round2(
+        targetBonusUnverifiedTotal + (calc.targetBonusUnverifiedAmount ?? 0)
+      );
 
       months.push({
         month: m,
@@ -395,6 +410,9 @@ export function buildYearlyReportData(params: BuildYearlyReportParams): YearlyRe
     hasPaySlipConflict: slipRecon.hasConflict,
     paySlipConflictMonths: slipRecon.conflictingMonths,
     paySlipConflictDetails: slipRecon.conflictDetails,
+    uncertainOtDaysCount,
+    festivalCompensationPendingDaysTotal,
+    targetBonusUnverifiedTotal,
   };
 }
 
@@ -417,12 +435,18 @@ export function generateYearlyReportCsv(
     branch: string;
   }
 ): string {
-  const headerMeta = [
+  const headerMeta: string[][] = [
     ['Worker Name', meta.workerName],
     ['Worker ID', meta.workerId],
     ['Factory', meta.companyName],
     ['Branch / Unit', meta.branch],
     ['Report Year', String(report.year)],
+    ...(report.hasPaySlipConflict
+      ? [['Conflict Months (excluded from totals)', report.paySlipConflictMonths.join('; ')]]
+      : []),
+    ...(report.uncertainOtDaysCount > 0
+      ? [['Unverified OT Days', String(report.uncertainOtDaysCount)]]
+      : []),
     [],
   ];
 

@@ -41,6 +41,7 @@ import {
   formatMonthYearLocalized,
   formatNumberLocalized,
   getCurrentMonthYear,
+  getTodayIsoDate,
   toBengaliDigits,
 } from '../utils/dateHelpers';
 import {
@@ -77,6 +78,7 @@ interface CustomTooltipProps {
     noLog: string;
     locked: string;
     estimated: string;
+    conflict: string;
   };
 }
 
@@ -89,19 +91,34 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
 }) => {
   if (!active || !payload || !payload.length) return null;
   const row = payload[0].payload;
-  const statusText = !row.hasData
-    ? labels.noLog
-    : row.isLocked
-    ? labels.locked
-    : labels.estimated;
+  const statusText = row.hasConflict
+    ? labels.conflict
+    : !row.hasData
+      ? labels.noLog
+      : row.isLocked
+        ? labels.locked
+        : labels.estimated;
 
   return (
     <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
         <span className="font-extrabold text-[var(--text-primary)]">{row.monthFull}</span>
-        <span className="text-[11px] font-bold text-[var(--text-muted)]">{statusText}</span>
+        <span
+          className={`text-[11px] font-bold ${
+            row.hasConflict ? 'text-[#C85A00] dark:text-[#FFB36B]' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          {statusText}
+        </span>
       </div>
-      {mode === 'earnings' ? (
+      {row.hasConflict ? (
+        <div className="space-y-1 tabular-nums">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[var(--text-muted)]">{labels.netSalary}</span>
+            <span className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">—</span>
+          </div>
+        </div>
+      ) : mode === 'earnings' ? (
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.netSalary}</span>
@@ -195,9 +212,11 @@ export const ReportsPage: React.FC = () => {
     () =>
       companies.find((c) => c.id === profile.company_id)?.name ??
       profile.custom_company_name ??
-      'Desh Knitwear & Apparels Ltd.',
+      '',
     [companies, profile.company_id, profile.custom_company_name]
   );
+
+  const todayIso = getTodayIsoDate();
 
   const report = useMemo(
     () =>
@@ -206,6 +225,7 @@ export const ReportsPage: React.FC = () => {
         year: selectedYear,
         profile,
         grade: activeGrade,
+        wageScheduleId: profile.wage_schedule_id,
         attendance,
         overtime,
         leaves,
@@ -215,6 +235,7 @@ export const ReportsPage: React.FC = () => {
         workplaceSettingsVersions,
         paySlips,
         festivalCompensationInputsByDate,
+        todayIso,
         language,
         labels: {
           basic: t('reports.basicSlice'),
@@ -222,7 +243,7 @@ export const ReportsPage: React.FC = () => {
           bonuses: t('reports.bonusesSlice'),
         },
       }),
-    [activeGrade, activeUserId, attendance, festivalCompensationInputsByDate, holidayEvents, language, leavePolicy.weekly_off_day, leaveRules, leaves, overtime, paySlips, profile, selectedYear, t, workplaceSettingsVersions]
+    [activeGrade, activeUserId, attendance, festivalCompensationInputsByDate, holidayEvents, language, leavePolicy.weekly_off_day, leaveRules, leaves, overtime, paySlips, profile, selectedYear, t, todayIso, workplaceSettingsVersions]
   );
 
   const pieSlices = useMemo(
@@ -231,13 +252,13 @@ export const ReportsPage: React.FC = () => {
   );
 
   const peakMonth = useMemo(() => {
-    const active = report.months.filter((m) => m.hasData);
+    const active = report.months.filter((m) => m.hasData && !m.hasConflict);
     if (active.length === 0) return null;
     return active.reduce((best, cur) => (cur.netSalary > best.netSalary ? cur : best), active[0]);
   }, [report.months]);
 
   const peakOtMonth = useMemo(() => {
-    const active = report.months.filter((m) => m.otHours > 0);
+    const active = report.months.filter((m) => !m.hasConflict && m.otHours > 0);
     if (active.length === 0) return null;
     return active.reduce((best, cur) => (cur.otHours > best.otHours ? cur : best), active[0]);
   }, [report.months]);
@@ -285,6 +306,7 @@ export const ReportsPage: React.FC = () => {
     noLog: t('reports.noLogLabel'),
     locked: t('reports.lockedLabel'),
     estimated: t('reports.estimatedLabel'),
+    conflict: t('reports.conflictLabel'),
   };
 
   const gridStroke = isDark ? '#28312A' : '#E1E8D9';
@@ -324,7 +346,7 @@ export const ReportsPage: React.FC = () => {
                 setActiveSliceIndex(null);
                 setSelectedYear((y) => y - 1);
               }}
-              aria-label="Previous year"
+              aria-label={t('reports.prevYearAria')}
               className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -339,7 +361,7 @@ export const ReportsPage: React.FC = () => {
                 setActiveSliceIndex(null);
                 setSelectedYear((y) => y + 1);
               }}
-              aria-label="Next year"
+              aria-label={t('reports.nextYearAria')}
               className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -380,6 +402,34 @@ export const ReportsPage: React.FC = () => {
               })}
             </p>
           </div>
+        </div>
+      )}
+
+      {(report.uncertainOtDaysCount > 0 ||
+        report.festivalCompensationPendingDaysTotal > 0 ||
+        report.targetBonusUnverifiedTotal > 0) && (
+        <div className="rounded-2xl border border-[#FF8A24]/35 bg-[#FF8A24]/8 px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#C85A00] dark:text-[#FFB36B] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+          {report.uncertainOtDaysCount > 0 && (
+            <span>
+              {t('reports.uncertainOtNote', {
+                count: formatNumberLocalized(report.uncertainOtDaysCount, language),
+              })}
+            </span>
+          )}
+          {report.festivalCompensationPendingDaysTotal > 0 && (
+            <span>
+              {t('reports.festivalCompPendingNote', {
+                days: formatNumberLocalized(report.festivalCompensationPendingDaysTotal, language),
+              })}
+            </span>
+          )}
+          {report.targetBonusUnverifiedTotal > 0 && (
+            <span>
+              {t('reports.targetBonusUnverifiedNote', {
+                amount: formatCurrencyBDT(report.targetBonusUnverifiedTotal, language, 0),
+              })}
+            </span>
+          )}
         </div>
       )}
 

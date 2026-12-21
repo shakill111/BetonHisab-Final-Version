@@ -240,6 +240,13 @@
     "salaryBonusPart": "Bonus",
     "salaryNetHint": "Base + OT + Bonuses",
     "targetBonusUnverifiedHint": "{{amount}} target bonus excluded (unverified)",
+    "lockedSlipCard": "Locked Pay Slip",
+    "lockedSlipHint": "Confirmed saved snapshot for this month",
+    "conflictSlipCard": "Pay Slip Conflict",
+    "conflictSlipHint": "Conflicting slips found — review in Pay Slip",
+    "uncertainOtHint": "{{count}} day(s) have unverified OT amount",
+    "festivalCompPendingHint": "{{days}} festival duty day(s) pending wage input",
+    "unverifiedOtBadge": "Unverified",
     "recentActivity": "Recent Duty & Overtime",
     "quickLinks": "Worker Services",
     "helplineCta": "Wage & Safety Helplines",
@@ -1014,6 +1021,9 @@
     "dailyTotalLabel": "Total Extra Earnings Today",
     "saveTodayBtn": "Save as Today's Attendance & OT",
     "savedTodayToast": "Saved calculation to today's daily log!",
+    "saveTodayFailedToast": "Could not save today's log. Please check your entries and try again.",
+    "hypotheticalEstimateBadge": "Interactive estimate · Does not alter saved pay slips",
+    "employeeCustomOtNotice": "Employee category: enter your contractual OT rate for accurate OT calculations.",
     "monthlyResultTitle": "Estimated Monthly Net Salary",
     "monthlyGrossBase": "Gross Base Wage",
     "monthlyOtPay": "Total Overtime Pay",
@@ -1041,7 +1051,10 @@
       "daysExceedMonth": "Present + absent days cannot exceed {{days}} calendar days in this month.",
       "snackExceedsMonth": "Snack bill count cannot exceed {{days}} days in this month.",
       "nightExceedsMonth": "Night bill count cannot exceed {{days}} days in this month.",
-      "otExceedsCapacity": "Total monthly OT hours cannot exceed {{maxOt}} hours (16h/day max)."
+      "otExceedsCapacity": "Total monthly OT hours cannot exceed {{maxOt}} hours (16h/day max).",
+      "invalidBasicWage": "Enter a valid non-negative basic wage.",
+      "invalidCustomOtRate": "Enter a valid custom OT rate greater than 0.",
+      "invalidDailyOtHours": "Daily OT hours must be between 0 and 16."
     }
   },
   "reports": {
@@ -1076,6 +1089,12 @@
     "noLogLabel": "No log",
     "lockedLabel": "Locked slip",
     "estimatedLabel": "Estimated",
+    "conflictLabel": "Conflict",
+    "prevYearAria": "Previous year",
+    "nextYearAria": "Next year",
+    "uncertainOtNote": "{{count}} day(s) have unverified OT records",
+    "festivalCompPendingNote": "{{days}} festival duty day(s) pending wage input",
+    "targetBonusUnverifiedNote": "{{amount}} unverified target bonus excluded",
     "summaryInfoTitle": "How Yearly Reports Work",
     "summaryInfoBody": "Charts combine locked monthly Pay Slips with live estimates from your daily attendance & OT logs. Export CSV anytime to keep a personal backup of your yearly wages."
   },

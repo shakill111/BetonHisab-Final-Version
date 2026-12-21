@@ -78,6 +78,7 @@ import {
   resolveEffectiveHourlyOtRate,
 } from '../utils/calculations';
 import { compareIsoDates, getCurrentMonthYear, getTodayIsoDate } from '../utils/dateHelpers';
+import { matchesScopedUser } from '../utils/salaryCore';
 import {
   dispatchBrowserPushNotification,
   evaluateAutomatedReminders,
@@ -2744,6 +2745,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       replaceHolidayConflictWorkDate?: string | null;
     }) => {
       const userId = state.user?.id ?? state.profile.id;
+      if (!isValidIsoDateString(params.date)) {
+        throw new Error('Invalid attendance date');
+      }
+      if (!Number.isFinite(params.otHours) || params.otHours < 0 || params.otHours > 16) {
+        throw new Error('Invalid overtime hours');
+      }
+      const isSameActiveSession = () =>
+        (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
       const hourlyRate = resolveEffectiveHourlyOtRate({
         basicWage: activeGrade.basic_wage,
         customOtRate: state.profile.custom_ot_rate,
@@ -2810,6 +2819,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
+        if (!isSameActiveSession()) {
+          return;
+        }
         const fullAttPayload = {
           user_id: userId,
           date: params.date,
@@ -2843,6 +2855,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
         }
 
+        if (!isSameActiveSession()) {
+          return;
+        }
         if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
           const fullOtPayload = {
             user_id: userId,
@@ -2892,9 +2907,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      if (!isSameActiveSession()) {
+        return;
+      }
+
       setState((prev) => {
+        if ((prev.user?.id ?? prev.profile.id) !== userId) {
+          return prev;
+        }
         const cleanedAttendance = params.replaceHolidayConflictWorkDate
           ? prev.attendance.map((a) =>
+              matchesScopedUser(a.user_id, userId) &&
               a.date === params.replaceHolidayConflictWorkDate
                 ? {
                     ...a,
@@ -2907,7 +2930,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             )
           : prev.attendance;
 
-        const existingAttIdx = cleanedAttendance.findIndex((a) => a.date === params.date);
+        const existingAttIdx = cleanedAttendance.findIndex(
+          (a) => matchesScopedUser(a.user_id, userId) && a.date === params.date
+        );
         const attRecord: AttendanceRecord = {
           id: existingAttIdx >= 0 ? cleanedAttendance[existingAttIdx].id : `att-${Date.now()}`,
           user_id: userId,
@@ -2925,7 +2950,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? cleanedAttendance.map((a, idx) => (idx === existingAttIdx ? attRecord : a))
             : [attRecord, ...cleanedAttendance];
 
-        const existingOtIdx = prev.overtime.findIndex((o) => o.date === params.date);
+        const existingOtIdx = prev.overtime.findIndex(
+          (o) => matchesScopedUser(o.user_id, userId) && o.date === params.date
+        );
         let nextOvertime = prev.overtime;
         if (effectiveHours > 0 || effectiveSnack || effectiveNight) {
           const otRecord: OvertimeRecord = {
