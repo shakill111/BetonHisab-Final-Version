@@ -1106,7 +1106,8 @@
   "common": {
     "close": "Close",
     "cancel": "Cancel",
-    "offlineBanner": "Offline Mode — Changes are saved locally on your device.",
+    "offlineBanner": "Offline Mode — Showing cached records. Saving requires a connection.",
+    "cloudUnreachableBanner": "Server temporarily unreachable — Showing cached records.",
     "networkError": "No internet connection. Please try again.",
     "checkingSession": "Verifying secure session...",
     "installIosTitle": "Install BetonHisab on iPhone",
@@ -1115,9 +1116,19 @@
   },
   "pwa": {
     "installPromptTitle": "Install BetonHisab",
-    "installPromptDesc": "Install BetonHisab for a faster, offline experience — even with zero network.",
+    "installPromptDesc": "Install BetonHisab for faster app-shell launch and easy access from your home screen.",
     "installBtn": "Install",
-    "notNowBtn": "Not Now"
+    "notNowBtn": "Not Now",
+    "updateAvailableTitle": "App Update Available",
+    "updateAvailableDesc": "A newer version of BetonHisab is ready. Reload when convenient to apply it.",
+    "updateNowBtn": "Update Now",
+    "updateNowConfirmBtn": "Reload Anyway",
+    "updateLaterBtn": "Later",
+    "updateUnsavedWarning": "Finish saving your current entry before updating so you don't lose unsaved input.",
+    "updateFailed": "Update couldn't finish",
+    "recoverShellBtn": "Refresh App Shell",
+    "chunkErrorTitle": "New Version Available",
+    "chunkErrorDesc": "The app was updated and this screen needs a fresh load. Refreshing only clears app-shell files—not your private records."
   },
   "settlement": {
     "title": "Final Settlement & Gratuity",

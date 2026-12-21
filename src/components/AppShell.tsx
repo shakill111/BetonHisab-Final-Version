@@ -44,7 +44,6 @@ import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { InfoHintButton } from './InfoHintButton';
 import { LanguageToggle } from './LanguageToggle';
-import { OfflineIndicator } from './OfflineIndicator';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
 import { SkeletonLoader } from './SkeletonLoader';
 import { ThemeToggle } from './ThemeToggle';
@@ -640,7 +639,6 @@ export const AppShell: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <OfflineIndicator />
       <PWAInstallPromptSheet />
 
       <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-clip lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">

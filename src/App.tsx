@@ -8,6 +8,8 @@ import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } f
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import {
   OnboardingPageGuard,
   OnboardingRoute,
@@ -192,6 +194,8 @@ export default function App() {
       <ThemeProvider>
         <ErrorBoundary>
           <UserProvider>
+            <OfflineIndicator />
+            <PWAUpdateBanner />
             <ToastLimitController />
             <Toaster
               position="top-center"

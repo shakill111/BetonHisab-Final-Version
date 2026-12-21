@@ -1,9 +1,12 @@
 import React from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 import i18n from '../i18n';
+import { clearObsoleteShellCaches, isChunkLoadError } from '../utils/pwaLifecycle';
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  isChunkError: boolean;
+  recovering: boolean;
 }
 
 export class ErrorBoundary extends React.Component<
@@ -12,43 +15,74 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, isChunkError: false, recovering: false };
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return {
+      hasError: true,
+      isChunkError: isChunkLoadError(error),
+      recovering: false,
+    };
   }
+
+  private handleReload = async () => {
+    if (this.state.isChunkError && typeof window !== 'undefined' && 'caches' in window) {
+      this.setState({ recovering: true });
+      await clearObsoleteShellCaches(window.caches, { deleteAllShellCaches: true });
+    }
+    window.location.reload();
+  };
 
   render() {
     if (!this.state.hasError) {
       return this.props.children;
     }
 
-    const isBn = i18n.language === 'bn';
+    const title = this.state.isChunkError
+      ? i18n.t('pwa.chunkErrorTitle')
+      : i18n.language === 'bn'
+        ? 'কিছু একটা সমস্যা হয়েছে'
+        : 'Something went wrong';
+    const description = this.state.isChunkError
+      ? i18n.t('pwa.chunkErrorDesc')
+      : i18n.language === 'bn'
+        ? 'অপ্রত্যাশিত ত্রুটির কারণে পেজটি লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        : 'An unexpected error interrupted this screen. Reloading will safely restore your session.';
+    const reloadLabel = this.state.isChunkError
+      ? i18n.t('pwa.recoverShellBtn')
+      : i18n.language === 'bn'
+        ? 'রিলোড করুন'
+        : 'Reload App';
+    const homeLabel = i18n.language === 'bn' ? 'হোম' : 'Home';
 
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-10">
+      <div
+        role="alert"
+        className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-10"
+      >
         <div className="w-full max-w-md rounded-3xl glossy-card p-7 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF4545]/12 text-[#FF4545] border border-[#FF4545]/25">
             <AlertTriangle className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            {isBn ? 'কিছু একটা সমস্যা হয়েছে' : 'Something went wrong'}
+            {title}
           </h1>
           <p className="mt-2 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
-            {isBn
-              ? 'অপ্রত্যাশিত ত্রুটির কারণে পেজটি লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।'
-              : 'An unexpected error interrupted this screen. Reloading will safely restore your session.'}
+            {description}
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2"
+              disabled={this.state.recovering}
+              onClick={() => {
+                void this.handleReload();
+              }}
+              className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>{isBn ? 'রিলোড করুন' : 'Reload App'}</span>
+              <span>{reloadLabel}</span>
             </button>
             <button
               type="button"
@@ -58,7 +92,7 @@ export class ErrorBoundary extends React.Component<
               className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-primary)] hover:opacity-90 active:scale-95 transition-transform inline-flex items-center justify-center gap-2"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
-              <span>{isBn ? 'হোম' : 'Home'}</span>
+              <span>{homeLabel}</span>
             </button>
           </div>
         </div>

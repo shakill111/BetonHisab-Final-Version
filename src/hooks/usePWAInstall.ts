@@ -5,6 +5,7 @@ import {
   saveA2HSDismissedAt,
   shouldShowA2HSPrompt,
 } from '../utils/a2hsEngine';
+import { isIOSDevice, isStandaloneDisplayMode } from '../utils/pwaLifecycle';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -20,11 +21,14 @@ declare global {
 
 function detectStandalone(): boolean {
   if (typeof window === 'undefined') return false;
-  return (
-    Boolean(window.__pwaAppInstalled) ||
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true
-  );
+  return isStandaloneDisplayMode({
+    appInstalledFlag: Boolean(window.__pwaAppInstalled),
+    matchMediaStandalone:
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches,
+    navigatorStandalone:
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true,
+  });
 }
 
 let sharedDeferredPrompt: BeforeInstallPromptEvent | null =
@@ -103,8 +107,7 @@ export function usePWAInstall() {
     subscribers.add(syncFromStore);
     syncFromStore();
 
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    setIsIOS(/iphone|ipad|ipod/.test(userAgent));
+    setIsIOS(isIOSDevice(window.navigator.userAgent, window.navigator.maxTouchPoints ?? 0));
     setVisitCount(recordSessionVisit());
 
     return () => {

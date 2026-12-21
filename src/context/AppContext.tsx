@@ -116,6 +116,7 @@ import {
   executeAttendanceAndOtSave,
   executeOvertimeOnlySave,
 } from '../utils/attendancePersistenceCoordinator';
+import { recordCloudFailure } from '../utils/pwaLifecycle';
 import {
   type CompanyCloudClient,
   type CompanyWithProvenance,
@@ -659,6 +660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const lastHydratedUidRef = useRef<string | null>(null);
 
   const notifyNetworkFailure = useCallback(() => {
+    recordCloudFailure();
     toast.error(i18nConfig.t('common.networkError'), { id: 'network-error-toast' });
   }, []);
 

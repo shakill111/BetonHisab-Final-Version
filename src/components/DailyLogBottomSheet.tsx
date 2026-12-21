@@ -27,6 +27,7 @@ import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import { useIsDesktopViewport } from '../hooks/useIsDesktopViewport';
 import { closeAllFloatingOverlays } from '../utils/floatingOverlayBus';
+import { setUnsavedWorkFlag } from '../utils/pwaLifecycle';
 import type { AttendanceStatus, OvertimeEntryMethod } from '../types/rmg';
 import {
   DEFAULT_NIGHT_BILL_BDT,
@@ -297,6 +298,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
   const [snackBill, setSnackBill] = useState(false);
   const [nightBill, setNightBill] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setUnsavedWorkFlag('daily-log-sheet', isOpen || saving);
+    return () => {
+      setUnsavedWorkFlag('daily-log-sheet', false);
+    };
+  }, [isOpen, saving]);
 
   const wasOpenRef = useRef(false);
   const prevTargetDateRef = useRef(targetDate);

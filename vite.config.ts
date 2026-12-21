@@ -11,7 +11,7 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: [
           'brand-logo.png',
           'icon.svg',
@@ -24,9 +24,10 @@ export default defineConfig(() => {
           id: '/',
           name: 'BetonHisab — RMG Worker Companion',
           short_name: 'BetonHisab',
-          description: 'Bangladesh garment worker companion PWA for 2023 minimum wage tracking, 208-hour overtime calculation, attendance, leaves, and pay slips.',
-          theme_color: '#0B0D0E',
-          background_color: '#000000',
+          description:
+            'Personal salary, attendance, overtime, leave, payslip, and employment-record PWA for Bangladesh garment and factory workers.',
+          theme_color: '#090D0A',
+          background_color: '#090D0A',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -53,9 +54,23 @@ export default defineConfig(() => {
         },
         workbox: {
           cleanupOutdatedCaches: true,
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          clientsClaim: true,
+          navigateFallback: 'index.html',
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/auth\//,
+            /^\/rest\//,
+            /^\/storage\//,
+            /^\/realtime\//,
+          ],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**', '**/node_modules/**/*'],
           runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/[^/]+\.supabase\.(co|in)\/.*/i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -76,7 +91,7 @@ export default defineConfig(() => {
               options: {
                 cacheName: 'gstatic-fonts-cache',
                 expiration: {
-                  maxEntries: 10,
+                  maxEntries: 20,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
@@ -147,6 +162,10 @@ export default defineConfig(() => {
               {
                 name: 'i18n',
                 test: /node_modules[\\/](i18next|react-i18next)[\\/]/,
+              },
+              {
+                name: 'i18n-locales',
+                test: /src[\\/]i18n[\\/](en|bn)\.json$/,
               },
             ],
           },

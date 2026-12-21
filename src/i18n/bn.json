@@ -1106,7 +1106,8 @@
   "common": {
     "close": "বন্ধ করুন",
     "cancel": "বাতিল",
-    "offlineBanner": "অফলাইন মোড — তথ্য আপনার ডিভাইসে সংরক্ষিত হচ্ছে।",
+    "offlineBanner": "অফলাইন মোড — আগের সংরক্ষিত তথ্য দেখানো হচ্ছে। নতুন তথ্য সংরক্ষণের জন্য ইন্টারনেট সংযোগ প্রয়োজন।",
+    "cloudUnreachableBanner": "সার্ভারে এই মুহূর্তে সংযোগ হচ্ছে না — আগের সংরক্ষিত তথ্য দেখানো হচ্ছে।",
     "networkError": "কোনো ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে আবার চেষ্টা করুন।",
     "checkingSession": "নিরাপদ সেশন যাচাই করা হচ্ছে...",
     "installIosTitle": "আইফোনে BetonHisab ইনস্টল করুন",
@@ -1115,9 +1116,19 @@
   },
   "pwa": {
     "installPromptTitle": "BetonHisab অ্যাপ ইনস্টল করুন",
-    "installPromptDesc": "দ্রুত ও অফলাইন অভিজ্ঞতার জন্য আপনার ফোনে BetonHisab ইনস্টল করুন।",
+    "installPromptDesc": "দ্রুত চালু ও হোম স্ক্রিন থেকে সহজে ব্যবহারের জন্য BetonHisab ইনস্টল করুন।",
     "installBtn": "ইনস্টল করুন",
-    "notNowBtn": "এখন না"
+    "notNowBtn": "এখন না",
+    "updateAvailableTitle": "নতুন আপডেট পাওয়া গেছে",
+    "updateAvailableDesc": "BetonHisab-এর একটি নতুন সংস্করণ প্রস্তুত। সুবিধামতো রিলোড করে আপডেট করুন।",
+    "updateNowBtn": "এখনই আপডেট করুন",
+    "updateNowConfirmBtn": "তবুও রিলোড করুন",
+    "updateLaterBtn": "পরে",
+    "updateUnsavedWarning": "তথ্য হারিয়ে যাওয়া এড়াতে আপডেটের আগে বর্তমান এন্ট্রিটি সেভ করা শেষ করুন।",
+    "updateFailed": "আপডেট সম্পন্ন হয়নি",
+    "recoverShellBtn": "অ্যাপ রিলোড করুন",
+    "chunkErrorTitle": "নতুন সংস্করণ এসেছে",
+    "chunkErrorDesc": "অ্যাপটি আপডেট হওয়ায় এই পেজটি নতুন করে লোড করা প্রয়োজন। এতে আপনার ব্যক্তিগত রেকর্ড মুছে যাবে না।"
   },
   "settlement": {
     "title": "চূড়ান্ত পাওনা ও গ্র্যাচুইটি",
