@@ -317,3 +317,293 @@ export function selectOwnerScopedReplayQueue<T extends ScopedPendingOp>(
   }
   return result;
 }
+
+// ---------------------------------------------------------------------------
+// Service Worker registration & update lifecycle controller (Phase 9.1)
+// ---------------------------------------------------------------------------
+export type SWRegistrationStatus =
+  | 'idle'
+  | 'unsupported'
+  | 'registering'
+  | 'registered'
+  | 'failed';
+
+export type ActivePWANotice =
+  | 'update_failed'
+  | 'update_available'
+  | 'registration_failed'
+  | 'offline_ready'
+  | null;
+
+export interface SWLifecycleState {
+  registrationStatus: SWRegistrationStatus;
+  registrationFailed: boolean;
+  isRegistering: boolean;
+  registrationFailureDismissed: boolean;
+  needRefresh: boolean;
+  offlineReady: boolean;
+  updating: boolean;
+  updateFailed: boolean;
+}
+
+export const INITIAL_SW_LIFECYCLE_STATE: SWLifecycleState = {
+  registrationStatus: 'idle',
+  registrationFailed: false,
+  isRegistering: false,
+  registrationFailureDismissed: false,
+  needRefresh: false,
+  offlineReady: false,
+  updating: false,
+  updateFailed: false,
+};
+
+/**
+ * Resolves the single highest-priority notice to display so multiple states
+ * never overlap or produce contradictory UI.
+ */
+export function resolveActivePWANotice(state: SWLifecycleState): ActivePWANotice {
+  if (state.updateFailed) return 'update_failed';
+  if (state.needRefresh) return 'update_available';
+  if (state.registrationFailed && !state.registrationFailureDismissed) {
+    return 'registration_failed';
+  }
+  if (state.offlineReady) return 'offline_ready';
+  return null;
+}
+
+export interface SWRegisterCallbacks {
+  immediate: boolean;
+  onNeedRefresh: () => void;
+  onNeedReload: () => void;
+  onOfflineReady: () => void;
+  onRegisteredSW: (swUrl: string, registration: unknown) => void;
+  onRegisterError: (error: unknown) => void;
+}
+
+export type SWRegisterFn = (
+  options: SWRegisterCallbacks
+) => (reloadPage?: boolean) => Promise<void>;
+
+export type SWRegistrationActionResult =
+  | 'started'
+  | 'skipped_dev'
+  | 'unsupported'
+  | 'already_active'
+  | 'already_registered'
+  | 'in_progress';
+
+export interface SWLifecycleControllerOptions {
+  registerSW: SWRegisterFn;
+  isProd: () => boolean;
+  isSupported: () => boolean;
+  getSessionStorage: () => StorageLike | null | undefined;
+  getCaches: () => CacheStorageLike | null | undefined;
+  reloadPage: () => void;
+  hasUnsavedWork?: () => boolean;
+}
+
+export interface SWLifecycleController {
+  getState: () => SWLifecycleState;
+  subscribe: (listener: () => void) => () => void;
+  init: () => SWRegistrationActionResult;
+  retryRegistration: () => SWRegistrationActionResult;
+  applyUpdate: (force?: boolean) => Promise<boolean>;
+  dismissUpdate: () => void;
+  dismissOfflineReady: () => void;
+  dismissRegistrationFailure: () => void;
+  recoverStaleShell: () => Promise<void>;
+}
+
+/**
+ * Creates a deterministic Service Worker lifecycle state machine.
+ * - Prevents duplicate registrations after success or while an attempt is in flight.
+ * - Distinguishes unsupported browsers from genuine registration failures.
+ * - Allows safe retry after synchronous or asynchronous registration failure.
+ * - Guards stale callbacks from superseded attempts using attempt IDs.
+ * - Keeps update, registration failure, and offline-ready states independent.
+ */
+export function createSWLifecycleController(
+  options: SWLifecycleControllerOptions
+): SWLifecycleController {
+  let state: SWLifecycleState = { ...INITIAL_SW_LIFECYCLE_STATE };
+  let activeAttemptId = 0;
+  let updateSWFn: ((reloadPage?: boolean) => Promise<void>) | null = null;
+  let allowReloadForAttempt = true;
+  const subscribers = new Set<() => void>();
+
+  const setState = (patch: Partial<SWLifecycleState>) => {
+    state = { ...state, ...patch };
+    subscribers.forEach((fn) => fn());
+  };
+
+  const markRegistrationFailed = (attemptId: number) => {
+    if (attemptId !== activeAttemptId) return;
+    updateSWFn = null;
+    setState({
+      registrationStatus: 'failed',
+      registrationFailed: true,
+      isRegistering: false,
+      registrationFailureDismissed: false,
+    });
+  };
+
+  const startRegistration = (isRetry: boolean): SWRegistrationActionResult => {
+    const attemptId = ++activeAttemptId;
+    updateSWFn = null;
+    allowReloadForAttempt = true;
+
+    if (!isRetry) {
+      // Clear prior reload-loop guard after successful boot of a new build.
+      safelyRemoveStorage(options.getSessionStorage(), SW_RELOAD_GUARD_KEY);
+    }
+
+    setState({
+      registrationStatus: 'registering',
+      isRegistering: true,
+      registrationFailed: isRetry ? true : false,
+      registrationFailureDismissed: false,
+    });
+
+    try {
+      const updateFn = options.registerSW({
+        immediate: isRetry,
+        onNeedRefresh() {
+          if (attemptId !== activeAttemptId) return;
+          setState({ needRefresh: true, updateFailed: false });
+        },
+        onNeedReload() {
+          if (attemptId !== activeAttemptId) return;
+          if (!allowReloadForAttempt) return;
+          options.reloadPage();
+        },
+        onOfflineReady() {
+          if (attemptId !== activeAttemptId) return;
+          setState({ offlineReady: true });
+        },
+        onRegisteredSW(_swUrl, registration) {
+          if (attemptId !== activeAttemptId) return;
+          if (!registration) {
+            markRegistrationFailed(attemptId);
+            return;
+          }
+          setState({
+            registrationStatus: 'registered',
+            registrationFailed: false,
+            isRegistering: false,
+            registrationFailureDismissed: false,
+          });
+        },
+        onRegisterError() {
+          markRegistrationFailed(attemptId);
+        },
+      });
+
+      if (attemptId === activeAttemptId && state.registrationStatus !== 'failed') {
+        updateSWFn = updateFn;
+      }
+    } catch {
+      markRegistrationFailed(attemptId);
+    }
+
+    return 'started';
+  };
+
+  const init = (): SWRegistrationActionResult => {
+    if (!options.isProd()) return 'skipped_dev';
+    if (!options.isSupported()) {
+      if (state.registrationStatus !== 'unsupported') {
+        setState({
+          registrationStatus: 'unsupported',
+          registrationFailed: false,
+          isRegistering: false,
+        });
+      }
+      return 'unsupported';
+    }
+    if (state.registrationStatus === 'registered') return 'already_registered';
+    if (state.registrationStatus !== 'idle') return 'already_active';
+    return startRegistration(false);
+  };
+
+  const retryRegistration = (): SWRegistrationActionResult => {
+    if (!options.isProd()) return 'skipped_dev';
+    if (!options.isSupported()) {
+      if (state.registrationStatus !== 'unsupported') {
+        setState({
+          registrationStatus: 'unsupported',
+          registrationFailed: false,
+          isRegistering: false,
+        });
+      }
+      return 'unsupported';
+    }
+    if (state.isRegistering || state.registrationStatus === 'registering') {
+      return 'in_progress';
+    }
+    if (state.registrationStatus === 'registered') {
+      return 'already_registered';
+    }
+    if (state.registrationStatus === 'unsupported') {
+      return 'unsupported';
+    }
+    const isRetry = state.registrationStatus === 'failed';
+    return startRegistration(isRetry);
+  };
+
+  const applyUpdate = async (force = false): Promise<boolean> => {
+    if (!updateSWFn) return false;
+    const checkUnsaved = options.hasUnsavedWork ?? hasAnyUnsavedWork;
+    if (!force && checkUnsaved()) {
+      return false;
+    }
+    setState({ updating: true, updateFailed: false });
+    try {
+      const storage = options.getSessionStorage();
+      const alreadyReloaded = safelyReadStorage(storage, SW_RELOAD_GUARD_KEY) === '1';
+      allowReloadForAttempt = !alreadyReloaded;
+      safelyWriteStorage(storage, SW_RELOAD_GUARD_KEY, '1');
+      await updateSWFn(!alreadyReloaded);
+      setState({ needRefresh: false, updating: false });
+      return true;
+    } catch {
+      allowReloadForAttempt = false;
+      setState({ updating: false, updateFailed: true });
+      return false;
+    }
+  };
+
+  const dismissUpdate = () => {
+    setState({ needRefresh: false, updateFailed: false });
+  };
+
+  const dismissOfflineReady = () => {
+    setState({ offlineReady: false });
+  };
+
+  const dismissRegistrationFailure = () => {
+    setState({ registrationFailureDismissed: true });
+  };
+
+  const recoverStaleShell = async () => {
+    await clearObsoleteShellCaches(options.getCaches(), { deleteAllShellCaches: true });
+    safelyRemoveStorage(options.getSessionStorage(), SW_RELOAD_GUARD_KEY);
+    options.reloadPage();
+  };
+
+  return {
+    getState: () => state,
+    subscribe: (listener) => {
+      subscribers.add(listener);
+      return () => {
+        subscribers.delete(listener);
+      };
+    },
+    init,
+    retryRegistration,
+    applyUpdate,
+    dismissUpdate,
+    dismissOfflineReady,
+    dismissRegistrationFailure,
+    recoverStaleShell,
+  };
+}

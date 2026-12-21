@@ -1128,7 +1128,14 @@
     "updateFailed": "Update couldn't finish",
     "recoverShellBtn": "Refresh App Shell",
     "chunkErrorTitle": "New Version Available",
-    "chunkErrorDesc": "The app was updated and this screen needs a fresh load. Refreshing only clears app-shell files—not your private records."
+    "chunkErrorDesc": "The app was updated and this screen needs a fresh load. Refreshing only clears app-shell files—not your private records.",
+    "registrationFailedTitle": "Offline Shell Setup Failed",
+    "registrationFailedDesc": "This browser could not register offline app-shell support right now. Online features continue to work normally.",
+    "retryRegistrationBtn": "Retry",
+    "retryingRegistrationBtn": "Retrying...",
+    "dismissBtn": "Dismiss",
+    "offlineReadyTitle": "App Shell Ready Offline",
+    "offlineReadyDesc": "The app can now open offline. Saving or syncing cloud records still requires an active internet connection."
   },
   "settlement": {
     "title": "Final Settlement & Gratuity",
