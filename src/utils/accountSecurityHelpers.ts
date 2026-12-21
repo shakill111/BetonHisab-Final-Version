@@ -524,16 +524,73 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
     throw new Error('INVALID_BACKUP_FORMAT');
   }
 
-  const rawMeta = version === 2 && isPlainObject(obj.metadata) ? obj.metadata : null;
-  const festivalStatus: FestivalCompensationLoadStatus =
-    rawMeta &&
-    (rawMeta.festivalCompensationLoadStatus === 'idle' ||
-      rawMeta.festivalCompensationLoadStatus === 'loading' ||
-      rawMeta.festivalCompensationLoadStatus === 'available' ||
-      rawMeta.festivalCompensationLoadStatus === 'load_failed' ||
-      rawMeta.festivalCompensationLoadStatus === 'migration_pending')
-      ? rawMeta.festivalCompensationLoadStatus
-      : 'idle';
+  let rawMeta: Record<string, unknown> | null = null;
+  let festivalStatus: FestivalCompensationLoadStatus = 'idle';
+
+  if (version === 2) {
+    if (!isPlainObject(obj.metadata)) {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+    rawMeta = obj.metadata;
+
+    if (rawMeta.schemaVersion !== 2) {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+
+    const rawFestStatus = rawMeta.festivalCompensationLoadStatus;
+    if (
+      rawFestStatus !== 'idle' &&
+      rawFestStatus !== 'loading' &&
+      rawFestStatus !== 'available' &&
+      rawFestStatus !== 'load_failed' &&
+      rawFestStatus !== 'migration_pending'
+    ) {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+    festivalStatus = rawFestStatus;
+
+    if (!isPlainObject(rawMeta.categoryStatus)) {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+    const requiredTrackedCategories: ReadonlyArray<BackupTrackedCategoryKey> = [
+      'attendance',
+      'overtime',
+      'leaves',
+      'paySlips',
+      'workplaceSettingsVersions',
+      'festivalCompensationInputs',
+      'holidayEvents',
+      'leaveRules',
+      'leaveAdjustments',
+      'leavePolicy',
+      'personalCompanies',
+    ];
+    for (const key of requiredTrackedCategories) {
+      if (!Object.prototype.hasOwnProperty.call(rawMeta.categoryStatus, key)) {
+        throw new Error('INVALID_BACKUP_FORMAT');
+      }
+      const statusVal = rawMeta.categoryStatus[key];
+      if (
+        statusVal !== 'loaded' &&
+        statusVal !== 'empty' &&
+        statusVal !== 'unavailable' &&
+        statusVal !== 'failed'
+      ) {
+        throw new Error('INVALID_BACKUP_FORMAT');
+      }
+    }
+
+    if (
+      !Array.isArray(rawMeta.incompleteCategories) ||
+      !rawMeta.incompleteCategories.every((entry) => typeof entry === 'string')
+    ) {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+
+    if (typeof rawMeta.complete !== 'boolean') {
+      throw new Error('INVALID_BACKUP_FORMAT');
+    }
+  }
 
   const safeTarget =
     typeof obj.holidayCompensationTarget === 'number' &&
@@ -655,7 +712,13 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
       : 'unavailable',
   };
 
-  const incompleteCategories = collectIncompleteCategories(categoryStatus, safeTarget);
+  const declaredIncomplete =
+    version === 2 && Array.isArray(rawMeta?.incompleteCategories)
+      ? (rawMeta.incompleteCategories as string[])
+      : [];
+  const incompleteCategories = Array.from(
+    new Set([...collectIncompleteCategories(categoryStatus, safeTarget), ...declaredIncomplete])
+  );
   const metaDeclaredIncomplete = version === 2 && rawMeta?.complete === false;
   const isComplete =
     version === 2 && !metaDeclaredIncomplete && incompleteCategories.length === 0;

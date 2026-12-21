@@ -1198,4 +1198,167 @@ test('Phase 10 (15): AppContext never writes public_id from client and DigitalId
   assert.equal(/Math\.random/.test(card), false, 'DigitalIdCard must never fabricate random IDs');
 });
 
+test('Phase 10 (16): parseAndNormalizeBackupPayload strictly requires valid v2 metadata while keeping v1 compatible', () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const makeValidV2 = () =>
+    buildAccountBackupPayload({
+      userId: ownerId,
+      email: 'worker@example.com',
+      publicId: '482910375',
+      profile: makeSampleProfile(ownerId),
+      attendance: [],
+      overtime: [],
+      leaves: [],
+      paySlips: [],
+      holidayCompensationTarget: 0,
+      notificationPrefs: {
+        pushEnabled: false,
+        dailyLogReminder: false,
+        paydayAlert: false,
+        holidayCompAlert: false,
+      },
+      workplaceSettingsVersions: [],
+      festivalCompensationInputs: [],
+      festivalCompensationLoadStatus: 'available',
+      holidayEvents: [],
+      leaveRules: [],
+      leaveAdjustments: [],
+      leavePolicy: null,
+      companies: [],
+      categoryLoadStatus: {
+        attendance: 'loaded',
+        overtime: 'loaded',
+        leaves: 'loaded',
+        paySlips: 'loaded',
+        workplaceSettingsVersions: 'loaded',
+        holidayEvents: 'loaded',
+        leaveRules: 'loaded',
+        leaveAdjustments: 'loaded',
+        leavePolicy: 'loaded',
+        personalCompanies: 'loaded',
+      },
+    });
+
+  // 1. Valid complete v2 backup is accepted
+  const accepted = parseAndNormalizeBackupPayload(JSON.parse(JSON.stringify(makeValidV2())));
+  assert.equal(accepted.sourceVersion, 2);
+  assert.equal(accepted.metadata.complete, true);
+  assert.deepEqual(accepted.metadata.incompleteCategories, []);
+
+  // 2. Missing metadata rejected
+  const missingMeta = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  delete missingMeta.metadata;
+  assert.throws(() => parseAndNormalizeBackupPayload(missingMeta), /INVALID_BACKUP_FORMAT/);
+
+  // 3. metadata set to null or non-object rejected
+  for (const badMeta of [null, 'metadata', 123, []]) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    p.metadata = badMeta;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+
+  // 4. Missing or invalid schemaVersion rejected
+  for (const badSchema of [undefined, 1, 3, '2', null]) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    if (badSchema === undefined) delete meta.schemaVersion;
+    else meta.schemaVersion = badSchema;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+
+  // 5. Missing or invalid festivalCompensationLoadStatus rejected
+  for (const badFest of [undefined, 'table_missing', 'ok', 1, null]) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    if (badFest === undefined) delete meta.festivalCompensationLoadStatus;
+    else meta.festivalCompensationLoadStatus = badFest;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+
+  // 6. Missing or malformed categoryStatus rejected (missing object, non-object, missing key, invalid value)
+  for (const badCat of [undefined, null, [], 'bad']) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    if (badCat === undefined) delete meta.categoryStatus;
+    else meta.categoryStatus = badCat;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+  const missingCategoryKey = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  delete ((missingCategoryKey.metadata as Record<string, unknown>).categoryStatus as Record<string, unknown>).leavePolicy;
+  assert.throws(() => parseAndNormalizeBackupPayload(missingCategoryKey), /INVALID_BACKUP_FORMAT/);
+
+  const badCategoryValue = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  ((badCategoryValue.metadata as Record<string, unknown>).categoryStatus as Record<string, unknown>).attendance = 'partial';
+  assert.throws(() => parseAndNormalizeBackupPayload(badCategoryValue), /INVALID_BACKUP_FORMAT/);
+
+  // 7. Missing or malformed incompleteCategories rejected
+  for (const badInc of [undefined, null, 'leaves', {}, ['leaves', 42]]) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    if (badInc === undefined) delete meta.incompleteCategories;
+    else meta.incompleteCategories = badInc;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+
+  // 8. Missing or non-boolean complete rejected
+  for (const badComplete of [undefined, 'true', 1, null, {}]) {
+    const p = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+    const meta = p.metadata as Record<string, unknown>;
+    if (badComplete === undefined) delete meta.complete;
+    else meta.complete = badComplete;
+    assert.throws(() => parseAndNormalizeBackupPayload(p), /INVALID_BACKUP_FORMAT/);
+  }
+
+  // 9. Claiming complete=true with unavailable/failed/missing category is NEVER normalized as complete
+  const lyingUnavailable = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  ((lyingUnavailable.metadata as Record<string, unknown>).categoryStatus as Record<string, unknown>).leaves = 'unavailable';
+  (lyingUnavailable.metadata as Record<string, unknown>).complete = true;
+  const resUnavailable = parseAndNormalizeBackupPayload(lyingUnavailable);
+  assert.equal(resUnavailable.metadata.complete, false);
+  assert.ok(resUnavailable.metadata.incompleteCategories.includes('leaves'));
+
+  const lyingFailed = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  ((lyingFailed.metadata as Record<string, unknown>).categoryStatus as Record<string, unknown>).paySlips = 'failed';
+  (lyingFailed.metadata as Record<string, unknown>).complete = true;
+  const resFailed = parseAndNormalizeBackupPayload(lyingFailed);
+  assert.equal(resFailed.metadata.complete, false);
+  assert.ok(resFailed.metadata.incompleteCategories.includes('paySlips'));
+
+  const lyingMissing = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  delete lyingMissing.holidayEvents;
+  (lyingMissing.metadata as Record<string, unknown>).complete = true;
+  const resMissing = parseAndNormalizeBackupPayload(lyingMissing);
+  assert.equal(resMissing.metadata.complete, false);
+  assert.ok(resMissing.metadata.incompleteCategories.includes('holidayEvents'));
+
+  // 10. Explicitly declared complete=false remains incomplete
+  const explicitFalse = JSON.parse(JSON.stringify(makeValidV2())) as Record<string, unknown>;
+  (explicitFalse.metadata as Record<string, unknown>).complete = false;
+  assert.equal(parseAndNormalizeBackupPayload(explicitFalse).metadata.complete, false);
+
+  // 11. Valid v1 payload without metadata continues normalizing as incomplete
+  const v1 = {
+    app: 'BetonHisab',
+    version: 1,
+    exportedAt: '2026-10-01T00:00:00.000Z',
+    account: { id: ownerId, email: 'legacy@example.com', role: 'worker' },
+    profile: makeSampleProfile(ownerId),
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    holidayCompensationTarget: 1,
+    notificationPrefs: {
+      pushEnabled: false,
+      dailyLogReminder: false,
+      paydayAlert: false,
+      holidayCompAlert: false,
+    },
+  };
+  const v1Norm = parseAndNormalizeBackupPayload(v1);
+  assert.equal(v1Norm.sourceVersion, 1);
+  assert.equal(v1Norm.metadata.complete, false);
+});
+
+
 
