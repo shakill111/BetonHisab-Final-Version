@@ -719,6 +719,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [activeUserIdForSettings]);
 
+  const isSessionEpochActive = useCallback(
+    (expectedUserId: string, expectedEpoch: number) =>
+      hydrationEpochRef.current === expectedEpoch &&
+      (stateRef.current.user?.id ?? stateRef.current.profile.id) === expectedUserId,
+    []
+  );
+
   const saveWorkplaceSettingsVersion = useCallback((version: WorkplaceSettingsVersion) => {
     const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
     if (!uid) return;
@@ -1413,6 +1420,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (prevUidBeforeSignIn && prevUidBeforeSignIn !== uid) {
           profileWriteCoordinatorRef.current.invalidateUser(prevUidBeforeSignIn);
           companyPersistenceCoordinatorRef.current.invalidateUser(prevUidBeforeSignIn);
+          hydrationEpochRef.current += 1;
+          setWorkplaceSettingsVersions([]);
+          workplaceSettingsRef.current = [];
+          setFestivalCompensationInputs([]);
+          festivalCompInputsRef.current = [];
+          setFestivalCompensationLoadStatus('idle');
+          setFestivalCompensationLoadErrorKind(null);
+          setFestivalCompensationLoadErrorMessage(null);
         }
         profileMutationSeqRef.current += 1;
         setIsPasswordRecovery(false);
@@ -1451,6 +1466,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pendingProfileSyncUidRef.current = null;
       lastHydratedUidRef.current = null;
       profileMutationSeqRef.current += 1;
+      hydrationEpochRef.current += 1;
+      setWorkplaceSettingsVersions([]);
+      workplaceSettingsRef.current = [];
+      setFestivalCompensationInputs([]);
+      festivalCompInputsRef.current = [];
+      setFestivalCompensationLoadStatus('idle');
+      setFestivalCompensationLoadErrorKind(null);
+      setFestivalCompensationLoadErrorMessage(null);
       setIsPasswordRecovery(false);
       setHasEmailIdentity(false);
 
@@ -2448,26 +2471,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteDayLog = useCallback(
     async (date: string) => {
-      const userId = state.user?.id ?? state.profile.id;
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
         const [attDelRes, otDelRes] = await Promise.all([
           supabase.from('attendance').delete().eq('user_id', userId).eq('date', date),
           supabase.from('overtime').delete().eq('user_id', userId).eq('date', date),
         ]);
         if (attDelRes.error || otDelRes.error) {
-          notifyNetworkFailure();
+          if (isSessionEpochActive(userId, startEpoch)) {
+            notifyNetworkFailure();
+          }
           throw new Error(
             extractSupabaseErrorMessage(attDelRes.error ?? otDelRes.error, 'Failed to delete log')
           );
         }
       }
+      if (!isSessionEpochActive(userId, startEpoch)) return;
       setState((prev) => ({
         ...prev,
-        attendance: prev.attendance.filter((a) => a.date !== date),
-        overtime: prev.overtime.filter((o) => o.date !== date),
+        attendance: prev.attendance.filter((a) => !(a.date === date && a.user_id === userId)),
+        overtime: prev.overtime.filter((o) => !(o.date === date && o.user_id === userId)),
       }));
     },
-    [notifyNetworkFailure, state.profile.id, state.user?.id]
+    [isSessionEpochActive, notifyNetworkFailure]
   );
 
   const markNotificationRead = useCallback((id: string) => {
@@ -3033,6 +3060,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leaveYear?: number;
     }): Promise<LeaveRequest> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       if (!isValidIsoDateString(params.startDate) || !isValidIsoDateString(params.endDate) || compareIsoDates(params.endDate, params.startDate) < 0) {
         throw new Error('Invalid leave date range');
       }
@@ -3096,13 +3124,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         created_at: nowIso,
         updated_at: nowIso,
       };
-      setState((prev) => ({
-        ...prev,
-        leaves: [newLeave, ...prev.leaves],
-      }));
+      if (isSessionEpochActive(userId, startEpoch)) {
+        setState((prev) => ({
+          ...prev,
+          leaves: [newLeave, ...prev.leaves],
+        }));
+      }
       return newLeave;
     },
-    []
+    [isSessionEpochActive]
   );
 
   const updateLeaveRecord = useCallback(
@@ -3121,6 +3151,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     ): Promise<void> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       const existing = stateRef.current.leaves.find(
         (l) => l.id === leaveId && (!userId || l.user_id === userId)
       );
@@ -3198,12 +3229,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      if (!isSessionEpochActive(userId, startEpoch)) return;
       setState((prev) => ({
         ...prev,
-        leaves: prev.leaves.map((l) => (l.id === leaveId ? updated : l)),
+        leaves: prev.leaves.map((l) => (l.id === leaveId && l.user_id === userId ? updated : l)),
       }));
     },
-    []
+    [isSessionEpochActive]
   );
 
   // Soft cancellation preserves audit history and restores leave balance automatically
@@ -3217,6 +3249,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Explicit permanent hard delete
   const deleteLeaveRecord = useCallback(async (leaveId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     if (isSupabaseConfigured && supabase && isUuid(leaveId)) {
       const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
         isSupabaseConfigured,
@@ -3233,11 +3266,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     }
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setState((prev) => ({
       ...prev,
       leaves: prev.leaves.filter((l) => !(l.id === leaveId && (!userId || l.user_id === userId))),
     }));
-  }, []);
+  }, [isSessionEpochActive]);
 
   const updateLeaveStatus = useCallback(
     async (leaveId: string, status: LeaveStatus, note?: string): Promise<void> => {
@@ -3249,6 +3283,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const upsertHolidayEvent = useCallback(
     async (event: Omit<HolidayEvent, 'id' | 'user_id'> & { id?: string }): Promise<HolidayEvent> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       const nowIso = new Date().toISOString();
       const isEditing = Boolean(event.id);
       let resolvedId = event.id ?? `hol-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -3293,23 +3328,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         created_at: event.created_at ?? nowIso,
       };
 
-      setState((prev) => {
-        const exists = prev.holidayEvents.some((h) => h.id === saved.id);
-        const nextList = exists
-          ? prev.holidayEvents.map((h) => (h.id === saved.id ? saved : h))
-          : [...prev.holidayEvents, saved];
-        return {
-          ...prev,
-          holidayEvents: nextList.sort((a, b) => a.date.localeCompare(b.date)),
-        };
-      });
+      if (isSessionEpochActive(userId, startEpoch)) {
+        setState((prev) => {
+          const exists = prev.holidayEvents.some((h) => h.id === saved.id && h.user_id === userId);
+          const nextList = exists
+            ? prev.holidayEvents.map((h) => (h.id === saved.id && h.user_id === userId ? saved : h))
+            : [...prev.holidayEvents, saved];
+          return {
+            ...prev,
+            holidayEvents: nextList.sort((a, b) => a.date.localeCompare(b.date)),
+          };
+        });
+      }
       return saved;
     },
-    []
+    [isSessionEpochActive]
   );
 
   const deleteHolidayEvent = useCallback(async (eventId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     if (isSupabaseConfigured && supabase && isUuid(eventId)) {
       const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
         isSupabaseConfigured,
@@ -3324,17 +3362,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (error) throw new Error(error.message || 'Failed to delete holiday event');
       }
     }
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setState((prev) => ({
       ...prev,
-      holidayEvents: prev.holidayEvents.filter((h) => h.id !== eventId),
+      holidayEvents: prev.holidayEvents.filter((h) => !(h.id === eventId && h.user_id === userId)),
     }));
-  }, []);
+  }, [isSessionEpochActive]);
 
   const upsertFestivalCompensationInput = useCallback(
     async (
       draft: FestivalCompensationDraftInput
     ): Promise<FestivalCompensationInputRecord> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+      const startEpoch = hydrationEpochRef.current;
       if (!userId) {
         throw new Error('Authentication required to save festival compensation inputs.');
       }
@@ -3375,9 +3415,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!mapped || mapped.user_id !== safeUserId) {
           throw new Error('Invalid response received while saving festival compensation input.');
         }
-        setFestivalCompensationLoadStatus('available');
-        setFestivalCompensationLoadErrorKind(null);
-        setFestivalCompensationLoadErrorMessage(null);
+        if (isSessionEpochActive(userId, startEpoch)) {
+          setFestivalCompensationLoadStatus('available');
+          setFestivalCompensationLoadErrorKind(null);
+          setFestivalCompensationLoadErrorMessage(null);
+        }
         savedRecord = mapped;
       } else {
         // Demo / offline-unconfigured preview mode: keep strictly in React memory (never shared localStorage).
@@ -3413,23 +3455,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
 
-      setFestivalCompensationInputs((prev) => {
-        const filtered = prev.filter(
-          (r) => !(r.user_id === savedRecord.user_id && r.festival_date === savedRecord.festival_date)
-        );
-        const next = [...filtered, savedRecord].sort((a, b) =>
-          b.festival_date.localeCompare(a.festival_date)
-        );
-        festivalCompInputsRef.current = next;
-        return next;
-      });
+      if (isSessionEpochActive(userId, startEpoch)) {
+        setFestivalCompensationInputs((prev) => {
+          const filtered = prev.filter(
+            (r) => !(r.user_id === savedRecord.user_id && r.festival_date === savedRecord.festival_date)
+          );
+          const next = [...filtered, savedRecord].sort((a, b) =>
+            b.festival_date.localeCompare(a.festival_date)
+          );
+          festivalCompInputsRef.current = next;
+          return next;
+        });
+      }
       return savedRecord;
     },
-    []
+    [isSessionEpochActive]
   );
 
   const deleteFestivalCompensationInput = useCallback(async (idOrDate: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+    const startEpoch = hydrationEpochRef.current;
     if (!userId) {
       throw new Error('Authentication required to delete festival compensation inputs.');
     }
@@ -3453,12 +3498,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setFestivalCompensationInputs((prev) => {
       const next = prev.filter((r) => !(r.user_id === userId && r.id === target.id));
       festivalCompInputsRef.current = next;
       return next;
     });
-  }, []);
+  }, [isSessionEpochActive]);
 
   const retryLoadFestivalCompensationInputs = useCallback(async (): Promise<void> => {
     const uid = stateRef.current.user?.id ?? '';
@@ -3542,6 +3588,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveLeaveRule = useCallback(async (rule: LeaveCategoryRule): Promise<LeaveCategoryRule> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     const nowIso = new Date().toISOString();
     const saved: LeaveCategoryRule = {
       ...rule,
@@ -3583,20 +3630,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (error) throw new Error(error.message || 'Failed to save leave rule');
     }
 
-    setState((prev) => {
-      const exists = prev.leaveRules.some((r) => r.id === saved.id);
-      return {
-        ...prev,
-        leaveRules: exists
-          ? prev.leaveRules.map((r) => (r.id === saved.id ? saved : r))
-          : [...prev.leaveRules, saved],
-      };
-    });
+    if (isSessionEpochActive(userId, startEpoch)) {
+      setState((prev) => {
+        const exists = prev.leaveRules.some((r) => r.id === saved.id && r.user_id === userId);
+        return {
+          ...prev,
+          leaveRules: exists
+            ? prev.leaveRules.map((r) => (r.id === saved.id && r.user_id === userId ? saved : r))
+            : [...prev.leaveRules, saved],
+        };
+      });
+    }
     return saved;
-  }, []);
+  }, [isSessionEpochActive]);
 
   const deleteLeaveRule = useCallback(async (ruleId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     if (isSupabaseConfigured && supabase && isUuid(userId)) {
       const { error } = await supabase
         .from('leave_category_rules')
@@ -3605,17 +3655,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .eq('user_id', userId);
       if (error) throw new Error(error.message || 'Failed to delete leave rule');
     }
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setState((prev) => ({
       ...prev,
-      leaveRules: prev.leaveRules.filter((r) => r.id !== ruleId),
+      leaveRules: prev.leaveRules.filter((r) => !(r.id === ruleId && r.user_id === userId)),
     }));
-  }, []);
+  }, [isSessionEpochActive]);
 
   const addLeaveAdjustment = useCallback(
     async (
       adjustment: Omit<LeaveBalanceAdjustment, 'id' | 'user_id'>
     ): Promise<LeaveBalanceAdjustment> => {
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       if (!Number.isFinite(adjustment.days) || adjustment.days === 0 || Math.abs(adjustment.days) > 366) {
         throw new Error('Invalid adjustment days');
       }
@@ -3651,17 +3703,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: resolvedId,
         created_at: nowIso,
       };
-      setState((prev) => ({
-        ...prev,
-        leaveAdjustments: [saved, ...prev.leaveAdjustments],
-      }));
+      if (isSessionEpochActive(userId, startEpoch)) {
+        setState((prev) => ({
+          ...prev,
+          leaveAdjustments: [saved, ...prev.leaveAdjustments],
+        }));
+      }
       return saved;
     },
-    []
+    [isSessionEpochActive]
   );
 
   const deleteLeaveAdjustment = useCallback(async (adjustmentId: string): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     if (isSupabaseConfigured && supabase && isUuid(adjustmentId)) {
       const { requiresDb, safeUserId } = assertAuthenticatedSupabaseMutation(
         isSupabaseConfigured,
@@ -3676,16 +3731,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (error) throw new Error(error.message || 'Failed to delete leave balance adjustment');
       }
     }
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setState((prev) => ({
       ...prev,
       leaveAdjustments: prev.leaveAdjustments.filter(
         (a) => !(a.id === adjustmentId && (!userId || a.user_id === userId))
       ),
     }));
-  }, []);
+  }, [isSessionEpochActive]);
 
   const updateLeavePolicy = useCallback(async (patch: Partial<LeavePolicySettings>): Promise<void> => {
     const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+    const startEpoch = hydrationEpochRef.current;
     const nowIso = new Date().toISOString();
     const nextPolicy: LeavePolicySettings = {
       ...stateRef.current.leavePolicy,
@@ -3711,15 +3768,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (error) throw new Error(error.message || 'Failed to save leave policy settings');
     }
 
+    if (!isSessionEpochActive(userId, startEpoch)) return;
     setState((prev) => ({
       ...prev,
       leavePolicy: nextPolicy,
     }));
-  }, []);
+  }, [isSessionEpochActive]);
 
   const savePaySlip = useCallback(
     async (slip: Omit<PaySlip, 'id' | 'user_id'>) => {
-      const userId = state.user?.id ?? state.profile.id;
+      const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
+      const startEpoch = hydrationEpochRef.current;
       let resolvedId = `ps-${Date.now()}`;
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
@@ -3757,7 +3816,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .select('id')
           .single();
         if (error) {
-          notifyNetworkFailure();
+          if (isSessionEpochActive(userId, startEpoch)) {
+            notifyNetworkFailure();
+          }
           throw new Error(extractSupabaseErrorMessage(error, 'Failed to save pay slip'));
         }
         if (data && typeof data.id === 'string') {
@@ -3765,8 +3826,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      if (!isSessionEpochActive(userId, startEpoch)) return;
       setState((prev) => {
-        const existingIdx = prev.paySlips.findIndex((p) => p.month_year === slip.month_year);
+        const existingIdx = prev.paySlips.findIndex(
+          (p) => p.month_year === slip.month_year && p.user_id === userId
+        );
         const record: PaySlip = {
           ...slip,
           id: existingIdx >= 0 ? prev.paySlips[existingIdx].id : resolvedId,
@@ -3784,7 +3848,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
     },
-    [notifyNetworkFailure, state.profile.id, state.user?.id]
+    [isSessionEpochActive, notifyNetworkFailure]
   );
 
   const setNotificationPrefs = useCallback(
