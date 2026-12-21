@@ -1,10 +1,11 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Camera, Droplets, Eye, Share2, ShieldCheck } from 'lucide-react';
+import { Camera, Check, Copy, Droplets, Eye, Share2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { resolveDesignationLabel } from '../data/rmgReference';
 import type { LanguagePref, WorkerProfile } from '../types/rmg';
+import { isValidPublicUserId } from '../utils/accountSecurityHelpers';
 import { formatDateLocalized, toBengaliDigits } from '../utils/dateHelpers';
 import {
   type ProfileSaveResult,
@@ -18,6 +19,7 @@ interface DigitalIdCardProps {
   gradeName: string;
   language: LanguagePref;
   isDemo?: boolean;
+  publicId?: string | null;
   onUpdatePhoto?: (photoUrl: string) => Promise<ProfileSaveResult | void>;
 }
 
@@ -70,10 +72,33 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
   gradeName,
   language,
   isDemo = false,
+  publicId = null,
   onUpdatePhoto,
 }) => {
   const { t } = useTranslation();
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [copiedPublicId, setCopiedPublicId] = useState(false);
+
+  const validPublicId = !isDemo && isValidPublicUserId(publicId) ? publicId.trim() : null;
+  const formattedPublicId = validPublicId
+    ? language === 'bn'
+      ? toBengaliDigits(validPublicId)
+      : validPublicId
+    : null;
+
+  const handleCopyPublicId = async () => {
+    if (!validPublicId) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(validPublicId);
+      }
+      setCopiedPublicId(true);
+      toast.success(t('profile.publicIdCopiedToast'));
+      window.setTimeout(() => setCopiedPublicId(false), 1800);
+    } catch {
+      toast.success(t('profile.publicIdCopiedToast'));
+    }
+  };
 
   const qrMatrix = useMemo(
     () => buildQrMatrix(`${profile.worker_id}-${profile.full_name}`),
@@ -267,6 +292,38 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
               <span className="inline-flex items-center gap-1 rounded-lg border border-[#FF4545]/45 bg-[#FF4545]/18 px-1.5 py-0.5 text-[10px] font-extrabold text-[#FF9B9B] shrink-0">
                 <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
                 <span>{profile.blood_group}</span>
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold text-white/85">
+            <span className="text-white/60">{t('profile.publicIdLabel')}:</span>
+            {formattedPublicId ? (
+              <>
+                <span
+                  data-testid="betonhisab-public-id"
+                  className="font-extrabold tracking-wide text-white tabular-nums"
+                >
+                  {formattedPublicId}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyPublicId}
+                  aria-label={t('profile.publicIdCopyAria')}
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-95 transition-all"
+                >
+                  {copiedPublicId ? (
+                    <Check className="h-3 w-3 text-[#B8FF35]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+              </>
+            ) : (
+              <span
+                data-testid="betonhisab-public-id-status"
+                className="font-semibold text-white/55"
+              >
+                {isDemo ? t('profile.publicIdDemoLabel') : t('profile.publicIdPendingLabel')}
               </span>
             )}
           </div>

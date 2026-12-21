@@ -363,11 +363,19 @@ export function sanitizeAndMigrateLegacyState(raw: unknown): LegacyMigrationResu
     photo_url: isSafeImageUrl(parsedProfile.photo_url) ? (parsedProfile.photo_url ?? '').trim() : '',
   };
 
+  const rawPublicId =
+    !isDemoUserId(userId) &&
+    typeof (parsedUser as { public_id?: unknown } | undefined)?.public_id === 'string' &&
+    /^[1-9][0-9]{8}$/.test(((parsedUser as { public_id: string }).public_id).trim())
+      ? (parsedUser as { public_id: string }).public_id.trim()
+      : null;
+
   const sanitizedUser: AppUser = {
     id: userId,
     email: typeof parsedUser?.email === 'string' ? parsedUser.email.trim().toLowerCase() : '',
     role: 'worker',
     language_pref: nonSensitiveLanguage ?? 'bn',
+    ...(rawPublicId ? { public_id: rawPublicId } : {}),
   };
 
   // Safely bind missing-user_id legacy rows to the verified legacy owner;

@@ -147,8 +147,10 @@ import {
   stripPasswordsFromAccount,
 } from '../utils/authSessionHelpers';
 import {
+  type AccountBackupCategoryLoadInput,
   assertAuthenticatedSupabaseMutation,
   extractSupabaseErrorMessage,
+  isValidPublicUserId,
   shouldRequireCurrentPasswordForChange,
   validateAndPrepareLocalEmailChange,
 } from '../utils/accountSecurityHelpers';
@@ -467,6 +469,7 @@ interface AppContextValue {
   festivalCompensationLoadErrorMessage: string | null;
   festivalCompensationTableAvailable: boolean;
   retryLoadFestivalCompensationInputs: () => Promise<void>;
+  backupCategoryLoadStatus: AccountBackupCategoryLoadInput;
   leaveRules: LeaveCategoryRule[];
   leaveAdjustments: LeaveBalanceAdjustment[];
   leavePolicy: LeavePolicySettings;
@@ -688,6 +691,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const festivalCompInputsRef = useRef<FestivalCompensationInputRecord[]>(festivalCompensationInputs);
   festivalCompInputsRef.current = festivalCompensationInputs;
 
+  // Honest per-category backup load state: never treat unhydrated/failed cloud tables as confirmed empty.
+  const buildAllBackupStatus = (
+    status: 'loaded' | 'unavailable'
+  ): AccountBackupCategoryLoadInput => ({
+    attendance: status,
+    overtime: status,
+    leaves: status,
+    paySlips: status,
+    workplaceSettingsVersions: status,
+    holidayEvents: status,
+    leaveRules: status,
+    leaveAdjustments: status,
+    leavePolicy: status,
+    personalCompanies: status,
+  });
+  const [backupCategoryLoadStatus, setBackupCategoryLoadStatus] =
+    useState<AccountBackupCategoryLoadInput>(() =>
+      isSupabaseConfigured ? buildAllBackupStatus('unavailable') : buildAllBackupStatus('loaded')
+    );
+
   useEffect(() => {
     if (!activeUserIdForSettings) {
       setWorkplaceSettingsVersions([]);
@@ -820,6 +843,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setFestivalCompensationLoadStatus('idle');
       setFestivalCompensationLoadErrorKind(null);
       setFestivalCompensationLoadErrorMessage(null);
+      setBackupCategoryLoadStatus(buildAllBackupStatus('unavailable'));
       setState((prev) => {
         const nextState = buildCleanSignedOutState(prev);
         stateRef.current = nextState;
@@ -870,7 +894,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           helplineRes,
         ] = await Promise.all([
           sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-          sb.from('users').select('role, is_banned, language_pref').eq('id', uid).maybeSingle(),
+          sb.from('users').select('role, is_banned, language_pref, public_id').eq('id', uid).maybeSingle(),
           sb.from('companies').select('*'),
           sb.from('grades').select('*'),
           sb.from('helplines').select('*'),
@@ -984,6 +1008,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (hasCoreQueryError) {
           notifyNetworkFailure();
         }
+
+        // Record honest per-category availability for backup exports (missing tables stay 'unavailable', errors stay 'failed').
+        setBackupCategoryLoadStatus({
+          attendance: attRes.error ? 'failed' : 'loaded',
+          overtime: otRes.error ? 'failed' : 'loaded',
+          leaves: leaveRes.error ? 'failed' : 'loaded',
+          paySlips: slipRes.error ? 'failed' : 'loaded',
+          workplaceSettingsVersions: 'loaded',
+          holidayEvents: holidayRes.error
+            ? isMissingTableErr(holidayRes.error)
+              ? 'unavailable'
+              : 'failed'
+            : 'loaded',
+          leaveRules: rulesRes.error
+            ? isMissingTableErr(rulesRes.error)
+              ? 'unavailable'
+              : 'failed'
+            : 'loaded',
+          leaveAdjustments: adjustmentsRes.error
+            ? isMissingTableErr(adjustmentsRes.error)
+              ? 'unavailable'
+              : 'failed'
+            : 'loaded',
+          leavePolicy: policyRes.error
+            ? isMissingTableErr(policyRes.error)
+              ? 'unavailable'
+              : 'failed'
+            : 'loaded',
+          personalCompanies: compRes.error ? 'failed' : 'loaded',
+        });
 
         const existingProfile = profileRes.error ? null : profileRes.data;
         const userRow = userRes.error ? null : userRes.data;
@@ -1102,6 +1156,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           const defaultPrefs = createDefaultNotificationPrefs();
 
+          const hydratedPublicId =
+            !isDemoUserId(uid) && isValidPublicUserId((userRow as { public_id?: unknown } | null)?.public_id)
+              ? ((userRow as { public_id: string }).public_id).trim()
+              : !isDemoUserId(uid) && isValidPublicUserId(fallbackUserState?.user?.public_id)
+                ? (fallbackUserState!.user!.public_id as string).trim()
+                : undefined;
+
           return {
             ...prev,
             user: {
@@ -1112,6 +1173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 (userRow?.language_pref as LanguagePref) ??
                 fallbackUserState?.user?.language_pref ??
                 language,
+              ...(hydratedPublicId ? { public_id: hydratedPublicId } : {}),
             },
             hasCompletedProfile: hasProfile,
             profile: nextProfile,
@@ -1220,6 +1282,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setFestivalCompensationInputs(compTransition.nextRecords);
             festivalCompInputsRef.current = compTransition.nextRecords;
           }
+          setBackupCategoryLoadStatus({
+            attendance: 'failed',
+            overtime: 'failed',
+            leaves: 'failed',
+            paySlips: 'failed',
+            workplaceSettingsVersions: 'loaded',
+            holidayEvents: 'failed',
+            leaveRules: 'failed',
+            leaveAdjustments: 'failed',
+            leavePolicy: 'failed',
+            personalCompanies: 'failed',
+          });
         }
         notifyNetworkFailure();
       }
@@ -1390,7 +1464,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const [{ data: userRow, error: userErr }, { data: prof, error: profErr }] =
           await Promise.all([
-            supabase.from('users').select('is_banned').eq('id', uid).maybeSingle(),
+            supabase.from('users').select('is_banned, public_id').eq('id', uid).maybeSingle(),
             supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
           ]);
 
@@ -1428,6 +1502,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setFestivalCompensationLoadStatus('idle');
           setFestivalCompensationLoadErrorKind(null);
           setFestivalCompensationLoadErrorMessage(null);
+          setBackupCategoryLoadStatus(buildAllBackupStatus('unavailable'));
         }
         profileMutationSeqRef.current += 1;
         setIsPasswordRecovery(false);
@@ -1449,9 +1524,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             preferLocalOrMeta:
               pendingProfileSyncUidRef.current === uid || meta?.db_synced === false,
           });
+          const signInPublicId =
+            !isDemoUserId(uid) && isValidPublicUserId((userRow as { public_id?: unknown } | null)?.public_id)
+              ? ((userRow as { public_id: string }).public_id).trim()
+              : !isDemoUserId(uid) && isSameUser && isValidPublicUserId(prev.user?.public_id)
+                ? (prev.user!.public_id as string).trim()
+                : undefined;
+
           return {
             ...baseState,
-            user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
+            user: {
+              id: uid,
+              email: cleanEmail,
+              role: 'worker',
+              language_pref: language,
+              ...(signInPublicId ? { public_id: signInPublicId } : {}),
+            },
             hasCompletedProfile: hasProfile,
             profile: storedDob ? { ...nextProfile, date_of_birth: storedDob } : nextProfile,
           };
@@ -1474,6 +1562,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setFestivalCompensationLoadStatus('idle');
       setFestivalCompensationLoadErrorKind(null);
       setFestivalCompensationLoadErrorMessage(null);
+      setBackupCategoryLoadStatus(buildAllBackupStatus('loaded'));
       setIsPasswordRecovery(false);
       setHasEmailIdentity(false);
 
@@ -1563,9 +1652,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notifyNetworkFailure();
       }
 
+      // Fetch DB-generated permanent 9-digit Public ID immediately after signup provisioning
+      const signUpEpoch = hydrationEpochRef.current;
+      let provisionedPublicId: string | undefined;
+      if (!userUpsertErr) {
+        const { data: createdUserRow } = await supabase
+          .from('users')
+          .select('public_id')
+          .eq('id', uid)
+          .maybeSingle();
+        if (
+          hydrationEpochRef.current === signUpEpoch &&
+          isValidPublicUserId((createdUserRow as { public_id?: unknown } | null)?.public_id)
+        ) {
+          provisionedPublicId = ((createdUserRow as { public_id: string }).public_id).trim();
+        }
+      }
+
+      if (hydrationEpochRef.current !== signUpEpoch) {
+        return { needsEmailConfirmation: false };
+      }
+
+      setBackupCategoryLoadStatus(buildAllBackupStatus('unavailable'));
       setState((prev) => ({
         ...buildCleanSignedOutState(prev),
-        user: { id: uid, email: cleanEmail, role: 'worker', language_pref: language },
+        user: {
+          id: uid,
+          email: cleanEmail,
+          role: 'worker',
+          language_pref: language,
+          ...(provisionedPublicId ? { public_id: provisionedPublicId } : {}),
+        },
         hasCompletedProfile: false,
         profile: {
           ...createBlankProfile(uid),
@@ -1662,6 +1779,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFestivalCompensationLoadStatus('idle');
     setFestivalCompensationLoadErrorKind(null);
     setFestivalCompensationLoadErrorMessage(null);
+    setBackupCategoryLoadStatus(
+      isSupabaseConfigured ? buildAllBackupStatus('unavailable') : buildAllBackupStatus('loaded')
+    );
 
     setState((prev) => {
       const nextState = buildCleanSignedOutState(prev);
@@ -4090,6 +4210,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       festivalCompensationLoadErrorMessage,
       festivalCompensationTableAvailable,
       retryLoadFestivalCompensationInputs,
+      backupCategoryLoadStatus,
       leaveRules: state.leaveRules,
       leaveAdjustments: state.leaveAdjustments,
       leavePolicy: state.leavePolicy,
@@ -4215,6 +4336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       festivalCompensationLoadErrorMessage,
       festivalCompensationTableAvailable,
       retryLoadFestivalCompensationInputs,
+      backupCategoryLoadStatus,
       workplaceSettingsVersions,
       activeWorkplaceSettings,
       saveWorkplaceSettingsVersion,

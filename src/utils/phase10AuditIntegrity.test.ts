@@ -5,8 +5,16 @@ import path from 'node:path';
 
 import {
   buildAccountBackupPayload,
+  isValidPublicUserId,
   parseAndNormalizeBackupPayload,
 } from './accountSecurityHelpers';
+import {
+  DEMO_WORKER_ID,
+  buildCleanSignedOutState,
+  buildDemoSessionState,
+  createDefaultPersistedState,
+  sanitizeAndMigrateLegacyState,
+} from './authSessionHelpers';
 import type {
   Company,
   FestivalCompensationInputRecord,
@@ -335,7 +343,11 @@ test('Phase 10 (5): Deployment config, env template, and source tree contain no 
 
 test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 18 tables with zero anon is_admin() exposure', () => {
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
-  assert.equal(migrationFiles.length, 13, 'Expected exact 13 migrations (001-005, 007-014); no Migration 015 needed');
+  assert.equal(
+    migrationFiles.length,
+    14,
+    'Expected exact 14 migrations (001-005, 007-015 including permanent Public ID migration)'
+  );
   assert.equal(activePolicies.size, 71, `Expected 71 final active RLS policies, got ${activePolicies.size}`);
 
   const tables = new Set<string>();
@@ -426,8 +438,8 @@ test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 
     assert.ok(fnRe.test(combinedExecutableSql), `SECURITY DEFINER function public.${fnName} must set search_path = public`);
   }
 
-  // Migrations 010-014 must contain zero destructive DDL/DML
-  for (const file of migrationFiles.filter((f) => /_01[0-4]_/.test(f))) {
+  // Migrations 010-015 must contain zero destructive DDL/DML
+  for (const file of migrationFiles.filter((f) => /_01[0-5]_/.test(f))) {
     const exec = stripSqlComments(readMigration(file));
     assert.equal(/\bdrop\s+table\b/i.test(exec), false, `Unexpected DROP TABLE in ${file}`);
     assert.equal(/\btruncate\b/i.test(exec), false, `Unexpected TRUNCATE in ${file}`);
@@ -839,6 +851,7 @@ test('Phase 10 (10): ProfilePage passes all user-owned financial and leave state
   for (const field of [
     'festivalCompensationInputs',
     'festivalCompensationLoadStatus',
+    'backupCategoryLoadStatus',
     'holidayEvents',
     'leaveRules',
     'leaveAdjustments',
@@ -846,10 +859,343 @@ test('Phase 10 (10): ProfilePage passes all user-owned financial and leave state
     'workplaceSettingsVersions',
     'companies',
     'language',
-    'backupPartialWarningToast',
+    'publicId',
+    'backupIncompleteWarningToast',
     'backupContentsHint',
   ]) {
     assert.ok(profilePage.includes(field), `ProfilePage.tsx backup export must wire ${field}`);
   }
 });
+
+test('Phase 10 (11): Backup v2 completeness catches missing/failed/unavailable categories and missing holidayCompensationTarget', () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const baseValid = buildAccountBackupPayload({
+    userId: ownerId,
+    email: 'worker@example.com',
+    publicId: '482910375',
+    profile: makeSampleProfile(ownerId),
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    holidayCompensationTarget: 0, // explicit zero is valid!
+    notificationPrefs: {
+      pushEnabled: false,
+      dailyLogReminder: false,
+      paydayAlert: false,
+      holidayCompAlert: false,
+    },
+    workplaceSettingsVersions: [],
+    festivalCompensationInputs: [],
+    festivalCompensationLoadStatus: 'available',
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    leavePolicy: null,
+    companies: [],
+    categoryLoadStatus: {
+      attendance: 'loaded',
+      overtime: 'loaded',
+      leaves: 'loaded',
+      paySlips: 'loaded',
+      workplaceSettingsVersions: 'loaded',
+      holidayEvents: 'loaded',
+      leaveRules: 'loaded',
+      leaveAdjustments: 'loaded',
+      leavePolicy: 'loaded',
+      personalCompanies: 'loaded',
+    },
+  });
+
+  // Confirmed empty arrays with explicit loaded status MUST be complete=true and status='empty'
+  assert.equal(baseValid.metadata.complete, true);
+  assert.deepEqual(baseValid.metadata.incompleteCategories, []);
+  assert.equal(baseValid.metadata.categoryStatus.attendance, 'empty');
+  assert.equal(baseValid.metadata.categoryStatus.festivalCompensationInputs, 'empty');
+  assert.equal(baseValid.metadata.categoryStatus.leavePolicy, 'empty');
+  assert.equal(baseValid.holidayCompensationTarget, 0);
+  assert.equal(baseValid.account.publicId, '482910375');
+
+  // Round-trip valid v2 backup through parser stays complete=true
+  const reparsed = parseAndNormalizeBackupPayload(JSON.parse(JSON.stringify(baseValid)));
+  assert.equal(reparsed.metadata.complete, true);
+  assert.equal(reparsed.sourceVersion, 2);
+  assert.equal(reparsed.holidayCompensationTarget, 0);
+  assert.equal(reparsed.account.publicId, '482910375');
+
+  // Removing EACH required v2 category MUST force metadata.complete=false even when raw metadata lies complete=true
+  const requiredV2Categories = [
+    'workplaceSettingsVersions',
+    'festivalCompensationInputs',
+    'holidayEvents',
+    'leaveRules',
+    'leaveAdjustments',
+    'leavePolicy',
+    'personalCompanies',
+  ] as const;
+
+  for (const key of requiredV2Categories) {
+    const tampered = JSON.parse(JSON.stringify(baseValid)) as Record<string, unknown>;
+    delete tampered[key];
+    (tampered.metadata as Record<string, unknown>).complete = true;
+    const normalized = parseAndNormalizeBackupPayload(tampered);
+    assert.equal(normalized.metadata.complete, false, `Missing ${key} must force complete=false`);
+    assert.ok(
+      normalized.metadata.incompleteCategories.includes(key),
+      `incompleteCategories must include ${key}`
+    );
+    assert.equal(normalized.metadata.categoryStatus[key], 'unavailable');
+  }
+
+  // Missing holidayCompensationTarget MUST stay null (never silently 0) and mark complete=false
+  const noTarget = JSON.parse(JSON.stringify(baseValid)) as Record<string, unknown>;
+  delete noTarget.holidayCompensationTarget;
+  const noTargetNorm = parseAndNormalizeBackupPayload(noTarget);
+  assert.equal(noTargetNorm.holidayCompensationTarget, null);
+  assert.equal(noTargetNorm.metadata.complete, false);
+  assert.ok(noTargetNorm.metadata.incompleteCategories.includes('holidayCompensationTarget'));
+
+  // Explicit metadata.complete=false preserved
+  const explicitIncomplete = JSON.parse(JSON.stringify(baseValid)) as Record<string, unknown>;
+  (explicitIncomplete.metadata as Record<string, unknown>).complete = false;
+  assert.equal(parseAndNormalizeBackupPayload(explicitIncomplete).metadata.complete, false);
+
+  // Festival loading & migration_pending states both force incomplete
+  for (const st of ['loading', 'migration_pending', 'load_failed'] as const) {
+    const res = buildAccountBackupPayload({
+      userId: ownerId,
+      email: 'w@example.com',
+      profile: makeSampleProfile(ownerId),
+      attendance: [],
+      overtime: [],
+      leaves: [],
+      paySlips: [],
+      holidayCompensationTarget: 2,
+      notificationPrefs: {
+        pushEnabled: false,
+        dailyLogReminder: false,
+        paydayAlert: false,
+        holidayCompAlert: false,
+      },
+      workplaceSettingsVersions: [],
+      festivalCompensationInputs: [],
+      festivalCompensationLoadStatus: st,
+      holidayEvents: [],
+      leaveRules: [],
+      leaveAdjustments: [],
+      leavePolicy: null,
+      companies: [],
+    });
+    assert.equal(res.metadata.complete, false, `festival status ${st} must be incomplete`);
+    assert.equal(
+      res.metadata.categoryStatus.festivalCompensationInputs,
+      st === 'load_failed' ? 'failed' : 'unavailable'
+    );
+  }
+
+  // Category load failure hides unverified array and marks failed + incomplete
+  const failedLeaves = buildAccountBackupPayload({
+    userId: ownerId,
+    email: 'w@example.com',
+    profile: makeSampleProfile(ownerId),
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    holidayCompensationTarget: 1,
+    notificationPrefs: {
+      pushEnabled: false,
+      dailyLogReminder: false,
+      paydayAlert: false,
+      holidayCompAlert: false,
+    },
+    workplaceSettingsVersions: [],
+    festivalCompensationInputs: [],
+    festivalCompensationLoadStatus: 'available',
+    holidayEvents: [],
+    leaveRules: [],
+    leaveAdjustments: [],
+    leavePolicy: null,
+    companies: [],
+    categoryLoadStatus: { leaves: 'failed' },
+  });
+  assert.equal(failedLeaves.metadata.complete, false);
+  assert.equal(failedLeaves.metadata.categoryStatus.leaves, 'failed');
+  assert.ok(failedLeaves.metadata.incompleteCategories.includes('leaves'));
+});
+
+test('Phase 10 (12): v1 backup without holidayCompensationTarget stays null and always reports incomplete', () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const legacyV1NoTarget = {
+    app: 'BetonHisab',
+    version: 1,
+    exportedAt: '2026-09-01T00:00:00.000Z',
+    account: { id: ownerId, email: 'old@example.com', role: 'worker' },
+    profile: makeSampleProfile(ownerId),
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    notificationPrefs: {
+      pushEnabled: false,
+      dailyLogReminder: false,
+      paydayAlert: false,
+      holidayCompAlert: false,
+    },
+  };
+  const normalized = parseAndNormalizeBackupPayload(legacyV1NoTarget);
+  assert.equal(normalized.sourceVersion, 1);
+  assert.equal(normalized.metadata.complete, false);
+  assert.equal(normalized.holidayCompensationTarget, null);
+  assert.equal(normalized.metadata.categoryStatus.holidayEvents, 'unavailable');
+  assert.equal(normalized.metadata.categoryStatus.festivalCompensationInputs, 'unavailable');
+  assert.ok(normalized.metadata.incompleteCategories.includes('holidayCompensationTarget'));
+});
+
+test('Phase 10 (13): Migration 015 enforces cryptographically secure, immutable, non-reusable 9-digit Public ID', () => {
+  const m15 = readMigration('20261222_015_betonhisab_public_user_id.sql');
+  const exec = stripSqlComments(m15);
+
+  // Additive & non-destructive
+  assert.equal(/\bdrop\s+table\b/i.test(exec), false);
+  assert.equal(/\btruncate\b/i.test(exec), false);
+  assert.equal(/\bdelete\s+from\b/i.test(exec), false);
+  assert.equal(/\bmath\.random\b|\brandom\s*\(/i.test(exec), false, 'Must never use weak random()');
+
+  // pgcrypto rejection sampling over [100000000, 999999999]
+  assert.ok(/create extension if not exists "pgcrypto"/i.test(exec));
+  assert.ok(/gen_random_bytes\(4\)/i.test(exec));
+  assert.ok(/900000000/.test(exec));
+  assert.ok(/3600000000/.test(exec));
+  assert.ok(/100000000/.test(exec));
+  assert.ok(/v_max_tries\s+constant\s+integer\s*:=\s*64/i.test(exec));
+  assert.ok(/raise exception 'Unable to allocate unique BetonHisab Public ID/i.test(exec));
+
+  // Permanent non-reuse reservation registry with NO foreign key cascade & zero client access
+  assert.ok(/create table if not exists public\.allocated_public_ids/i.test(exec));
+  assert.equal(/on delete cascade/i.test(exec), false, 'Reservation registry must NEVER cascade delete');
+  assert.ok(/alter table public\.allocated_public_ids enable row level security/i.test(exec));
+  assert.ok(/revoke all on table public\.allocated_public_ids from public, anon, authenticated/i.test(exec));
+
+  // Format, uniqueness, and NOT NULL after idempotent backfill
+  assert.ok(/check\s*\(\s*public_id\s*~\s*'\^\[1-9\]\[0-9\]\{8\}\$'\s*\)/i.test(exec));
+  assert.ok(/alter column public_id set not null/i.test(exec));
+  assert.ok(/add constraint users_public_id_key\s+unique\s*\(public_id\)/i.test(exec));
+  assert.ok(/where public_id is null/i.test(exec));
+
+  // Trigger provisioning & strict immutability
+  assert.ok(/create trigger trg_assign_betonhisab_public_id\s+before insert on public\.users/i.test(exec));
+  assert.ok(/Cannot modify permanent BetonHisab Public ID/i.test(exec));
+  assert.ok(/Cannot manually assign BetonHisab Public ID/i.test(exec));
+  assert.ok(/revoke all on function public\.allocate_unique_betonhisab_public_id\(\) from public, anon, authenticated/i.test(exec));
+  assert.ok(/revoke all on function public\.assign_betonhisab_public_id\(\) from public, anon, authenticated/i.test(exec));
+  assert.ok(/create or replace function public\.handle_new_auth_user\(\)/i.test(exec));
+  assert.ok(/on conflict \(id\) do update\s+set email = excluded\.email/i.test(exec));
+
+  // Must NOT introduce anon/public access to public.users
+  assert.equal(/create policy/i.test(exec), false, 'Migration 015 must not add permissive client policies');
+});
+
+test('Phase 10 (14): Public ID validator, collision-retry/non-reuse model, demo isolation, and backup read-only metadata', () => {
+  // Format & range checks
+  assert.equal(isValidPublicUserId('100000000'), true);
+  assert.equal(isValidPublicUserId('999999999'), true);
+  assert.equal(isValidPublicUserId('482910375'), true);
+  assert.equal(isValidPublicUserId('099999999'), false);
+  assert.equal(isValidPublicUserId('99999999'), false);
+  assert.equal(isValidPublicUserId('1000000000'), false);
+  assert.equal(isValidPublicUserId('12345678a'), false);
+  assert.equal(isValidPublicUserId(123456789), false);
+  assert.equal(isValidPublicUserId(null), false);
+
+  // Simulate allocator collision retry + permanent non-reuse after account deletion
+  const reserved = new Set<string>(['123456789']); // already allocated (even if user deleted)
+  const seq = ['123456789', '123456789', '987654321'];
+  let idx = 0;
+  const allocate = (): string => {
+    for (let attempt = 0; attempt < 64; attempt++) {
+      const candidate = seq[idx++] ?? '';
+      if (!isValidPublicUserId(candidate)) continue;
+      if (reserved.has(candidate)) continue;
+      reserved.add(candidate);
+      return candidate;
+    }
+    throw new Error('EXHAUSTED');
+  };
+  const assigned = allocate();
+  assert.equal(assigned, '987654321');
+  assert.equal(idx, 3, 'Should retry past colliding tombstoned IDs');
+
+  // Demo mode must NEVER get a fake permanent Public ID
+  const demoState = buildDemoSessionState(createDefaultPersistedState(), 'bn', '2026-12', '2026-12-21');
+  assert.equal(demoState.user?.id, DEMO_WORKER_ID);
+  assert.equal(demoState.user?.public_id ?? null, null);
+
+  // Backup builder strips publicId for demo accounts and invalid IDs
+  const demoBackup = buildAccountBackupPayload({
+    userId: DEMO_WORKER_ID,
+    email: 'demo@betonhisab.local',
+    publicId: '482910375',
+    profile: makeSampleProfile(DEMO_WORKER_ID),
+    attendance: [],
+    overtime: [],
+    leaves: [],
+    paySlips: [],
+    holidayCompensationTarget: 0,
+    notificationPrefs: {
+      pushEnabled: false,
+      dailyLogReminder: false,
+      paydayAlert: false,
+      holidayCompAlert: false,
+    },
+  });
+  assert.equal(demoBackup.account.publicId, undefined);
+
+  // Cache hydration preserves valid 9-digit public_id for real accounts, drops for demo/invalid
+  const realUid = '11111111-1111-4111-8111-111111111111';
+  const hydratedReal = sanitizeAndMigrateLegacyState({
+    user: { id: realUid, email: 'a@b.com', role: 'worker', language_pref: 'bn', public_id: '555666777' },
+    profile: makeSampleProfile(realUid),
+  }).migratedUserCache?.state;
+  assert.ok(hydratedReal);
+  assert.equal(hydratedReal.user?.public_id, '555666777');
+
+  const hydratedBad = sanitizeAndMigrateLegacyState({
+    user: { id: realUid, email: 'a@b.com', role: 'worker', language_pref: 'bn', public_id: '012345' },
+    profile: makeSampleProfile(realUid),
+  }).migratedUserCache?.state;
+  assert.ok(hydratedBad);
+  assert.equal(hydratedBad.user?.public_id, undefined);
+
+  const hydratedDemoSpoof = sanitizeAndMigrateLegacyState({
+    user: { id: DEMO_WORKER_ID, email: 'demo@betonhisab.local', role: 'worker', language_pref: 'bn', public_id: '999888777' },
+    profile: makeSampleProfile(DEMO_WORKER_ID),
+  }).migratedUserCache?.state;
+  assert.ok(hydratedDemoSpoof);
+  assert.equal(hydratedDemoSpoof.user?.public_id, undefined);
+
+  // Sign-out wipes active user (including public_id) cleanly
+  const signedOut = buildCleanSignedOutState(hydratedReal);
+  assert.equal(signedOut.user, null);
+});
+
+test('Phase 10 (15): AppContext never writes public_id from client and DigitalIdCard renders honest ID states', () => {
+  const appCtx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
+  assert.ok(appCtx.includes("select('role, is_banned, language_pref, public_id')"));
+  assert.ok(appCtx.includes("select('is_banned, public_id')"));
+  assert.ok(appCtx.includes("select('public_id')"));
+
+  // Confirm zero client write payloads to users contain public_id
+  assert.equal(/\.update\(\{[^}]*public_id/i.test(appCtx), false);
+  assert.equal(/\.upsert\(\s*\{[^}]*public_id/i.test(appCtx), false);
+
+  const card = fs.readFileSync('src/components/DigitalIdCard.tsx', 'utf8');
+  assert.ok(card.includes('betonhisab-public-id'));
+  assert.ok(card.includes('profile.publicIdLabel'));
+  assert.ok(card.includes('profile.publicIdDemoLabel'));
+  assert.ok(card.includes('profile.publicIdPendingLabel'));
+  assert.ok(card.includes('profile.publicIdCopyAria'));
+  assert.equal(/Math\.random/.test(card), false, 'DigitalIdCard must never fabricate random IDs');
+});
+
 

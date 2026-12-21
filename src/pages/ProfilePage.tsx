@@ -143,6 +143,7 @@ export const ProfilePage: React.FC = () => {
     paySlips,
     festivalCompensationInputs,
     festivalCompensationLoadStatus,
+    backupCategoryLoadStatus,
     holidayEvents,
     leaveRules,
     leaveAdjustments,
@@ -964,6 +965,7 @@ export const ProfilePage: React.FC = () => {
       userId: user?.id ?? profile.id,
       email: user?.email ?? '',
       language,
+      publicId: isDemoAccount ? null : (user?.public_id ?? null),
       profile,
       attendance,
       overtime,
@@ -979,6 +981,7 @@ export const ProfilePage: React.FC = () => {
       leaveAdjustments,
       leavePolicy,
       companies,
+      categoryLoadStatus: backupCategoryLoadStatus,
     });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -992,8 +995,14 @@ export const ProfilePage: React.FC = () => {
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
-      if (festivalCompensationLoadStatus === 'load_failed') {
-        toast.error(t('profile.backupPartialWarningToast', { filename }), { duration: 6000 });
+      if (!payload.metadata.complete) {
+        toast.error(
+          t('profile.backupIncompleteWarningToast', {
+            filename,
+            categories: payload.metadata.incompleteCategories.join(', '),
+          }),
+          { duration: 6000 }
+        );
       } else {
         toast.success(t('profile.backupExportedToast', { filename }));
       }
@@ -1223,6 +1232,7 @@ export const ProfilePage: React.FC = () => {
             gradeName={gradeName}
             language={language}
             isDemo={isDemoAccount}
+            publicId={isDemoAccount ? null : (user?.public_id ?? null)}
             onUpdatePhoto={async (photoUrl) => updateProfile({ photo_url: photoUrl })}
           />
 

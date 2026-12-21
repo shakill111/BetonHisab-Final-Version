@@ -163,6 +163,8 @@ export interface AppUser {
   email: string;
   role: UserRole;
   language_pref: LanguagePref;
+  /** Permanent, read-only 9-digit BetonHisab Public ID hydrated from public.users. Never set for demo accounts. */
+  public_id?: string | null;
 }
 
 export interface Company {

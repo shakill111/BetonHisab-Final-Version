@@ -23,6 +23,35 @@ export interface CompanyWithOptionalOwner extends Company {
   created_by?: string | null;
 }
 
+export function isValidPublicUserId(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9][0-9]{8}$/.test(value.trim());
+}
+
+export type BackupCategoryLoadState = 'loaded' | 'unavailable' | 'failed';
+export type BackupCategoryStatus = 'loaded' | 'empty' | 'unavailable' | 'failed';
+
+export type BackupTrackedCategoryKey =
+  | 'attendance'
+  | 'overtime'
+  | 'leaves'
+  | 'paySlips'
+  | 'workplaceSettingsVersions'
+  | 'festivalCompensationInputs'
+  | 'holidayEvents'
+  | 'leaveRules'
+  | 'leaveAdjustments'
+  | 'leavePolicy'
+  | 'personalCompanies';
+
+export type AccountBackupCategoryAvailability = Record<
+  BackupTrackedCategoryKey,
+  BackupCategoryStatus
+>;
+
+export type AccountBackupCategoryLoadInput = Partial<
+  Record<BackupTrackedCategoryKey, BackupCategoryLoadState>
+>;
+
 export interface AccountBackupPayloadV1 {
   app: 'BetonHisab';
   version: 1;
@@ -46,7 +75,11 @@ export interface AccountBackupMetadata {
   schemaVersion: 2;
   /** Reflects honest load state of cloud-backed festival compensation inputs at export time. */
   festivalCompensationLoadStatus: FestivalCompensationLoadStatus;
-  /** False if any cloud-backed category failed to load when exported. */
+  /** Explicit per-category load/availability status so confirmed empty vs unavailable/failed are never conflated. */
+  categoryStatus: AccountBackupCategoryAvailability;
+  /** Categories (including holidayCompensationTarget) that could not be verified complete. */
+  incompleteCategories: string[];
+  /** True ONLY when every required category was successfully loaded or confirmed empty. */
   complete: boolean;
 }
 
@@ -60,13 +93,15 @@ export interface AccountBackupPayloadV2 {
     email: string;
     role: 'worker';
     language?: LanguagePref;
+    /** Permanent, read-only 9-digit BetonHisab Public ID metadata. Never used as UUID ownership or mutated by import. */
+    publicId?: string;
   };
   profile: WorkerProfile;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
   paySlips: PaySlip[];
-  holidayCompensationTarget: number;
+  holidayCompensationTarget: number | null;
   notificationPrefs: NotificationPreferences;
   workplaceSettingsVersions: WorkplaceSettingsVersion[];
   festivalCompensationInputs: FestivalCompensationInputRecord[];
@@ -231,16 +266,80 @@ function filterOwnedCompanies(
     .map((c) => cloneRecord(c));
 }
 
+function resolveArrayCategoryStatus(
+  rawValue: ReadonlyArray<unknown> | undefined,
+  filteredLength: number,
+  explicitState: BackupCategoryLoadState | undefined
+): BackupCategoryStatus {
+  if (explicitState === 'failed') return 'failed';
+  if (explicitState === 'unavailable') return 'unavailable';
+  if (!Array.isArray(rawValue)) return 'unavailable';
+  return filteredLength > 0 ? 'loaded' : 'empty';
+}
+
+function resolveFestivalCategoryStatus(
+  loadStatus: FestivalCompensationLoadStatus,
+  filteredLength: number
+): BackupCategoryStatus {
+  if (loadStatus === 'load_failed') return 'failed';
+  if (loadStatus !== 'available') return 'unavailable';
+  return filteredLength > 0 ? 'loaded' : 'empty';
+}
+
+function resolveLeavePolicyStatus(
+  rawPolicy: LeavePolicySettings | null | undefined,
+  explicitState: BackupCategoryLoadState | undefined
+): BackupCategoryStatus {
+  if (explicitState === 'failed') return 'failed';
+  if (explicitState === 'unavailable') return 'unavailable';
+  if (rawPolicy === undefined) return 'unavailable';
+  return rawPolicy === null ? 'empty' : 'loaded';
+}
+
+function collectIncompleteCategories(
+  categoryStatus: AccountBackupCategoryAvailability,
+  holidayCompensationTarget: number | null
+): string[] {
+  const incomplete: string[] = [];
+  for (const [key, status] of Object.entries(categoryStatus)) {
+    if (status === 'failed' || status === 'unavailable') {
+      incomplete.push(key);
+    }
+  }
+  if (holidayCompensationTarget === null) {
+    incomplete.push('holidayCompensationTarget');
+  }
+  return incomplete;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function parseMetaCategoryState(
+  rawMeta: Record<string, unknown> | null,
+  key: BackupTrackedCategoryKey
+): BackupCategoryLoadState | undefined {
+  const map = rawMeta?.categoryStatus;
+  if (!isPlainObject(map)) return undefined;
+  const val = map[key];
+  if (val === 'failed') return 'failed';
+  if (val === 'unavailable') return 'unavailable';
+  if (val === 'loaded' || val === 'empty') return 'loaded';
+  return undefined;
+}
+
 export function buildAccountBackupPayload(params: {
   userId: string;
   email: string;
   language?: LanguagePref;
+  publicId?: string | null;
   profile: WorkerProfile;
   attendance: AttendanceRecord[];
   overtime: OvertimeRecord[];
   leaves: LeaveRequest[];
   paySlips: PaySlip[];
-  holidayCompensationTarget: number;
+  holidayCompensationTarget: number | null;
   notificationPrefs: NotificationPreferences;
   workplaceSettingsVersions?: WorkplaceSettingsVersion[];
   festivalCompensationInputs?: FestivalCompensationInputRecord[];
@@ -250,12 +349,109 @@ export function buildAccountBackupPayload(params: {
   leaveAdjustments?: LeaveBalanceAdjustment[];
   leavePolicy?: LeavePolicySettings | null;
   companies?: ReadonlyArray<CompanyWithOptionalOwner>;
+  categoryLoadStatus?: AccountBackupCategoryLoadInput;
   exportedAt?: string;
 }): AccountBackupPayloadV2 {
   const ownerId = params.userId;
+  const loadMap = params.categoryLoadStatus ?? {};
   const festivalLoadStatus: FestivalCompensationLoadStatus =
     params.festivalCompensationLoadStatus ?? 'idle';
-  const isComplete = festivalLoadStatus !== 'load_failed' && festivalLoadStatus !== 'loading';
+
+  const safePublicId =
+    !isDemoUserId(ownerId) && isValidPublicUserId(params.publicId)
+      ? params.publicId.trim()
+      : undefined;
+
+  const attendance =
+    loadMap.attendance === 'failed' || loadMap.attendance === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.attendance, ownerId);
+  const overtime =
+    loadMap.overtime === 'failed' || loadMap.overtime === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.overtime, ownerId);
+  const leaves =
+    loadMap.leaves === 'failed' || loadMap.leaves === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.leaves, ownerId);
+  const paySlips =
+    loadMap.paySlips === 'failed' || loadMap.paySlips === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.paySlips, ownerId);
+  const workplaceSettingsVersions =
+    loadMap.workplaceSettingsVersions === 'failed' ||
+    loadMap.workplaceSettingsVersions === 'unavailable'
+      ? []
+      : Array.isArray(params.workplaceSettingsVersions)
+        ? cloneRecord(params.workplaceSettingsVersions)
+        : [];
+  const festivalCompensationInputs =
+    festivalLoadStatus === 'available'
+      ? filterOwnedRecords(params.festivalCompensationInputs, ownerId)
+      : [];
+  const holidayEvents =
+    loadMap.holidayEvents === 'failed' || loadMap.holidayEvents === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.holidayEvents, ownerId);
+  const leaveRules =
+    loadMap.leaveRules === 'failed' || loadMap.leaveRules === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.leaveRules, ownerId);
+  const leaveAdjustments =
+    loadMap.leaveAdjustments === 'failed' || loadMap.leaveAdjustments === 'unavailable'
+      ? []
+      : filterOwnedRecords(params.leaveAdjustments, ownerId);
+  const leavePolicy =
+    loadMap.leavePolicy === 'failed' || loadMap.leavePolicy === 'unavailable'
+      ? null
+      : params.leavePolicy
+        ? cloneRecord(params.leavePolicy)
+        : null;
+  const personalCompanies =
+    loadMap.personalCompanies === 'failed' || loadMap.personalCompanies === 'unavailable'
+      ? []
+      : filterOwnedCompanies(params.companies, ownerId);
+
+  const safeTarget =
+    typeof params.holidayCompensationTarget === 'number' &&
+    Number.isFinite(params.holidayCompensationTarget)
+      ? params.holidayCompensationTarget
+      : null;
+
+  const categoryStatus: AccountBackupCategoryAvailability = {
+    attendance: resolveArrayCategoryStatus(params.attendance, attendance.length, loadMap.attendance),
+    overtime: resolveArrayCategoryStatus(params.overtime, overtime.length, loadMap.overtime),
+    leaves: resolveArrayCategoryStatus(params.leaves, leaves.length, loadMap.leaves),
+    paySlips: resolveArrayCategoryStatus(params.paySlips, paySlips.length, loadMap.paySlips),
+    workplaceSettingsVersions: resolveArrayCategoryStatus(
+      params.workplaceSettingsVersions,
+      workplaceSettingsVersions.length,
+      loadMap.workplaceSettingsVersions
+    ),
+    festivalCompensationInputs: resolveFestivalCategoryStatus(
+      festivalLoadStatus,
+      festivalCompensationInputs.length
+    ),
+    holidayEvents: resolveArrayCategoryStatus(
+      params.holidayEvents,
+      holidayEvents.length,
+      loadMap.holidayEvents
+    ),
+    leaveRules: resolveArrayCategoryStatus(params.leaveRules, leaveRules.length, loadMap.leaveRules),
+    leaveAdjustments: resolveArrayCategoryStatus(
+      params.leaveAdjustments,
+      leaveAdjustments.length,
+      loadMap.leaveAdjustments
+    ),
+    leavePolicy: resolveLeavePolicyStatus(params.leavePolicy, loadMap.leavePolicy),
+    personalCompanies: resolveArrayCategoryStatus(
+      params.companies,
+      personalCompanies.length,
+      loadMap.personalCompanies
+    ),
+  };
+
+  const incompleteCategories = collectIncompleteCategories(categoryStatus, safeTarget);
 
   return {
     app: 'BetonHisab',
@@ -264,43 +460,45 @@ export function buildAccountBackupPayload(params: {
     metadata: {
       schemaVersion: 2,
       festivalCompensationLoadStatus: festivalLoadStatus,
-      complete: isComplete,
+      categoryStatus,
+      incompleteCategories,
+      complete: incompleteCategories.length === 0,
     },
     account: {
       id: ownerId,
       email: params.email,
       role: 'worker',
       ...(params.language ? { language: params.language } : {}),
+      ...(safePublicId ? { publicId: safePublicId } : {}),
     },
     profile: cloneRecord(params.profile),
-    attendance: filterOwnedRecords(params.attendance, ownerId),
-    overtime: filterOwnedRecords(params.overtime, ownerId),
-    leaves: filterOwnedRecords(params.leaves, ownerId),
-    paySlips: filterOwnedRecords(params.paySlips, ownerId),
-    holidayCompensationTarget: params.holidayCompensationTarget,
+    attendance,
+    overtime,
+    leaves,
+    paySlips,
+    holidayCompensationTarget: safeTarget,
     notificationPrefs: cloneRecord(params.notificationPrefs),
-    workplaceSettingsVersions: Array.isArray(params.workplaceSettingsVersions)
-      ? cloneRecord(params.workplaceSettingsVersions)
-      : [],
-    festivalCompensationInputs: filterOwnedRecords(params.festivalCompensationInputs, ownerId),
-    holidayEvents: filterOwnedRecords(params.holidayEvents, ownerId),
-    leaveRules: filterOwnedRecords(params.leaveRules, ownerId),
-    leaveAdjustments: filterOwnedRecords(params.leaveAdjustments, ownerId),
-    leavePolicy: params.leavePolicy ? cloneRecord(params.leavePolicy) : null,
-    personalCompanies: filterOwnedCompanies(params.companies, ownerId),
+    workplaceSettingsVersions,
+    festivalCompensationInputs,
+    holidayEvents,
+    leaveRules,
+    leaveAdjustments,
+    leavePolicy,
+    personalCompanies,
   };
 }
 
 /**
- * Safely validates and normalizes exported version-1 or version-2 backup JSON
- * without fabricating defaults for absent v2 categories.
- * Note: Read/validation helper only — does not silently overwrite live account data.
+ * Safely validates and normalizes exported version-1 or version-2 backup JSON.
+ * Never fabricates defaults for missing categories or missing holidayCompensationTarget,
+ * and never trusts metadata.complete=true when any required category is missing/unavailable/failed.
+ * Note: Read/validation helper only — does not overwrite live account data or canonical Public ID.
  */
 export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountBackup {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!isPlainObject(raw)) {
     throw new Error('INVALID_BACKUP_FORMAT');
   }
-  const obj = raw as Record<string, unknown>;
+  const obj = raw;
   if (obj.app !== 'BetonHisab') {
     throw new Error('INVALID_BACKUP_FORMAT');
   }
@@ -308,29 +506,25 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
   if (version !== 1 && version !== 2) {
     throw new Error('UNSUPPORTED_BACKUP_VERSION');
   }
-  const account = obj.account as Record<string, unknown> | null | undefined;
-  if (!account || typeof account !== 'object' || typeof account.id !== 'string' || !account.id.trim()) {
+  if (!isPlainObject(obj.account) || typeof obj.account.id !== 'string' || !obj.account.id.trim()) {
     throw new Error('INVALID_BACKUP_FORMAT');
   }
-  const profile = obj.profile;
-  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+  const account = obj.account;
+  if (!isPlainObject(obj.profile)) {
     throw new Error('INVALID_BACKUP_FORMAT');
   }
-  const ownerId = account.id;
-  const requiredArrays = ['attendance', 'overtime', 'leaves', 'paySlips'] as const;
-  for (const key of requiredArrays) {
+  const ownerId = account.id as string;
+  const requiredCoreArrays = ['attendance', 'overtime', 'leaves', 'paySlips'] as const;
+  for (const key of requiredCoreArrays) {
     if (!Array.isArray(obj[key])) {
       throw new Error('INVALID_BACKUP_FORMAT');
     }
   }
-  if (!obj.notificationPrefs || typeof obj.notificationPrefs !== 'object' || Array.isArray(obj.notificationPrefs)) {
+  if (!isPlainObject(obj.notificationPrefs)) {
     throw new Error('INVALID_BACKUP_FORMAT');
   }
 
-  const rawMeta =
-    version === 2 && obj.metadata && typeof obj.metadata === 'object' && !Array.isArray(obj.metadata)
-      ? (obj.metadata as Record<string, unknown>)
-      : null;
+  const rawMeta = version === 2 && isPlainObject(obj.metadata) ? obj.metadata : null;
   const festivalStatus: FestivalCompensationLoadStatus =
     rawMeta &&
     (rawMeta.festivalCompensationLoadStatus === 'idle' ||
@@ -341,10 +535,135 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
       ? rawMeta.festivalCompensationLoadStatus
       : 'idle';
 
-  const rawLeavePolicy =
-    version === 2 && obj.leavePolicy && typeof obj.leavePolicy === 'object' && !Array.isArray(obj.leavePolicy)
+  const safeTarget =
+    typeof obj.holidayCompensationTarget === 'number' &&
+    Number.isFinite(obj.holidayCompensationTarget)
+      ? obj.holidayCompensationTarget
+      : null;
+
+  const attendance = filterOwnedRecords(obj.attendance as AttendanceRecord[], ownerId);
+  const overtime = filterOwnedRecords(obj.overtime as OvertimeRecord[], ownerId);
+  const leaves = filterOwnedRecords(obj.leaves as LeaveRequest[], ownerId);
+  const paySlips = filterOwnedRecords(obj.paySlips as PaySlip[], ownerId);
+
+  const hasWorkplaceArr = Array.isArray(obj.workplaceSettingsVersions);
+  const workplaceSettingsVersions = hasWorkplaceArr
+    ? cloneRecord(obj.workplaceSettingsVersions as WorkplaceSettingsVersion[])
+    : [];
+
+  const hasFestivalArr = version === 2 && Array.isArray(obj.festivalCompensationInputs);
+  const festivalCompensationInputs = hasFestivalArr
+    ? filterOwnedRecords(
+        obj.festivalCompensationInputs as FestivalCompensationInputRecord[],
+        ownerId
+      )
+    : [];
+
+  const hasHolidayArr = version === 2 && Array.isArray(obj.holidayEvents);
+  const holidayEvents = hasHolidayArr
+    ? filterOwnedRecords(obj.holidayEvents as HolidayEvent[], ownerId)
+    : [];
+
+  const hasLeaveRulesArr = version === 2 && Array.isArray(obj.leaveRules);
+  const leaveRules = hasLeaveRulesArr
+    ? filterOwnedRecords(obj.leaveRules as LeaveCategoryRule[], ownerId)
+    : [];
+
+  const hasLeaveAdjArr = version === 2 && Array.isArray(obj.leaveAdjustments);
+  const leaveAdjustments = hasLeaveAdjArr
+    ? filterOwnedRecords(obj.leaveAdjustments as LeaveBalanceAdjustment[], ownerId)
+    : [];
+
+  const hasLeavePolicyKey =
+    version === 2 &&
+    Object.prototype.hasOwnProperty.call(obj, 'leavePolicy') &&
+    (obj.leavePolicy === null || isPlainObject(obj.leavePolicy));
+  const leavePolicy =
+    hasLeavePolicyKey && obj.leavePolicy !== null
       ? cloneRecord(obj.leavePolicy as LeavePolicySettings)
       : null;
+
+  const hasPersonalCompaniesArr = version === 2 && Array.isArray(obj.personalCompanies);
+  const personalCompanies = hasPersonalCompaniesArr
+    ? filterOwnedCompanies(obj.personalCompanies as CompanyWithOptionalOwner[], ownerId)
+    : [];
+
+  const categoryStatus: AccountBackupCategoryAvailability = {
+    attendance: resolveArrayCategoryStatus(
+      obj.attendance as AttendanceRecord[],
+      attendance.length,
+      parseMetaCategoryState(rawMeta, 'attendance')
+    ),
+    overtime: resolveArrayCategoryStatus(
+      obj.overtime as OvertimeRecord[],
+      overtime.length,
+      parseMetaCategoryState(rawMeta, 'overtime')
+    ),
+    leaves: resolveArrayCategoryStatus(
+      obj.leaves as LeaveRequest[],
+      leaves.length,
+      parseMetaCategoryState(rawMeta, 'leaves')
+    ),
+    paySlips: resolveArrayCategoryStatus(
+      obj.paySlips as PaySlip[],
+      paySlips.length,
+      parseMetaCategoryState(rawMeta, 'paySlips')
+    ),
+    workplaceSettingsVersions: hasWorkplaceArr
+      ? resolveArrayCategoryStatus(
+          workplaceSettingsVersions,
+          workplaceSettingsVersions.length,
+          parseMetaCategoryState(rawMeta, 'workplaceSettingsVersions')
+        )
+      : 'unavailable',
+    festivalCompensationInputs:
+      version === 2 && hasFestivalArr
+        ? resolveFestivalCategoryStatus(festivalStatus, festivalCompensationInputs.length)
+        : version === 2 && festivalStatus === 'load_failed'
+          ? 'failed'
+          : 'unavailable',
+    holidayEvents: hasHolidayArr
+      ? resolveArrayCategoryStatus(
+          holidayEvents,
+          holidayEvents.length,
+          parseMetaCategoryState(rawMeta, 'holidayEvents')
+        )
+      : 'unavailable',
+    leaveRules: hasLeaveRulesArr
+      ? resolveArrayCategoryStatus(
+          leaveRules,
+          leaveRules.length,
+          parseMetaCategoryState(rawMeta, 'leaveRules')
+        )
+      : 'unavailable',
+    leaveAdjustments: hasLeaveAdjArr
+      ? resolveArrayCategoryStatus(
+          leaveAdjustments,
+          leaveAdjustments.length,
+          parseMetaCategoryState(rawMeta, 'leaveAdjustments')
+        )
+      : 'unavailable',
+    leavePolicy: hasLeavePolicyKey
+      ? resolveLeavePolicyStatus(leavePolicy, parseMetaCategoryState(rawMeta, 'leavePolicy'))
+      : 'unavailable',
+    personalCompanies: hasPersonalCompaniesArr
+      ? resolveArrayCategoryStatus(
+          personalCompanies,
+          personalCompanies.length,
+          parseMetaCategoryState(rawMeta, 'personalCompanies')
+        )
+      : 'unavailable',
+  };
+
+  const incompleteCategories = collectIncompleteCategories(categoryStatus, safeTarget);
+  const metaDeclaredIncomplete = version === 2 && rawMeta?.complete === false;
+  const isComplete =
+    version === 2 && !metaDeclaredIncomplete && incompleteCategories.length === 0;
+
+  const safePublicId =
+    !isDemoUserId(ownerId) && isValidPublicUserId(account.publicId)
+      ? (account.publicId as string).trim()
+      : undefined;
 
   return {
     app: 'BetonHisab',
@@ -354,54 +673,31 @@ export function parseAndNormalizeBackupPayload(raw: unknown): NormalizedAccountB
     metadata: {
       schemaVersion: 2,
       festivalCompensationLoadStatus: festivalStatus,
-      complete:
-        version === 2
-          ? Boolean(rawMeta?.complete ?? (festivalStatus !== 'load_failed' && festivalStatus !== 'loading'))
-          : false,
+      categoryStatus,
+      incompleteCategories,
+      complete: isComplete,
     },
     account: {
       id: ownerId,
       email: typeof account.email === 'string' ? account.email : '',
       role: 'worker',
       ...(account.language === 'bn' || account.language === 'en' ? { language: account.language } : {}),
+      ...(safePublicId ? { publicId: safePublicId } : {}),
     },
-    profile: cloneRecord(profile as WorkerProfile),
-    attendance: filterOwnedRecords(obj.attendance as AttendanceRecord[], ownerId),
-    overtime: filterOwnedRecords(obj.overtime as OvertimeRecord[], ownerId),
-    leaves: filterOwnedRecords(obj.leaves as LeaveRequest[], ownerId),
-    paySlips: filterOwnedRecords(obj.paySlips as PaySlip[], ownerId),
-    holidayCompensationTarget:
-      typeof obj.holidayCompensationTarget === 'number' && Number.isFinite(obj.holidayCompensationTarget)
-        ? obj.holidayCompensationTarget
-        : 0,
-    notificationPrefs: cloneRecord(obj.notificationPrefs as NotificationPreferences),
-    workplaceSettingsVersions: Array.isArray(obj.workplaceSettingsVersions)
-      ? cloneRecord(obj.workplaceSettingsVersions as WorkplaceSettingsVersion[])
-      : [],
-    festivalCompensationInputs:
-      version === 2
-        ? filterOwnedRecords(
-            obj.festivalCompensationInputs as FestivalCompensationInputRecord[] | undefined,
-            ownerId
-          )
-        : [],
-    holidayEvents:
-      version === 2
-        ? filterOwnedRecords(obj.holidayEvents as HolidayEvent[] | undefined, ownerId)
-        : [],
-    leaveRules:
-      version === 2
-        ? filterOwnedRecords(obj.leaveRules as LeaveCategoryRule[] | undefined, ownerId)
-        : [],
-    leaveAdjustments:
-      version === 2
-        ? filterOwnedRecords(obj.leaveAdjustments as LeaveBalanceAdjustment[] | undefined, ownerId)
-        : [],
-    leavePolicy: rawLeavePolicy,
-    personalCompanies:
-      version === 2
-        ? filterOwnedCompanies(obj.personalCompanies as CompanyWithOptionalOwner[] | undefined, ownerId)
-        : [],
+    profile: cloneRecord(obj.profile as unknown as WorkerProfile),
+    attendance,
+    overtime,
+    leaves,
+    paySlips,
+    holidayCompensationTarget: safeTarget,
+    notificationPrefs: cloneRecord(obj.notificationPrefs as unknown as NotificationPreferences),
+    workplaceSettingsVersions,
+    festivalCompensationInputs,
+    holidayEvents,
+    leaveRules,
+    leaveAdjustments,
+    leavePolicy,
+    personalCompanies,
   };
 }
 
