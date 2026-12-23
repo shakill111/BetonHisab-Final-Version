@@ -12,10 +12,12 @@ import {
   canModifyCompensationVersion,
   createBlankWorkplaceSettingsVersion,
   createCompensationVersionFromProfileChange,
+  detectEffectiveDateOverlaps,
   filterCloudVersionsByOwner,
   filterVersionsByOwner,
   isImmutableTriggerError,
   resolveCompensationForDate,
+  resolveWorkplaceSettingsForDate,
 } from './workplaceSettingsResolver';
 import { calculateMonthSalary } from './salaryEngine';
 import { buildYearlyReportData } from './yearlyReportEngine';
@@ -477,3 +479,123 @@ test('Final Audit 6: Yearly report preserves locked PaySlip regardless of curren
   assert.deepEqual(filterCloudVersionsByOwner(mixed, USER_A).map((v) => v.id), ['va']);
   assert.deepEqual(filterVersionsByOwner(mixed, DEMO_USER).map((v) => v.id), ['vd']);
 });
+
+// ---------------------------------------------------------------------------
+// 5. Effective-Date Overlap & Deterministic Resolution Audit
+// ---------------------------------------------------------------------------
+
+test('Final Audit 7: Mid-month change during locked PaySlip month blocks creating overlapping version; first-of-next-month succeeds', () => {
+  const v1 = makeVersion('v-jan', USER_A, '2026-01-01', null);
+  const lockedJan = [makeLockedSlip(USER_A, '2026-01', 9000)];
+  const prevProfile = makeProfile({ base_salary: 12500, custom_ot_rate: 100 });
+  const nextProfile = makeProfile({ base_salary: 18000, custom_ot_rate: 140 });
+
+  // Scenario B: Mid-month salary change effective 2026-01-15 inside locked 2026-01
+  const midMonthBlocked = createCompensationVersionFromProfileChange({
+    existing: [v1],
+    userId: USER_A,
+    prevProfile,
+    nextProfile,
+    effectiveFrom: '2026-01-15',
+    paySlips: lockedJan,
+  });
+  assert.equal(midMonthBlocked.changed, false);
+  assert.equal(midMonthBlocked.createdVersion, null);
+  assert.equal(midMonthBlocked.effectiveDateOverlapBlocked, true);
+  assert.equal(midMonthBlocked.blockedByVersionId, 'v-jan');
+  assert.deepEqual(midMonthBlocked.blockedLockedPaySlipMonths, ['2026-01']);
+  assert.equal(midMonthBlocked.versions.length, 1);
+  assert.equal(midMonthBlocked.versions[0].effective_to, null);
+  assert.equal(detectEffectiveDateOverlaps(midMonthBlocked.versions).length, 0);
+
+  // Scenario D: Allowance-only change during locked 2026-01 must also NOT create overlap
+  const allowanceBlocked = createCompensationVersionFromProfileChange({
+    existing: [v1],
+    userId: USER_A,
+    prevProfile: makeProfile({ snack_bill_rate: 40 }),
+    nextProfile: makeProfile({ snack_bill_rate: 70 }),
+    effectiveFrom: '2026-01-20',
+    paySlips: lockedJan,
+  });
+  assert.equal(allowanceBlocked.changed, false);
+  assert.equal(allowanceBlocked.effectiveDateOverlapBlocked, true);
+  assert.equal(allowanceBlocked.versions.length, 1);
+
+  // Scenario A: Salary change on 2026-02-01 (first day AFTER locked 2026-01) cleanly closes v1 at 2026-01-31
+  const nextMonthOk = createCompensationVersionFromProfileChange({
+    existing: [v1],
+    userId: USER_A,
+    prevProfile,
+    nextProfile,
+    effectiveFrom: '2026-02-01',
+    paySlips: lockedJan,
+  });
+  assert.equal(nextMonthOk.changed, true);
+  assert.equal(nextMonthOk.effectiveDateOverlapBlocked, undefined);
+  assert.equal(nextMonthOk.versions.find((v) => v.id === 'v-jan')?.effective_to, '2026-01-31');
+  assert.equal(nextMonthOk.createdVersion?.effective_from, '2026-02-01');
+  assert.equal(detectEffectiveDateOverlaps(nextMonthOk.versions).length, 0);
+});
+
+test('Final Audit 8: Backdated change before referenced OT date blocks creating overlapping version', () => {
+  const v1 = makeVersion('v-ot-prot', USER_A, '2026-01-01', null);
+  const otRef: OvertimeRecord[] = [
+    {
+      id: 'ot-jan-20',
+      user_id: USER_A,
+      date: '2026-01-20',
+      hours: 2,
+      snack_bill: false,
+      night_bill: false,
+      calculated_amount: 200,
+      compensation_version_id: 'v-ot-prot',
+      applied_hourly_ot_rate: 100,
+      pure_ot_amount: 200,
+      rate_provenance: 'snapshot_verified',
+    },
+  ];
+  const blocked = createCompensationVersionFromProfileChange({
+    existing: [v1],
+    userId: USER_A,
+    prevProfile: makeProfile({ custom_ot_rate: 100 }),
+    nextProfile: makeProfile({ custom_ot_rate: 130 }),
+    effectiveFrom: '2026-01-15',
+    overtimeRecords: otRef,
+  });
+  assert.equal(blocked.changed, false);
+  assert.equal(blocked.effectiveDateOverlapBlocked, true);
+  assert.deepEqual(blocked.blockedReferencedDates, ['2026-01-20']);
+  assert.equal(blocked.versions.length, 1);
+  assert.equal(detectEffectiveDateOverlaps(blocked.versions).length, 0);
+});
+
+test('Final Audit 9: detectEffectiveDateOverlaps and resolveWorkplaceSettingsForDate are deterministic regardless of array order', () => {
+  const dupA = makeVersion('v-dup-a', USER_A, '2026-03-01', null, {
+    updated_at: '2026-03-01T08:00:00Z',
+  });
+  const dupB = makeVersion('v-dup-b', USER_A, '2026-03-01', null, {
+    updated_at: '2026-03-01T10:00:00Z',
+  });
+
+  const overlaps = detectEffectiveDateOverlaps([dupA, dupB]);
+  assert.equal(overlaps.length, 1);
+  assert.equal(overlaps[0].duplicateEffectiveFrom, true);
+  assert.equal(overlaps[0].overlapStart, '2026-03-01');
+  assert.equal(overlaps[0].overlapEnd, null);
+
+  // Order independence: [dupA, dupB] and [dupB, dupA] must resolve identically
+  const res1 = resolveWorkplaceSettingsForDate({
+    versions: [dupA, dupB],
+    referenceDate: '2026-03-10',
+  });
+  const res2 = resolveWorkplaceSettingsForDate({
+    versions: [dupB, dupA],
+    referenceDate: '2026-03-10',
+  });
+  assert.equal(res1.activeVersion?.id, 'v-dup-b');
+  assert.equal(res2.activeVersion?.id, 'v-dup-b');
+  assert.equal(res1.hasOverlappingMatch, true);
+  assert.ok(res1.warnings.includes('overlapping_effective_versions_detected'));
+  assert.deepEqual(res1.overlappingVersionIds, ['v-dup-b', 'v-dup-a']);
+});
+

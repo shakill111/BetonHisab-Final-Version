@@ -353,9 +353,13 @@ export const WorkplaceSettingsSection: React.FC = () => {
               ? bn
                 ? 'সংরক্ষিত নিয়মের আইডি বা মালিকানা পরিবর্তন করা যাবে না।'
                 : 'Rule identity or owner cannot be modified.'
-              : bn
-                ? `এই নিয়মটি ${saveRes.referencedOvertimeCount ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় পরিবর্তন করা যাবে না।`
-                : `Cannot modify: referenced by ${saveRes.referencedOvertimeCount ?? 0} historical overtime record(s).`
+              : saveRes.reason === 'overlapping_effective_dates'
+                ? bn
+                  ? 'একই কার্যকর তারিখ বা ওভারল্যাপিং সময়ের জন্য দ্বিতীয় নিয়ম তৈরি করা যাবে না। ভিন্ন কার্যকর তারিখ দিন।'
+                  : 'Cannot create duplicate or overlapping effective dates. Choose a non-overlapping effective date.'
+                : bn
+                  ? `এই নিয়মটি ${saveRes.referencedOvertimeCount ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় পরিবর্তন করা যাবে না।`
+                  : `Cannot modify: referenced by ${saveRes.referencedOvertimeCount ?? 0} historical overtime record(s).`
       );
       return;
     }

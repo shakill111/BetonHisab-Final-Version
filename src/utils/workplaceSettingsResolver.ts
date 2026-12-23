@@ -37,6 +37,8 @@ export interface ResolvedWorkplaceSettings {
   nightBillProvenance: ConfigProvenance;
   nightTriggerCondition: string;
   compensation: WorkplaceCompensationConfig;
+  hasOverlappingMatch?: boolean;
+  overlappingVersionIds?: string[];
   warnings: string[];
 }
 
@@ -403,6 +405,59 @@ export function upsertWorkplaceSettingsVersion(
  *   explicitly marking provenance so callers distinguish versioned user rules vs legacy profile fallbacks.
  * - Keeps unverified/ad-hoc interim allowances strictly separate from statutory Basic/DA.
  */
+function compareVersionsDescending(a: WorkplaceSettingsVersion, b: WorkplaceSettingsVersion): number {
+  const byEffFrom = compareIsoDates(b.effective_from, a.effective_from);
+  if (byEffFrom !== 0) return byEffFrom;
+  const byUpdated = (b.updated_at ?? '').localeCompare(a.updated_at ?? '');
+  if (byUpdated !== 0) return byUpdated;
+  const byCreated = (b.created_at ?? '').localeCompare(a.created_at ?? '');
+  if (byCreated !== 0) return byCreated;
+  return b.id.localeCompare(a.id);
+}
+
+export interface EffectiveDateOverlap {
+  versionAId: string;
+  versionBId: string;
+  overlapStart: string;
+  overlapEnd: string | null;
+  duplicateEffectiveFrom: boolean;
+}
+
+/**
+ * Pure detector for overlapping or duplicate-start effective-dated version ranges.
+ * Uses strict ISO YYYY-MM-DD comparisons so timezone offsets never affect boundaries.
+ */
+export function detectEffectiveDateOverlaps(
+  versions: WorkplaceSettingsVersion[]
+): EffectiveDateOverlap[] {
+  const overlaps: EffectiveDateOverlap[] = [];
+  for (let i = 0; i < versions.length; i++) {
+    for (let j = i + 1; j < versions.length; j++) {
+      const a = versions[i];
+      const b = versions[j];
+      const aEnd = a.effective_to ?? '9999-12-31';
+      const bEnd = b.effective_to ?? '9999-12-31';
+      if (compareIsoDates(a.effective_from, bEnd) <= 0 && compareIsoDates(b.effective_from, aEnd) <= 0) {
+        const start = compareIsoDates(a.effective_from, b.effective_from) >= 0 ? a.effective_from : b.effective_from;
+        const end: string | null =
+          a.effective_to === null && b.effective_to === null
+            ? null
+            : compareIsoDates(aEnd, bEnd) <= 0
+              ? a.effective_to ?? b.effective_to ?? null
+              : b.effective_to ?? a.effective_to ?? null;
+        overlaps.push({
+          versionAId: a.id,
+          versionBId: b.id,
+          overlapStart: start,
+          overlapEnd: end,
+          duplicateEffectiveFrom: a.effective_from === b.effective_from,
+        });
+      }
+    }
+  }
+  return overlaps;
+}
+
 export function resolveWorkplaceSettingsForDate(params: {
   versions: WorkplaceSettingsVersion[];
   referenceDate: string;
@@ -423,8 +478,14 @@ export function resolveWorkplaceSettingsForDate(params: {
           if (v.effective_to && compareIsoDates(referenceDate, v.effective_to) > 0) return false;
           return true;
         })
-        .sort((a, b) => compareIsoDates(b.effective_from, a.effective_from))
+        .sort(compareVersionsDescending)
     : [];
+
+  const hasOverlappingMatch = matching.length > 1;
+  const overlappingVersionIds = hasOverlappingMatch ? matching.map((v) => v.id) : [];
+  if (hasOverlappingMatch) {
+    warnings.push('overlapping_effective_versions_detected');
+  }
 
   const active = matching[0] ?? null;
 
@@ -504,6 +565,7 @@ export function resolveWorkplaceSettingsForDate(params: {
     nightBillProvenance,
     nightTriggerCondition: active?.allowances.night_trigger_condition ?? '',
     compensation,
+    ...(hasOverlappingMatch ? { hasOverlappingMatch: true, overlappingVersionIds } : {}),
     warnings,
   };
 }
@@ -1144,7 +1206,11 @@ export function createCompensationVersionFromProfileChange(params: {
   changed: boolean;
   protectedBaselineSkipped?: boolean;
   protectedSameDayBlocked?: boolean;
+  effectiveDateOverlapBlocked?: boolean;
   skippedProtectedVersionId?: string | null;
+  blockedByVersionId?: string | null;
+  blockedLockedPaySlipMonths?: string[];
+  blockedReferencedDates?: string[];
 } {
   const {
     existing,
@@ -1352,16 +1418,18 @@ export function createCompensationVersionFromProfileChange(params: {
       paySlips,
     });
     if (!closeCheck.canModify) {
-      // Preserve the protected earlier version unclosed rather than violating the DB trigger
-      const safeRestored = candidateNextVersions.map((v) => (v.id === orig.id ? orig : v));
+      // CRITICAL: Never create an overlapping open-ended/mid-month version when the
+      // earlier protected version cannot safely close (e.g., locked PaySlip covers the month).
       return {
-        versions: safeRestored,
-        createdVersion: safeRestored.find((v) => v.id === nextVersionId) ?? candidate,
-        baselineVersion,
-        closedVersions: collectClosedVersions(prevById, safeRestored, nextVersionId).filter(
-          (v) => v.id !== baselineVersion?.id
-        ),
-        changed: true,
+        versions: existing,
+        createdVersion: null,
+        baselineVersion: null,
+        closedVersions: [],
+        changed: false,
+        effectiveDateOverlapBlocked: true,
+        blockedByVersionId: orig.id,
+        blockedLockedPaySlipMonths: closeCheck.lockedPaySlipMonths,
+        blockedReferencedDates: closeCheck.referencedDates,
         ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
       };
     }

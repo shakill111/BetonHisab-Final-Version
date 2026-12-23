@@ -50,6 +50,7 @@ import {
   canDeleteCompensationVersion,
   canModifyCompensationVersion,
   createCompensationVersionFromProfileChange,
+  detectEffectiveDateOverlaps,
   filterCloudVersionsByOwner,
   hasCompensationProfileChanged,
   isImmutableTriggerError,
@@ -502,6 +503,7 @@ interface AppContextValue {
       | 'referenced_by_overtime'
       | 'overlaps_locked_payslip'
       | 'invalid_effective_to_close'
+      | 'overlapping_effective_dates'
       | 'missing_user';
     referencedOvertimeCount?: number;
     lockedPaySlipMonths?: string[];
@@ -798,6 +800,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         | 'referenced_by_overtime'
         | 'overlaps_locked_payslip'
         | 'invalid_effective_to_close'
+        | 'overlapping_effective_dates'
         | 'missing_user';
       referencedOvertimeCount?: number;
       lockedPaySlipMonths?: string[];
@@ -832,7 +835,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
       }
+      const duplicateStart = prevVersions.find(
+        (v) => v.id !== stamped.id && v.effective_from === stamped.effective_from
+      );
+      if (duplicateStart) {
+        return {
+          ok: false,
+          reason: 'overlapping_effective_dates',
+          referencedOvertimeCount: 0,
+          lockedPaySlipMonths: [],
+        };
+      }
       const next = upsertWorkplaceSettingsVersion(prevVersions, stamped);
+      const remainingOverlaps = detectEffectiveDateOverlaps(next);
+      if (remainingOverlaps.length > 0) {
+        return {
+          ok: false,
+          reason: 'overlapping_effective_dates',
+          referencedOvertimeCount: 0,
+          lockedPaySlipMonths: [],
+        };
+      }
       const prevById = new Map(prevVersions.map((v) => [v.id, v]));
       const autoClosed: WorkplaceSettingsVersion[] = [];
       for (const nv of next) {
@@ -2563,7 +2586,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           overtimeRecords: scopedOtForComp,
           paySlips: scopedSlipsForComp,
         });
-        if (compResult.protectedBaselineSkipped || compResult.protectedSameDayBlocked) {
+        if (compResult.effectiveDateOverlapBlocked) {
+          const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
+          const months = (compResult.blockedLockedPaySlipMonths ?? []).join(', ');
+          toast.error(
+            isBn
+              ? months
+                ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
+                : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
+              : months
+                ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
+                : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
+          );
+        } else if (compResult.protectedBaselineSkipped || compResult.protectedSameDayBlocked) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
           toast(
             isBn
