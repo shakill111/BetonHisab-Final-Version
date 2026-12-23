@@ -52,6 +52,7 @@ import {
   createCompensationVersionFromProfileChange,
   filterCloudVersionsByOwner,
   hasCompensationProfileChanged,
+  isImmutableTriggerError,
   loadUserDobFromStorage,
   loadWorkplaceSettingsVersions,
   mapSupabaseRowToWorkplaceVersion,
@@ -496,14 +497,21 @@ interface AppContextValue {
   activeWorkplaceSettings: ResolvedWorkplaceSettings;
   saveWorkplaceSettingsVersion: (version: WorkplaceSettingsVersion) => {
     ok: boolean;
-    reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
+    reason?:
+      | 'immutable_identity'
+      | 'referenced_by_overtime'
+      | 'overlaps_locked_payslip'
+      | 'invalid_effective_to_close'
+      | 'missing_user';
     referencedOvertimeCount?: number;
     lockedPaySlipMonths?: string[];
   };
   deleteWorkplaceSettingsVersion: (versionId: string) => {
     ok: boolean;
+    reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
     blockedByReferences?: number;
     referencedDates?: string[];
+    lockedPaySlipMonths?: string[];
   };
   paySlips: PaySlip[];
   notificationPrefs: NotificationPreferences;
@@ -785,28 +793,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       version: WorkplaceSettingsVersion
     ): {
       ok: boolean;
-      reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
+      reason?:
+        | 'immutable_identity'
+        | 'referenced_by_overtime'
+        | 'overlaps_locked_payslip'
+        | 'invalid_effective_to_close'
+        | 'missing_user';
       referencedOvertimeCount?: number;
       lockedPaySlipMonths?: string[];
     } => {
       const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
       if (!uid) return { ok: false, reason: 'missing_user' };
-      const existingVer = workplaceSettingsRef.current.find((v) => v.id === version.id) ?? null;
+      const scopedOt = stateRef.current.overtime.filter((o) => matchesScopedUser(o.user_id, uid));
+      const scopedSlips = stateRef.current.paySlips.filter((s) =>
+        matchesScopedUser(s.user_id, uid)
+      );
+      const prevVersions = workplaceSettingsRef.current;
+      const existingVer = prevVersions.find((v) => v.id === version.id) ?? null;
       const stamped: WorkplaceSettingsVersion = {
         ...version,
         user_id: uid,
+        ...(existingVer?.created_at ? { created_at: existingVer.created_at } : {}),
         updated_at: new Date().toISOString(),
       };
       if (existingVer) {
         const modCheck = canModifyCompensationVersion({
           existingVersion: existingVer,
           nextVersion: stamped,
-          overtimeRecords: stateRef.current.overtime.filter((o) =>
-            matchesScopedUser(o.user_id, uid)
-          ),
-          paySlips: stateRef.current.paySlips.filter((s) =>
-            matchesScopedUser(s.user_id, uid)
-          ),
+          overtimeRecords: scopedOt,
+          paySlips: scopedSlips,
         });
         if (!modCheck.canModify) {
           return {
@@ -817,19 +832,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
       }
-      const next = upsertWorkplaceSettingsVersion(workplaceSettingsRef.current, stamped);
+      const next = upsertWorkplaceSettingsVersion(prevVersions, stamped);
+      const prevById = new Map(prevVersions.map((v) => [v.id, v]));
+      const autoClosed: WorkplaceSettingsVersion[] = [];
+      for (const nv of next) {
+        if (nv.id === stamped.id) continue;
+        const orig = prevById.get(nv.id);
+        if (!orig) continue;
+        if ((orig.effective_to ?? null) !== (nv.effective_to ?? null)) {
+          const closeCheck = canModifyCompensationVersion({
+            existingVersion: orig,
+            nextVersion: nv,
+            overtimeRecords: scopedOt,
+            paySlips: scopedSlips,
+          });
+          if (!closeCheck.canModify) {
+            return {
+              ok: false,
+              reason: closeCheck.reason,
+              referencedOvertimeCount: closeCheck.referencedOvertimeCount,
+              lockedPaySlipMonths: closeCheck.lockedPaySlipMonths,
+            };
+          }
+          autoClosed.push(nv);
+        }
+      }
       workplaceSettingsRef.current = next;
       saveWorkplaceSettingsVersions(uid, next);
       setWorkplaceSettingsVersions(next);
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
+        const persistMap = new Map<string, WorkplaceSettingsVersion>();
+        for (const cv of autoClosed) {
+          persistMap.set(cv.id, cv);
+        }
         const persisted = next.find((v) => v.id === stamped.id) ?? stamped;
+        persistMap.set(persisted.id, persisted);
+        const epochAtCall = hydrationEpochRef.current;
         void supabase
           .from('workplace_settings_versions')
-          .upsert(mapWorkplaceVersionToSupabaseRow(uid, persisted), {
-            onConflict: 'user_id,client_version_id',
-          })
+          .upsert(
+            Array.from(persistMap.values()).map((v) => mapWorkplaceVersionToSupabaseRow(uid, v)),
+            { onConflict: 'user_id,client_version_id' }
+          )
           .then(({ error }) => {
             if (error) {
+              if (isImmutableTriggerError(error)) {
+                if (isSessionEpochActive(uid, epochAtCall)) {
+                  workplaceSettingsRef.current = prevVersions;
+                  saveWorkplaceSettingsVersions(uid, prevVersions);
+                  setWorkplaceSettingsVersions(prevVersions);
+                }
+                const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
+                toast.error(
+                  isBn
+                    ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত ঐতিহাসিক নিয়ম পরিবর্তন করা যাবে না। নতুন কার্যকর তারিখ দিয়ে নতুন নিয়ম তৈরি করুন।'
+                    : 'Cannot alter a historical rule protected by saved overtime or a locked pay slip. Create a new rule with a new effective date.'
+                );
+                return;
+              }
               const code = typeof error.code === 'string' ? error.code : '';
               const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
               const missingTable =
@@ -845,35 +905,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: true };
     },
-    [notifyNetworkFailure]
+    [isSessionEpochActive, notifyNetworkFailure]
   );
 
   const deleteWorkplaceSettingsVersion = useCallback(
     (
       versionId: string
-    ): { ok: boolean; blockedByReferences?: number; referencedDates?: string[] } => {
+    ): {
+      ok: boolean;
+      reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
+      blockedByReferences?: number;
+      referencedDates?: string[];
+      lockedPaySlipMonths?: string[];
+    } => {
       const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
-      if (!uid) return { ok: false };
+      if (!uid) return { ok: false, reason: 'missing_user' };
+      const prevVersions = workplaceSettingsRef.current;
+      const existingVer = prevVersions.find((v) => v.id === versionId) ?? null;
       const refCheck = canDeleteCompensationVersion({
         versionId,
         overtimeRecords: stateRef.current.overtime.filter((o) =>
           matchesScopedUser(o.user_id, uid)
         ),
+        paySlips: stateRef.current.paySlips.filter((s) => matchesScopedUser(s.user_id, uid)),
+        version: existingVer,
       });
       if (!refCheck.canDelete) {
         return {
           ok: false,
+          reason: refCheck.reason,
           blockedByReferences: refCheck.referencedOvertimeCount,
           referencedDates: refCheck.referencedDates,
+          lockedPaySlipMonths: refCheck.lockedPaySlipMonths,
         };
       }
-      setWorkplaceSettingsVersions((prev) => {
-        const next = prev.filter((v) => v.id !== versionId);
-        saveWorkplaceSettingsVersions(uid, next);
-        workplaceSettingsRef.current = next;
-        return next;
-      });
+      const next = prevVersions.filter((v) => v.id !== versionId);
+      workplaceSettingsRef.current = next;
+      saveWorkplaceSettingsVersions(uid, next);
+      setWorkplaceSettingsVersions(next);
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
+        const epochAtCall = hydrationEpochRef.current;
         void supabase
           .from('workplace_settings_versions')
           .delete()
@@ -881,6 +952,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .eq('client_version_id', versionId)
           .then(({ error }) => {
             if (error) {
+              if (isImmutableTriggerError(error)) {
+                if (isSessionEpochActive(uid, epochAtCall)) {
+                  workplaceSettingsRef.current = prevVersions;
+                  saveWorkplaceSettingsVersions(uid, prevVersions);
+                  setWorkplaceSettingsVersions(prevVersions);
+                }
+                const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
+                toast.error(
+                  isBn
+                    ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত নিয়মটি মুছা যাবে না।'
+                    : 'Cannot delete a rule protected by saved overtime or a locked pay slip.'
+                );
+                return;
+              }
               const code = typeof error.code === 'string' ? error.code : '';
               const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
               const missingTable =
@@ -896,7 +981,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: true };
     },
-    [notifyNetworkFailure]
+    [isSessionEpochActive, notifyNetworkFailure]
   );
 
   const activeWorkplaceSettings = useMemo(
@@ -2458,8 +2543,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .map((o) => o.date),
         ].filter(Boolean);
         historicalDates.sort();
+        const scopedOtForComp = curState.overtime.filter((o) =>
+          matchesScopedUser(o.user_id, resolvedUid)
+        );
+        const scopedSlipsForComp = curState.paySlips.filter((s) =>
+          matchesScopedUser(s.user_id, resolvedUid)
+        );
+        const prevVersionsSnapshot = workplaceSettingsRef.current;
         const compResult = createCompensationVersionFromProfileChange({
-          existing: workplaceSettingsRef.current,
+          existing: prevVersionsSnapshot,
           userId: resolvedUid,
           prevProfile,
           nextProfile: nextProfileSnapshot,
@@ -2468,16 +2560,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           effectiveFrom: getTodayIsoDate(),
           earliestHistoricalDate: historicalDates[0] ?? null,
           defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
+          overtimeRecords: scopedOtForComp,
+          paySlips: scopedSlipsForComp,
         });
+        if (compResult.protectedBaselineSkipped || compResult.protectedSameDayBlocked) {
+          const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
+          toast(
+            isBn
+              ? 'সুরক্ষিত পুরোনো শিফট বা লক করা পে-স্লিপের নিয়মটি অপরিবর্তিত রাখা হয়েছে; নতুন বেতন/রেট নতুন কার্যকর তারিখ থেকে প্রযোজ্য হবে।'
+              : 'Protected historical shift or locked pay-slip rule was preserved unchanged; new rates apply from the new effective date.'
+          );
+        }
         if (compResult.changed) {
           setWorkplaceSettingsVersions(compResult.versions);
           workplaceSettingsRef.current = compResult.versions;
           saveWorkplaceSettingsVersions(resolvedUid, compResult.versions);
           if (isSupabaseConfigured && supabase && isUuid(resolvedUid)) {
-            const toPersist = [compResult.baselineVersion, compResult.createdVersion].filter(
-              (v): v is WorkplaceSettingsVersion => v !== null
-            );
+            const persistMap = new Map<string, WorkplaceSettingsVersion>();
+            for (const item of [
+              compResult.baselineVersion,
+              ...compResult.closedVersions,
+              compResult.createdVersion,
+            ]) {
+              if (item) persistMap.set(item.id, item);
+            }
+            const toPersist = Array.from(persistMap.values());
             if (toPersist.length > 0) {
+              const epochAtCall = hydrationEpochRef.current;
               void supabase
                 .from('workplace_settings_versions')
                 .upsert(
@@ -2486,6 +2595,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 )
                 .then(({ error }) => {
                   if (error) {
+                    if (isImmutableTriggerError(error)) {
+                      if (isSessionEpochActive(resolvedUid, epochAtCall)) {
+                        setWorkplaceSettingsVersions(prevVersionsSnapshot);
+                        workplaceSettingsRef.current = prevVersionsSnapshot;
+                        saveWorkplaceSettingsVersions(resolvedUid, prevVersionsSnapshot);
+                      }
+                      const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
+                      toast.error(
+                        isBn
+                          ? 'ডাটাবেস সুরক্ষা নীতির কারণে পুরোনো বেতনের নিয়মটি পরিবর্তন করা যায়নি; আগের ইতিহাস অপরিবর্তিত আছে।'
+                          : 'Database immutability protection rejected modifying a protected historical compensation rule; existing history was preserved.'
+                      );
+                      return;
+                    }
                     const code = typeof error.code === 'string' ? error.code : '';
                     const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
                     const missingTable =

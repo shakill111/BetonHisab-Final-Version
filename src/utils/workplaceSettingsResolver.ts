@@ -1134,11 +1134,17 @@ export function createCompensationVersionFromProfileChange(params: {
   earliestHistoricalDate?: string | null;
   defaultWeeklyOffDay?: number;
   nowIso?: string;
+  overtimeRecords?: OvertimeRecord[];
+  paySlips?: PaySlip[];
 }): {
   versions: WorkplaceSettingsVersion[];
   createdVersion: WorkplaceSettingsVersion | null;
   baselineVersion: WorkplaceSettingsVersion | null;
+  closedVersions: WorkplaceSettingsVersion[];
   changed: boolean;
+  protectedBaselineSkipped?: boolean;
+  protectedSameDayBlocked?: boolean;
+  skippedProtectedVersionId?: string | null;
 } {
   const {
     existing,
@@ -1151,14 +1157,33 @@ export function createCompensationVersionFromProfileChange(params: {
     earliestHistoricalDate = null,
     defaultWeeklyOffDay = 5,
     nowIso = new Date().toISOString(),
+    overtimeRecords = [],
+    paySlips = [],
   } = params;
 
   if (!isValidIso(effectiveFrom) || !hasCompensationProfileChanged(prevProfile, nextProfile)) {
-    return { versions: existing, createdVersion: null, baselineVersion: null, changed: false };
+    return {
+      versions: existing,
+      createdVersion: null,
+      baselineVersion: null,
+      closedVersions: [],
+      changed: false,
+    };
   }
 
+  const prevById = new Map(existing.map((v) => [v.id, v]));
   let working = [...existing].sort((a, b) => compareIsoDates(a.effective_from, b.effective_from));
   let baselineVersion: WorkplaceSettingsVersion | null = null;
+  let protectedBaselineSkipped = false;
+  let protectedSameDayBlocked = false;
+  let skippedProtectedVersionId: string | null = null;
+
+  const isProtected = (v: WorkplaceSettingsVersion): boolean => {
+    const hasOt = overtimeRecords.some((o) => o.compensation_version_id === v.id);
+    if (hasOt) return true;
+    const slipOverlap = getLockedPaySlipOverlap(v, paySlips);
+    return slipOverlap.overlaps;
+  };
 
   // Require a prior version with an EXPLICIT compensation snapshot — a shift/allowance-only
   // rule must NOT suppress seeding the historical baseline from `prevProfile`.
@@ -1179,54 +1204,62 @@ export function createCompensationVersionFromProfileChange(params: {
     if (baselineStart && compareIsoDates(baselineStart, effectiveFrom) < 0) {
       const closedEnd = shiftIsoDateMinusOneDay(effectiveFrom);
       const existingShiftOnly = working.find((v) => v.effective_from === baselineStart) ?? null;
-      const baseBlank = createBlankWorkplaceSettingsVersion({
-        id: existingShiftOnly?.id ?? `wps-init-${baselineStart}`,
-        effectiveFrom: baselineStart,
-        weeklyOffDay: existingShiftOnly?.weekly_off_day ?? defaultWeeklyOffDay,
-      });
-      baselineVersion = {
-        ...baseBlank,
-        ...(existingShiftOnly
-          ? {
-              shift_start: existingShiftOnly.shift_start,
-              shift_end: existingShiftOnly.shift_end,
-              normal_daily_working_hours: existingShiftOnly.normal_daily_working_hours,
-              break_duration_minutes: existingShiftOnly.break_duration_minutes,
-              break_intervals: existingShiftOnly.break_intervals,
-              is_break_paid: existingShiftOnly.is_break_paid,
-              weekly_off_day: existingShiftOnly.weekly_off_day,
-              shift_provenance: existingShiftOnly.shift_provenance,
-            }
-          : {}),
-        ...(userId ? { user_id: userId } : {}),
-        effective_to: existingShiftOnly?.effective_to ?? closedEnd,
-        allowances: {
-          snack_bill_amount:
-            existingShiftOnly?.allowances.snack_bill_amount ??
-            nonNegFiniteOrNull(prevProfile.snack_bill_rate) ??
-            40,
-          snack_bill_provenance: existingShiftOnly?.allowances.snack_bill_amount != null
-            ? existingShiftOnly.allowances.snack_bill_provenance
-            : 'user_entered',
-          snack_trigger_condition: existingShiftOnly?.allowances.snack_trigger_condition ?? '',
-          night_bill_amount:
-            existingShiftOnly?.allowances.night_bill_amount ??
-            nonNegFiniteOrNull(prevProfile.night_bill_rate) ??
-            100,
-          night_bill_provenance: existingShiftOnly?.allowances.night_bill_amount != null
-            ? existingShiftOnly.allowances.night_bill_provenance
-            : 'user_entered',
-          night_trigger_condition: existingShiftOnly?.allowances.night_trigger_condition ?? '',
-        },
-        compensation: buildCompensationSnapshot({
-          profile: prevProfile,
-          grade: prevGrade,
-          note: 'Initial baseline preserved before compensation change',
-        }),
-        created_at: existingShiftOnly?.created_at ?? nowIso,
-        updated_at: nowIso,
-      };
-      working = upsertWorkplaceSettingsVersion(working, baselineVersion);
+
+      // Never mutate a protected (OT-referenced or locked-PaySlip-overlapping) historical shift-only version.
+      // Preserve it intact so the DB immutability trigger is never violated and historical shift rules stay clean.
+      if (existingShiftOnly && isProtected(existingShiftOnly)) {
+        protectedBaselineSkipped = true;
+        skippedProtectedVersionId = existingShiftOnly.id;
+      } else {
+        const baseBlank = createBlankWorkplaceSettingsVersion({
+          id: existingShiftOnly?.id ?? `wps-init-${baselineStart}`,
+          effectiveFrom: baselineStart,
+          weeklyOffDay: existingShiftOnly?.weekly_off_day ?? defaultWeeklyOffDay,
+        });
+        baselineVersion = {
+          ...baseBlank,
+          ...(existingShiftOnly
+            ? {
+                shift_start: existingShiftOnly.shift_start,
+                shift_end: existingShiftOnly.shift_end,
+                normal_daily_working_hours: existingShiftOnly.normal_daily_working_hours,
+                break_duration_minutes: existingShiftOnly.break_duration_minutes,
+                break_intervals: existingShiftOnly.break_intervals,
+                is_break_paid: existingShiftOnly.is_break_paid,
+                weekly_off_day: existingShiftOnly.weekly_off_day,
+                shift_provenance: existingShiftOnly.shift_provenance,
+              }
+            : {}),
+          ...(userId ? { user_id: userId } : {}),
+          effective_to: existingShiftOnly?.effective_to ?? closedEnd,
+          allowances: {
+            snack_bill_amount:
+              existingShiftOnly?.allowances.snack_bill_amount ??
+              nonNegFiniteOrNull(prevProfile.snack_bill_rate) ??
+              40,
+            snack_bill_provenance: existingShiftOnly?.allowances.snack_bill_amount != null
+              ? existingShiftOnly.allowances.snack_bill_provenance
+              : 'user_entered',
+            snack_trigger_condition: existingShiftOnly?.allowances.snack_trigger_condition ?? '',
+            night_bill_amount:
+              existingShiftOnly?.allowances.night_bill_amount ??
+              nonNegFiniteOrNull(prevProfile.night_bill_rate) ??
+              100,
+            night_bill_provenance: existingShiftOnly?.allowances.night_bill_amount != null
+              ? existingShiftOnly.allowances.night_bill_provenance
+              : 'user_entered',
+            night_trigger_condition: existingShiftOnly?.allowances.night_trigger_condition ?? '',
+          },
+          compensation: buildCompensationSnapshot({
+            profile: prevProfile,
+            grade: prevGrade,
+            note: 'Initial baseline preserved before compensation change',
+          }),
+          created_at: existingShiftOnly?.created_at ?? nowIso,
+          updated_at: nowIso,
+        };
+        working = upsertWorkplaceSettingsVersion(working, baselineVersion);
+      }
     }
   }
 
@@ -1276,20 +1309,71 @@ export function createCompensationVersionFromProfileChange(params: {
   };
 
   if (sameDayExisting && areVersionCompValuesEqual(sameDayExisting, candidate)) {
+    const closedVersions = collectClosedVersions(prevById, working, baselineVersion?.id ?? null);
     return {
       versions: working,
       createdVersion: null,
       baselineVersion,
-      changed: baselineVersion !== null,
+      closedVersions,
+      changed: baselineVersion !== null || closedVersions.length > 0,
+      ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
     };
   }
 
-  const nextVersions = upsertWorkplaceSettingsVersion(working, candidate);
+  // Never overwrite a same-day version that is already referenced by OT or overlaps a locked PaySlip
+  if (sameDayExisting && isProtected(sameDayExisting)) {
+    protectedSameDayBlocked = true;
+    skippedProtectedVersionId = sameDayExisting.id;
+    const closedVersions = collectClosedVersions(prevById, working, baselineVersion?.id ?? null);
+    return {
+      versions: working,
+      createdVersion: null,
+      baselineVersion,
+      closedVersions,
+      changed: baselineVersion !== null || closedVersions.length > 0,
+      ...(protectedBaselineSkipped ? { protectedBaselineSkipped } : {}),
+      protectedSameDayBlocked,
+      skippedProtectedVersionId,
+    };
+  }
+
+  // Validate any earlier open-ended version that upsertWorkplaceSettingsVersion would auto-close
+  const candidateNextVersions = upsertWorkplaceSettingsVersion(working, candidate);
+  const autoClosed = collectClosedVersions(prevById, candidateNextVersions, nextVersionId).filter(
+    (cv) => cv.id !== baselineVersion?.id
+  );
+  for (const cv of autoClosed) {
+    const orig = prevById.get(cv.id);
+    if (!orig) continue;
+    const closeCheck = canModifyCompensationVersion({
+      existingVersion: orig,
+      nextVersion: cv,
+      overtimeRecords,
+      paySlips,
+    });
+    if (!closeCheck.canModify) {
+      // Preserve the protected earlier version unclosed rather than violating the DB trigger
+      const safeRestored = candidateNextVersions.map((v) => (v.id === orig.id ? orig : v));
+      return {
+        versions: safeRestored,
+        createdVersion: safeRestored.find((v) => v.id === nextVersionId) ?? candidate,
+        baselineVersion,
+        closedVersions: collectClosedVersions(prevById, safeRestored, nextVersionId).filter(
+          (v) => v.id !== baselineVersion?.id
+        ),
+        changed: true,
+        ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
+      };
+    }
+  }
+
   return {
-    versions: nextVersions,
-    createdVersion: nextVersions.find((v) => v.id === nextVersionId) ?? candidate,
+    versions: candidateNextVersions,
+    createdVersion: candidateNextVersions.find((v) => v.id === nextVersionId) ?? candidate,
     baselineVersion,
+    closedVersions: autoClosed,
     changed: true,
+    ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
   };
 }
 
@@ -1417,27 +1501,142 @@ export function detectMidMonthCompensationChanges(params: {
   };
 }
 
+function collectClosedVersions(
+  prevById: Map<string, WorkplaceSettingsVersion>,
+  nextVersions: WorkplaceSettingsVersion[],
+  excludeId: string | null
+): WorkplaceSettingsVersion[] {
+  return nextVersions.filter((nv) => {
+    if (excludeId && nv.id === excludeId) return false;
+    const prev = prevById.get(nv.id);
+    if (!prev) return false;
+    return (prev.effective_to ?? null) !== (nv.effective_to ?? null);
+  });
+}
+
+function getLockedPaySlipOverlap(
+  version: Pick<WorkplaceSettingsVersion, 'effective_from' | 'effective_to'>,
+  paySlips: PaySlip[]
+): {
+  overlaps: boolean;
+  lockedMonths: string[];
+  maxLockedMonthEnd: string | null;
+} {
+  const lockedMonths = Array.from(
+    new Set(
+      paySlips
+        .filter((s) => s.locked !== false)
+        .filter((s) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s.month_year))
+        .filter((s) => {
+          const mStart = `${s.month_year}-01`;
+          const mEnd = getMonthEndIso(s.month_year);
+          if (compareIsoDates(version.effective_from, mEnd) > 0) return false;
+          if (version.effective_to && compareIsoDates(version.effective_to, mStart) < 0) return false;
+          return true;
+        })
+        .map((s) => s.month_year)
+    )
+  ).sort();
+  const maxLockedMonthEnd =
+    lockedMonths.length > 0 ? getMonthEndIso(lockedMonths[lockedMonths.length - 1]) : null;
+  return {
+    overlaps: lockedMonths.length > 0,
+    lockedMonths,
+    maxLockedMonthEnd,
+  };
+}
+
+function areProtectedVersionTermsEqual(
+  a: WorkplaceSettingsVersion,
+  b: WorkplaceSettingsVersion
+): boolean {
+  const stableJson = (v: unknown): string => JSON.stringify(v ?? null);
+  return (
+    a.effective_from === b.effective_from &&
+    (a.shift_start ?? null) === (b.shift_start ?? null) &&
+    (a.shift_end ?? null) === (b.shift_end ?? null) &&
+    (a.normal_daily_working_hours ?? null) === (b.normal_daily_working_hours ?? null) &&
+    (a.break_duration_minutes ?? null) === (b.break_duration_minutes ?? null) &&
+    stableJson(a.break_intervals ?? []) === stableJson(b.break_intervals ?? []) &&
+    (a.is_break_paid ?? null) === (b.is_break_paid ?? null) &&
+    a.weekly_off_day === b.weekly_off_day &&
+    a.shift_provenance === b.shift_provenance &&
+    stableJson(a.allowances) === stableJson(b.allowances) &&
+    stableJson(a.compensation) === stableJson(b.compensation)
+  );
+}
+
+/**
+ * Recognizes exceptions raised by the PostgreSQL immutability trigger
+ * `trg_prevent_referenced_workplace_version_mutation` (SQLSTATE P0001).
+ */
+export function isImmutableTriggerError(error: { code?: unknown; message?: unknown } | null | undefined): boolean {
+  if (!error) return false;
+  const code = typeof error.code === 'string' ? error.code : '';
+  const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+  if (code === 'P0001') return true;
+  return (
+    msg.includes('cannot modify historical terms') ||
+    msg.includes('cannot delete workplace_settings_versions') ||
+    msg.includes('cannot close version') ||
+    msg.includes('cannot reopen or alter an already-set effective_to') ||
+    msg.includes('cannot rename client_version_id') ||
+    msg.includes('cannot change owner user_id') ||
+    msg.includes('cannot change workplace_settings_versions.id')
+  );
+}
+
 export function canDeleteCompensationVersion(params: {
   versionId: string;
   overtimeRecords: OvertimeRecord[];
+  paySlips?: PaySlip[];
+  version?: WorkplaceSettingsVersion | null;
 }): {
   canDelete: boolean;
+  reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip';
   referencedOvertimeCount: number;
   referencedDates: string[];
+  lockedPaySlipMonths: string[];
 } {
-  const { versionId, overtimeRecords } = params;
+  const { versionId, overtimeRecords, paySlips = [], version = null } = params;
   const refs = overtimeRecords.filter((o) => o.compensation_version_id === versionId);
+  if (refs.length > 0) {
+    return {
+      canDelete: false,
+      reason: 'referenced_by_overtime',
+      referencedOvertimeCount: refs.length,
+      referencedDates: Array.from(new Set(refs.map((r) => r.date))).sort(),
+      lockedPaySlipMonths: [],
+    };
+  }
+  if (version && paySlips.length > 0) {
+    const overlap = getLockedPaySlipOverlap(version, paySlips);
+    if (overlap.overlaps) {
+      return {
+        canDelete: false,
+        reason: 'overlaps_locked_payslip',
+        referencedOvertimeCount: 0,
+        referencedDates: [],
+        lockedPaySlipMonths: overlap.lockedMonths,
+      };
+    }
+  }
   return {
-    canDelete: refs.length === 0,
-    referencedOvertimeCount: refs.length,
-    referencedDates: Array.from(new Set(refs.map((r) => r.date))).sort(),
+    canDelete: true,
+    referencedOvertimeCount: 0,
+    referencedDates: [],
+    lockedPaySlipMonths: [],
   };
 }
 
 /**
- * Prevents silently rewriting compensation values or effective date boundaries
- * on versions already referenced by historical overtime records or locked PaySlips.
- * Non-compensation shift metadata edits remain permitted unless dates overlap.
+ * Prevents silently rewriting identity, effective dates, compensation, allowances,
+ * or shift rules on versions referenced by historical overtime records or locked PaySlips.
+ * Matches the live PostgreSQL trigger `trg_prevent_referenced_workplace_version_mutation`:
+ * - Identity fields (id, user_id, created_at) are immutable on ALL versions.
+ * - On protected versions, ONLY closing `effective_to` from `null` to a non-null date
+ *   that is >= MAX(referenced OT date) and >= MAX(locked PaySlip month-end) is allowed.
+ * - Idempotent no-op updates (where only `updated_at` changes) remain allowed.
  */
 export function canModifyCompensationVersion(params: {
   existingVersion: WorkplaceSettingsVersion;
@@ -1446,64 +1645,94 @@ export function canModifyCompensationVersion(params: {
   paySlips?: PaySlip[];
 }): {
   canModify: boolean;
-  reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip';
+  reason?:
+    | 'immutable_identity'
+    | 'referenced_by_overtime'
+    | 'overlaps_locked_payslip'
+    | 'invalid_effective_to_close';
   referencedOvertimeCount: number;
   referencedDates: string[];
   lockedPaySlipMonths: string[];
 } {
   const { existingVersion, nextVersion, overtimeRecords, paySlips = [] } = params;
-  const datesChanged =
-    existingVersion.effective_from !== nextVersion.effective_from ||
-    (existingVersion.effective_to ?? null) !== (nextVersion.effective_to ?? null);
-  const compChanged = !areVersionCompValuesEqual(existingVersion, nextVersion);
 
-  const otCheck = canDeleteCompensationVersion({
-    versionId: existingVersion.id,
-    overtimeRecords,
-  });
-
-  if (!otCheck.canDelete && (datesChanged || compChanged)) {
+  if (
+    existingVersion.id !== nextVersion.id ||
+    (existingVersion.user_id && nextVersion.user_id && existingVersion.user_id !== nextVersion.user_id) ||
+    (existingVersion.created_at && nextVersion.created_at && existingVersion.created_at !== nextVersion.created_at)
+  ) {
     return {
       canModify: false,
-      reason: 'referenced_by_overtime',
-      referencedOvertimeCount: otCheck.referencedOvertimeCount,
-      referencedDates: otCheck.referencedDates,
+      reason: 'immutable_identity',
+      referencedOvertimeCount: 0,
+      referencedDates: [],
       lockedPaySlipMonths: [],
     };
   }
 
-  if (datesChanged || compChanged) {
-    const existingImpact = analyzeBackdatedVersionImpact({
-      effectiveFrom: existingVersion.effective_from,
-      effectiveTo: existingVersion.effective_to ?? null,
-      overtimeRecords,
-      paySlips,
-    });
-    const nextImpact = analyzeBackdatedVersionImpact({
-      effectiveFrom: nextVersion.effective_from,
-      effectiveTo: nextVersion.effective_to ?? null,
-      overtimeRecords,
-      paySlips,
-    });
-    const lockedMonths = Array.from(
-      new Set([...existingImpact.lockedPaySlipMonths, ...nextImpact.lockedPaySlipMonths])
-    ).sort();
-    if (lockedMonths.length > 0) {
+  const otRefs = overtimeRecords.filter((o) => o.compensation_version_id === existingVersion.id);
+  const referencedDates = Array.from(new Set(otRefs.map((r) => r.date))).sort();
+  const maxOtDate = referencedDates.length > 0 ? referencedDates[referencedDates.length - 1] : null;
+  const slipOverlap = getLockedPaySlipOverlap(existingVersion, paySlips);
+  const hasProtectedRef = otRefs.length > 0 || slipOverlap.overlaps;
+
+  if (!hasProtectedRef) {
+    return {
+      canModify: true,
+      referencedOvertimeCount: 0,
+      referencedDates: [],
+      lockedPaySlipMonths: [],
+    };
+  }
+
+  const termsChanged = !areProtectedVersionTermsEqual(existingVersion, nextVersion);
+  if (termsChanged) {
+    return {
+      canModify: false,
+      reason: otRefs.length > 0 ? 'referenced_by_overtime' : 'overlaps_locked_payslip',
+      referencedOvertimeCount: otRefs.length,
+      referencedDates,
+      lockedPaySlipMonths: slipOverlap.lockedMonths,
+    };
+  }
+
+  const oldTo = existingVersion.effective_to ?? null;
+  const newTo = nextVersion.effective_to ?? null;
+  if (oldTo !== newTo) {
+    if (oldTo !== null || newTo === null) {
       return {
         canModify: false,
-        reason: 'overlaps_locked_payslip',
-        referencedOvertimeCount: otCheck.referencedOvertimeCount,
-        referencedDates: otCheck.referencedDates,
-        lockedPaySlipMonths: lockedMonths,
+        reason: 'invalid_effective_to_close',
+        referencedOvertimeCount: otRefs.length,
+        referencedDates,
+        lockedPaySlipMonths: slipOverlap.lockedMonths,
+      };
+    }
+    if (maxOtDate && compareIsoDates(newTo, maxOtDate) < 0) {
+      return {
+        canModify: false,
+        reason: 'invalid_effective_to_close',
+        referencedOvertimeCount: otRefs.length,
+        referencedDates,
+        lockedPaySlipMonths: slipOverlap.lockedMonths,
+      };
+    }
+    if (slipOverlap.maxLockedMonthEnd && compareIsoDates(newTo, slipOverlap.maxLockedMonthEnd) < 0) {
+      return {
+        canModify: false,
+        reason: 'invalid_effective_to_close',
+        referencedOvertimeCount: otRefs.length,
+        referencedDates,
+        lockedPaySlipMonths: slipOverlap.lockedMonths,
       };
     }
   }
 
   return {
     canModify: true,
-    referencedOvertimeCount: otCheck.referencedOvertimeCount,
-    referencedDates: otCheck.referencedDates,
-    lockedPaySlipMonths: [],
+    referencedOvertimeCount: otRefs.length,
+    referencedDates,
+    lockedPaySlipMonths: slipOverlap.lockedMonths,
   };
 }
 

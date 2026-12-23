@@ -373,13 +373,22 @@ test('Follow-Up Sec 7: canModifyCompensationVersion blocks changing rates/dates 
   assert.equal(dateBlock.canModify, false);
   assert.equal(dateBlock.reason, 'referenced_by_overtime');
 
-  // Allowed when only non-compensation metadata note changes
-  const noteAllowed = canModifyCompensationVersion({
+  // Changing compensation.source_note on an OT-referenced version is now blocked to match the live DB trigger
+  const noteBlocked = canModifyCompensationVersion({
     existingVersion: existing,
     nextVersion: shiftNoteOnly,
     overtimeRecords: otRef,
   });
-  assert.equal(noteAllowed.canModify, true);
+  assert.equal(noteBlocked.canModify, false);
+  assert.equal(noteBlocked.reason, 'referenced_by_overtime');
+
+  // Idempotent no-op update (only updated_at changed) remains allowed
+  const noopAllowed = canModifyCompensationVersion({
+    existingVersion: existing,
+    nextVersion: { ...existing, updated_at: '2026-12-23T12:00:00Z' },
+    overtimeRecords: otRef,
+  });
+  assert.equal(noopAllowed.canModify, true);
 
   // Blocked when overlapping a locked PaySlip month even without OT version link
   const lockedSlips: PaySlip[] = [

@@ -345,9 +345,17 @@ export const WorkplaceSettingsSection: React.FC = () => {
           ? bn
             ? `লক করা পে-স্লিপ (${(saveRes.lockedPaySlipMonths ?? []).join(', ')}) থাকায় এই নিয়ম পরিবর্তন করা যাবে না।`
             : `Cannot modify: overlaps locked pay slip month(s): ${(saveRes.lockedPaySlipMonths ?? []).join(', ')}.`
-          : bn
-            ? `এই নিয়মটি ${saveRes.referencedOvertimeCount ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় পরিবর্তন করা যাবে না।`
-            : `Cannot modify: referenced by ${saveRes.referencedOvertimeCount ?? 0} historical overtime record(s).`
+          : saveRes.reason === 'invalid_effective_to_close'
+            ? bn
+              ? 'সুরক্ষিত নিয়মের শেষ তারিখটি শুধু ফাঁকা থেকে বৈধ তারিখে বন্ধ করা যাবে এবং সংরক্ষিত ওটি বা পে-স্লিপের আগের তারিখ দেওয়া যাবে না।'
+              : 'Protected rule end date can only transition from open to a date on or after its referenced OT and locked pay-slip range.'
+            : saveRes.reason === 'immutable_identity'
+              ? bn
+                ? 'সংরক্ষিত নিয়মের আইডি বা মালিকানা পরিবর্তন করা যাবে না।'
+                : 'Rule identity or owner cannot be modified.'
+              : bn
+                ? `এই নিয়মটি ${saveRes.referencedOvertimeCount ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় পরিবর্তন করা যাবে না।`
+                : `Cannot modify: referenced by ${saveRes.referencedOvertimeCount ?? 0} historical overtime record(s).`
       );
       return;
     }
@@ -533,11 +541,15 @@ export const WorkplaceSettingsSection: React.FC = () => {
                   type="button"
                   onClick={() => {
                     const res = deleteWorkplaceSettingsVersion(ver.id);
-                    if (res && !res.ok && res.blockedByReferences) {
+                    if (res && !res.ok) {
                       toast.error(
-                        bn
-                          ? `এই নিয়মটি ${res.blockedByReferences}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় মুছা যাবে না।`
-                          : `Cannot delete: referenced by ${res.blockedByReferences} historical overtime record(s).`
+                        res.reason === 'overlaps_locked_payslip'
+                          ? bn
+                            ? `লক করা পে-স্লিপ (${(res.lockedPaySlipMonths ?? []).join(', ')}) থাকায় এই নিয়মটি মুছা যাবে না।`
+                            : `Cannot delete: overlaps locked pay slip month(s): ${(res.lockedPaySlipMonths ?? []).join(', ')}.`
+                          : bn
+                            ? `এই নিয়মটি ${res.blockedByReferences ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় মুছা যাবে না।`
+                            : `Cannot delete: referenced by ${res.blockedByReferences ?? 0} historical overtime record(s).`
                       );
                     }
                   }}
