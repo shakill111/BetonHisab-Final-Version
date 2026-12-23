@@ -78,7 +78,11 @@ import {
   resolveEffectiveHourlyOtRate,
 } from '../utils/calculations';
 import { compareIsoDates, getCurrentMonthYear, getTodayIsoDate } from '../utils/dateHelpers';
-import { matchesScopedUser } from '../utils/salaryCore';
+import {
+  matchesScopedUser,
+  normalizeOvertimeRecord,
+  normalizePaySlipRecord,
+} from '../utils/salaryCore';
 import {
   dispatchBrowserPushNotification,
   evaluateAutomatedReminders,
@@ -370,6 +374,12 @@ function hydratePersistedStatePayload(
     reminderTracker: parsed.reminderTracker
       ? { ...defaultState.reminderTracker, ...parsed.reminderTracker }
       : defaultState.reminderTracker,
+    overtime: Array.isArray(parsed.overtime)
+      ? parsed.overtime.map((o) => normalizeOvertimeRecord(o))
+      : [],
+    paySlips: Array.isArray(parsed.paySlips)
+      ? parsed.paySlips.map((s) => normalizePaySlipRecord(s))
+      : [],
     leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
     holidayEvents: Array.isArray(parsed.holidayEvents) ? parsed.holidayEvents : [],
     leaveRules: Array.isArray(parsed.leaveRules) ? parsed.leaveRules : [],
@@ -1109,13 +1119,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? prev.hasCompletedProfile
               : Boolean(existingProfile || meta?.completed || localMarkedCompleted);
 
+          const dbProfileWithResolvedGrade = (() => {
+            if (!existingProfile || typeof existingProfile !== 'object') {
+              return (existingProfile as Record<string, unknown> | null) ?? null;
+            }
+            const raw = existingProfile as Record<string, unknown>;
+            const hasGradeCode =
+              typeof raw.grade_code === 'string' && raw.grade_code.trim().length > 0;
+            const rawGradeId =
+              typeof raw.grade_id === 'string' ? raw.grade_id.trim() : '';
+            if (!hasGradeCode && rawGradeId && isUuid(rawGradeId) && Array.isArray(gradeData)) {
+              const matchedGradeRow = (gradeData as Array<{ id?: string; grade_code?: string }>).find(
+                (g) => g.id === rawGradeId && typeof g.grade_code === 'string' && g.grade_code.trim().length > 0
+              );
+              if (matchedGradeRow?.grade_code) {
+                return { ...raw, grade_code: matchedGradeRow.grade_code.trim() };
+              }
+            }
+            return raw;
+          })();
+
           const nextProfile =
             mutatedDuringFetch && isSameUser
               ? prev.profile
               : {
                   ...mergeHydratedProfile({
                     uid,
-                    dbProfile: (existingProfile as Record<string, unknown> | null) ?? null,
+                    dbProfile: dbProfileWithResolvedGrade,
                     meta,
                     localProfile: fallbackUserState ? fallbackUserState.profile : null,
                     preferLocalOrMeta,
@@ -1187,9 +1217,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ? fallbackUserState.attendance
                 : [],
             overtime: Array.isArray(otData)
-              ? (otData as OvertimeRecord[])
+              ? (otData as OvertimeRecord[]).map((o) => normalizeOvertimeRecord(o))
               : fallbackUserState
-                ? fallbackUserState.overtime
+                ? fallbackUserState.overtime.map((o) => normalizeOvertimeRecord(o))
                 : [],
             leaves: Array.isArray(leaveData)
               ? (leaveData as LeaveRequest[])
@@ -1224,9 +1254,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   ? fallbackUserState.leavePolicy
                   : createDefaultLeavePolicySettings(),
             paySlips: Array.isArray(slipData)
-              ? (slipData as PaySlip[])
+              ? (slipData as PaySlip[]).map((s) => normalizePaySlipRecord(s))
               : fallbackUserState
-                ? fallbackUserState.paySlips
+                ? fallbackUserState.paySlips.map((s) => normalizePaySlipRecord(s))
                 : [],
             notificationPrefs: dbPrefs
               ? {

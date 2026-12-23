@@ -345,8 +345,8 @@ test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
   assert.equal(
     migrationFiles.length,
-    14,
-    'Expected exact 14 migrations (001-005, 007-015 including permanent Public ID migration)'
+    15,
+    'Expected exact 15 migrations (001-005, 007-016 including wage grade sync migration)'
   );
   assert.equal(activePolicies.size, 71, `Expected 71 final active RLS policies, got ${activePolicies.size}`);
 

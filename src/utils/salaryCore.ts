@@ -28,6 +28,31 @@ export const MAX_DAILY_OT_HOURS = 16;
  */
 export const OT_PROVENANCE_MATCH_TOLERANCE = 0.1;
 
+/**
+ * Curated statutory RMG hourly OT rates shipped across BetonHisab versions:
+ * - Dec 2026 Draft Gazette (`RMG_2026_DRAFT_GAZETTE_GRADES`): 117.12, 107.50, 102.38, 88.27
+ * - Legacy pre-gazette 2026 table (`RMG_2026_GRADES` / Migration 002): 114.42, 105.77, 100.96, 88.27
+ * - Official 2023 Gazette (`OFFICIAL_2023_GRADES`): 80.67, 75.79, 71.15, 64.42
+ * - Legacy Migration 002 2023 seed: 78.85, 74.52, 69.71, 64.42
+ * Used strictly for unambiguous exact-match provenance recovery on previously saved OT rows.
+ */
+export const HISTORICAL_STATUTORY_RMG_OT_RATES: readonly number[] = [
+  117.12,
+  114.42,
+  107.5,
+  105.77,
+  102.38,
+  100.96,
+  88.27,
+  80.67,
+  78.85,
+  75.79,
+  74.52,
+  71.15,
+  69.71,
+  64.42,
+];
+
 export type OtCalculationMode = 'auto' | 'live';
 
 export type OtStoredAmountProvenance =
@@ -88,6 +113,65 @@ export function toNonNegativeFinite(value: unknown, fallback = 0): number {
     return Object.is(fallback, -0) || !Number.isFinite(fallback) || fallback < 0 ? 0 : fallback;
   }
   return Object.is(num, -0) ? 0 : num;
+}
+
+/**
+ * Safely coerces a numeric or numeric-string value to a finite number, preserving null/undefined/blank as null.
+ * Prevents PostgreSQL numeric(10, 2) strings from silently dropping to defaults under strict typeof checks.
+ */
+export function toFiniteNumberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return null;
+  return Object.is(num, -0) ? 0 : num;
+}
+
+/**
+ * Normalizes numeric fields on hydrated OvertimeRecord rows (handles PostgreSQL numeric strings safely).
+ */
+export function normalizeOvertimeRecord<T extends OvertimeRecord>(row: T): T {
+  const breakDur = toFiniteNumberOrNull(row.overtime_break_duration);
+  return {
+    ...row,
+    hours: toNonNegativeFinite(row.hours, 0),
+    calculated_amount: toNonNegativeFinite(row.calculated_amount, 0),
+    ...(row.overtime_break_duration !== undefined
+      ? { overtime_break_duration: breakDur !== null && breakDur >= 0 ? breakDur : null }
+      : {}),
+  };
+}
+
+/**
+ * Normalizes numeric fields on hydrated PaySlip rows (handles PostgreSQL numeric strings safely).
+ */
+export function normalizePaySlipRecord<T extends PaySlip>(row: T): T {
+  const optNonNeg = (v: unknown): number | undefined => {
+    const n = toFiniteNumberOrNull(v);
+    return n !== null && n >= 0 ? n : undefined;
+  };
+  const targetBonus = optNonNeg(row.target_bonus);
+  const advanceDeduction = optNonNeg(row.advance_deduction);
+  const otherDeduction = optNonNeg(row.other_deduction);
+  const otHours = optNonNeg(row.ot_hours);
+  const presentDays = optNonNeg(row.present_days);
+  const absentDays = optNonNeg(row.absent_days);
+  return {
+    ...row,
+    basic_salary: toNonNegativeFinite(row.basic_salary, 0),
+    ot_amount: toNonNegativeFinite(row.ot_amount, 0),
+    allowances: toNonNegativeFinite(row.allowances, 0),
+    festival_bonus: toNonNegativeFinite(row.festival_bonus, 0),
+    attendance_bonus: toNonNegativeFinite(row.attendance_bonus, 0),
+    deductions: toNonNegativeFinite(row.deductions, 0),
+    net_salary: toNonNegativeFinite(row.net_salary, 0),
+    ...(row.target_bonus !== undefined && targetBonus !== undefined ? { target_bonus: targetBonus } : {}),
+    ...(row.advance_deduction !== undefined && advanceDeduction !== undefined ? { advance_deduction: advanceDeduction } : {}),
+    ...(row.other_deduction !== undefined && otherDeduction !== undefined ? { other_deduction: otherDeduction } : {}),
+    ...(row.ot_hours !== undefined && otHours !== undefined ? { ot_hours: otHours } : {}),
+    ...(row.present_days !== undefined && presentDays !== undefined ? { present_days: presentDays } : {}),
+    ...(row.absent_days !== undefined && absentDays !== undefined ? { absent_days: absentDays } : {}),
+  };
 }
 
 /**
@@ -628,16 +712,75 @@ export function resolveOvertimeEntryBreakdown(params: {
       snackAllowance = flaggedSnackAllowance;
       nightAllowance = flaggedNightAllowance;
     } else {
-      // Unknown / legacy provenance: preserve stored value verbatim.
-      // Never subtract allowances from an unverified total, and never add unverified allowances on top.
-      storedAmountProvenance = 'unknown_legacy';
-      pureOtPay = storedAmount;
-      snackAllowance = 0;
-      nightAllowance = 0;
-      isUncertain = true;
-      warnings.push('unknown_stored_amount_provenance');
-      if (canVerifyAgainstExpected) {
+      // Narrow, unambiguous historical statutory RMG rate recovery:
+      // Only runs when hasGrade is true and payableHours > 0, checks known BetonHisab
+      // statutory grade OT rates against the entry's declared allowance flags, and only
+      // accepts a match when EXACTLY ONE candidate matches within OT_PROVENANCE_MATCH_TOLERANCE.
+      const historicalCandidates: Array<{
+        provenance: OtStoredAmountProvenance;
+        snack: number;
+        night: number;
+        rate: number;
+      }> = [];
+
+      if (canVerifyAgainstExpected && payableHours > 0) {
+        const ratePairs: Array<{ s: number; n: number }> = [
+          { s: safeSnackRate, n: safeNightRate },
+        ];
+        if (
+          (entry.snack_bill || entry.night_bill) &&
+          (safeSnackRate !== DEFAULT_SNACK_BILL_BDT || safeNightRate !== DEFAULT_NIGHT_BILL_BDT)
+        ) {
+          ratePairs.push({ s: DEFAULT_SNACK_BILL_BDT, n: DEFAULT_NIGHT_BILL_BDT });
+        }
+
+        for (const pair of ratePairs) {
+          const snackAmt = entry.snack_bill ? pair.s : 0;
+          const nightAmt = entry.night_bill ? pair.n : 0;
+          const provenance: OtStoredAmountProvenance =
+            snackAmt > 0 && nightAmt > 0
+              ? 'ot_plus_both_allowances'
+              : snackAmt > 0
+                ? 'ot_plus_snack'
+                : nightAmt > 0
+                  ? 'ot_plus_night'
+                  : 'pure_ot_only';
+
+          for (const histRate of HISTORICAL_STATUTORY_RMG_OT_RATES) {
+            if (Math.abs(histRate - safeRate) <= 0.005) continue;
+            if (matches(roundCurrency(payableHours * histRate) + snackAmt + nightAmt)) {
+              historicalCandidates.push({
+                provenance,
+                snack: snackAmt,
+                night: nightAmt,
+                rate: histRate,
+              });
+            }
+          }
+          // Prefer current snack/night rate pair when it yields a unique match
+          if (historicalCandidates.length > 0) break;
+        }
+      }
+
+      if (historicalCandidates.length === 1) {
+        const matched = historicalCandidates[0];
+        storedAmountProvenance = matched.provenance;
+        snackAllowance = matched.snack;
+        nightAllowance = matched.night;
+        pureOtPay = roundCurrency(Math.max(0, storedAmount - matched.snack - matched.night));
         warnings.push('stored_amount_rate_mismatch');
+      } else {
+        // Unknown / legacy provenance: preserve stored value verbatim.
+        // Never subtract allowances from an unverified total, and never add unverified allowances on top.
+        storedAmountProvenance = 'unknown_legacy';
+        pureOtPay = storedAmount;
+        snackAllowance = 0;
+        nightAllowance = 0;
+        isUncertain = true;
+        warnings.push('unknown_stored_amount_provenance');
+        if (canVerifyAgainstExpected) {
+          warnings.push('stored_amount_rate_mismatch');
+        }
       }
     }
   }

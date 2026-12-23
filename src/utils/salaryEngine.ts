@@ -51,6 +51,7 @@ import {
   resolveEffectiveWageGrade,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
+  toFiniteNumberOrNull,
   toNonNegativeFinite,
 } from './salaryCore';
 import { resolveScheduleForCalculation } from './wageScheduleResolver';
@@ -240,15 +241,23 @@ export function calculateMonthSalary(
   const monthYear = `${safeYear}-${String(safeMonth).padStart(2, '0')}`;
   const calendarDaysInMonth = getDaysInCalendarMonth(safeMonth, safeYear);
 
+  const rawBaseSalary = toFiniteNumberOrNull(profile.base_salary);
+  const rawAttendanceBonus = toFiniteNumberOrNull(profile.attendance_bonus);
+  const rawDearnessAllowance = toFiniteNumberOrNull(profile.dearness_allowance);
+  const rawSnackBillRate = toFiniteNumberOrNull(profile.snack_bill_rate);
+  const rawNightBillRate = toFiniteNumberOrNull(profile.night_bill_rate);
+  const rawCustomOtRate = toFiniteNumberOrNull(profile.custom_ot_rate);
+  const rawContractBasicWage = toFiniteNumberOrNull(profile.contract_basic_wage);
+
   if (
     manualTargetBonus < 0 ||
     advanceDeduction < 0 ||
     otherDeduction < 0 ||
-    (typeof profile.base_salary === 'number' && profile.base_salary < 0) ||
-    (typeof profile.attendance_bonus === 'number' && profile.attendance_bonus < 0) ||
-    (typeof profile.dearness_allowance === 'number' && profile.dearness_allowance < 0) ||
-    (typeof profile.snack_bill_rate === 'number' && profile.snack_bill_rate < 0) ||
-    (typeof profile.night_bill_rate === 'number' && profile.night_bill_rate < 0)
+    (rawBaseSalary !== null && rawBaseSalary < 0) ||
+    (rawAttendanceBonus !== null && rawAttendanceBonus < 0) ||
+    (rawDearnessAllowance !== null && rawDearnessAllowance < 0) ||
+    (rawSnackBillRate !== null && rawSnackBillRate < 0) ||
+    (rawNightBillRate !== null && rawNightBillRate < 0)
   ) {
     warnings.push('negative_input_clamped');
   }
@@ -265,10 +274,7 @@ export function calculateMonthSalary(
         warnings.push(w);
       }
     }
-    const hasPositiveBaseSalary =
-      typeof profile.base_salary === 'number' &&
-      Number.isFinite(profile.base_salary) &&
-      profile.base_salary > 0;
+    const hasPositiveBaseSalary = rawBaseSalary !== null && rawBaseSalary > 0;
     if (scheduleRes.effectiveScheduleId && (wageScheduleId !== undefined || hasPositiveBaseSalary)) {
       resolvedScheduleId = scheduleRes.effectiveScheduleId;
     } else if (!scheduleRes.effectiveScheduleId) {
@@ -280,30 +286,24 @@ export function calculateMonthSalary(
   const effectiveGrade = resolveEffectiveWageGrade({
     grade: providedGrade,
     gradeId: profile.grade_id,
-    baseSalary: profile.base_salary,
+    baseSalary: rawBaseSalary !== null && rawBaseSalary > 0 ? rawBaseSalary : 0,
     wageScheduleId: resolvedScheduleId,
-    customOtRate: profile.custom_ot_rate,
+    customOtRate: rawCustomOtRate,
     employmentCategory: profile.employment_category,
   });
 
   const baseSalary =
-    typeof profile.base_salary === 'number' && Number.isFinite(profile.base_salary) && profile.base_salary > 0
-      ? roundCurrency(profile.base_salary)
+    rawBaseSalary !== null && rawBaseSalary > 0
+      ? roundCurrency(rawBaseSalary)
       : effectiveGrade
         ? calculateGrossFromGrade(effectiveGrade)
         : providedGrade
           ? calculateGrossFromGrade(providedGrade)
           : 0;
 
-  const dearnessAllowance = roundCurrency(toNonNegativeFinite(profile.dearness_allowance));
-  const hasExplicitCustomOt =
-    typeof profile.custom_ot_rate === 'number' &&
-    Number.isFinite(profile.custom_ot_rate) &&
-    profile.custom_ot_rate > 0;
-  const hasExplicitContractBasic =
-    typeof profile.contract_basic_wage === 'number' &&
-    Number.isFinite(profile.contract_basic_wage) &&
-    profile.contract_basic_wage > 0;
+  const dearnessAllowance = roundCurrency(toNonNegativeFinite(rawDearnessAllowance));
+  const hasExplicitCustomOt = rawCustomOtRate !== null && rawCustomOtRate > 0;
+  const hasExplicitContractBasic = rawContractBasicWage !== null && rawContractBasicWage > 0;
 
   let basicWage: number;
   let houseRent: number;
@@ -320,7 +320,7 @@ export function calculateMonthSalary(
     food = roundCurrency(toNonNegativeFinite(effectiveGrade.food));
     hourlyOtRate = calculateHourlyOtRate(
       basicWage,
-      profile.custom_ot_rate,
+      rawCustomOtRate,
       dearnessAllowance
     );
   } else if (isEmployeeCategory) {
@@ -338,7 +338,7 @@ export function calculateMonthSalary(
     food = 0;
 
     if (hasExplicitContractBasic) {
-      basicWage = roundCurrency(profile.contract_basic_wage as number);
+      basicWage = roundCurrency(rawContractBasicWage as number);
     } else {
       basicWage = 0;
       if (baseSalary > 0 && !warnings.includes('employee_contract_basic_missing')) {
@@ -349,7 +349,7 @@ export function calculateMonthSalary(
     // NEVER infer Worker statutory (/208 * 2) OT eligibility from an Employee's Basic Wage.
     // A zero rate here means "not configured / unknown", NOT proof of legal non-entitlement.
     if (hasExplicitCustomOt) {
-      hourlyOtRate = roundCurrency(profile.custom_ot_rate as number);
+      hourlyOtRate = roundCurrency(rawCustomOtRate as number);
     } else {
       hourlyOtRate = 0;
       if (!warnings.includes('employee_ot_requires_contract_info')) {
@@ -367,21 +367,17 @@ export function calculateMonthSalary(
     }
     hourlyOtRate = calculateHourlyOtRate(
       basicWage,
-      profile.custom_ot_rate,
+      rawCustomOtRate,
       dearnessAllowance
     );
   }
   const profileSnackRate =
-    typeof profile.snack_bill_rate === 'number' &&
-    Number.isFinite(profile.snack_bill_rate) &&
-    profile.snack_bill_rate >= 0
-      ? profile.snack_bill_rate
+    rawSnackBillRate !== null && rawSnackBillRate >= 0
+      ? rawSnackBillRate
       : DEFAULT_SNACK_BILL_BDT;
   const profileNightRate =
-    typeof profile.night_bill_rate === 'number' &&
-    Number.isFinite(profile.night_bill_rate) &&
-    profile.night_bill_rate >= 0
-      ? profile.night_bill_rate
+    rawNightBillRate !== null && rawNightBillRate >= 0
+      ? rawNightBillRate
       : DEFAULT_NIGHT_BILL_BDT;
   const monthRefDate = `${monthYear}-01`;
   const monthWorkplaceSettings =

@@ -247,18 +247,22 @@ export const HistoryPage: React.FC = () => {
     [holidayEvents, activeUserId]
   );
 
+  const rawSnackRate =
+    profile.snack_bill_rate !== null && profile.snack_bill_rate !== undefined && String(profile.snack_bill_rate).trim() !== ''
+      ? Number(profile.snack_bill_rate)
+      : NaN;
   const snackRate =
-    typeof profile.snack_bill_rate === 'number' &&
-    Number.isFinite(profile.snack_bill_rate) &&
-    profile.snack_bill_rate >= 0
-      ? profile.snack_bill_rate
+    Number.isFinite(rawSnackRate) && rawSnackRate >= 0
+      ? rawSnackRate
       : DEFAULT_SNACK_BILL_BDT;
 
+  const rawNightRate =
+    profile.night_bill_rate !== null && profile.night_bill_rate !== undefined && String(profile.night_bill_rate).trim() !== ''
+      ? Number(profile.night_bill_rate)
+      : NaN;
   const nightRate =
-    typeof profile.night_bill_rate === 'number' &&
-    Number.isFinite(profile.night_bill_rate) &&
-    profile.night_bill_rate >= 0
-      ? profile.night_bill_rate
+    Number.isFinite(rawNightRate) && rawNightRate >= 0
+      ? rawNightRate
       : DEFAULT_NIGHT_BILL_BDT;
 
   // Monthly grouped chronological daily logs (newest month first)

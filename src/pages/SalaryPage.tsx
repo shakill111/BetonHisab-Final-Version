@@ -11,7 +11,13 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
 import { evaluateFestivalHolidayDutyMonth } from '../utils/festivalHolidayEngine';
-import { matchesScopedUser, reconcileMonthlyPaySlips } from '../utils/salaryCore';
+import {
+  matchesScopedUser,
+  reconcileMonthlyPaySlips,
+  roundCurrency,
+  toFiniteNumberOrNull,
+  toNonNegativeFinite,
+} from '../utils/salaryCore';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
 import {
   formatCurrencyBDT,
@@ -219,16 +225,26 @@ export const SalaryPage: React.FC = () => {
     const saved = slipByMonth.get(activeMonthYear);
 
     if (saved && saved.locked !== false) {
-      const targetBonus = saved.target_bonus ?? 0;
-      const adv = saved.advance_deduction ?? saved.deductions;
-      const oth = saved.other_deduction ?? 0;
-      const grossEarnings =
-        saved.basic_salary +
-        saved.ot_amount +
-        saved.allowances +
-        saved.attendance_bonus +
-        targetBonus +
-        saved.festival_bonus;
+      const basicSalary = toNonNegativeFinite(saved.basic_salary, 0);
+      const otAmount = toNonNegativeFinite(saved.ot_amount, 0);
+      const allowances = toNonNegativeFinite(saved.allowances, 0);
+      const attendanceBonus = toNonNegativeFinite(saved.attendance_bonus, 0);
+      const targetBonus = toNonNegativeFinite(saved.target_bonus, 0);
+      const festivalBonus = toNonNegativeFinite(saved.festival_bonus, 0);
+      const deductions = toNonNegativeFinite(saved.deductions, 0);
+      const adv =
+        toFiniteNumberOrNull(saved.advance_deduction) !== null
+          ? toNonNegativeFinite(saved.advance_deduction, 0)
+          : deductions;
+      const oth = toNonNegativeFinite(saved.other_deduction, 0);
+      const grossEarnings = roundCurrency(
+        basicSalary +
+          otAmount +
+          allowances +
+          attendanceBonus +
+          targetBonus +
+          festivalBonus
+      );
 
       return {
         monthYear: activeMonthYear,
@@ -243,22 +259,22 @@ export const SalaryPage: React.FC = () => {
           ? `${saved.designation} · ${saved.grade_name ?? gradeName}`
           : (saved.grade_name ?? gradeName),
         joinDate: saved.join_date ?? profile.join_date,
-        baseSalary: saved.basic_salary,
-        otHours: saved.ot_hours ?? 0,
-        otAmount: saved.ot_amount,
-        allowances: saved.allowances,
-        attendanceBonus: saved.attendance_bonus,
+        baseSalary: basicSalary,
+        otHours: toNonNegativeFinite(saved.ot_hours, 0),
+        otAmount,
+        allowances,
+        attendanceBonus,
         targetBonus,
-        festivalBonus: saved.festival_bonus,
+        festivalBonus,
         advanceDeduction: adv,
         otherDeduction: oth,
-        totalDeductions: saved.deductions,
+        totalDeductions: deductions,
         grossEarnings,
-        netPay: saved.net_salary,
+        netPay: toNonNegativeFinite(saved.net_salary, 0),
         isLocked: true,
         isCurrentMonth: activeMonthYear === currentMonthYear,
-        presentDays: saved.present_days ?? 26,
-        absentDays: saved.absent_days ?? 0,
+        presentDays: toNonNegativeFinite(saved.present_days, 26),
+        absentDays: toNonNegativeFinite(saved.absent_days, 0),
       };
     }
 
@@ -266,8 +282,7 @@ export const SalaryPage: React.FC = () => {
     const hasSavedUnlockedTargetBonus =
       saved !== undefined &&
       saved.locked === false &&
-      typeof saved.target_bonus === 'number' &&
-      Number.isFinite(saved.target_bonus);
+      toFiniteNumberOrNull(saved.target_bonus) !== null;
     const calc = calculateMonthSalary(activeUserId, mo, yr, {
       profile,
       grade: activeGrade,

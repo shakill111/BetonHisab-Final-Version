@@ -33,6 +33,7 @@ import {
   resolveEffectiveHourlyOtRate,
   resolveOvertimeEntryBreakdown,
   roundCurrency,
+  toFiniteNumberOrNull,
   toNonNegativeFinite,
 } from './salaryCore';
 import {
@@ -1750,27 +1751,27 @@ export function reconcileAppDataForSettlement(params: {
   const basicWage = Math.max(0, roundCurrency(grade.basic_wage));
   const dearnessAllowance = Math.max(0, roundCurrency(profile.dearness_allowance ?? 0));
   const gradeGross = calculateGrossFromGrade(grade);
+  const rawBaseSalary = toFiniteNumberOrNull(profile.base_salary);
+  const rawCustomOtRate = toFiniteNumberOrNull(profile.custom_ot_rate);
+  const rawSnackRate = toFiniteNumberOrNull(profile.snack_bill_rate);
+  const rawNightRate = toFiniteNumberOrNull(profile.night_bill_rate);
   const grossSalary =
-    typeof profile.base_salary === 'number' && profile.base_salary > 0
-      ? roundCurrency(profile.base_salary)
+    rawBaseSalary !== null && rawBaseSalary > 0
+      ? roundCurrency(rawBaseSalary)
       : gradeGross;
   const hourlyOtRate = resolveEffectiveHourlyOtRate({
     basicWage,
-    customOtRate: profile.custom_ot_rate,
+    customOtRate: rawCustomOtRate,
     dearnessAllowance,
     isContractualUnverified: grade.is_contractual_unverified,
   });
   const snackRate =
-    typeof profile.snack_bill_rate === 'number' &&
-    Number.isFinite(profile.snack_bill_rate) &&
-    profile.snack_bill_rate >= 0
-      ? profile.snack_bill_rate
+    rawSnackRate !== null && rawSnackRate >= 0
+      ? rawSnackRate
       : DEFAULT_SNACK_BILL_BDT;
   const nightRate =
-    typeof profile.night_bill_rate === 'number' &&
-    Number.isFinite(profile.night_bill_rate) &&
-    profile.night_bill_rate >= 0
-      ? profile.night_bill_rate
+    rawNightRate !== null && rawNightRate >= 0
+      ? rawNightRate
       : DEFAULT_NIGHT_BILL_BDT;
 
   const inRange = (isoDate: string): boolean => {

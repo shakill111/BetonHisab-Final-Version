@@ -42,7 +42,11 @@ import {
   resolveAllowanceRatesForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
-import { reconcileMonthlyPaySlips, scopeRecordsByOwner } from '../utils/salaryCore';
+import {
+  reconcileMonthlyPaySlips,
+  scopeRecordsByOwner,
+  toFiniteNumberOrNull,
+} from '../utils/salaryCore';
 import {
   formatCurrencyBDT,
   formatDateLocalized,
@@ -131,18 +135,16 @@ export const DashboardPage: React.FC = () => {
 
   const presentDays = payroll.presentDays;
 
+  const rawSnackRate = toFiniteNumberOrNull(profile.snack_bill_rate);
   const snackRate =
-    typeof profile.snack_bill_rate === 'number' &&
-    Number.isFinite(profile.snack_bill_rate) &&
-    profile.snack_bill_rate >= 0
-      ? profile.snack_bill_rate
+    rawSnackRate !== null && rawSnackRate >= 0
+      ? rawSnackRate
       : DEFAULT_SNACK_BILL_BDT;
 
+  const rawNightRate = toFiniteNumberOrNull(profile.night_bill_rate);
   const nightRate =
-    typeof profile.night_bill_rate === 'number' &&
-    Number.isFinite(profile.night_bill_rate) &&
-    profile.night_bill_rate >= 0
-      ? profile.night_bill_rate
+    rawNightRate !== null && rawNightRate >= 0
+      ? rawNightRate
       : DEFAULT_NIGHT_BILL_BDT;
 
   const lifetimeOtSummary = useMemo(() => {
@@ -278,6 +280,55 @@ export const DashboardPage: React.FC = () => {
   const monthSnackPay = payroll.snackAllowance;
   const monthNightPay = payroll.nightAllowance;
   const monthOtTotalTaka = roundCurrency(payroll.otAmount + payroll.snackAndNightAllowances);
+  const monthHasUncertainAllowanceFlags = useMemo(() => {
+    if (payroll.uncertainOtDates.length === 0) return false;
+    const uncertainSet = new Set(payroll.uncertainOtDates);
+    return scopeRecordsByOwner(overtime, activeUserId).some(
+      (entry) =>
+        entry.date.startsWith(currentMonth) &&
+        uncertainSet.has(entry.date) &&
+        Boolean(entry.snack_bill || entry.night_bill)
+    );
+  }, [activeUserId, currentMonth, overtime, payroll.uncertainOtDates]);
+  const monthOtRateMatches =
+    payroll.totalOtHours > 0 &&
+    Math.abs(roundCurrency(payroll.hourlyOtRate * payroll.totalOtHours) - payroll.otAmount) <= 0.1;
+  const monthEffectiveSnackRate =
+    payroll.snackBillCount > 0 ? roundCurrency(monthSnackPay / payroll.snackBillCount) : snackRate;
+  const monthSnackRateMatches =
+    payroll.snackBillCount > 0 &&
+    Math.abs(roundCurrency(monthEffectiveSnackRate * payroll.snackBillCount) - monthSnackPay) <= 0.01;
+  const monthEffectiveNightRate =
+    payroll.nightBillCount > 0 ? roundCurrency(monthNightPay / payroll.nightBillCount) : nightRate;
+  const monthNightRateMatches =
+    payroll.nightBillCount > 0 &&
+    Math.abs(roundCurrency(monthEffectiveNightRate * payroll.nightBillCount) - monthNightPay) <= 0.01;
+  const lifetimeOtRateMatches =
+    lifetimeOtSummary.totalHours > 0 &&
+    Math.abs(
+      roundCurrency(lifetimeOtSummary.hourlyOtRate * lifetimeOtSummary.totalHours) -
+        lifetimeOtSummary.otPayOnly
+    ) <= 0.1;
+  const lifetimeEffectiveSnackRate =
+    lifetimeOtSummary.snackCount > 0
+      ? roundCurrency(lifetimeOtSummary.snackPay / lifetimeOtSummary.snackCount)
+      : lifetimeOtSummary.snackRate;
+  const lifetimeSnackRateMatches =
+    lifetimeOtSummary.snackCount > 0 &&
+    Math.abs(
+      roundCurrency(lifetimeEffectiveSnackRate * lifetimeOtSummary.snackCount) -
+        lifetimeOtSummary.snackPay
+    ) <= 0.01;
+  const lifetimeEffectiveNightRate =
+    lifetimeOtSummary.nightCount > 0
+      ? roundCurrency(lifetimeOtSummary.nightPay / lifetimeOtSummary.nightCount)
+      : lifetimeOtSummary.nightRate;
+  const lifetimeNightRateMatches =
+    lifetimeOtSummary.nightCount > 0 &&
+    Math.abs(
+      roundCurrency(lifetimeEffectiveNightRate * lifetimeOtSummary.nightCount) -
+        lifetimeOtSummary.nightPay
+    ) <= 0.01;
   const salaryNetAdjustments = roundCurrency(
     payroll.holidayDutyBonus +
       payroll.festivalCompensationConfirmed +
@@ -497,8 +548,12 @@ export const DashboardPage: React.FC = () => {
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
-                    {formatCompactMetric(payroll.hourlyOtRate, 2)}×
-                    {formatCompactMetric(payroll.totalOtHours, 1)}=
+                    {monthOtRateMatches && (
+                      <>
+                        {formatCompactMetric(payroll.hourlyOtRate, 2)}×
+                        {formatCompactMetric(payroll.totalOtHours, 1)}=
+                      </>
+                    )}
                     <span className="font-extrabold text-[var(--text-primary)]">
                       {formatCurrencyBDT(payroll.otAmount, language)}
                     </span>
@@ -511,8 +566,14 @@ export const DashboardPage: React.FC = () => {
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
-                      {formatCompactMetric(snackRate, 0)}×
-                      {formatNumberLocalized(payroll.snackBillCount, language)}=
+                      {monthSnackRateMatches ? (
+                        <>
+                          {formatCompactMetric(monthEffectiveSnackRate, 2)}×
+                          {formatNumberLocalized(payroll.snackBillCount, language)}=
+                        </>
+                      ) : (
+                        <>×{formatNumberLocalized(payroll.snackBillCount, language)}=</>
+                      )}
                       <span className="font-extrabold text-[var(--text-primary)]">
                         {formatCurrencyBDT(monthSnackPay, language)}
                       </span>
@@ -526,8 +587,14 @@ export const DashboardPage: React.FC = () => {
                       {t('dashboard.nightTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
-                      {formatCompactMetric(nightRate, 0)}×
-                      {formatNumberLocalized(payroll.nightBillCount, language)}=
+                      {monthNightRateMatches ? (
+                        <>
+                          {formatCompactMetric(monthEffectiveNightRate, 2)}×
+                          {formatNumberLocalized(payroll.nightBillCount, language)}=
+                        </>
+                      ) : (
+                        <>×{formatNumberLocalized(payroll.nightBillCount, language)}=</>
+                      )}
                       <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
                         {formatCurrencyBDT(monthNightPay, language)}
                       </span>
@@ -535,22 +602,33 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 )}
 
-                {payroll.snackBillCount === 0 && payroll.nightBillCount === 0 && (
-                  <p className="text-[8.5px] sm:text-[9.5px] font-medium text-[var(--text-muted)]">
-                    {t('dashboard.noSnackNightYet')}
-                  </p>
-                )}
+                {payroll.snackBillCount === 0 &&
+                  payroll.nightBillCount === 0 &&
+                  !monthHasUncertainAllowanceFlags && (
+                    <p className="text-[8.5px] sm:text-[9.5px] font-medium text-[var(--text-muted)]">
+                      {t('dashboard.noSnackNightYet')}
+                    </p>
+                  )}
               </div>
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-[#75E900]/25 dark:border-[#B8FF35]/20 w-full flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
-              {t('dashboard.totalOtCombinedLabel')}
-            </span>
-            <span className="text-[11px] sm:text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
-              {formatCurrencyBDT(monthOtTotalTaka, language)}
-            </span>
+          <div className="mt-2 pt-1.5 border-t border-[#75E900]/25 dark:border-[#B8FF35]/20 w-full space-y-0.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
+                {t('dashboard.totalOtCombinedLabel')}
+              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
+                {formatCurrencyBDT(monthOtTotalTaka, language)}
+              </span>
+            </div>
+            {payroll.uncertainOtDates.length > 0 && (
+              <p className="text-[8px] sm:text-[9px] font-semibold text-[#C85A00] dark:text-[#FDBA74] tabular-nums leading-tight">
+                {t('dashboard.uncertainOtHint', {
+                  count: formatNumberLocalized(payroll.uncertainOtDates.length, language),
+                })}
+              </p>
+            )}
           </div>
         </motion.button>
 
@@ -824,8 +902,12 @@ export const DashboardPage: React.FC = () => {
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
-                    {formatCompactMetric(lifetimeOtSummary.hourlyOtRate, 2)}×
-                    {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}=
+                    {lifetimeOtRateMatches && (
+                      <>
+                        {formatCompactMetric(lifetimeOtSummary.hourlyOtRate, 2)}×
+                        {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}=
+                      </>
+                    )}
                     <span className="font-extrabold text-[var(--text-primary)]">
                       {formatCurrencyBDT(lifetimeOtSummary.otPayOnly, language)}
                     </span>
@@ -838,8 +920,14 @@ export const DashboardPage: React.FC = () => {
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
-                      {formatCompactMetric(lifetimeOtSummary.snackRate, 0)}×
-                      {formatNumberLocalized(lifetimeOtSummary.snackCount, language)}=
+                      {lifetimeSnackRateMatches ? (
+                        <>
+                          {formatCompactMetric(lifetimeEffectiveSnackRate, 2)}×
+                          {formatNumberLocalized(lifetimeOtSummary.snackCount, language)}=
+                        </>
+                      ) : (
+                        <>×{formatNumberLocalized(lifetimeOtSummary.snackCount, language)}=</>
+                      )}
                       <span className="font-extrabold text-[var(--text-primary)]">
                         {formatCurrencyBDT(lifetimeOtSummary.snackPay, language)}
                       </span>
@@ -865,8 +953,14 @@ export const DashboardPage: React.FC = () => {
                   <span className="font-medium text-[var(--text-secondary)]">
                     {lifetimeOtSummary.nightCount > 0 ? (
                       <>
-                        {formatCompactMetric(lifetimeOtSummary.nightRate, 0)}×
-                        {formatNumberLocalized(lifetimeOtSummary.nightCount, language)}=
+                        {lifetimeNightRateMatches ? (
+                          <>
+                            {formatCompactMetric(lifetimeEffectiveNightRate, 2)}×
+                            {formatNumberLocalized(lifetimeOtSummary.nightCount, language)}=
+                          </>
+                        ) : (
+                          <>×{formatNumberLocalized(lifetimeOtSummary.nightCount, language)}=</>
+                        )}
                         <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
                           {formatCurrencyBDT(lifetimeOtSummary.nightPay, language)}
                         </span>

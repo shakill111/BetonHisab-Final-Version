@@ -33,6 +33,7 @@ import {
   resolveEffectiveHourlyOtRate,
   calculateDailyOtAmount,
   evaluateAttendanceBonus,
+  toFiniteNumberOrNull,
   evaluateOtHours,
   evaluateTargetBonus,
   resolveOvertimeEntryBreakdown,
@@ -601,13 +602,15 @@ export function calculateLifetimeOtSummary(params: {
   hasGrade?: boolean;
 }): LifetimeOtSummary {
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
+  const rawSnackRate = toFiniteNumberOrNull(params.snackRate);
+  const rawNightRate = toFiniteNumberOrNull(params.nightRate);
   const safeSnackRate =
-    typeof params.snackRate === 'number' && Number.isFinite(params.snackRate) && params.snackRate >= 0
-      ? params.snackRate
+    rawSnackRate !== null && rawSnackRate >= 0
+      ? rawSnackRate
       : DEFAULT_SNACK_BILL_BDT;
   const safeNightRate =
-    typeof params.nightRate === 'number' && Number.isFinite(params.nightRate) && params.nightRate >= 0
-      ? params.nightRate
+    rawNightRate !== null && rawNightRate >= 0
+      ? rawNightRate
       : DEFAULT_NIGHT_BILL_BDT;
   const versions = params.workplaceSettingsVersions ?? [];
 
