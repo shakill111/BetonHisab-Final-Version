@@ -25,7 +25,10 @@ import {
   classifyWorkerAgeForDate,
   resolveSection117EarnedLeaveRule,
 } from '../utils/leaveHolidayEngine';
-import { createBlankWorkplaceSettingsVersion } from '../utils/workplaceSettingsResolver';
+import {
+  canModifyCompensationVersion,
+  createBlankWorkplaceSettingsVersion,
+} from '../utils/workplaceSettingsResolver';
 
 function provenanceLabel(prov: ConfigProvenance, bn: boolean): string {
   switch (prov) {
@@ -269,11 +272,16 @@ export const WorkplaceSettingsSection: React.FC = () => {
       return;
     }
 
-    const base = createBlankWorkplaceSettingsVersion({
-      id: editingId ?? `wps-${Date.now()}`,
-      effectiveFrom: cleanFrom,
-      weeklyOffDay,
-    });
+    const existingVer = editingId
+      ? workplaceSettingsVersions.find((v) => v.id === editingId) ?? null
+      : null;
+    const base =
+      existingVer ??
+      createBlankWorkplaceSettingsVersion({
+        id: editingId ?? `wps-${Date.now()}`,
+        effectiveFrom: cleanFrom,
+        weeklyOffDay,
+      });
 
     const parsedHours = hoursRes.value;
     const parsedBreak = breakRes.value;
@@ -287,6 +295,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
     const version: WorkplaceSettingsVersion = {
       ...base,
+      effective_from: cleanFrom,
       effective_to: cleanTo || null,
       shift_start: shiftStart.trim() || null,
       shift_end: shiftEnd.trim() || null,
@@ -309,11 +318,39 @@ export const WorkplaceSettingsSection: React.FC = () => {
         adhoc_interim_label: adhocLabel.trim(),
         adhoc_interim_provenance: parsedAdhoc !== null ? 'user_entered' : 'unverified',
         source_note: sourceNote.trim(),
-        verification_status: 'unverified',
+        verification_status: existingVer ? existingVer.compensation.verification_status : 'unverified',
       },
     };
 
-    saveWorkplaceSettingsVersion(version);
+    if (existingVer) {
+      const modCheck = canModifyCompensationVersion({
+        existingVersion: existingVer,
+        nextVersion: version,
+        overtimeRecords: [],
+      });
+      if (!modCheck.canModify) {
+        toast.error(
+          bn
+            ? 'সংরক্ষিত ইতিহাসের সাথে যুক্ত নিয়মের তারিখ/রেট পরিবর্তন করা যাবে না। নতুন কার্যকর তারিখ দিয়ে একটি নতুন নিয়ম তৈরি করুন।'
+            : 'Cannot alter dates/rates of a protected historical rule. Create a new rule with a new effective date.'
+        );
+        return;
+      }
+    }
+
+    const saveRes = saveWorkplaceSettingsVersion(version);
+    if (saveRes && saveRes.ok === false) {
+      toast.error(
+        saveRes.reason === 'overlaps_locked_payslip'
+          ? bn
+            ? `লক করা পে-স্লিপ (${(saveRes.lockedPaySlipMonths ?? []).join(', ')}) থাকায় এই নিয়ম পরিবর্তন করা যাবে না।`
+            : `Cannot modify: overlaps locked pay slip month(s): ${(saveRes.lockedPaySlipMonths ?? []).join(', ')}.`
+          : bn
+            ? `এই নিয়মটি ${saveRes.referencedOvertimeCount ?? 0}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় পরিবর্তন করা যাবে না।`
+            : `Cannot modify: referenced by ${saveRes.referencedOvertimeCount ?? 0} historical overtime record(s).`
+      );
+      return;
+    }
     toast.success(
       bn
         ? 'নতুন কার্যকর সেটিংস সংরক্ষিত হয়েছে (আগের ইতিহাস অপরিবর্তিত)'

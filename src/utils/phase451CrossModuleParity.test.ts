@@ -76,6 +76,7 @@ const baseProfile = (overrides: Partial<WorkerProfile> = {}): WorkerProfile =>
 
 function makeVersion(params: {
   id: string;
+  userId?: string;
   effectiveFrom: string;
   effectiveTo?: string | null;
   weeklyOffDay?: number;
@@ -89,6 +90,7 @@ function makeVersion(params: {
   });
   return {
     ...base,
+    user_id: params.userId ?? USER_A,
     effective_to: params.effectiveTo ?? null,
     allowances: {
       ...base.allowances,

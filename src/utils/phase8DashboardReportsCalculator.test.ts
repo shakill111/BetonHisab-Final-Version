@@ -73,6 +73,7 @@ const BASE_PROFILE: WorkerProfile = {
 const SETTINGS_V1: WorkplaceSettingsVersion[] = [
   {
     id: 'wps-2026-h1',
+    user_id: WORKER_ID,
     effective_from: '2026-01-01',
     effective_to: '2026-06-30',
     shift_start: '08:00',
@@ -107,6 +108,7 @@ const SETTINGS_V1: WorkplaceSettingsVersion[] = [
   },
   {
     id: 'wps-2026-h2',
+    user_id: WORKER_ID,
     effective_from: '2026-07-01',
     effective_to: null,
     shift_start: '09:00',

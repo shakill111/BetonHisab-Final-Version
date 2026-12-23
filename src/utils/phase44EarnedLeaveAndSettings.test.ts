@@ -492,6 +492,7 @@ test('P44-15: Unverified wage components and ad-hoc allowances stay separate fro
   // Verify salaryEngine keeps adhocInterimAllowance separate from basicWage & dearnessAllowance
   const v: WorkplaceSettingsVersion = {
     ...createBlankWorkplaceSettingsVersion({ id: 'v-adhoc', effectiveFrom: '2026-01-01' }),
+    user_id: 'u-p44',
     compensation: {
       wage_basis: 'contractual',
       wage_basis_provenance: 'user_entered',
@@ -523,6 +524,7 @@ test('P44-16: Monthly Salary, Leave Calendar, and Final Settlement share the exa
   const versions: WorkplaceSettingsVersion[] = [
     {
       ...createBlankWorkplaceSettingsVersion({ id: 'v-sync', effectiveFrom: '2026-05-01' }),
+      user_id: 'u-p44',
       allowances: {
         snack_bill_amount: 55,
         snack_bill_provenance: 'user_entered',

@@ -13,6 +13,7 @@ import type {
 import {
   type MonthCompensationPeriod,
   detectMidMonthCompensationChanges,
+  filterVersionsByOwner,
   resolveAllowanceRatesForDate,
   resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
@@ -80,7 +81,8 @@ export type PayrollValidationWarning =
   | 'festival_substitute_holiday_pending'
   | 'festival_compensation_unverified'
   | 'mid_month_salary_change_policy_required'
-  | 'mid_month_bonus_change_policy_required';
+  | 'mid_month_bonus_change_policy_required'
+  | 'historical_compensation_incomplete';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -249,9 +251,46 @@ export function calculateMonthSalary(
   const monthYear = `${safeYear}-${String(safeMonth).padStart(2, '0')}`;
   const calendarDaysInMonth = getDaysInCalendarMonth(safeMonth, safeYear);
 
-  const rawBaseSalary = toFiniteNumberOrNull(profile.base_salary);
-  const rawAttendanceBonus = toFiniteNumberOrNull(profile.attendance_bonus);
-  const rawDearnessAllowance = toFiniteNumberOrNull(profile.dearness_allowance);
+  const scopedVersions = filterVersionsByOwner(workplaceSettingsVersions, userId);
+
+  const midMonthAnalysisEarly = detectMidMonthCompensationChanges({
+    versions: scopedVersions,
+    monthYear,
+    userId,
+  });
+  const monthRefComp =
+    !midMonthAnalysisEarly.hasMidMonthChange && scopedVersions.length > 0
+      ? resolveCompensationForDate({
+          versions: scopedVersions,
+          referenceDate: `${monthYear}-01`,
+          userId,
+          profileFallback: profile,
+          gradeFallback: providedGrade
+            ? {
+                basic_wage: providedGrade.basic_wage,
+                house_rent: providedGrade.house_rent,
+                medical: providedGrade.medical,
+                conveyance: providedGrade.conveyance,
+                food: providedGrade.food,
+                is_contractual_unverified: providedGrade.is_contractual_unverified,
+              }
+            : null,
+          defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+          defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+        })
+      : null;
+  const hasCompleteMonthVersion =
+    monthRefComp?.snapshotCompleteness === 'complete_snapshot';
+
+  const rawBaseSalary = hasCompleteMonthVersion && monthRefComp.baseSalary !== null
+    ? monthRefComp.baseSalary
+    : toFiniteNumberOrNull(profile.base_salary);
+  const rawAttendanceBonus = hasCompleteMonthVersion && monthRefComp.attendanceBonus !== null
+    ? monthRefComp.attendanceBonus
+    : toFiniteNumberOrNull(profile.attendance_bonus);
+  const rawDearnessAllowance = hasCompleteMonthVersion
+    ? monthRefComp.dearnessAllowance
+    : toFiniteNumberOrNull(profile.dearness_allowance);
   const rawSnackBillRate = toFiniteNumberOrNull(profile.snack_bill_rate);
   const rawNightBillRate = toFiniteNumberOrNull(profile.night_bill_rate);
   const rawCustomOtRate = toFiniteNumberOrNull(profile.custom_ot_rate);
@@ -389,16 +428,16 @@ export function calculateMonthSalary(
       : DEFAULT_NIGHT_BILL_BDT;
   const monthRefDate = `${monthYear}-01`;
   const monthWorkplaceSettings =
-    workplaceSettingsVersions.length > 0
+    scopedVersions.length > 0
       ? resolveWorkplaceSettingsForDate({
-          versions: workplaceSettingsVersions,
+          versions: scopedVersions,
           referenceDate: monthRefDate,
           profileFallback: profile,
           defaultWeeklyOffDay: weeklyOffDay,
         })
       : null;
   const monthRates = resolveAllowanceRatesForDate({
-    versions: workplaceSettingsVersions,
+    versions: scopedVersions,
     referenceDate: monthRefDate,
     profileSnackRate,
     profileNightRate,
@@ -458,7 +497,7 @@ export function calculateMonthSalary(
 
   for (const att of uniqueAttendance) {
     const attWeeklyOffDay = resolveWeeklyOffDayForDate({
-      versions: workplaceSettingsVersions,
+      versions: scopedVersions,
       referenceDate: att.date,
       defaultWeeklyOffDay: weeklyOffDay,
     });
@@ -477,9 +516,9 @@ export function calculateMonthSalary(
   for (const entry of uniqueOvertime) {
     const attForDate = attByDate.get(entry.date);
     const entryComp =
-      workplaceSettingsVersions.length > 0
+      scopedVersions.length > 0
         ? resolveCompensationForDate({
-            versions: workplaceSettingsVersions,
+            versions: scopedVersions,
             referenceDate: entry.date,
             userId,
             profileFallback: profile,
@@ -498,9 +537,9 @@ export function calculateMonthSalary(
           })
         : null;
     const entryRates =
-      workplaceSettingsVersions.length > 0
+      scopedVersions.length > 0
         ? resolveAllowanceRatesForDate({
-            versions: workplaceSettingsVersions,
+            versions: scopedVersions,
             referenceDate: entry.date,
             profileSnackRate,
             profileNightRate,
@@ -516,6 +555,13 @@ export function calculateMonthSalary(
       mode: otCalculationMode,
       hasGrade: Boolean(effectiveGrade),
     });
+    if (
+      entryComp?.policyRequired &&
+      resolved.rateProvenance !== 'snapshot_verified' &&
+      !warnings.includes('historical_compensation_incomplete')
+    ) {
+      warnings.push('historical_compensation_incomplete');
+    }
     otBreakdownsByDate[entry.date] = resolved;
 
     rawOtHours += resolved.rawHours;
@@ -550,7 +596,7 @@ export function calculateMonthSalary(
     }
 
     const entryWeeklyOffDay = resolveWeeklyOffDayForDate({
-      versions: workplaceSettingsVersions,
+      versions: scopedVersions,
       referenceDate: entry.date,
       defaultWeeklyOffDay: weeklyOffDay,
     });
@@ -663,7 +709,10 @@ export function calculateMonthSalary(
   );
 
   const attendanceBonusEval = evaluateAttendanceBonus({
-    configuredAmount: profile.attendance_bonus,
+    configuredAmount:
+      hasCompleteMonthVersion && monthRefComp.attendanceBonus !== null
+        ? monthRefComp.attendanceBonus
+        : profile.attendance_bonus,
     qualifyingPresentDays: presentDays,
     absentDays,
     minPresentDays: attendanceBonusMinPresentDays,
@@ -673,12 +722,21 @@ export function calculateMonthSalary(
   const attendanceBonus = attendanceBonusEval.amount;
 
   const targetBonusEval = evaluateTargetBonus({
-    configuredAmount: manualTargetBonus,
+    configuredAmount:
+      hasCompleteMonthVersion && monthRefComp.targetBonus !== null
+        ? monthRefComp.targetBonus
+        : manualTargetBonus,
     explicitEligible: targetBonusEligible,
   });
   const targetBonus = targetBonusEval.amount;
   const festivalBonus = includeFestivalBonus
-    ? roundCurrency(toNonNegativeFinite(profile.festival_bonus))
+    ? roundCurrency(
+        toNonNegativeFinite(
+          hasCompleteMonthVersion && monthRefComp.festivalBonus !== null
+            ? monthRefComp.festivalBonus
+            : profile.festival_bonus
+        )
+      )
     : 0;
 
   const absentDateSet = new Set(
@@ -711,11 +769,7 @@ export function calculateMonthSalary(
   );
   const netPay = roundCurrency(Math.max(0, grossEarnings - deductions));
 
-  const midMonthAnalysis = detectMidMonthCompensationChanges({
-    versions: workplaceSettingsVersions,
-    monthYear,
-    userId,
-  });
+  const midMonthAnalysis = midMonthAnalysisEarly;
   const hasMidMonthSalaryChange = midMonthAnalysis.salaryChanged;
   const hasMidMonthBonusChange =
     midMonthAnalysis.attendanceBonusChanged ||

@@ -46,8 +46,11 @@ import type {
 import {
   OVERTIME_CALCULATION_VERSION,
   type ResolvedWorkplaceSettings,
+  bindLegacyLocalVersionsToOwner,
   canDeleteCompensationVersion,
+  canModifyCompensationVersion,
   createCompensationVersionFromProfileChange,
+  filterCloudVersionsByOwner,
   hasCompensationProfileChanged,
   loadUserDobFromStorage,
   loadWorkplaceSettingsVersions,
@@ -491,7 +494,12 @@ interface AppContextValue {
   leavePolicy: LeavePolicySettings;
   workplaceSettingsVersions: WorkplaceSettingsVersion[];
   activeWorkplaceSettings: ResolvedWorkplaceSettings;
-  saveWorkplaceSettingsVersion: (version: WorkplaceSettingsVersion) => void;
+  saveWorkplaceSettingsVersion: (version: WorkplaceSettingsVersion) => {
+    ok: boolean;
+    reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
+    referencedOvertimeCount?: number;
+    lockedPaySlipMonths?: string[];
+  };
   deleteWorkplaceSettingsVersion: (versionId: string) => {
     ok: boolean;
     blockedByReferences?: number;
@@ -749,7 +757,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return;
     }
-    const nextVersions = loadWorkplaceSettingsVersions(activeUserIdForSettings);
+    const nextVersions = bindLegacyLocalVersionsToOwner(
+      loadWorkplaceSettingsVersions(activeUserIdForSettings),
+      activeUserIdForSettings
+    ).owned;
     setWorkplaceSettingsVersions(nextVersions);
     workplaceSettingsRef.current = nextVersions;
     const storedDob = loadUserDobFromStorage(activeUserIdForSettings);
@@ -769,41 +780,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     []
   );
 
-  const saveWorkplaceSettingsVersion = useCallback((version: WorkplaceSettingsVersion) => {
-    const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
-    if (!uid) return;
-    const stamped: WorkplaceSettingsVersion = {
-      ...version,
-      user_id: uid,
-      updated_at: new Date().toISOString(),
-    };
-    const next = upsertWorkplaceSettingsVersion(workplaceSettingsRef.current, stamped);
-    workplaceSettingsRef.current = next;
-    saveWorkplaceSettingsVersions(uid, next);
-    setWorkplaceSettingsVersions(next);
-    if (isSupabaseConfigured && supabase && isUuid(uid)) {
-      const persisted = next.find((v) => v.id === stamped.id) ?? stamped;
-      void supabase
-        .from('workplace_settings_versions')
-        .upsert(mapWorkplaceVersionToSupabaseRow(uid, persisted), {
-          onConflict: 'user_id,client_version_id',
-        })
-        .then(({ error }) => {
-          if (error) {
-            const code = typeof error.code === 'string' ? error.code : '';
-            const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
-            const missingTable =
-              code === '42P01' ||
-              code === 'PGRST205' ||
-              msg.includes('does not exist') ||
-              msg.includes('could not find the table');
-            if (!missingTable) {
-              notifyNetworkFailure();
-            }
-          }
+  const saveWorkplaceSettingsVersion = useCallback(
+    (
+      version: WorkplaceSettingsVersion
+    ): {
+      ok: boolean;
+      reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip' | 'missing_user';
+      referencedOvertimeCount?: number;
+      lockedPaySlipMonths?: string[];
+    } => {
+      const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+      if (!uid) return { ok: false, reason: 'missing_user' };
+      const existingVer = workplaceSettingsRef.current.find((v) => v.id === version.id) ?? null;
+      const stamped: WorkplaceSettingsVersion = {
+        ...version,
+        user_id: uid,
+        updated_at: new Date().toISOString(),
+      };
+      if (existingVer) {
+        const modCheck = canModifyCompensationVersion({
+          existingVersion: existingVer,
+          nextVersion: stamped,
+          overtimeRecords: stateRef.current.overtime.filter((o) =>
+            matchesScopedUser(o.user_id, uid)
+          ),
+          paySlips: stateRef.current.paySlips.filter((s) =>
+            matchesScopedUser(s.user_id, uid)
+          ),
         });
-    }
-  }, [notifyNetworkFailure]);
+        if (!modCheck.canModify) {
+          return {
+            ok: false,
+            reason: modCheck.reason,
+            referencedOvertimeCount: modCheck.referencedOvertimeCount,
+            lockedPaySlipMonths: modCheck.lockedPaySlipMonths,
+          };
+        }
+      }
+      const next = upsertWorkplaceSettingsVersion(workplaceSettingsRef.current, stamped);
+      workplaceSettingsRef.current = next;
+      saveWorkplaceSettingsVersions(uid, next);
+      setWorkplaceSettingsVersions(next);
+      if (isSupabaseConfigured && supabase && isUuid(uid)) {
+        const persisted = next.find((v) => v.id === stamped.id) ?? stamped;
+        void supabase
+          .from('workplace_settings_versions')
+          .upsert(mapWorkplaceVersionToSupabaseRow(uid, persisted), {
+            onConflict: 'user_id,client_version_id',
+          })
+          .then(({ error }) => {
+            if (error) {
+              const code = typeof error.code === 'string' ? error.code : '';
+              const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+              const missingTable =
+                code === '42P01' ||
+                code === 'PGRST205' ||
+                msg.includes('does not exist') ||
+                msg.includes('could not find the table');
+              if (!missingTable) {
+                notifyNetworkFailure();
+              }
+            }
+          });
+      }
+      return { ok: true };
+    },
+    [notifyNetworkFailure]
+  );
 
   const deleteWorkplaceSettingsVersion = useCallback(
     (
@@ -1100,17 +1143,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           notifyNetworkFailure();
         }
 
-        // Merge cloud workplace_settings_versions (cloud wins per client_version_id) with local cache.
+        // Merge strictly owner-verified cloud versions (cloud wins per client_version_id)
+        // with explicitly owner-bound legacy local versions from this user's scoped cache key.
+        // Ownerless or foreign cloud rows are NEVER accepted.
         if (!workplaceVersionsRes.error && Array.isArray(workplaceVersionsRes.data)) {
-          const cloudVersions = workplaceVersionsRes.data
+          const mappedCloud = workplaceVersionsRes.data
             .map((row) => mapSupabaseRowToWorkplaceVersion(row as Record<string, unknown>))
             .filter((v): v is WorkplaceSettingsVersion => v !== null);
-          const localVersions = loadWorkplaceSettingsVersions(uid);
+          const cloudVersions = filterCloudVersionsByOwner(mappedCloud, uid);
+          const localBound = bindLegacyLocalVersionsToOwner(
+            loadWorkplaceSettingsVersions(uid),
+            uid
+          ).owned;
           const mergedMap = new Map<string, WorkplaceSettingsVersion>();
-          for (const lv of localVersions) {
-            if (!lv.user_id || lv.user_id === uid) {
-              mergedMap.set(lv.id, lv);
-            }
+          for (const lv of localBound) {
+            mergedMap.set(lv.id, lv);
           }
           for (const cv of cloudVersions) {
             mergedMap.set(cv.id, cv);

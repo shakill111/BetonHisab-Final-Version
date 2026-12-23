@@ -633,12 +633,137 @@ export function separateStatutoryAndAdhocComponents(
 
 export const OVERTIME_CALCULATION_VERSION = 'bh-comp-v1';
 
+function normalizeSafeOwnerId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'null' || lower === 'undefined') return null;
+  return trimmed;
+}
+
+/**
+ * STRICT fail-closed owner isolation filter for workplace/compensation versions.
+ * - Authenticated paths (default): returns ONLY versions whose `user_id` is a valid
+ *   non-empty string matching `userId` identically. Ownerless records are EXCLUDED.
+ * - Invalid/empty `userId` returns `[]` (fail-closed) when `allowTrustedLegacyLocal` is false.
+ * - Trusted legacy-local migration callers may explicitly opt into
+ *   `{ allowTrustedLegacyLocal: true }` ONLY for owner-scoped localStorage data.
+ */
 export function filterVersionsByOwner(
   versions: WorkplaceSettingsVersion[],
-  userId?: string | null
+  userId?: string | null,
+  options?: { allowTrustedLegacyLocal?: boolean }
 ): WorkplaceSettingsVersion[] {
-  if (!userId) return versions;
-  return versions.filter((v) => !v.user_id || v.user_id === userId);
+  const target = normalizeSafeOwnerId(userId);
+  if (!target) {
+    return options?.allowTrustedLegacyLocal ? [] : [];
+  }
+  const allowLegacyOwnerless = options?.allowTrustedLegacyLocal === true;
+  return versions.filter((v) => {
+    const owner = normalizeSafeOwnerId(v?.user_id);
+    if (!owner) return allowLegacyOwnerless;
+    return owner === target;
+  });
+}
+
+/**
+ * Strict filter for cloud rows returned by Supabase. NEVER accepts ownerless rows
+ * or rows whose `user_id` differs from the active authenticated `ownerUserId`.
+ */
+export function filterCloudVersionsByOwner(
+  versions: WorkplaceSettingsVersion[],
+  ownerUserId: string
+): WorkplaceSettingsVersion[] {
+  return filterVersionsByOwner(versions, ownerUserId, { allowTrustedLegacyLocal: false });
+}
+
+/**
+ * Explicitly binds ownerless legacy records read from a verified user-scoped localStorage
+ * key to `ownerUserId`, while quarantining any records carrying a different valid `user_id`.
+ * Never leaks foreign records or mutates/deletes them silently.
+ */
+export function bindLegacyLocalVersionsToOwner(
+  versions: WorkplaceSettingsVersion[],
+  ownerUserId: string
+): { owned: WorkplaceSettingsVersion[]; quarantined: WorkplaceSettingsVersion[] } {
+  const target = normalizeSafeOwnerId(ownerUserId);
+  if (!target) {
+    return { owned: [], quarantined: [...versions] };
+  }
+  const owned: WorkplaceSettingsVersion[] = [];
+  const quarantined: WorkplaceSettingsVersion[] = [];
+  for (const v of versions) {
+    const owner = normalizeSafeOwnerId(v?.user_id);
+    if (!owner || owner === target) {
+      owned.push({ ...v, user_id: target });
+    } else {
+      quarantined.push(v);
+    }
+  }
+  return { owned, quarantined };
+}
+
+export type CompensationSnapshotCompleteness =
+  | 'complete_snapshot'
+  | 'incomplete_snapshot'
+  | 'shift_allowance_only'
+  | 'unknown_legacy'
+  | 'no_version';
+
+export function hasExplicitCompensationSnapshot(
+  version: WorkplaceSettingsVersion | null | undefined
+): boolean {
+  if (!version?.compensation) return false;
+  const c = version.compensation;
+  return (
+    c.base_salary !== undefined && c.base_salary !== null ||
+    c.hourly_ot_rate !== undefined && c.hourly_ot_rate !== null ||
+    c.custom_ot_rate !== undefined && c.custom_ot_rate !== null ||
+    c.basic_component !== undefined && c.basic_component !== null ||
+    c.attendance_bonus !== undefined && c.attendance_bonus !== null ||
+    c.target_bonus !== undefined && c.target_bonus !== null ||
+    c.festival_bonus !== undefined && c.festival_bonus !== null
+  );
+}
+
+export function classifyCompensationSnapshot(
+  version: WorkplaceSettingsVersion | null | undefined
+): {
+  completeness: CompensationSnapshotCompleteness;
+  missingComponents: string[];
+} {
+  if (!version) {
+    return { completeness: 'no_version', missingComponents: [] };
+  }
+  const c = version.compensation;
+  const missing: string[] = [];
+  const hasBase = c?.base_salary !== undefined && c?.base_salary !== null;
+  const hasOt =
+    (c?.hourly_ot_rate !== undefined && c?.hourly_ot_rate !== null) ||
+    (c?.custom_ot_rate !== undefined && c?.custom_ot_rate !== null) ||
+    (c?.basic_component !== undefined && c?.basic_component !== null && c?.wage_basis !== 'contractual');
+  const hasSnack = version.allowances?.snack_bill_amount !== undefined && version.allowances?.snack_bill_amount !== null;
+  const hasNight = version.allowances?.night_bill_amount !== undefined && version.allowances?.night_bill_amount !== null;
+  const hasAttBonus = c?.attendance_bonus !== undefined && c?.attendance_bonus !== null;
+  const hasTargetBonus = c?.target_bonus !== undefined && c?.target_bonus !== null;
+  const hasFestBonus = c?.festival_bonus !== undefined && c?.festival_bonus !== null;
+
+  if (!hasBase) missing.push('base_salary');
+  if (!hasOt) missing.push('hourly_ot_rate');
+  if (!hasSnack) missing.push('snack_bill_amount');
+  if (!hasNight) missing.push('night_bill_amount');
+  if (!hasAttBonus) missing.push('attendance_bonus');
+  if (!hasTargetBonus) missing.push('target_bonus');
+  if (!hasFestBonus) missing.push('festival_bonus');
+
+  if (!hasBase && !hasOt && !hasAttBonus && !hasTargetBonus && !hasFestBonus) {
+    return { completeness: 'shift_allowance_only', missingComponents: missing };
+  }
+  if (hasBase && hasOt && hasAttBonus && hasTargetBonus && hasFestBonus) {
+    return { completeness: 'complete_snapshot', missingComponents: missing };
+  }
+  return { completeness: 'incomplete_snapshot', missingComponents: missing };
 }
 
 export interface ResolvedDateCompensation {
@@ -646,6 +771,9 @@ export interface ResolvedDateCompensation {
   versionId: string | null;
   activeVersion: WorkplaceSettingsVersion | null;
   hasVersionedCompensation: boolean;
+  snapshotCompleteness: CompensationSnapshotCompleteness;
+  missingComponents: string[];
+  policyRequired: boolean;
   baseSalary: number | null;
   basicWage: number | null;
   houseRent: number | null;
@@ -666,7 +794,7 @@ export interface ResolvedDateCompensation {
   adhocInterimAllowance: number;
   snackProvenance: ConfigProvenance;
   nightProvenance: ConfigProvenance;
-  otRateProvenance: 'effective_version' | 'profile_fallback';
+  otRateProvenance: 'effective_version' | 'profile_fallback' | 'unknown_legacy' | 'incomplete_snapshot';
 }
 
 function computeStatutoryHourlyOt(basicWage: number, da: number): number {
@@ -678,7 +806,17 @@ function computeStatutoryHourlyOt(basicWage: number, da: number): number {
 /**
  * Single authoritative date-effective compensation resolver shared by ALL payroll,
  * daily OT, lifetime OT, History, Reports, Calculator, and Final Settlement engines.
- * Uses pure ISO YYYY-MM-DD comparison so timezone offsets never shift effective dates.
+ *
+ * Strict safety rules:
+ * - Fail-closed owner filtering via `filterVersionsByOwner` (ownerless rows excluded
+ *   whenever `userId` is provided).
+ * - Pure ISO YYYY-MM-DD comparison so timezone offsets never shift effective dates.
+ * - Distinguishes explicit `0` values from missing (`null` / `undefined`) components.
+ * - When an active version exists with an incomplete or shift/allowance-only snapshot,
+ *   missing historical compensation components do NOT silently inherit newer current-profile
+ *   values; they return `null` with explicit `snapshotCompleteness` and `missingComponents`.
+ * - When NO version covers `referenceDate` (`no_version`), unversioned single-profile
+ *   compatibility fallback is preserved with `otRateProvenance: 'profile_fallback'`.
  */
 export function resolveCompensationForDate(params: {
   versions?: WorkplaceSettingsVersion[];
@@ -701,7 +839,9 @@ export function resolveCompensationForDate(params: {
     defaultNightRate = 100,
   } = params;
 
-  const ownerVersions = filterVersionsByOwner(versions, userId);
+  const ownerVersions = userId
+    ? filterVersionsByOwner(versions, userId)
+    : versions;
   const resolved = resolveWorkplaceSettingsForDate({
     versions: ownerVersions,
     referenceDate,
@@ -717,114 +857,123 @@ export function resolveCompensationForDate(params: {
 
   const active = resolved.activeVersion;
   const comp = active?.compensation;
+  const snapInfo = classifyCompensationSnapshot(active);
+  const hasActiveVersion = active !== null;
+  const hasVersionedCompensation = hasExplicitCompensationSnapshot(active);
+  const isPartialOrUncompVersion =
+    hasActiveVersion &&
+    (snapInfo.completeness === 'incomplete_snapshot' ||
+      snapInfo.completeness === 'shift_allowance_only');
 
-  const hasVersionedCompensation = Boolean(
-    active &&
-      comp &&
-      (comp.hourly_ot_rate != null ||
-        comp.custom_ot_rate != null ||
-        comp.base_salary != null ||
-        comp.basic_component != null ||
-        comp.attendance_bonus != null ||
-        comp.target_bonus != null ||
-        comp.festival_bonus != null)
-  );
+  // Helper: distinguish explicit 0 from missing (null/undefined)
+  const hasNonNeg = (v: unknown): number | null => nonNegFiniteOrNull(v);
 
-  const baseSalary =
-    comp?.base_salary != null
-      ? comp.base_salary
-      : posFiniteOrNull(profileFallback?.base_salary);
-  const basicWage =
-    comp?.basic_component != null
-      ? comp.basic_component
-      : nonNegFiniteOrNull(gradeFallback?.basic_wage);
-  const houseRent =
-    comp?.house_rent != null
-      ? comp.house_rent
-      : nonNegFiniteOrNull(gradeFallback?.house_rent);
-  const medical =
-    comp?.medical != null
-      ? comp.medical
-      : nonNegFiniteOrNull(gradeFallback?.medical);
-  const conveyance =
-    comp?.conveyance != null
-      ? comp.conveyance
-      : nonNegFiniteOrNull(gradeFallback?.conveyance);
-  const food =
-    comp?.food != null
-      ? comp.food
-      : nonNegFiniteOrNull(gradeFallback?.food);
+  const baseSalary = hasActiveVersion
+    ? hasNonNeg(comp?.base_salary)
+    : posFiniteOrNull(profileFallback?.base_salary);
+  const basicWage = hasActiveVersion
+    ? hasNonNeg(comp?.basic_component)
+    : hasNonNeg(gradeFallback?.basic_wage);
+  const houseRent = hasActiveVersion
+    ? hasNonNeg(comp?.house_rent)
+    : hasNonNeg(gradeFallback?.house_rent);
+  const medical = hasActiveVersion
+    ? hasNonNeg(comp?.medical)
+    : hasNonNeg(gradeFallback?.medical);
+  const conveyance = hasActiveVersion
+    ? hasNonNeg(comp?.conveyance)
+    : hasNonNeg(gradeFallback?.conveyance);
+  const food = hasActiveVersion
+    ? hasNonNeg(comp?.food)
+    : hasNonNeg(gradeFallback?.food);
   const dearnessAllowance =
-    comp?.da_component != null
-      ? comp.da_component
-      : nonNegFiniteOrNull(profileFallback?.dearness_allowance) ?? 0;
-  const contractBasicWage =
-    comp?.contract_basic_wage !== undefined
-      ? posFiniteOrNull(comp.contract_basic_wage)
-      : posFiniteOrNull(profileFallback?.contract_basic_wage);
+    hasNonNeg(comp?.da_component) !== null
+      ? (hasNonNeg(comp?.da_component) as number)
+      : hasActiveVersion
+        ? 0
+        : hasNonNeg(profileFallback?.dearness_allowance) ?? 0;
+  const contractBasicWage = hasActiveVersion
+    ? posFiniteOrNull(comp?.contract_basic_wage)
+    : posFiniteOrNull(profileFallback?.contract_basic_wage);
 
   // OT rate resolution priority for referenceDate:
   // 1) Explicit versioned custom_ot_rate (if > 0)
-  // 2) Explicit versioned hourly_ot_rate snapshot (if >= 0)
+  // 2) Explicit versioned hourly_ot_rate snapshot (if >= 0, preserving explicit 0!)
   // 3) Versioned basic_component + da_component statutory /208*2 (when not contractual unverified)
-  // 4) Fallback to profile custom_ot_rate or grade statutory rate
+  // 4) If an active version EXISTS without OT rate data -> do NOT silently inherit newer profile OT rate!
+  //    Return null with explicit 'unknown_legacy' / 'incomplete_snapshot'.
+  // 5) Only when NO version covers referenceDate -> profile/grade fallback for unversioned compatibility.
   let hourlyOtRate: number | null = null;
-  let otRateProvenance: 'effective_version' | 'profile_fallback' = 'profile_fallback';
-  let customOtRate: number | null = posFiniteOrNull(profileFallback?.custom_ot_rate);
+  let otRateProvenance: ResolvedDateCompensation['otRateProvenance'] = hasActiveVersion
+    ? snapInfo.completeness === 'shift_allowance_only'
+      ? 'unknown_legacy'
+      : 'incomplete_snapshot'
+    : 'profile_fallback';
+  let customOtRate: number | null = hasActiveVersion
+    ? posFiniteOrNull(comp?.custom_ot_rate)
+    : posFiniteOrNull(profileFallback?.custom_ot_rate);
 
   if (comp && comp.custom_ot_rate !== undefined && posFiniteOrNull(comp.custom_ot_rate) !== null) {
     customOtRate = posFiniteOrNull(comp.custom_ot_rate);
     hourlyOtRate = customOtRate;
     otRateProvenance = 'effective_version';
-  } else if (comp && nonNegFiniteOrNull(comp.hourly_ot_rate) !== null) {
-    customOtRate = comp.custom_ot_rate === null ? null : customOtRate;
-    hourlyOtRate = nonNegFiniteOrNull(comp.hourly_ot_rate);
+  } else if (comp && hasNonNeg(comp.hourly_ot_rate) !== null) {
+    hourlyOtRate = hasNonNeg(comp.hourly_ot_rate);
     otRateProvenance = 'effective_version';
   } else if (
     comp &&
-    nonNegFiniteOrNull(comp.basic_component) !== null &&
+    hasNonNeg(comp.basic_component) !== null &&
     comp.wage_basis !== 'contractual'
   ) {
-    customOtRate = comp.custom_ot_rate === null ? null : customOtRate;
     hourlyOtRate = computeStatutoryHourlyOt(comp.basic_component as number, dearnessAllowance);
     otRateProvenance = 'effective_version';
-  } else {
+  } else if (!hasActiveVersion) {
     const fallbackCustom = posFiniteOrNull(profileFallback?.custom_ot_rate);
     if (fallbackCustom !== null) {
       hourlyOtRate = fallbackCustom;
     } else if (gradeFallback?.is_contractual_unverified) {
       hourlyOtRate = 0;
-    } else if (nonNegFiniteOrNull(gradeFallback?.basic_wage) !== null) {
+    } else if (hasNonNeg(gradeFallback?.basic_wage) !== null) {
       hourlyOtRate = computeStatutoryHourlyOt(
         gradeFallback!.basic_wage as number,
         dearnessAllowance
       );
-    } else if (nonNegFiniteOrNull(gradeFallback?.default_ot_rate) !== null) {
-      hourlyOtRate = nonNegFiniteOrNull(gradeFallback!.default_ot_rate);
+    } else if (hasNonNeg(gradeFallback?.default_ot_rate) !== null) {
+      hourlyOtRate = hasNonNeg(gradeFallback!.default_ot_rate);
     }
   }
 
-  const snackRate = resolved.snackBillAmount !== null ? resolved.snackBillAmount : defaultSnackRate;
-  const nightRate = resolved.nightBillAmount !== null ? resolved.nightBillAmount : defaultNightRate;
+  const snackRate =
+    active?.allowances.snack_bill_amount !== null && active?.allowances.snack_bill_amount !== undefined
+      ? active.allowances.snack_bill_amount
+      : resolved.snackBillAmount !== null
+        ? resolved.snackBillAmount
+        : defaultSnackRate;
+  const nightRate =
+    active?.allowances.night_bill_amount !== null && active?.allowances.night_bill_amount !== undefined
+      ? active.allowances.night_bill_amount
+      : resolved.nightBillAmount !== null
+        ? resolved.nightBillAmount
+        : defaultNightRate;
 
-  const attendanceBonus =
-    comp?.attendance_bonus != null
-      ? comp.attendance_bonus
-      : nonNegFiniteOrNull(profileFallback?.attendance_bonus);
-  const targetBonus =
-    comp?.target_bonus != null
-      ? comp.target_bonus
-      : nonNegFiniteOrNull(profileFallback?.target_bonus);
-  const festivalBonus =
-    comp?.festival_bonus != null
-      ? comp.festival_bonus
-      : nonNegFiniteOrNull(profileFallback?.festival_bonus);
+  const attendanceBonus = hasActiveVersion
+    ? hasNonNeg(comp?.attendance_bonus)
+    : hasNonNeg(profileFallback?.attendance_bonus);
+  const targetBonus = hasActiveVersion
+    ? hasNonNeg(comp?.target_bonus)
+    : hasNonNeg(profileFallback?.target_bonus);
+  const festivalBonus = hasActiveVersion
+    ? hasNonNeg(comp?.festival_bonus)
+    : hasNonNeg(profileFallback?.festival_bonus);
 
   return {
     referenceDate,
     versionId: active?.id ?? null,
     activeVersion: active,
     hasVersionedCompensation,
+    snapshotCompleteness: snapInfo.completeness,
+    missingComponents: snapInfo.missingComponents,
+    policyRequired: isPartialOrUncompVersion && hourlyOtRate === null,
     baseSalary,
     basicWage,
     houseRent,
@@ -835,8 +984,10 @@ export function resolveCompensationForDate(params: {
     contractBasicWage,
     customOtRate,
     hourlyOtRate,
-    wageScheduleId: comp?.wage_schedule_id ?? profileFallback?.wage_schedule_id ?? null,
-    gradeId: comp?.grade_id ?? profileFallback?.grade_id ?? null,
+    wageScheduleId: hasActiveVersion
+      ? comp?.wage_schedule_id ?? null
+      : profileFallback?.wage_schedule_id ?? null,
+    gradeId: hasActiveVersion ? comp?.grade_id ?? null : profileFallback?.grade_id ?? null,
     snackRate,
     nightRate,
     attendanceBonus,
@@ -847,9 +998,17 @@ export function resolveCompensationForDate(params: {
         ? comp.adhoc_interim_allowance
         : 0,
     snackProvenance:
-      resolved.snackBillAmount !== null ? resolved.snackBillProvenance : 'system_default',
+      active?.allowances.snack_bill_amount !== null && active?.allowances.snack_bill_amount !== undefined
+        ? active.allowances.snack_bill_provenance
+        : resolved.snackBillAmount !== null
+          ? resolved.snackBillProvenance
+          : 'system_default',
     nightProvenance:
-      resolved.nightBillAmount !== null ? resolved.nightBillProvenance : 'system_default',
+      active?.allowances.night_bill_amount !== null && active?.allowances.night_bill_amount !== undefined
+        ? active.allowances.night_bill_provenance
+        : resolved.nightBillAmount !== null
+          ? resolved.nightBillProvenance
+          : 'system_default',
     otRateProvenance,
   };
 }
@@ -1001,8 +1160,12 @@ export function createCompensationVersionFromProfileChange(params: {
   let working = [...existing].sort((a, b) => compareIsoDates(a.effective_from, b.effective_from));
   let baselineVersion: WorkplaceSettingsVersion | null = null;
 
-  const hasPriorVersion = working.some((v) => compareIsoDates(v.effective_from, effectiveFrom) < 0);
-  if (!hasPriorVersion) {
+  // Require a prior version with an EXPLICIT compensation snapshot — a shift/allowance-only
+  // rule must NOT suppress seeding the historical baseline from `prevProfile`.
+  const priorCompVersion = working
+    .filter((v) => compareIsoDates(v.effective_from, effectiveFrom) < 0 && hasExplicitCompensationSnapshot(v))
+    .sort((a, b) => compareIsoDates(b.effective_from, a.effective_from))[0];
+  if (!priorCompVersion) {
     const candidates = [
       isValidIso(prevProfile.join_date) ? prevProfile.join_date : null,
       isValidIso(earliestHistoricalDate) ? earliestHistoricalDate : null,
@@ -1015,29 +1178,52 @@ export function createCompensationVersionFromProfileChange(params: {
 
     if (baselineStart && compareIsoDates(baselineStart, effectiveFrom) < 0) {
       const closedEnd = shiftIsoDateMinusOneDay(effectiveFrom);
+      const existingShiftOnly = working.find((v) => v.effective_from === baselineStart) ?? null;
       const baseBlank = createBlankWorkplaceSettingsVersion({
-        id: `wps-init-${baselineStart}`,
+        id: existingShiftOnly?.id ?? `wps-init-${baselineStart}`,
         effectiveFrom: baselineStart,
-        weeklyOffDay: defaultWeeklyOffDay,
+        weeklyOffDay: existingShiftOnly?.weekly_off_day ?? defaultWeeklyOffDay,
       });
       baselineVersion = {
         ...baseBlank,
+        ...(existingShiftOnly
+          ? {
+              shift_start: existingShiftOnly.shift_start,
+              shift_end: existingShiftOnly.shift_end,
+              normal_daily_working_hours: existingShiftOnly.normal_daily_working_hours,
+              break_duration_minutes: existingShiftOnly.break_duration_minutes,
+              break_intervals: existingShiftOnly.break_intervals,
+              is_break_paid: existingShiftOnly.is_break_paid,
+              weekly_off_day: existingShiftOnly.weekly_off_day,
+              shift_provenance: existingShiftOnly.shift_provenance,
+            }
+          : {}),
         ...(userId ? { user_id: userId } : {}),
-        effective_to: closedEnd,
+        effective_to: existingShiftOnly?.effective_to ?? closedEnd,
         allowances: {
-          snack_bill_amount: nonNegFiniteOrNull(prevProfile.snack_bill_rate) ?? 40,
-          snack_bill_provenance: 'user_entered',
-          snack_trigger_condition: '',
-          night_bill_amount: nonNegFiniteOrNull(prevProfile.night_bill_rate) ?? 100,
-          night_bill_provenance: 'user_entered',
-          night_trigger_condition: '',
+          snack_bill_amount:
+            existingShiftOnly?.allowances.snack_bill_amount ??
+            nonNegFiniteOrNull(prevProfile.snack_bill_rate) ??
+            40,
+          snack_bill_provenance: existingShiftOnly?.allowances.snack_bill_amount != null
+            ? existingShiftOnly.allowances.snack_bill_provenance
+            : 'user_entered',
+          snack_trigger_condition: existingShiftOnly?.allowances.snack_trigger_condition ?? '',
+          night_bill_amount:
+            existingShiftOnly?.allowances.night_bill_amount ??
+            nonNegFiniteOrNull(prevProfile.night_bill_rate) ??
+            100,
+          night_bill_provenance: existingShiftOnly?.allowances.night_bill_amount != null
+            ? existingShiftOnly.allowances.night_bill_provenance
+            : 'user_entered',
+          night_trigger_condition: existingShiftOnly?.allowances.night_trigger_condition ?? '',
         },
         compensation: buildCompensationSnapshot({
           profile: prevProfile,
           grade: prevGrade,
           note: 'Initial baseline preserved before compensation change',
         }),
-        created_at: nowIso,
+        created_at: existingShiftOnly?.created_at ?? nowIso,
         updated_at: nowIso,
       };
       working = upsertWorkplaceSettingsVersion(working, baselineVersion);
@@ -1245,6 +1431,79 @@ export function canDeleteCompensationVersion(params: {
     canDelete: refs.length === 0,
     referencedOvertimeCount: refs.length,
     referencedDates: Array.from(new Set(refs.map((r) => r.date))).sort(),
+  };
+}
+
+/**
+ * Prevents silently rewriting compensation values or effective date boundaries
+ * on versions already referenced by historical overtime records or locked PaySlips.
+ * Non-compensation shift metadata edits remain permitted unless dates overlap.
+ */
+export function canModifyCompensationVersion(params: {
+  existingVersion: WorkplaceSettingsVersion;
+  nextVersion: WorkplaceSettingsVersion;
+  overtimeRecords: OvertimeRecord[];
+  paySlips?: PaySlip[];
+}): {
+  canModify: boolean;
+  reason?: 'referenced_by_overtime' | 'overlaps_locked_payslip';
+  referencedOvertimeCount: number;
+  referencedDates: string[];
+  lockedPaySlipMonths: string[];
+} {
+  const { existingVersion, nextVersion, overtimeRecords, paySlips = [] } = params;
+  const datesChanged =
+    existingVersion.effective_from !== nextVersion.effective_from ||
+    (existingVersion.effective_to ?? null) !== (nextVersion.effective_to ?? null);
+  const compChanged = !areVersionCompValuesEqual(existingVersion, nextVersion);
+
+  const otCheck = canDeleteCompensationVersion({
+    versionId: existingVersion.id,
+    overtimeRecords,
+  });
+
+  if (!otCheck.canDelete && (datesChanged || compChanged)) {
+    return {
+      canModify: false,
+      reason: 'referenced_by_overtime',
+      referencedOvertimeCount: otCheck.referencedOvertimeCount,
+      referencedDates: otCheck.referencedDates,
+      lockedPaySlipMonths: [],
+    };
+  }
+
+  if (datesChanged || compChanged) {
+    const existingImpact = analyzeBackdatedVersionImpact({
+      effectiveFrom: existingVersion.effective_from,
+      effectiveTo: existingVersion.effective_to ?? null,
+      overtimeRecords,
+      paySlips,
+    });
+    const nextImpact = analyzeBackdatedVersionImpact({
+      effectiveFrom: nextVersion.effective_from,
+      effectiveTo: nextVersion.effective_to ?? null,
+      overtimeRecords,
+      paySlips,
+    });
+    const lockedMonths = Array.from(
+      new Set([...existingImpact.lockedPaySlipMonths, ...nextImpact.lockedPaySlipMonths])
+    ).sort();
+    if (lockedMonths.length > 0) {
+      return {
+        canModify: false,
+        reason: 'overlaps_locked_payslip',
+        referencedOvertimeCount: otCheck.referencedOvertimeCount,
+        referencedDates: otCheck.referencedDates,
+        lockedPaySlipMonths: lockedMonths,
+      };
+    }
+  }
+
+  return {
+    canModify: true,
+    referencedOvertimeCount: otCheck.referencedOvertimeCount,
+    referencedDates: otCheck.referencedDates,
+    lockedPaySlipMonths: [],
   };
 }
 
