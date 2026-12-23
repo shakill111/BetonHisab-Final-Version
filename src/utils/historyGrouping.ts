@@ -3,6 +3,7 @@ import type {
   HolidayEvent,
   OvertimeRecord,
   WageGrade,
+  WorkerProfile,
   WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
@@ -28,6 +29,7 @@ import {
 } from './salaryCore';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from './workplaceSettingsResolver';
 
@@ -66,6 +68,8 @@ export function buildMonthlyGroupedHistory(params: {
   snackRate?: number;
   nightRate?: number;
   otCalculationMode?: OtCalculationMode;
+  profile?: Partial<WorkerProfile>;
+  userId?: string;
 }): MonthLogGroup[] {
   const {
     attendance,
@@ -78,6 +82,8 @@ export function buildMonthlyGroupedHistory(params: {
     snackRate = DEFAULT_SNACK_BILL_BDT,
     nightRate = DEFAULT_NIGHT_BILL_BDT,
     otCalculationMode = 'auto',
+    profile,
+    userId,
   } = params;
 
   const effectiveHourlyOtRate =
@@ -106,6 +112,22 @@ export function buildMonthlyGroupedHistory(params: {
       referenceDate: date,
       defaultWeeklyOffDay: weeklyOffDay,
     });
+    const entryComp =
+      workplaceSettingsVersions.length > 0
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: date,
+            userId,
+            profileFallback: profile ?? {
+              snack_bill_rate: snackRate,
+              night_bill_rate: nightRate,
+              dearness_allowance: dearnessAllowance ?? undefined,
+            },
+            gradeFallback: grade,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
     const entryRates =
       workplaceSettingsVersions.length > 0
         ? resolveAllowanceRatesForDate({
@@ -120,9 +142,9 @@ export function buildMonthlyGroupedHistory(params: {
     const otBreakdown = ot
       ? resolveOvertimeEntryBreakdown({
           entry: ot,
-          hourlyOtRate: effectiveHourlyOtRate,
-          snackRate: entryRates.snackRate,
-          nightRate: entryRates.nightRate,
+          hourlyOtRate: entryComp?.hourlyOtRate ?? effectiveHourlyOtRate,
+          snackRate: entryComp?.snackRate ?? entryRates.snackRate,
+          nightRate: entryComp?.nightRate ?? entryRates.nightRate,
           mode: otCalculationMode,
           hasGrade: !grade.is_contractual_unverified,
         })

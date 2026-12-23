@@ -82,6 +82,7 @@ import {
 } from './leaveHolidayEngine';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from './workplaceSettingsResolver';
 import { maskCardValue, type HiddenSettlementFields } from './settlementCardExport';
@@ -1865,6 +1866,18 @@ export function reconcileAppDataForSettlement(params: {
   const uncertainOtDates: string[] = [];
   const hasVerifiedGrade = !grade.is_contractual_unverified;
   for (const o of userOt) {
+    const entryComp =
+      workplaceSettingsVersions.length > 0
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: o.date,
+            userId: scopedUserId || undefined,
+            profileFallback: profile,
+            gradeFallback: grade,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
     const entryRates =
       workplaceSettingsVersions.length > 0
         ? resolveAllowanceRatesForDate({
@@ -1878,9 +1891,9 @@ export function reconcileAppDataForSettlement(params: {
         : { snackRate, nightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry: o,
-      hourlyOtRate,
-      snackRate: entryRates.snackRate,
-      nightRate: entryRates.nightRate,
+      hourlyOtRate: entryComp?.hourlyOtRate ?? hourlyOtRate,
+      snackRate: entryComp?.snackRate ?? entryRates.snackRate,
+      nightRate: entryComp?.nightRate ?? entryRates.nightRate,
       mode: 'auto',
       hasGrade: hasVerifiedGrade,
     });

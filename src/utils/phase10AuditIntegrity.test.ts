@@ -341,14 +341,14 @@ test('Phase 10 (5): Deployment config, env template, and source tree contain no 
   }
 });
 
-test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 18 tables with zero anon is_admin() exposure', () => {
+test('Phase 10 (6): Full SQL migration replay produces 75 clean policies across 19 tables with zero anon is_admin() exposure', () => {
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
   assert.equal(
     migrationFiles.length,
-    15,
-    'Expected exact 15 migrations (001-005, 007-016 including wage grade sync migration)'
+    16,
+    'Expected exact 16 migrations (001-005, 007-017 including effective-dated compensation migration)'
   );
-  assert.equal(activePolicies.size, 71, `Expected 71 final active RLS policies, got ${activePolicies.size}`);
+  assert.equal(activePolicies.size, 75, `Expected 75 final active RLS policies, got ${activePolicies.size}`);
 
   const tables = new Set<string>();
   for (const policy of activePolicies.values()) {
@@ -406,6 +406,7 @@ test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 
     'public.leave_balance_adjustments',
     'public.leave_policy_settings',
     'public.festival_compensation_inputs',
+    'public.workplace_settings_versions',
     'storage.objects',
   ];
   assert.equal(tables.size, expectedTables.length, `Expected ${expectedTables.length} tables with policies, got ${tables.size}`);
@@ -423,6 +424,15 @@ test('Phase 10 (6): Full SQL migration replay produces 71 clean policies across 
     (p) => p.table === 'public.festival_compensation_inputs'
   );
   assert.equal(festPolicies.length, 4, 'Expected 4 owner-only policies on festival_compensation_inputs');
+
+  // Strict owner-only enforcement for workplace_settings_versions (Migration 017)
+  const wpsvPolicies = [...activePolicies.values()].filter(
+    (p) => p.table === 'public.workplace_settings_versions'
+  );
+  assert.equal(wpsvPolicies.length, 4, 'Expected 4 owner-only policies on workplace_settings_versions');
+  for (const p of wpsvPolicies) {
+    assert.deepEqual(p.roles, ['authenticated'], `Policy "${p.name}" must be scoped strictly TO authenticated`);
+  }
   for (const fp of festPolicies) {
     assert.deepEqual(fp.roles, ['authenticated']);
     assert.equal(/\bis_admin\s*\(/i.test(`${fp.usingExpr} ${fp.withCheckExpr}`), false);

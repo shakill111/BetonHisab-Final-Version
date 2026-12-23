@@ -494,7 +494,16 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => deleteWorkplaceSettingsVersion(ver.id)}
+                  onClick={() => {
+                    const res = deleteWorkplaceSettingsVersion(ver.id);
+                    if (res && !res.ok && res.blockedByReferences) {
+                      toast.error(
+                        bn
+                          ? `এই নিয়মটি ${res.blockedByReferences}টি সংরক্ষিত ওভারটাইম রেকর্ডের সাথে যুক্ত থাকায় মুছা যাবে না।`
+                          : `Cannot delete: referenced by ${res.blockedByReferences} historical overtime record(s).`
+                      );
+                    }
+                  }}
                   aria-label={bn ? 'মুছুন' : 'Delete'}
                   className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[#FF4545]"
                 >

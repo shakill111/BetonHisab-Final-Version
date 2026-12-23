@@ -101,6 +101,12 @@ export interface AuthoritativeOvertimeBreakdown {
   totalPay: number;
   isUncertain: boolean;
   warnings: OtBreakdownWarning[];
+  /** Effective applied rates & provenance metadata (populated for snapshots and date-effective lookups). */
+  appliedHourlyOtRate?: number | null;
+  appliedSnackRate?: number | null;
+  appliedNightRate?: number | null;
+  compensationVersionId?: string | null;
+  rateProvenance?: OvertimeRecord['rate_provenance'];
 }
 
 /**
@@ -132,6 +138,17 @@ export function toFiniteNumberOrNull(value: unknown): number | null {
  */
 export function normalizeOvertimeRecord<T extends OvertimeRecord>(row: T): T {
   const breakDur = toFiniteNumberOrNull(row.overtime_break_duration);
+  const optNonNeg = (v: unknown): number | null | undefined => {
+    if (v === undefined) return undefined;
+    const n = toFiniteNumberOrNull(v);
+    return n !== null && n >= 0 ? n : null;
+  };
+  const appliedHourly = optNonNeg(row.applied_hourly_ot_rate);
+  const appliedSnack = optNonNeg(row.applied_snack_rate);
+  const appliedNight = optNonNeg(row.applied_night_rate);
+  const pureOt = optNonNeg(row.pure_ot_amount);
+  const snackAmt = optNonNeg(row.snack_allowance_amount);
+  const nightAmt = optNonNeg(row.night_allowance_amount);
   return {
     ...row,
     hours: toNonNegativeFinite(row.hours, 0),
@@ -139,6 +156,12 @@ export function normalizeOvertimeRecord<T extends OvertimeRecord>(row: T): T {
     ...(row.overtime_break_duration !== undefined
       ? { overtime_break_duration: breakDur !== null && breakDur >= 0 ? breakDur : null }
       : {}),
+    ...(appliedHourly !== undefined ? { applied_hourly_ot_rate: appliedHourly } : {}),
+    ...(appliedSnack !== undefined ? { applied_snack_rate: appliedSnack } : {}),
+    ...(appliedNight !== undefined ? { applied_night_rate: appliedNight } : {}),
+    ...(pureOt !== undefined ? { pure_ot_amount: pureOt } : {}),
+    ...(snackAmt !== undefined ? { snack_allowance_amount: snackAmt } : {}),
+    ...(nightAmt !== undefined ? { night_allowance_amount: nightAmt } : {}),
   };
 }
 
@@ -622,7 +645,21 @@ export function deduplicateOvertimeByDate(records: OvertimeRecord[]): Map<string
  *   NEVER adds unverified allowances on top of it.
  */
 export function resolveOvertimeEntryBreakdown(params: {
-  entry: Pick<OvertimeRecord, 'hours' | 'snack_bill' | 'night_bill' | 'calculated_amount'>;
+  entry: Pick<
+    OvertimeRecord,
+    | 'hours'
+    | 'snack_bill'
+    | 'night_bill'
+    | 'calculated_amount'
+    | 'applied_hourly_ot_rate'
+    | 'applied_snack_rate'
+    | 'applied_night_rate'
+    | 'pure_ot_amount'
+    | 'snack_allowance_amount'
+    | 'night_allowance_amount'
+    | 'compensation_version_id'
+    | 'rate_provenance'
+  >;
   hourlyOtRate: number;
   snackRate: number;
   nightRate: number;
@@ -668,8 +705,70 @@ export function resolveOvertimeEntryBreakdown(params: {
   let nightAllowance = flaggedNightAllowance;
   let storedAmountProvenance: OtStoredAmountProvenance = 'live_computed';
   let isUncertain = warnings.length > 0;
+  let appliedHourlyOut: number | null = safeRate;
+  let appliedSnackOut: number | null = safeSnackRate;
+  let appliedNightOut: number | null = safeNightRate;
+  let resolvedRateProvenance: OvertimeRecord['rate_provenance'] = 'effective_version';
 
-  if (mode === 'auto' && storedAmount > 0) {
+  // Priority 1: Deterministic saved rate/amount snapshot — NEVER recalculated by later rate changes.
+  const snapRate = toFiniteNumberOrNull(entry.applied_hourly_ot_rate);
+  const snapPureRaw = toFiniteNumberOrNull(entry.pure_ot_amount);
+  const snapSnackRateRaw = toFiniteNumberOrNull(entry.applied_snack_rate);
+  const snapNightRateRaw = toFiniteNumberOrNull(entry.applied_night_rate);
+  const snapSnackAmtRaw = toFiniteNumberOrNull(entry.snack_allowance_amount);
+  const snapNightAmtRaw = toFiniteNumberOrNull(entry.night_allowance_amount);
+  const hasVerifiedSnapshot =
+    mode === 'auto' &&
+    snapRate !== null &&
+    snapRate >= 0 &&
+    (entry.rate_provenance === 'snapshot_verified' || snapPureRaw !== null);
+
+  let usedSnapshot = false;
+  if (hasVerifiedSnapshot) {
+    const snapPure =
+      snapPureRaw !== null && snapPureRaw >= 0
+        ? roundCurrency(snapPureRaw)
+        : roundCurrency(payableHours * (snapRate as number));
+    const snapSnack = entry.snack_bill
+      ? roundCurrency(
+          snapSnackAmtRaw !== null && snapSnackAmtRaw >= 0
+            ? snapSnackAmtRaw
+            : snapSnackRateRaw !== null && snapSnackRateRaw >= 0
+              ? snapSnackRateRaw
+              : safeSnackRate
+        )
+      : 0;
+    const snapNight = entry.night_bill
+      ? roundCurrency(
+          snapNightAmtRaw !== null && snapNightAmtRaw >= 0
+            ? snapNightAmtRaw
+            : snapNightRateRaw !== null && snapNightRateRaw >= 0
+              ? snapNightRateRaw
+              : safeNightRate
+        )
+      : 0;
+    const snapTotal = roundCurrency(snapPure + snapSnack + snapNight);
+    if (storedAmount === 0 || Math.abs(snapTotal - storedAmount) <= OT_PROVENANCE_MATCH_TOLERANCE) {
+      usedSnapshot = true;
+      pureOtPay = snapPure;
+      snackAllowance = snapSnack;
+      nightAllowance = snapNight;
+      appliedHourlyOut = roundCurrency(snapRate as number);
+      appliedSnackOut = entry.snack_bill ? snapSnack : snapSnackRateRaw;
+      appliedNightOut = entry.night_bill ? snapNight : snapNightRateRaw;
+      resolvedRateProvenance = 'snapshot_verified';
+      storedAmountProvenance =
+        snapSnack > 0 && snapNight > 0
+          ? 'ot_plus_both_allowances'
+          : snapSnack > 0
+            ? 'ot_plus_snack'
+            : snapNight > 0
+              ? 'ot_plus_night'
+              : 'pure_ot_only';
+    }
+  }
+
+  if (!usedSnapshot && mode === 'auto' && storedAmount > 0) {
     const canVerifyAgainstExpected =
       hasGrade &&
       (safeRate > 0 || (payableHours === 0 && (flaggedSnackAllowance > 0 || flaggedNightAllowance > 0)));
@@ -768,6 +867,10 @@ export function resolveOvertimeEntryBreakdown(params: {
         snackAllowance = matched.snack;
         nightAllowance = matched.night;
         pureOtPay = roundCurrency(Math.max(0, storedAmount - matched.snack - matched.night));
+        appliedHourlyOut = matched.rate;
+        appliedSnackOut = matched.snack;
+        appliedNightOut = matched.night;
+        resolvedRateProvenance = 'legacy_verified';
         warnings.push('stored_amount_rate_mismatch');
       } else {
         // Unknown / legacy provenance: preserve stored value verbatim.
@@ -776,6 +879,10 @@ export function resolveOvertimeEntryBreakdown(params: {
         pureOtPay = storedAmount;
         snackAllowance = 0;
         nightAllowance = 0;
+        appliedHourlyOut = null;
+        appliedSnackOut = null;
+        appliedNightOut = null;
+        resolvedRateProvenance = 'unknown_legacy';
         isUncertain = true;
         warnings.push('unknown_stored_amount_provenance');
         if (canVerifyAgainstExpected) {
@@ -793,7 +900,7 @@ export function resolveOvertimeEntryBreakdown(params: {
     validatedHours: hoursEval.validatedHours,
     payableHours,
     hours: payableHours,
-    hourlyOtRate: safeRate,
+    hourlyOtRate: usedSnapshot && appliedHourlyOut !== null ? appliedHourlyOut : safeRate,
     pureOtPay,
     snackAllowance,
     nightAllowance,
@@ -804,6 +911,11 @@ export function resolveOvertimeEntryBreakdown(params: {
     totalPay: finalRecognizedOtAmount,
     isUncertain,
     warnings,
+    appliedHourlyOtRate: appliedHourlyOut,
+    appliedSnackRate: appliedSnackOut,
+    appliedNightRate: appliedNightOut,
+    compensationVersionId: entry.compensation_version_id ?? null,
+    rateProvenance: resolvedRateProvenance,
   };
 }
 

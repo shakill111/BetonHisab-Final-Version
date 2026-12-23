@@ -1,5 +1,9 @@
 import type {
   ConfigProvenance,
+  OvertimeRecord,
+  PaySlip,
+  WageGrade,
+  WageScheduleId,
   WorkerProfile,
   WorkplaceAllowanceRule,
   WorkplaceBreakInterval,
@@ -47,8 +51,21 @@ function isValidTime(timeStr: string | null | undefined): timeStr is string {
 }
 
 function nonNegFiniteOrNull(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
-  return Math.round(value * 100) / 100;
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return Math.round(num * 100) / 100;
+}
+
+function posFiniteOrNull(value: unknown): number | null {
+  const n = nonNegFiniteOrNull(value);
+  return n !== null && n > 0 ? n : null;
+}
+
+function round2(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
 function shiftIsoDateMinusOneDay(isoDate: string): string | null {
@@ -184,8 +201,12 @@ export function normalizeWorkplaceSettingsVersion(raw: unknown): WorkplaceSettin
       ? rawComp.wage_basis
       : 'unverified';
 
+  const validSchedule = (v: unknown): WageScheduleId | null =>
+    v === 'rmg-2023' || v === 'rmg-2026' ? v : null;
+
   return {
     id,
+    ...(typeof r.user_id === 'string' && r.user_id.trim() ? { user_id: r.user_id.trim() } : {}),
     effective_from: effFrom,
     effective_to: effTo,
     shift_start: isValidTime(r.shift_start as string) ? (r.shift_start as string) : null,
@@ -226,7 +247,47 @@ export function normalizeWorkplaceSettingsVersion(raw: unknown): WorkplaceSettin
       adhoc_interim_provenance: validProv(rawComp.adhoc_interim_provenance),
       source_note: typeof rawComp.source_note === 'string' ? rawComp.source_note.trim() : '',
       verification_status: rawComp.verification_status === 'verified' ? 'verified' : 'unverified',
+      ...(nonNegFiniteOrNull(rawComp.base_salary) !== null
+        ? { base_salary: nonNegFiniteOrNull(rawComp.base_salary) }
+        : {}),
+      ...(rawComp.contract_basic_wage !== undefined
+        ? { contract_basic_wage: posFiniteOrNull(rawComp.contract_basic_wage) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.house_rent) !== null
+        ? { house_rent: nonNegFiniteOrNull(rawComp.house_rent) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.medical) !== null
+        ? { medical: nonNegFiniteOrNull(rawComp.medical) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.conveyance) !== null
+        ? { conveyance: nonNegFiniteOrNull(rawComp.conveyance) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.food) !== null
+        ? { food: nonNegFiniteOrNull(rawComp.food) }
+        : {}),
+      ...(rawComp.custom_ot_rate !== undefined
+        ? { custom_ot_rate: posFiniteOrNull(rawComp.custom_ot_rate) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.hourly_ot_rate) !== null
+        ? { hourly_ot_rate: nonNegFiniteOrNull(rawComp.hourly_ot_rate) }
+        : {}),
+      ...(validSchedule(rawComp.wage_schedule_id)
+        ? { wage_schedule_id: validSchedule(rawComp.wage_schedule_id) }
+        : {}),
+      ...(typeof rawComp.grade_id === 'string' && rawComp.grade_id.trim()
+        ? { grade_id: rawComp.grade_id.trim() }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.attendance_bonus) !== null
+        ? { attendance_bonus: nonNegFiniteOrNull(rawComp.attendance_bonus) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.target_bonus) !== null
+        ? { target_bonus: nonNegFiniteOrNull(rawComp.target_bonus) }
+        : {}),
+      ...(nonNegFiniteOrNull(rawComp.festival_bonus) !== null
+        ? { festival_bonus: nonNegFiniteOrNull(rawComp.festival_bonus) }
+        : {}),
     },
+    ...(typeof r.created_at === 'string' && r.created_at ? { created_at: r.created_at } : {}),
     updated_at: typeof r.updated_at === 'string' ? r.updated_at : undefined,
   };
 }
@@ -564,4 +625,746 @@ export function separateStatutoryAndAdhocComponents(
         ? config.adhoc_interim_allowance
         : 0,
   };
+}
+
+// ============================================================================
+// Effective-Dated Compensation Versioning, Audit & Cloud Sync Helpers
+// ============================================================================
+
+export const OVERTIME_CALCULATION_VERSION = 'bh-comp-v1';
+
+export function filterVersionsByOwner(
+  versions: WorkplaceSettingsVersion[],
+  userId?: string | null
+): WorkplaceSettingsVersion[] {
+  if (!userId) return versions;
+  return versions.filter((v) => !v.user_id || v.user_id === userId);
+}
+
+export interface ResolvedDateCompensation {
+  referenceDate: string;
+  versionId: string | null;
+  activeVersion: WorkplaceSettingsVersion | null;
+  hasVersionedCompensation: boolean;
+  baseSalary: number | null;
+  basicWage: number | null;
+  houseRent: number | null;
+  medical: number | null;
+  conveyance: number | null;
+  food: number | null;
+  dearnessAllowance: number;
+  contractBasicWage: number | null;
+  customOtRate: number | null;
+  hourlyOtRate: number | null;
+  wageScheduleId: WageScheduleId | null;
+  gradeId: string | null;
+  snackRate: number;
+  nightRate: number;
+  attendanceBonus: number | null;
+  targetBonus: number | null;
+  festivalBonus: number | null;
+  adhocInterimAllowance: number;
+  snackProvenance: ConfigProvenance;
+  nightProvenance: ConfigProvenance;
+  otRateProvenance: 'effective_version' | 'profile_fallback';
+}
+
+function computeStatutoryHourlyOt(basicWage: number, da: number): number {
+  const safeBase = Math.max(0, Number.isFinite(basicWage) ? basicWage : 0) + Math.max(0, Number.isFinite(da) ? da : 0);
+  if (safeBase <= 0) return 0;
+  return round2((safeBase / 208) * 2);
+}
+
+/**
+ * Single authoritative date-effective compensation resolver shared by ALL payroll,
+ * daily OT, lifetime OT, History, Reports, Calculator, and Final Settlement engines.
+ * Uses pure ISO YYYY-MM-DD comparison so timezone offsets never shift effective dates.
+ */
+export function resolveCompensationForDate(params: {
+  versions?: WorkplaceSettingsVersion[];
+  referenceDate: string;
+  userId?: string | null;
+  profileFallback?: Partial<WorkerProfile> | null;
+  gradeFallback?: Partial<
+    Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'default_ot_rate' | 'is_contractual_unverified'>
+  > | null;
+  defaultSnackRate?: number;
+  defaultNightRate?: number;
+}): ResolvedDateCompensation {
+  const {
+    versions = [],
+    referenceDate,
+    userId,
+    profileFallback = null,
+    gradeFallback = null,
+    defaultSnackRate = 40,
+    defaultNightRate = 100,
+  } = params;
+
+  const ownerVersions = filterVersionsByOwner(versions, userId);
+  const resolved = resolveWorkplaceSettingsForDate({
+    versions: ownerVersions,
+    referenceDate,
+    profileFallback: profileFallback
+      ? {
+          snack_bill_rate: profileFallback.snack_bill_rate,
+          night_bill_rate: profileFallback.night_bill_rate,
+          dearness_allowance: profileFallback.dearness_allowance,
+          contract_basic_wage: profileFallback.contract_basic_wage,
+        }
+      : null,
+  });
+
+  const active = resolved.activeVersion;
+  const comp = active?.compensation;
+
+  const hasVersionedCompensation = Boolean(
+    active &&
+      comp &&
+      (comp.hourly_ot_rate != null ||
+        comp.custom_ot_rate != null ||
+        comp.base_salary != null ||
+        comp.basic_component != null ||
+        comp.attendance_bonus != null ||
+        comp.target_bonus != null ||
+        comp.festival_bonus != null)
+  );
+
+  const baseSalary =
+    comp?.base_salary != null
+      ? comp.base_salary
+      : posFiniteOrNull(profileFallback?.base_salary);
+  const basicWage =
+    comp?.basic_component != null
+      ? comp.basic_component
+      : nonNegFiniteOrNull(gradeFallback?.basic_wage);
+  const houseRent =
+    comp?.house_rent != null
+      ? comp.house_rent
+      : nonNegFiniteOrNull(gradeFallback?.house_rent);
+  const medical =
+    comp?.medical != null
+      ? comp.medical
+      : nonNegFiniteOrNull(gradeFallback?.medical);
+  const conveyance =
+    comp?.conveyance != null
+      ? comp.conveyance
+      : nonNegFiniteOrNull(gradeFallback?.conveyance);
+  const food =
+    comp?.food != null
+      ? comp.food
+      : nonNegFiniteOrNull(gradeFallback?.food);
+  const dearnessAllowance =
+    comp?.da_component != null
+      ? comp.da_component
+      : nonNegFiniteOrNull(profileFallback?.dearness_allowance) ?? 0;
+  const contractBasicWage =
+    comp?.contract_basic_wage !== undefined
+      ? posFiniteOrNull(comp.contract_basic_wage)
+      : posFiniteOrNull(profileFallback?.contract_basic_wage);
+
+  // OT rate resolution priority for referenceDate:
+  // 1) Explicit versioned custom_ot_rate (if > 0)
+  // 2) Explicit versioned hourly_ot_rate snapshot (if >= 0)
+  // 3) Versioned basic_component + da_component statutory /208*2 (when not contractual unverified)
+  // 4) Fallback to profile custom_ot_rate or grade statutory rate
+  let hourlyOtRate: number | null = null;
+  let otRateProvenance: 'effective_version' | 'profile_fallback' = 'profile_fallback';
+  let customOtRate: number | null = posFiniteOrNull(profileFallback?.custom_ot_rate);
+
+  if (comp && comp.custom_ot_rate !== undefined && posFiniteOrNull(comp.custom_ot_rate) !== null) {
+    customOtRate = posFiniteOrNull(comp.custom_ot_rate);
+    hourlyOtRate = customOtRate;
+    otRateProvenance = 'effective_version';
+  } else if (comp && nonNegFiniteOrNull(comp.hourly_ot_rate) !== null) {
+    customOtRate = comp.custom_ot_rate === null ? null : customOtRate;
+    hourlyOtRate = nonNegFiniteOrNull(comp.hourly_ot_rate);
+    otRateProvenance = 'effective_version';
+  } else if (
+    comp &&
+    nonNegFiniteOrNull(comp.basic_component) !== null &&
+    comp.wage_basis !== 'contractual'
+  ) {
+    customOtRate = comp.custom_ot_rate === null ? null : customOtRate;
+    hourlyOtRate = computeStatutoryHourlyOt(comp.basic_component as number, dearnessAllowance);
+    otRateProvenance = 'effective_version';
+  } else {
+    const fallbackCustom = posFiniteOrNull(profileFallback?.custom_ot_rate);
+    if (fallbackCustom !== null) {
+      hourlyOtRate = fallbackCustom;
+    } else if (gradeFallback?.is_contractual_unverified) {
+      hourlyOtRate = 0;
+    } else if (nonNegFiniteOrNull(gradeFallback?.basic_wage) !== null) {
+      hourlyOtRate = computeStatutoryHourlyOt(
+        gradeFallback!.basic_wage as number,
+        dearnessAllowance
+      );
+    } else if (nonNegFiniteOrNull(gradeFallback?.default_ot_rate) !== null) {
+      hourlyOtRate = nonNegFiniteOrNull(gradeFallback!.default_ot_rate);
+    }
+  }
+
+  const snackRate = resolved.snackBillAmount !== null ? resolved.snackBillAmount : defaultSnackRate;
+  const nightRate = resolved.nightBillAmount !== null ? resolved.nightBillAmount : defaultNightRate;
+
+  const attendanceBonus =
+    comp?.attendance_bonus != null
+      ? comp.attendance_bonus
+      : nonNegFiniteOrNull(profileFallback?.attendance_bonus);
+  const targetBonus =
+    comp?.target_bonus != null
+      ? comp.target_bonus
+      : nonNegFiniteOrNull(profileFallback?.target_bonus);
+  const festivalBonus =
+    comp?.festival_bonus != null
+      ? comp.festival_bonus
+      : nonNegFiniteOrNull(profileFallback?.festival_bonus);
+
+  return {
+    referenceDate,
+    versionId: active?.id ?? null,
+    activeVersion: active,
+    hasVersionedCompensation,
+    baseSalary,
+    basicWage,
+    houseRent,
+    medical,
+    conveyance,
+    food,
+    dearnessAllowance,
+    contractBasicWage,
+    customOtRate,
+    hourlyOtRate,
+    wageScheduleId: comp?.wage_schedule_id ?? profileFallback?.wage_schedule_id ?? null,
+    gradeId: comp?.grade_id ?? profileFallback?.grade_id ?? null,
+    snackRate,
+    nightRate,
+    attendanceBonus,
+    targetBonus,
+    festivalBonus,
+    adhocInterimAllowance:
+      comp?.adhoc_interim_allowance != null && comp.adhoc_interim_allowance > 0
+        ? comp.adhoc_interim_allowance
+        : 0,
+    snackProvenance:
+      resolved.snackBillAmount !== null ? resolved.snackBillProvenance : 'system_default',
+    nightProvenance:
+      resolved.nightBillAmount !== null ? resolved.nightBillProvenance : 'system_default',
+    otRateProvenance,
+  };
+}
+
+function buildCompensationSnapshot(params: {
+  profile: WorkerProfile;
+  grade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'default_ot_rate' | 'is_contractual_unverified'
+  > | null;
+  note?: string;
+}): WorkplaceCompensationConfig {
+  const { profile, grade = null, note = '' } = params;
+  const da = nonNegFiniteOrNull(profile.dearness_allowance) ?? 0;
+  const customOt = posFiniteOrNull(profile.custom_ot_rate);
+  const contractBasic = posFiniteOrNull(profile.contract_basic_wage);
+  const basic =
+    grade && !grade.is_contractual_unverified
+      ? nonNegFiniteOrNull(grade.basic_wage)
+      : contractBasic;
+  const hourlyOt =
+    customOt !== null
+      ? customOt
+      : grade?.is_contractual_unverified
+        ? 0
+        : basic !== null
+          ? computeStatutoryHourlyOt(basic, da)
+          : nonNegFiniteOrNull(grade?.default_ot_rate) ?? 0;
+
+  return {
+    wage_basis: grade?.is_contractual_unverified ? 'contractual' : 'statutory_schedule',
+    wage_basis_provenance: grade?.is_contractual_unverified ? 'user_entered' : 'verified_source',
+    basic_component: basic,
+    basic_provenance: basic !== null ? (grade?.is_contractual_unverified ? 'user_entered' : 'verified_source') : 'unverified',
+    da_component: da,
+    da_provenance: 'user_entered',
+    adhoc_interim_allowance: null,
+    adhoc_interim_label: '',
+    adhoc_interim_provenance: 'unverified',
+    source_note: note,
+    verification_status: grade?.is_contractual_unverified ? 'unverified' : 'verified',
+    base_salary: nonNegFiniteOrNull(profile.base_salary) ?? 0,
+    contract_basic_wage: contractBasic,
+    house_rent: nonNegFiniteOrNull(grade?.house_rent),
+    medical: nonNegFiniteOrNull(grade?.medical),
+    conveyance: nonNegFiniteOrNull(grade?.conveyance),
+    food: nonNegFiniteOrNull(grade?.food),
+    custom_ot_rate: customOt,
+    hourly_ot_rate: round2(hourlyOt),
+    wage_schedule_id: profile.wage_schedule_id ?? null,
+    grade_id: profile.grade_id ?? null,
+    attendance_bonus: nonNegFiniteOrNull(profile.attendance_bonus) ?? 0,
+    target_bonus: nonNegFiniteOrNull(profile.target_bonus) ?? 0,
+    festival_bonus: nonNegFiniteOrNull(profile.festival_bonus) ?? 0,
+  };
+}
+
+export function hasCompensationProfileChanged(
+  prevProfile: WorkerProfile,
+  nextProfile: WorkerProfile
+): boolean {
+  const numEq = (a: unknown, b: unknown) =>
+    (nonNegFiniteOrNull(a) ?? null) === (nonNegFiniteOrNull(b) ?? null);
+  return (
+    !numEq(prevProfile.base_salary, nextProfile.base_salary) ||
+    !numEq(prevProfile.contract_basic_wage, nextProfile.contract_basic_wage) ||
+    !numEq(prevProfile.custom_ot_rate, nextProfile.custom_ot_rate) ||
+    !numEq(prevProfile.dearness_allowance, nextProfile.dearness_allowance) ||
+    !numEq(prevProfile.snack_bill_rate, nextProfile.snack_bill_rate) ||
+    !numEq(prevProfile.night_bill_rate, nextProfile.night_bill_rate) ||
+    !numEq(prevProfile.attendance_bonus, nextProfile.attendance_bonus) ||
+    !numEq(prevProfile.target_bonus, nextProfile.target_bonus) ||
+    !numEq(prevProfile.festival_bonus, nextProfile.festival_bonus) ||
+    (prevProfile.grade_id ?? null) !== (nextProfile.grade_id ?? null) ||
+    (prevProfile.wage_schedule_id ?? null) !== (nextProfile.wage_schedule_id ?? null)
+  );
+}
+
+function areVersionCompValuesEqual(
+  a: WorkplaceSettingsVersion,
+  b: WorkplaceSettingsVersion
+): boolean {
+  return (
+    (a.allowances.snack_bill_amount ?? null) === (b.allowances.snack_bill_amount ?? null) &&
+    (a.allowances.night_bill_amount ?? null) === (b.allowances.night_bill_amount ?? null) &&
+    (a.compensation.base_salary ?? null) === (b.compensation.base_salary ?? null) &&
+    (a.compensation.basic_component ?? null) === (b.compensation.basic_component ?? null) &&
+    (a.compensation.da_component ?? null) === (b.compensation.da_component ?? null) &&
+    (a.compensation.custom_ot_rate ?? null) === (b.compensation.custom_ot_rate ?? null) &&
+    (a.compensation.hourly_ot_rate ?? null) === (b.compensation.hourly_ot_rate ?? null) &&
+    (a.compensation.attendance_bonus ?? null) === (b.compensation.attendance_bonus ?? null) &&
+    (a.compensation.target_bonus ?? null) === (b.compensation.target_bonus ?? null) &&
+    (a.compensation.festival_bonus ?? null) === (b.compensation.festival_bonus ?? null) &&
+    (a.compensation.grade_id ?? null) === (b.compensation.grade_id ?? null) &&
+    (a.compensation.wage_schedule_id ?? null) === (b.compensation.wage_schedule_id ?? null)
+  );
+}
+
+/**
+ * Automatically creates an effective-dated compensation version when a user modifies
+ * any salary, OT rate, allowance, bonus, grade, or wage schedule field.
+ *
+ * - Seeds an initial baseline version from `prevProfile` when no prior version covers
+ *   dates before `effectiveFrom`, preserving ALL historical earnings permanently.
+ * - Closes the preceding version's `effective_to` to the day before `effectiveFrom`.
+ * - Idempotent: repeated identical saves on the same `effectiveFrom` create zero duplicates.
+ * - Never mutates locked PaySlips or earlier historical versions' values.
+ */
+export function createCompensationVersionFromProfileChange(params: {
+  existing: WorkplaceSettingsVersion[];
+  userId?: string;
+  prevProfile: WorkerProfile;
+  nextProfile: WorkerProfile;
+  prevGrade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'default_ot_rate' | 'is_contractual_unverified'
+  > | null;
+  nextGrade?: Pick<
+    WageGrade,
+    'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'default_ot_rate' | 'is_contractual_unverified'
+  > | null;
+  effectiveFrom: string;
+  earliestHistoricalDate?: string | null;
+  defaultWeeklyOffDay?: number;
+  nowIso?: string;
+}): {
+  versions: WorkplaceSettingsVersion[];
+  createdVersion: WorkplaceSettingsVersion | null;
+  baselineVersion: WorkplaceSettingsVersion | null;
+  changed: boolean;
+} {
+  const {
+    existing,
+    userId,
+    prevProfile,
+    nextProfile,
+    prevGrade = null,
+    nextGrade = null,
+    effectiveFrom,
+    earliestHistoricalDate = null,
+    defaultWeeklyOffDay = 5,
+    nowIso = new Date().toISOString(),
+  } = params;
+
+  if (!isValidIso(effectiveFrom) || !hasCompensationProfileChanged(prevProfile, nextProfile)) {
+    return { versions: existing, createdVersion: null, baselineVersion: null, changed: false };
+  }
+
+  let working = [...existing].sort((a, b) => compareIsoDates(a.effective_from, b.effective_from));
+  let baselineVersion: WorkplaceSettingsVersion | null = null;
+
+  const hasPriorVersion = working.some((v) => compareIsoDates(v.effective_from, effectiveFrom) < 0);
+  if (!hasPriorVersion) {
+    const candidates = [
+      isValidIso(prevProfile.join_date) ? prevProfile.join_date : null,
+      isValidIso(earliestHistoricalDate) ? earliestHistoricalDate : null,
+    ].filter((d): d is string => d !== null && compareIsoDates(d, effectiveFrom) < 0);
+
+    const baselineStart =
+      candidates.length > 0
+        ? candidates.sort((a, b) => compareIsoDates(a, b))[0]
+        : shiftIsoDateMinusOneDay(effectiveFrom);
+
+    if (baselineStart && compareIsoDates(baselineStart, effectiveFrom) < 0) {
+      const closedEnd = shiftIsoDateMinusOneDay(effectiveFrom);
+      const baseBlank = createBlankWorkplaceSettingsVersion({
+        id: `wps-init-${baselineStart}`,
+        effectiveFrom: baselineStart,
+        weeklyOffDay: defaultWeeklyOffDay,
+      });
+      baselineVersion = {
+        ...baseBlank,
+        ...(userId ? { user_id: userId } : {}),
+        effective_to: closedEnd,
+        allowances: {
+          snack_bill_amount: nonNegFiniteOrNull(prevProfile.snack_bill_rate) ?? 40,
+          snack_bill_provenance: 'user_entered',
+          snack_trigger_condition: '',
+          night_bill_amount: nonNegFiniteOrNull(prevProfile.night_bill_rate) ?? 100,
+          night_bill_provenance: 'user_entered',
+          night_trigger_condition: '',
+        },
+        compensation: buildCompensationSnapshot({
+          profile: prevProfile,
+          grade: prevGrade,
+          note: 'Initial baseline preserved before compensation change',
+        }),
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+      working = upsertWorkplaceSettingsVersion(working, baselineVersion);
+    }
+  }
+
+  const sameDayExisting = working.find((v) => v.effective_from === effectiveFrom) ?? null;
+  const activeShiftSource =
+    sameDayExisting ??
+    working
+      .filter((v) => compareIsoDates(v.effective_from, effectiveFrom) <= 0)
+      .sort((a, b) => compareIsoDates(b.effective_from, a.effective_from))[0] ??
+    null;
+
+  const nextVersionId = sameDayExisting?.id ?? `wps-comp-${effectiveFrom}`;
+  const candidate: WorkplaceSettingsVersion = {
+    id: nextVersionId,
+    ...(userId ? { user_id: userId } : {}),
+    effective_from: effectiveFrom,
+    effective_to: sameDayExisting?.effective_to ?? null,
+    shift_start: activeShiftSource?.shift_start ?? null,
+    shift_end: activeShiftSource?.shift_end ?? null,
+    normal_daily_working_hours: activeShiftSource?.normal_daily_working_hours ?? null,
+    break_duration_minutes: activeShiftSource?.break_duration_minutes ?? null,
+    break_intervals: activeShiftSource?.break_intervals ?? [],
+    is_break_paid: activeShiftSource?.is_break_paid ?? null,
+    weekly_off_day: activeShiftSource?.weekly_off_day ?? defaultWeeklyOffDay,
+    shift_provenance: activeShiftSource?.shift_provenance ?? 'unverified',
+    allowances: {
+      snack_bill_amount:
+        nonNegFiniteOrNull(nextProfile.snack_bill_rate) ??
+        activeShiftSource?.allowances.snack_bill_amount ??
+        40,
+      snack_bill_provenance: 'user_entered',
+      snack_trigger_condition: activeShiftSource?.allowances.snack_trigger_condition ?? '',
+      night_bill_amount:
+        nonNegFiniteOrNull(nextProfile.night_bill_rate) ??
+        activeShiftSource?.allowances.night_bill_amount ??
+        100,
+      night_bill_provenance: 'user_entered',
+      night_trigger_condition: activeShiftSource?.allowances.night_trigger_condition ?? '',
+    },
+    compensation: buildCompensationSnapshot({
+      profile: nextProfile,
+      grade: nextGrade,
+      note: 'Updated via profile compensation settings',
+    }),
+    created_at: sameDayExisting?.created_at ?? nowIso,
+    updated_at: nowIso,
+  };
+
+  if (sameDayExisting && areVersionCompValuesEqual(sameDayExisting, candidate)) {
+    return {
+      versions: working,
+      createdVersion: null,
+      baselineVersion,
+      changed: baselineVersion !== null,
+    };
+  }
+
+  const nextVersions = upsertWorkplaceSettingsVersion(working, candidate);
+  return {
+    versions: nextVersions,
+    createdVersion: nextVersions.find((v) => v.id === nextVersionId) ?? candidate,
+    baselineVersion,
+    changed: true,
+  };
+}
+
+export interface MonthCompensationPeriod {
+  versionId: string | null;
+  startDate: string;
+  endDate: string;
+  baseSalary: number | null;
+  hourlyOtRate: number | null;
+  snackRate: number | null;
+  nightRate: number | null;
+  attendanceBonus: number | null;
+  targetBonus: number | null;
+  festivalBonus: number | null;
+}
+
+export interface MidMonthCompensationAnalysis {
+  monthYear: string;
+  periods: MonthCompensationPeriod[];
+  hasMidMonthChange: boolean;
+  salaryChanged: boolean;
+  otRateChanged: boolean;
+  allowanceChanged: boolean;
+  attendanceBonusChanged: boolean;
+  targetBonusChanged: boolean;
+  festivalBonusChanged: boolean;
+  /** Never invents /26 or /30 proration divisors when salary or bonus changes mid-month. */
+  prorationPolicyStatus: 'not_needed' | 'policy_required';
+}
+
+function getMonthEndIso(monthYear: string): string {
+  const [y, m] = monthYear.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${monthYear}-${String(lastDay).padStart(2, '0')}`;
+}
+
+export function detectMidMonthCompensationChanges(params: {
+  versions: WorkplaceSettingsVersion[];
+  monthYear: string;
+  userId?: string | null;
+}): MidMonthCompensationAnalysis {
+  const { versions, monthYear, userId } = params;
+  const empty: MidMonthCompensationAnalysis = {
+    monthYear,
+    periods: [],
+    hasMidMonthChange: false,
+    salaryChanged: false,
+    otRateChanged: false,
+    allowanceChanged: false,
+    attendanceBonusChanged: false,
+    targetBonusChanged: false,
+    festivalBonusChanged: false,
+    prorationPolicyStatus: 'not_needed',
+  };
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthYear) || versions.length === 0) {
+    return empty;
+  }
+
+  const monthStart = `${monthYear}-01`;
+  const monthEnd = getMonthEndIso(monthYear);
+  const overlapping = filterVersionsByOwner(versions, userId)
+    .filter((v) => {
+      if (compareIsoDates(v.effective_from, monthEnd) > 0) return false;
+      if (v.effective_to && compareIsoDates(v.effective_to, monthStart) < 0) return false;
+      return true;
+    })
+    .sort((a, b) => compareIsoDates(a.effective_from, b.effective_from));
+
+  if (overlapping.length <= 1) {
+    return empty;
+  }
+
+  const periods: MonthCompensationPeriod[] = overlapping.map((v, idx) => {
+    const start = compareIsoDates(v.effective_from, monthStart) > 0 ? v.effective_from : monthStart;
+    let end = v.effective_to && compareIsoDates(v.effective_to, monthEnd) < 0 ? v.effective_to : monthEnd;
+    const next = overlapping[idx + 1];
+    if (next) {
+      const dayBeforeNext = shiftIsoDateMinusOneDay(next.effective_from);
+      if (dayBeforeNext && compareIsoDates(dayBeforeNext, end) < 0) {
+        end = dayBeforeNext;
+      }
+    }
+    return {
+      versionId: v.id,
+      startDate: start,
+      endDate: end,
+      baseSalary: v.compensation.base_salary ?? null,
+      hourlyOtRate: v.compensation.hourly_ot_rate ?? v.compensation.custom_ot_rate ?? null,
+      snackRate: v.allowances.snack_bill_amount ?? null,
+      nightRate: v.allowances.night_bill_amount ?? null,
+      attendanceBonus: v.compensation.attendance_bonus ?? null,
+      targetBonus: v.compensation.target_bonus ?? null,
+      festivalBonus: v.compensation.festival_bonus ?? null,
+    };
+  });
+
+  const differs = (values: Array<number | null>): boolean => {
+    const defined = values.filter((v): v is number => v !== null);
+    if (defined.length <= 1) return false;
+    return defined.some((v) => Math.abs(v - defined[0]) > 0.005);
+  };
+
+  const salaryChanged = differs(periods.map((p) => p.baseSalary));
+  const otRateChanged = differs(periods.map((p) => p.hourlyOtRate));
+  const allowanceChanged =
+    differs(periods.map((p) => p.snackRate)) || differs(periods.map((p) => p.nightRate));
+  const attendanceBonusChanged = differs(periods.map((p) => p.attendanceBonus));
+  const targetBonusChanged = differs(periods.map((p) => p.targetBonus));
+  const festivalBonusChanged = differs(periods.map((p) => p.festivalBonus));
+
+  const needsPolicy =
+    salaryChanged || attendanceBonusChanged || targetBonusChanged || festivalBonusChanged;
+
+  return {
+    monthYear,
+    periods,
+    hasMidMonthChange: true,
+    salaryChanged,
+    otRateChanged,
+    allowanceChanged,
+    attendanceBonusChanged,
+    targetBonusChanged,
+    festivalBonusChanged,
+    prorationPolicyStatus: needsPolicy ? 'policy_required' : 'not_needed',
+  };
+}
+
+export function canDeleteCompensationVersion(params: {
+  versionId: string;
+  overtimeRecords: OvertimeRecord[];
+}): {
+  canDelete: boolean;
+  referencedOvertimeCount: number;
+  referencedDates: string[];
+} {
+  const { versionId, overtimeRecords } = params;
+  const refs = overtimeRecords.filter((o) => o.compensation_version_id === versionId);
+  return {
+    canDelete: refs.length === 0,
+    referencedOvertimeCount: refs.length,
+    referencedDates: Array.from(new Set(refs.map((r) => r.date))).sort(),
+  };
+}
+
+export function analyzeBackdatedVersionImpact(params: {
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  overtimeRecords: OvertimeRecord[];
+  paySlips: PaySlip[];
+}): {
+  affectedOvertimeDates: string[];
+  lockedPaySlipMonths: string[];
+  hasLockedPaySlipOverlap: boolean;
+} {
+  const { effectiveFrom, effectiveTo = null, overtimeRecords, paySlips } = params;
+  const affectedOvertimeDates = Array.from(
+    new Set(
+      overtimeRecords
+        .filter((o) => {
+          if (compareIsoDates(o.date, effectiveFrom) < 0) return false;
+          if (effectiveTo && compareIsoDates(o.date, effectiveTo) > 0) return false;
+          return true;
+        })
+        .map((o) => o.date)
+    )
+  ).sort();
+
+  const lockedPaySlipMonths = Array.from(
+    new Set(
+      paySlips
+        .filter((s) => s.locked !== false)
+        .filter((s) => {
+          const mStart = `${s.month_year}-01`;
+          const mEnd = getMonthEndIso(s.month_year);
+          if (compareIsoDates(effectiveFrom, mEnd) > 0) return false;
+          if (effectiveTo && compareIsoDates(effectiveTo, mStart) < 0) return false;
+          return true;
+        })
+        .map((s) => s.month_year)
+    )
+  ).sort();
+
+  return {
+    affectedOvertimeDates,
+    lockedPaySlipMonths,
+    hasLockedPaySlipOverlap: lockedPaySlipMonths.length > 0,
+  };
+}
+
+export type HistoricalOvertimeClassification =
+  | 'reliably_verified'
+  | 'partially_verified'
+  | 'unknown_legacy';
+
+export function classifyHistoricalOvertimeRecord(
+  record: OvertimeRecord
+): {
+  classification: HistoricalOvertimeClassification;
+  missingFields: string[];
+} {
+  const missing: string[] = [];
+  if (record.applied_hourly_ot_rate == null) missing.push('applied_hourly_ot_rate');
+  if (record.pure_ot_amount == null) missing.push('pure_ot_amount');
+  if (record.compensation_version_id == null) missing.push('compensation_version_id');
+  if (record.snack_bill && record.applied_snack_rate == null && record.snack_allowance_amount == null) {
+    missing.push('applied_snack_rate');
+  }
+  if (record.night_bill && record.applied_night_rate == null && record.night_allowance_amount == null) {
+    missing.push('applied_night_rate');
+  }
+
+  if (record.rate_provenance === 'snapshot_verified' && missing.length === 0) {
+    return { classification: 'reliably_verified', missingFields: [] };
+  }
+  if (
+    record.rate_provenance === 'effective_version' ||
+    record.rate_provenance === 'legacy_verified' ||
+    record.applied_hourly_ot_rate != null ||
+    record.pure_ot_amount != null
+  ) {
+    return { classification: 'partially_verified', missingFields: missing };
+  }
+  return { classification: 'unknown_legacy', missingFields: missing };
+}
+
+export function mapWorkplaceVersionToSupabaseRow(
+  userId: string,
+  version: WorkplaceSettingsVersion
+): Record<string, unknown> {
+  return {
+    user_id: userId,
+    client_version_id: version.id,
+    effective_from: version.effective_from,
+    effective_to: version.effective_to ?? null,
+    shift_start: version.shift_start ?? null,
+    shift_end: version.shift_end ?? null,
+    normal_daily_working_hours: version.normal_daily_working_hours ?? null,
+    break_duration_minutes: version.break_duration_minutes ?? null,
+    break_intervals: version.break_intervals ?? [],
+    is_break_paid: version.is_break_paid ?? null,
+    weekly_off_day: version.weekly_off_day,
+    shift_provenance: version.shift_provenance,
+    allowances: version.allowances,
+    compensation: version.compensation,
+    updated_at: version.updated_at ?? new Date().toISOString(),
+  };
+}
+
+export function mapSupabaseRowToWorkplaceVersion(
+  row: Record<string, unknown>
+): WorkplaceSettingsVersion | null {
+  const clientId =
+    typeof row.client_version_id === 'string' && row.client_version_id.trim()
+      ? row.client_version_id.trim()
+      : typeof row.id === 'string'
+        ? row.id
+        : '';
+  if (!clientId) return null;
+  return normalizeWorkplaceSettingsVersion({
+    ...row,
+    id: clientId,
+    user_id: typeof row.user_id === 'string' ? row.user_id : undefined,
+  });
 }

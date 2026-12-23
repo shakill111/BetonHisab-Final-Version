@@ -91,10 +91,25 @@ export interface WorkplaceCompensationConfig {
   adhoc_interim_provenance: ConfigProvenance;
   source_note: string;
   verification_status: 'verified' | 'unverified';
+  /** Optional full effective-dated compensation snapshot (backward-compatible). */
+  base_salary?: number | null;
+  contract_basic_wage?: number | null;
+  house_rent?: number | null;
+  medical?: number | null;
+  conveyance?: number | null;
+  food?: number | null;
+  custom_ot_rate?: number | null;
+  hourly_ot_rate?: number | null;
+  wage_schedule_id?: WageScheduleId | null;
+  grade_id?: string | null;
+  attendance_bonus?: number | null;
+  target_bonus?: number | null;
+  festival_bonus?: number | null;
 }
 
 export interface WorkplaceSettingsVersion {
   id: string;
+  user_id?: string;
   effective_from: string; // YYYY-MM-DD
   effective_to?: string | null; // YYYY-MM-DD (inclusive) or null for open-ended
   // Shift & working time
@@ -110,6 +125,7 @@ export interface WorkplaceSettingsVersion {
   allowances: WorkplaceAllowanceRule;
   // Compensation configuration
   compensation: WorkplaceCompensationConfig;
+  created_at?: string;
   updated_at?: string;
 }
 
@@ -255,6 +271,12 @@ export interface AttendanceRecord {
   updated_at?: string;
 }
 
+export type OvertimeRateProvenance =
+  | 'snapshot_verified'
+  | 'effective_version'
+  | 'legacy_verified'
+  | 'unknown_legacy';
+
 export interface OvertimeRecord {
   id: string;
   user_id: string;
@@ -268,6 +290,16 @@ export interface OvertimeRecord {
   overtime_start_time?: string | null;
   overtime_end_time?: string | null;
   overtime_break_duration?: number; // minutes
+  /** Historical rate & amount provenance snapshot captured on the work date (additive, nullable for legacy rows). */
+  applied_hourly_ot_rate?: number | null;
+  applied_snack_rate?: number | null;
+  applied_night_rate?: number | null;
+  pure_ot_amount?: number | null;
+  snack_allowance_amount?: number | null;
+  night_allowance_amount?: number | null;
+  compensation_version_id?: string | null;
+  rate_provenance?: OvertimeRateProvenance | null;
+  calculation_version?: string | null;
   created_at?: string;
   updated_at?: string;
 }

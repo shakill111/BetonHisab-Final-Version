@@ -156,8 +156,10 @@ export const DashboardPage: React.FC = () => {
       nightRate,
       workplaceSettingsVersions,
       hasGrade: !activeGrade.is_contractual_unverified,
+      profile,
+      grade: activeGrade,
     });
-  }, [activeGrade.is_contractual_unverified, activeUserId, nightRate, overtime, payroll.hourlyOtRate, snackRate, workplaceSettingsVersions]);
+  }, [activeGrade, activeUserId, nightRate, overtime, payroll.hourlyOtRate, profile, snackRate, workplaceSettingsVersions]);
 
   const firstName = useMemo(() => {
     const raw = (profile.full_name || '').trim();

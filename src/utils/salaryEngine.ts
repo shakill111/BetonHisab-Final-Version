@@ -11,7 +11,10 @@ import type {
   WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
+  type MonthCompensationPeriod,
+  detectMidMonthCompensationChanges,
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
   resolveWorkplaceSettingsForDate,
 } from './workplaceSettingsResolver';
@@ -75,7 +78,9 @@ export type PayrollValidationWarning =
   | 'festival_ot_only_needs_review'
   | 'festival_attendance_conflict_needs_review'
   | 'festival_substitute_holiday_pending'
-  | 'festival_compensation_unverified';
+  | 'festival_compensation_unverified'
+  | 'mid_month_salary_change_policy_required'
+  | 'mid_month_bonus_change_policy_required';
 
 export interface SalaryEngineDataSources {
   profile: WorkerProfile;
@@ -183,6 +188,9 @@ export interface CalculatedMonthSalary {
   deductions: number;
   grossEarnings: number;
   netPay: number;
+  hasMidMonthSalaryChange?: boolean;
+  hasMidMonthBonusChange?: boolean;
+  compensationPeriods?: MonthCompensationPeriod[];
   validationWarnings: PayrollValidationWarning[];
 }
 
@@ -468,6 +476,27 @@ export function calculateMonthSalary(
 
   for (const entry of uniqueOvertime) {
     const attForDate = attByDate.get(entry.date);
+    const entryComp =
+      workplaceSettingsVersions.length > 0
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: entry.date,
+            userId,
+            profileFallback: profile,
+            gradeFallback: effectiveGrade
+              ? {
+                  basic_wage: effectiveGrade.basic_wage,
+                  house_rent: effectiveGrade.house_rent,
+                  medical: effectiveGrade.medical,
+                  conveyance: effectiveGrade.conveyance,
+                  food: effectiveGrade.food,
+                  is_contractual_unverified: effectiveGrade.is_contractual_unverified,
+                }
+              : null,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
     const entryRates =
       workplaceSettingsVersions.length > 0
         ? resolveAllowanceRatesForDate({
@@ -481,9 +510,9 @@ export function calculateMonthSalary(
         : { snackRate, nightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry,
-      hourlyOtRate,
-      snackRate: entryRates.snackRate,
-      nightRate: entryRates.nightRate,
+      hourlyOtRate: entryComp?.hourlyOtRate ?? hourlyOtRate,
+      snackRate: entryComp?.snackRate ?? entryRates.snackRate,
+      nightRate: entryComp?.nightRate ?? entryRates.nightRate,
       mode: otCalculationMode,
       hasGrade: Boolean(effectiveGrade),
     });
@@ -682,6 +711,23 @@ export function calculateMonthSalary(
   );
   const netPay = roundCurrency(Math.max(0, grossEarnings - deductions));
 
+  const midMonthAnalysis = detectMidMonthCompensationChanges({
+    versions: workplaceSettingsVersions,
+    monthYear,
+    userId,
+  });
+  const hasMidMonthSalaryChange = midMonthAnalysis.salaryChanged;
+  const hasMidMonthBonusChange =
+    midMonthAnalysis.attendanceBonusChanged ||
+    midMonthAnalysis.targetBonusChanged ||
+    midMonthAnalysis.festivalBonusChanged;
+  if (hasMidMonthSalaryChange && !warnings.includes('mid_month_salary_change_policy_required')) {
+    warnings.push('mid_month_salary_change_policy_required');
+  }
+  if (hasMidMonthBonusChange && !warnings.includes('mid_month_bonus_change_policy_required')) {
+    warnings.push('mid_month_bonus_change_policy_required');
+  }
+
   return {
     userId,
     month: safeMonth,
@@ -750,6 +796,13 @@ export function calculateMonthSalary(
     deductions,
     grossEarnings,
     netPay,
+    ...(midMonthAnalysis.hasMidMonthChange
+      ? {
+          hasMidMonthSalaryChange,
+          hasMidMonthBonusChange,
+          compensationPeriods: midMonthAnalysis.periods,
+        }
+      : {}),
     validationWarnings: warnings,
   };
 }

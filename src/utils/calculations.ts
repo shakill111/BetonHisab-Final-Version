@@ -43,7 +43,10 @@ import {
   deduplicateOvertimeByDate,
   scopeRecordsByOwner,
 } from './salaryCore';
-import { resolveAllowanceRatesForDate } from './workplaceSettingsResolver';
+import {
+  resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
+} from './workplaceSettingsResolver';
 import { isGeneralDutyRecord, isValidIsoDateString, isWeeklyOffDate } from './fridayDutyEngine';
 import { calculateMonthSalary, type PayrollValidationWarning } from './salaryEngine';
 
@@ -600,6 +603,14 @@ export function calculateLifetimeOtSummary(params: {
   otCalculationMode?: OtCalculationMode;
   /** Optional grade availability flag so contractual employees with custom_ot_rate match salaryEngine/historyGrouping/finalSettlementEngine provenance. */
   hasGrade?: boolean;
+  /** Optional profile/grade fallbacks for per-date effective-dated compensation resolution. */
+  profile?: Partial<WorkerProfile>;
+  grade?: Partial<
+    Pick<
+      WageGrade,
+      'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'default_ot_rate' | 'is_contractual_unverified'
+    >
+  >;
 }): LifetimeOtSummary {
   const safeRate = toNonNegativeFinite(params.hourlyOtRate);
   const rawSnackRate = toFiniteNumberOrNull(params.snackRate);
@@ -629,6 +640,21 @@ export function calculateLifetimeOtSummary(params: {
   const uncertainOtDates: string[] = [];
 
   for (const entry of uniqueOvertime) {
+    const entryComp =
+      versions.length > 0 && entry.date
+        ? resolveCompensationForDate({
+            versions,
+            referenceDate: entry.date,
+            userId: params.userId,
+            profileFallback: params.profile ?? {
+              snack_bill_rate: safeSnackRate,
+              night_bill_rate: safeNightRate,
+            },
+            gradeFallback: params.grade ?? null,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
     const entryRates =
       versions.length > 0 && entry.date
         ? resolveAllowanceRatesForDate({
@@ -642,9 +668,9 @@ export function calculateLifetimeOtSummary(params: {
         : { snackRate: safeSnackRate, nightRate: safeNightRate };
     const resolved = resolveOvertimeEntryBreakdown({
       entry,
-      hourlyOtRate: safeRate,
-      snackRate: entryRates.snackRate,
-      nightRate: entryRates.nightRate,
+      hourlyOtRate: entryComp?.hourlyOtRate ?? safeRate,
+      snackRate: entryComp?.snackRate ?? entryRates.snackRate,
+      nightRate: entryComp?.nightRate ?? entryRates.nightRate,
       mode: params.otCalculationMode ?? 'auto',
       hasGrade: params.hasGrade ?? safeRate > 0,
     });

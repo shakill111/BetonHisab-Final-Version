@@ -3,6 +3,7 @@ import type {
   AttendanceStatus,
   OvertimeDutyType,
   OvertimeEntryMethod,
+  OvertimeRateProvenance,
 } from '../types/rmg';
 import { isValidIsoDateString } from './fridayDutyEngine';
 
@@ -150,6 +151,15 @@ export interface ExecuteAttendanceAndOtSaveParams {
     overtimeEndTime?: string | null;
     overtimeBreakDuration: number;
     replaceHolidayConflictWorkDate?: string | null;
+    appliedHourlyOtRate?: number | null;
+    appliedSnackRate?: number | null;
+    appliedNightRate?: number | null;
+    pureOtAmount?: number | null;
+    snackAllowanceAmount?: number | null;
+    nightAllowanceAmount?: number | null;
+    compensationVersionId?: string | null;
+    rateProvenance?: OvertimeRateProvenance | null;
+    calculationVersion?: string | null;
   };
   /** Commits owner-scoped local React state. Returns true if committed, false if skipped due to session mismatch. */
   commitLocalState: () => boolean;
@@ -379,6 +389,15 @@ export async function executeAttendanceAndOtSave(
         overtime_start_time: input.overtimeStartTime ?? null,
         overtime_end_time: input.overtimeEndTime ?? null,
         overtime_break_duration: input.overtimeBreakDuration,
+        ...(input.appliedHourlyOtRate !== undefined ? { applied_hourly_ot_rate: input.appliedHourlyOtRate } : {}),
+        ...(input.appliedSnackRate !== undefined ? { applied_snack_rate: input.appliedSnackRate } : {}),
+        ...(input.appliedNightRate !== undefined ? { applied_night_rate: input.appliedNightRate } : {}),
+        ...(input.pureOtAmount !== undefined ? { pure_ot_amount: input.pureOtAmount } : {}),
+        ...(input.snackAllowanceAmount !== undefined ? { snack_allowance_amount: input.snackAllowanceAmount } : {}),
+        ...(input.nightAllowanceAmount !== undefined ? { night_allowance_amount: input.nightAllowanceAmount } : {}),
+        ...(input.compensationVersionId !== undefined ? { compensation_version_id: input.compensationVersionId } : {}),
+        ...(input.rateProvenance !== undefined ? { rate_provenance: input.rateProvenance } : {}),
+        ...(input.calculationVersion !== undefined ? { calculation_version: input.calculationVersion } : {}),
       };
 
       let otErr: AttendanceCloudErrorLike | null = null;
@@ -534,6 +553,15 @@ export interface ExecuteOvertimeOnlySaveParams {
     overtimeBreakDuration: number;
     shouldRemoveAttendance: boolean;
     needsAttendanceFallback: boolean;
+    appliedHourlyOtRate?: number | null;
+    appliedSnackRate?: number | null;
+    appliedNightRate?: number | null;
+    pureOtAmount?: number | null;
+    snackAllowanceAmount?: number | null;
+    nightAllowanceAmount?: number | null;
+    compensationVersionId?: string | null;
+    rateProvenance?: OvertimeRateProvenance | null;
+    calculationVersion?: string | null;
   };
   /** Deterministically commits owner-scoped local state. Returns true ONLY when actually committed. */
   commitLocalState: () => boolean;
@@ -646,6 +674,15 @@ export async function executeOvertimeOnlySave(
         overtime_start_time: input.overtimeStartTime ?? null,
         overtime_end_time: input.overtimeEndTime ?? null,
         overtime_break_duration: input.overtimeBreakDuration,
+        ...(input.appliedHourlyOtRate !== undefined ? { applied_hourly_ot_rate: input.appliedHourlyOtRate } : {}),
+        ...(input.appliedSnackRate !== undefined ? { applied_snack_rate: input.appliedSnackRate } : {}),
+        ...(input.appliedNightRate !== undefined ? { applied_night_rate: input.appliedNightRate } : {}),
+        ...(input.pureOtAmount !== undefined ? { pure_ot_amount: input.pureOtAmount } : {}),
+        ...(input.snackAllowanceAmount !== undefined ? { snack_allowance_amount: input.snackAllowanceAmount } : {}),
+        ...(input.nightAllowanceAmount !== undefined ? { night_allowance_amount: input.nightAllowanceAmount } : {}),
+        ...(input.compensationVersionId !== undefined ? { compensation_version_id: input.compensationVersionId } : {}),
+        ...(input.rateProvenance !== undefined ? { rate_provenance: input.rateProvenance } : {}),
+        ...(input.calculationVersion !== undefined ? { calculation_version: input.calculationVersion } : {}),
       };
 
       let otErr: AttendanceCloudErrorLike | null = null;

@@ -63,6 +63,7 @@ import {
 import { resolveEffectiveHourlyOtRate, scopeRecordsByOwner } from '../utils/salaryCore';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
   resolveWorkplaceSettingsForDate,
 } from '../utils/workplaceSettingsResolver';
@@ -640,12 +641,27 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     [date, scopedAttendance, scopedOvertime]
   );
 
-  const hourlyRate = resolveEffectiveHourlyOtRate({
-    basicWage: activeGrade.basic_wage,
-    customOtRate: profile.custom_ot_rate,
-    dearnessAllowance: profile.dearness_allowance ?? 0,
-    isContractualUnverified: activeGrade.is_contractual_unverified,
-  });
+  const dateResolvedComp = useMemo(
+    () =>
+      resolveCompensationForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: date,
+        userId: activeUserId,
+        profileFallback: profile,
+        gradeFallback: activeGrade,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [activeGrade, activeUserId, date, profile, workplaceSettingsVersions]
+  );
+  const hourlyRate =
+    dateResolvedComp.hourlyOtRate ??
+    resolveEffectiveHourlyOtRate({
+      basicWage: activeGrade.basic_wage,
+      customOtRate: profile.custom_ot_rate,
+      dearnessAllowance: profile.dearness_allowance ?? 0,
+      isContractualUnverified: activeGrade.is_contractual_unverified,
+    });
   const dateAllowanceRates = useMemo(
     () =>
       resolveAllowanceRatesForDate({

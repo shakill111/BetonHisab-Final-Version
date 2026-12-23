@@ -1,0 +1,816 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { OFFICIAL_2023_GRADES } from '../data/rmgReference';
+import type {
+  AttendanceRecord,
+  OvertimeRecord,
+  PaySlip,
+  WorkerProfile,
+  WorkplaceSettingsVersion,
+} from '../types/rmg';
+import { calculateLifetimeOtSummary, resolveOvertimeEntryBreakdown } from './calculations';
+import { reconcileAppDataForSettlement } from './finalSettlementEngine';
+import { buildMonthlyGroupedHistory } from './historyGrouping';
+import { normalizeOvertimeRecord } from './salaryCore';
+import { buildPaySlipMonthSummaries, calculateMonthSalary } from './salaryEngine';
+import {
+  OVERTIME_CALCULATION_VERSION,
+  analyzeBackdatedVersionImpact,
+  canDeleteCompensationVersion,
+  classifyHistoricalOvertimeRecord,
+  createCompensationVersionFromProfileChange,
+  detectMidMonthCompensationChanges,
+  filterVersionsByOwner,
+  mapSupabaseRowToWorkplaceVersion,
+  mapWorkplaceVersionToSupabaseRow,
+  resolveCompensationForDate,
+} from './workplaceSettingsResolver';
+import { buildYearlyReportData } from './yearlyReportEngine';
+
+const grade1 = OFFICIAL_2023_GRADES[0];
+
+function makeProfile(overrides: Partial<WorkerProfile> = {}): WorkerProfile {
+  return {
+    id: 'user-a',
+    full_name: 'Audit Worker',
+    company_id: 'comp-1',
+    branch: 'Unit 1',
+    worker_id: 'W-100',
+    join_date: '2026-01-01',
+    wage_schedule_id: 'rmg-2023',
+    grade_id: grade1.id,
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    dearness_allowance: 0,
+    attendance_bonus: 900,
+    target_bonus: 0,
+    festival_bonus: 8000,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    ...overrides,
+  };
+}
+
+function makeSnapshotOt(params: {
+  id: string;
+  userId?: string;
+  date: string;
+  hours: number;
+  rate: number;
+  snackBill?: boolean;
+  nightBill?: boolean;
+  snackRate?: number;
+  nightRate?: number;
+  versionId?: string | null;
+}): OvertimeRecord {
+  const snackAmt = params.snackBill ? params.snackRate ?? 40 : 0;
+  const nightAmt = params.nightBill ? params.nightRate ?? 100 : 0;
+  const pureOt = Math.round(params.hours * params.rate * 100) / 100;
+  return {
+    id: params.id,
+    user_id: params.userId ?? 'user-a',
+    date: params.date,
+    hours: params.hours,
+    snack_bill: Boolean(params.snackBill),
+    night_bill: Boolean(params.nightBill),
+    calculated_amount: pureOt + snackAmt + nightAmt,
+    applied_hourly_ot_rate: params.rate,
+    applied_snack_rate: params.snackRate ?? 40,
+    applied_night_rate: params.nightRate ?? 100,
+    pure_ot_amount: pureOt,
+    snack_allowance_amount: snackAmt,
+    night_allowance_amount: nightAmt,
+    compensation_version_id: params.versionId ?? null,
+    rate_provenance: 'snapshot_verified',
+    calculation_version: OVERTIME_CALCULATION_VERSION,
+  };
+}
+
+// ============================================================================
+// TEST A: OT rate increase 100 (10h) -> 130 (1h) = 11h, 1,130 BDT (never 1,300)
+// ============================================================================
+test('Test A: OT rate increase preserves historical 10h@100=1000 + 1h@130=130 => lifetime 11h, 1130 BDT', () => {
+  const prevProfile = makeProfile({ custom_ot_rate: 100 });
+  const nextProfile = makeProfile({ custom_ot_rate: 130 });
+
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-06-15',
+    earliestHistoricalDate: '2026-06-01',
+    nowIso: '2026-06-15T08:00:00.000Z',
+  });
+
+  assert.equal(change.changed, true);
+  assert.ok(change.baselineVersion);
+  assert.ok(change.createdVersion);
+  assert.equal(change.baselineVersion.effective_to, '2026-06-14');
+  assert.equal(change.createdVersion.effective_from, '2026-06-15');
+
+  const otRecords: OvertimeRecord[] = [
+    makeSnapshotOt({
+      id: 'ot-1',
+      date: '2026-06-10',
+      hours: 10,
+      rate: 100,
+      versionId: change.baselineVersion.id,
+    }),
+    makeSnapshotOt({
+      id: 'ot-2',
+      date: '2026-06-15',
+      hours: 1,
+      rate: 130,
+      versionId: change.createdVersion.id,
+    }),
+  ];
+
+  // Even when evaluated under the NEW profile (130/hr), lifetime OT MUST remain 1130, NEVER 1300
+  const lifetime = calculateLifetimeOtSummary({
+    overtime: otRecords,
+    userId: 'user-a',
+    hourlyOtRate: 130,
+    snackRate: 40,
+    nightRate: 100,
+    workplaceSettingsVersions: change.versions,
+    profile: nextProfile,
+    grade: grade1,
+  });
+
+  assert.equal(lifetime.totalHours, 11);
+  assert.equal(lifetime.otPayOnly, 1130);
+  assert.equal(lifetime.totalCombinedPay, 1130);
+
+  // Even in 'live' mode without relying on stored amount, date-effective versions resolve 100 vs 130
+  const liveMonth = calculateMonthSalary('user-a', 6, 2026, {
+    profile: nextProfile,
+    grade: grade1,
+    attendance: [],
+    overtime: otRecords,
+    workplaceSettingsVersions: change.versions,
+    otCalculationMode: 'live',
+  });
+  assert.equal(liveMonth.otHours, 11);
+  assert.equal(liveMonth.otAmount, 1130);
+});
+
+// ============================================================================
+// TEST B: OT rate decrease 130 (10h) -> 100 (1h) = 11h, 1,400 BDT
+// ============================================================================
+test('Test B: OT rate decrease preserves historical 10h@130=1300 + 1h@100=100 => lifetime 11h, 1400 BDT', () => {
+  const prevProfile = makeProfile({ custom_ot_rate: 130 });
+  const nextProfile = makeProfile({ custom_ot_rate: 100 });
+
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-07-10',
+    earliestHistoricalDate: '2026-07-01',
+  });
+
+  const otRecords: OvertimeRecord[] = [
+    makeSnapshotOt({ id: 'ot-b1', date: '2026-07-05', hours: 10, rate: 130, versionId: change.baselineVersion!.id }),
+    makeSnapshotOt({ id: 'ot-b2', date: '2026-07-10', hours: 1, rate: 100, versionId: change.createdVersion!.id }),
+  ];
+
+  const lifetime = calculateLifetimeOtSummary({
+    overtime: otRecords,
+    userId: 'user-a',
+    hourlyOtRate: 100,
+    workplaceSettingsVersions: change.versions,
+    profile: nextProfile,
+    grade: grade1,
+  });
+
+  assert.equal(lifetime.totalHours, 11);
+  assert.equal(lifetime.otPayOnly, 1400);
+});
+
+// ============================================================================
+// TEST C: Multiple sequential rate changes 100 -> 130 -> 150
+// ============================================================================
+test('Test C: Multiple rate changes (100 -> 130 -> 150) resolve exactly by date boundary', () => {
+  const p1 = makeProfile({ custom_ot_rate: 100 });
+  const p2 = makeProfile({ custom_ot_rate: 130 });
+  const p3 = makeProfile({ custom_ot_rate: 150 });
+
+  const c1 = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile: p1,
+    nextProfile: p2,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-05-10',
+    earliestHistoricalDate: '2026-05-01',
+  });
+  const c2 = createCompensationVersionFromProfileChange({
+    existing: c1.versions,
+    userId: 'user-a',
+    prevProfile: p2,
+    nextProfile: p3,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-05-20',
+  });
+
+  assert.equal(resolveCompensationForDate({ versions: c2.versions, referenceDate: '2026-05-09', userId: 'user-a' }).hourlyOtRate, 100);
+  assert.equal(resolveCompensationForDate({ versions: c2.versions, referenceDate: '2026-05-10', userId: 'user-a' }).hourlyOtRate, 130);
+  assert.equal(resolveCompensationForDate({ versions: c2.versions, referenceDate: '2026-05-19', userId: 'user-a' }).hourlyOtRate, 130);
+  assert.equal(resolveCompensationForDate({ versions: c2.versions, referenceDate: '2026-05-20', userId: 'user-a' }).hourlyOtRate, 150);
+});
+
+// ============================================================================
+// TEST D: Allowance changes snack 40 -> 50, night 100 -> 150
+// ============================================================================
+test('Test D: Snack (40->50) and night (100->150) changes preserve historical allowance snapshots', () => {
+  const prevProfile = makeProfile({ snack_bill_rate: 40, night_bill_rate: 100 });
+  const nextProfile = makeProfile({ snack_bill_rate: 50, night_bill_rate: 150 });
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-08-15',
+    earliestHistoricalDate: '2026-08-01',
+  });
+
+  const otRecords: OvertimeRecord[] = [
+    makeSnapshotOt({
+      id: 'd-1',
+      date: '2026-08-10',
+      hours: 2,
+      rate: 100,
+      snackBill: true,
+      nightBill: true,
+      snackRate: 40,
+      nightRate: 100,
+      versionId: change.baselineVersion!.id,
+    }),
+    makeSnapshotOt({
+      id: 'd-2',
+      date: '2026-08-15',
+      hours: 2,
+      rate: 100,
+      snackBill: true,
+      nightBill: true,
+      snackRate: 50,
+      nightRate: 150,
+      versionId: change.createdVersion!.id,
+    }),
+  ];
+
+  const lifetime = calculateLifetimeOtSummary({
+    overtime: otRecords,
+    userId: 'user-a',
+    hourlyOtRate: 100,
+    snackRate: 50,
+    nightRate: 150,
+    workplaceSettingsVersions: change.versions,
+    profile: nextProfile,
+    grade: grade1,
+  });
+
+  assert.equal(lifetime.otPayOnly, 400);
+  assert.equal(lifetime.snackPay, 90);
+  assert.equal(lifetime.nightPay, 250);
+  assert.equal(lifetime.totalCombinedPay, 740);
+});
+
+// ============================================================================
+// TEST E: Mid-month salary change 15000 -> 17000 (no invented /26 or /30)
+// ============================================================================
+test('Test E: Mid-month salary change emits policy_required warning and transparent period ranges', () => {
+  const prevProfile = makeProfile({ base_salary: 15000 });
+  const nextProfile = makeProfile({ base_salary: 17000 });
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-09-16',
+    earliestHistoricalDate: '2026-09-01',
+  });
+
+  const analysis = detectMidMonthCompensationChanges({
+    versions: change.versions,
+    monthYear: '2026-09',
+    userId: 'user-a',
+  });
+  assert.equal(analysis.hasMidMonthChange, true);
+  assert.equal(analysis.salaryChanged, true);
+  assert.equal(analysis.prorationPolicyStatus, 'policy_required');
+  assert.equal(analysis.periods.length, 2);
+  assert.equal(analysis.periods[0].startDate, '2026-09-01');
+  assert.equal(analysis.periods[0].endDate, '2026-09-15');
+  assert.equal(analysis.periods[0].baseSalary, 15000);
+  assert.equal(analysis.periods[1].startDate, '2026-09-16');
+  assert.equal(analysis.periods[1].endDate, '2026-09-30');
+  assert.equal(analysis.periods[1].baseSalary, 17000);
+
+  const month = calculateMonthSalary('user-a', 9, 2026, {
+    profile: nextProfile,
+    grade: grade1,
+    attendance: [],
+    overtime: [],
+    workplaceSettingsVersions: change.versions,
+  });
+  assert.equal(month.hasMidMonthSalaryChange, true);
+  assert.ok(month.validationWarnings.includes('mid_month_salary_change_policy_required'));
+});
+
+// ============================================================================
+// TEST F: Attendance bonus change 900 -> 1000
+// ============================================================================
+test('Test F: Attendance bonus change mid-month emits bonus policy_required warning without mutating locked months', () => {
+  const prevProfile = makeProfile({ attendance_bonus: 900 });
+  const nextProfile = makeProfile({ attendance_bonus: 1000 });
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-10-15',
+    earliestHistoricalDate: '2026-08-01',
+  });
+
+  const month = calculateMonthSalary('user-a', 10, 2026, {
+    profile: nextProfile,
+    grade: grade1,
+    attendance: [],
+    overtime: [],
+    workplaceSettingsVersions: change.versions,
+  });
+  assert.equal(month.hasMidMonthBonusChange, true);
+  assert.ok(month.validationWarnings.includes('mid_month_bonus_change_policy_required'));
+});
+
+// ============================================================================
+// TEST G: Combined change (salary, OT, snack, night, attendance bonus)
+// ============================================================================
+test('Test G: Combined compensation change snapshots all changed fields cleanly on effective date', () => {
+  const prevProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const nextProfile = makeProfile({
+    base_salary: 17000,
+    custom_ot_rate: 130,
+    snack_bill_rate: 55,
+    night_bill_rate: 160,
+    attendance_bonus: 1000,
+  });
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-11-01',
+    earliestHistoricalDate: '2026-10-01',
+  });
+
+  const before = resolveCompensationForDate({ versions: change.versions, referenceDate: '2026-10-31', userId: 'user-a' });
+  const after = resolveCompensationForDate({ versions: change.versions, referenceDate: '2026-11-01', userId: 'user-a' });
+
+  assert.equal(before.baseSalary, 15000);
+  assert.equal(before.hourlyOtRate, 100);
+  assert.equal(before.snackRate, 40);
+  assert.equal(before.nightRate, 100);
+  assert.equal(before.attendanceBonus, 900);
+
+  assert.equal(after.baseSalary, 17000);
+  assert.equal(after.hourlyOtRate, 130);
+  assert.equal(after.snackRate, 55);
+  assert.equal(after.nightRate, 160);
+  assert.equal(after.attendanceBonus, 1000);
+});
+
+// ============================================================================
+// TEST H & N: Multi-user isolation & Account switching
+// ============================================================================
+test('Tests H & N: Versions strictly isolated by user_id across accounts', () => {
+  const userAVer = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile: makeProfile({ id: 'user-a', custom_ot_rate: 100 }),
+    nextProfile: makeProfile({ id: 'user-a', custom_ot_rate: 180 }),
+    effectiveFrom: '2026-06-01',
+    earliestHistoricalDate: '2026-05-01',
+  }).versions;
+
+  const userBVer = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-b',
+    prevProfile: makeProfile({ id: 'user-b', custom_ot_rate: 70 }),
+    nextProfile: makeProfile({ id: 'user-b', custom_ot_rate: 85 }),
+    effectiveFrom: '2026-06-01',
+    earliestHistoricalDate: '2026-05-01',
+  }).versions;
+
+  const combined = [...userAVer, ...userBVer];
+  assert.equal(filterVersionsByOwner(combined, 'user-a').every((v) => v.user_id === 'user-a'), true);
+  assert.equal(filterVersionsByOwner(combined, 'user-b').every((v) => v.user_id === 'user-b'), true);
+
+  assert.equal(resolveCompensationForDate({ versions: combined, referenceDate: '2026-06-10', userId: 'user-a' }).hourlyOtRate, 180);
+  assert.equal(resolveCompensationForDate({ versions: combined, referenceDate: '2026-06-10', userId: 'user-b' }).hourlyOtRate, 85);
+});
+
+// ============================================================================
+// TEST I: Cloud mapper round-trip & Migration 017 RLS integrity
+// ============================================================================
+test('Test I: Cloud mapper round-trips all fields & Migration 017 enforces owner-only RLS', () => {
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-uuid-1',
+    prevProfile: makeProfile({ id: 'user-uuid-1', custom_ot_rate: 100 }),
+    nextProfile: makeProfile({ id: 'user-uuid-1', custom_ot_rate: 130, snack_bill_rate: 50 }),
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-06-15',
+    earliestHistoricalDate: '2026-06-01',
+  });
+  const row = mapWorkplaceVersionToSupabaseRow('user-uuid-1', change.createdVersion!);
+  const roundTripped = mapSupabaseRowToWorkplaceVersion(row);
+  assert.ok(roundTripped);
+  assert.equal(roundTripped.id, change.createdVersion!.id);
+  assert.equal(roundTripped.user_id, 'user-uuid-1');
+  assert.equal(roundTripped.compensation.custom_ot_rate, 130);
+  assert.equal(roundTripped.allowances.snack_bill_amount, 50);
+
+  const sql = fs.readFileSync(
+    'supabase/migrations/20261223_017_effective_dated_compensation.sql',
+    'utf8'
+  );
+  assert.match(sql, /applied_hourly_ot_rate/);
+  assert.match(sql, /compensation_version_id/);
+  assert.match(sql, /create table if not exists public\.workplace_settings_versions/i);
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /revoke all on table public\.workplace_settings_versions from public, anon/i);
+});
+
+// ============================================================================
+// TEST J: Offline / numeric string snapshot coercion
+// ============================================================================
+test('Test J: normalizeOvertimeRecord coerces Postgres numeric strings for all snapshot fields', () => {
+  const raw = {
+    id: 'ot-num-str',
+    user_id: 'user-a',
+    date: '2026-06-10',
+    hours: '10',
+    snack_bill: true,
+    night_bill: false,
+    calculated_amount: '1040.00',
+    applied_hourly_ot_rate: '100.00',
+    applied_snack_rate: '40.00',
+    applied_night_rate: '100.00',
+    pure_ot_amount: '1000.00',
+    snack_allowance_amount: '40.00',
+    night_allowance_amount: '0.00',
+    compensation_version_id: 'wps-init-2026-06-01',
+    rate_provenance: 'snapshot_verified',
+    calculation_version: OVERTIME_CALCULATION_VERSION,
+  } as unknown as OvertimeRecord;
+
+  const normalized = normalizeOvertimeRecord(raw);
+  assert.equal(normalized.applied_hourly_ot_rate, 100);
+  assert.equal(normalized.pure_ot_amount, 1000);
+  assert.equal(normalized.snack_allowance_amount, 40);
+  assert.equal(normalized.night_allowance_amount, 0);
+
+  const resolved = resolveOvertimeEntryBreakdown({
+    entry: normalized,
+    hourlyOtRate: 130, // changed profile rate must NOT overwrite verified snapshot
+    snackRate: 60,
+    nightRate: 150,
+    mode: 'auto',
+    hasGrade: true,
+  });
+  assert.equal(resolved.appliedHourlyOtRate, 100);
+  assert.equal(resolved.pureOtPay, 1000);
+  assert.equal(resolved.snackAllowance, 40);
+  assert.equal(resolved.rateProvenance, 'snapshot_verified');
+});
+
+// ============================================================================
+// TEST K: Locked payslips remain immutable after rate changes
+// ============================================================================
+test('Test K: Locked payslip net_salary and ot_hours never change after profile rate increase', () => {
+  const lockedSlip: PaySlip = {
+    id: 'slip-may',
+    user_id: 'user-a',
+    month_year: '2026-05',
+    basic_salary: 15000,
+    ot_hours: 10,
+    ot_amount: 1000,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 900,
+    deductions: 0,
+    net_salary: 16900,
+    locked: true,
+  };
+  const newProfile = makeProfile({ base_salary: 22000, custom_ot_rate: 180 });
+  const summaries = buildPaySlipMonthSummaries({
+    userId: 'user-a',
+    selectedYear: 2026,
+    currentMonthYear: '2026-06',
+    profile: newProfile,
+    grade: grade1,
+    attendance: [],
+    overtime: [],
+    paySlips: [lockedSlip],
+  });
+  const may = summaries.find((m) => m.monthYear === '2026-05');
+  assert.ok(may);
+  assert.equal(may.isLocked, true);
+  assert.equal(may.estimatedNet, 16900);
+  assert.equal(may.otHours, 10);
+});
+
+// ============================================================================
+// TEST L: Legacy unknown OT amounts preserved without guessing
+// ============================================================================
+test('Test L: Unknown legacy OT records classify accurately and never fabricate missing rate provenance', () => {
+  const unknownLegacy: OvertimeRecord = {
+    id: 'ot-legacy-unk',
+    user_id: 'user-a',
+    date: '2025-01-12',
+    hours: 4,
+    snack_bill: true,
+    night_bill: false,
+    calculated_amount: 377,
+  };
+  const cls = classifyHistoricalOvertimeRecord(unknownLegacy);
+  assert.equal(cls.classification, 'unknown_legacy');
+  assert.ok(cls.missingFields.includes('applied_hourly_ot_rate'));
+  assert.ok(cls.missingFields.includes('pure_ot_amount'));
+
+  const verified = makeSnapshotOt({
+    id: 'ot-ver',
+    date: '2026-06-15',
+    hours: 2,
+    rate: 130,
+    versionId: 'wps-comp-2026-06-15',
+  });
+  assert.equal(classifyHistoricalOvertimeRecord(verified).classification, 'reliably_verified');
+});
+
+// ============================================================================
+// TEST M: Cross-engine reconciliation (Lifetime == Monthly == Yearly == History == Settlement)
+// ============================================================================
+test('Test M: Lifetime, Monthly, Yearly, History, and Settlement ALL reconcile to 11h / 1,130 BDT', () => {
+  const prevProfile = makeProfile({ custom_ot_rate: 100 });
+  const nextProfile = makeProfile({ custom_ot_rate: 130 });
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-06-15',
+    earliestHistoricalDate: '2026-06-01',
+  });
+  const attendance: AttendanceRecord[] = [
+    { id: 'a1', user_id: 'user-a', date: '2026-06-10', status: 'present', note: '', is_holiday_adjustment: false },
+    { id: 'a2', user_id: 'user-a', date: '2026-06-15', status: 'present', note: '', is_holiday_adjustment: false },
+  ];
+  const overtime: OvertimeRecord[] = [
+    makeSnapshotOt({ id: 'm1', date: '2026-06-10', hours: 10, rate: 100, versionId: change.baselineVersion!.id }),
+    makeSnapshotOt({ id: 'm2', date: '2026-06-15', hours: 1, rate: 130, versionId: change.createdVersion!.id }),
+  ];
+
+  const lifetime = calculateLifetimeOtSummary({
+    overtime,
+    userId: 'user-a',
+    hourlyOtRate: 130,
+    workplaceSettingsVersions: change.versions,
+    profile: nextProfile,
+    grade: grade1,
+  });
+  const monthly = calculateMonthSalary('user-a', 6, 2026, {
+    profile: nextProfile,
+    grade: grade1,
+    attendance,
+    overtime,
+    workplaceSettingsVersions: change.versions,
+  });
+  const yearly = buildYearlyReportData({
+    userId: 'user-a',
+    year: 2026,
+    profile: nextProfile,
+    grade: grade1,
+    attendance,
+    overtime,
+    paySlips: [],
+    workplaceSettingsVersions: change.versions,
+    language: 'en',
+  });
+  const history = buildMonthlyGroupedHistory({
+    attendance,
+    overtime,
+    grade: grade1,
+    workplaceSettingsVersions: change.versions,
+    hourlyOtRate: 130,
+    profile: nextProfile,
+    userId: 'user-a',
+  });
+  const settlement = reconcileAppDataForSettlement({
+    userId: 'user-a',
+    joinDate: '2026-01-01',
+    separationDate: '2026-06-30',
+    profile: nextProfile,
+    grade: grade1,
+    attendance,
+    overtime,
+    leaves: [],
+    paySlips: [],
+    workplaceSettingsVersions: change.versions,
+  });
+
+  const historyOtTotal = history[0].logs.reduce(
+    (sum, log) => sum + (log.otBreakdown?.pureOtPay ?? 0),
+    0
+  );
+
+  assert.equal(lifetime.otPayOnly, 1130);
+  assert.equal(monthly.otAmount, 1130);
+  assert.equal(yearly.totalOtAndAllowances, 1130);
+  assert.equal(yearly.totalOtHours, 11);
+  assert.equal(historyOtTotal, 1130);
+  assert.equal(settlement.lifetimeStats.totalOtAndBillPay, 1130);
+  assert.equal(settlement.lifetimeStats.totalOtHours, 11);
+});
+
+// ============================================================================
+// TEST O: Timezone-safe ISO date boundary lookup
+// ============================================================================
+test('Test O: Pure ISO YYYY-MM-DD boundary comparisons are inclusive and exact', () => {
+  const versions: WorkplaceSettingsVersion[] = [
+    {
+      id: 'v1',
+      user_id: 'user-a',
+      effective_from: '2026-01-01',
+      effective_to: '2026-03-31',
+      shift_start: null,
+      shift_end: null,
+      normal_daily_working_hours: null,
+      break_duration_minutes: null,
+      break_intervals: [],
+      is_break_paid: null,
+      weekly_off_day: 5,
+      shift_provenance: 'unverified',
+      allowances: {
+        snack_bill_amount: 40,
+        snack_bill_provenance: 'user_entered',
+        snack_trigger_condition: '',
+        night_bill_amount: 100,
+        night_bill_provenance: 'user_entered',
+        night_trigger_condition: '',
+      },
+      compensation: {
+        wage_basis: 'statutory_schedule',
+        wage_basis_provenance: 'verified_source',
+        basic_component: 8390,
+        basic_provenance: 'verified_source',
+        da_component: 0,
+        da_provenance: 'user_entered',
+        adhoc_interim_allowance: null,
+        adhoc_interim_label: '',
+        adhoc_interim_provenance: 'unverified',
+        source_note: '',
+        verification_status: 'verified',
+        custom_ot_rate: 100,
+        hourly_ot_rate: 100,
+      },
+    },
+    {
+      id: 'v2',
+      user_id: 'user-a',
+      effective_from: '2026-04-01',
+      effective_to: null,
+      shift_start: null,
+      shift_end: null,
+      normal_daily_working_hours: null,
+      break_duration_minutes: null,
+      break_intervals: [],
+      is_break_paid: null,
+      weekly_off_day: 5,
+      shift_provenance: 'unverified',
+      allowances: {
+        snack_bill_amount: 55,
+        snack_bill_provenance: 'user_entered',
+        snack_trigger_condition: '',
+        night_bill_amount: 120,
+        night_bill_provenance: 'user_entered',
+        night_trigger_condition: '',
+      },
+      compensation: {
+        wage_basis: 'statutory_schedule',
+        wage_basis_provenance: 'verified_source',
+        basic_component: 8390,
+        basic_provenance: 'verified_source',
+        da_component: 0,
+        da_provenance: 'user_entered',
+        adhoc_interim_allowance: null,
+        adhoc_interim_label: '',
+        adhoc_interim_provenance: 'unverified',
+        source_note: '',
+        verification_status: 'verified',
+        custom_ot_rate: 130,
+        hourly_ot_rate: 130,
+      },
+    },
+  ];
+  assert.equal(resolveCompensationForDate({ versions, referenceDate: '2026-03-31', userId: 'user-a' }).hourlyOtRate, 100);
+  assert.equal(resolveCompensationForDate({ versions, referenceDate: '2026-04-01', userId: 'user-a' }).hourlyOtRate, 130);
+});
+
+// ============================================================================
+// TEST P: Idempotency, Deletion Guard, and Backdated Impact Analysis
+// ============================================================================
+test('Test P: Repeated identical saves are idempotent, referenced version deletion is blocked, backdated impact reports overlaps', () => {
+  const prevProfile = makeProfile({ custom_ot_rate: 100 });
+  const nextProfile = makeProfile({ custom_ot_rate: 130 });
+  const first = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-06-15',
+    earliestHistoricalDate: '2026-06-01',
+  });
+  const second = createCompensationVersionFromProfileChange({
+    existing: first.versions,
+    userId: 'user-a',
+    prevProfile: nextProfile,
+    nextProfile: nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-06-15',
+  });
+  assert.equal(second.changed, false);
+  assert.equal(second.versions.length, first.versions.length);
+
+  const otRecords = [
+    makeSnapshotOt({ id: 'p-1', date: '2026-06-10', hours: 5, rate: 100, versionId: first.baselineVersion!.id }),
+  ];
+  const deleteCheckBlocked = canDeleteCompensationVersion({
+    versionId: first.baselineVersion!.id,
+    overtimeRecords: otRecords,
+  });
+  assert.equal(deleteCheckBlocked.canDelete, false);
+  assert.equal(deleteCheckBlocked.referencedOvertimeCount, 1);
+
+  const deleteCheckAllowed = canDeleteCompensationVersion({
+    versionId: first.createdVersion!.id,
+    overtimeRecords: otRecords,
+  });
+  assert.equal(deleteCheckAllowed.canDelete, true);
+
+  const impact = analyzeBackdatedVersionImpact({
+    effectiveFrom: '2026-05-01',
+    effectiveTo: '2026-06-12',
+    overtimeRecords: otRecords,
+    paySlips: [
+      {
+        id: 'sl-1',
+        user_id: 'user-a',
+        month_year: '2026-05',
+        basic_salary: 15000,
+        ot_hours: 0,
+        ot_amount: 0,
+        allowances: 0,
+        festival_bonus: 0,
+        attendance_bonus: 0,
+        deductions: 0,
+        net_salary: 15000,
+        locked: true,
+      },
+    ],
+  });
+  assert.equal(impact.hasLockedPaySlipOverlap, true);
+  assert.deepEqual(impact.lockedPaySlipMonths, ['2026-05']);
+  assert.deepEqual(impact.affectedOvertimeDates, ['2026-06-10']);
+});

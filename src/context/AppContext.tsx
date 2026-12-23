@@ -44,10 +44,16 @@ import type {
   WorkplaceSettingsVersion,
 } from '../types/rmg';
 import {
+  OVERTIME_CALCULATION_VERSION,
   type ResolvedWorkplaceSettings,
+  canDeleteCompensationVersion,
+  createCompensationVersionFromProfileChange,
+  hasCompensationProfileChanged,
   loadUserDobFromStorage,
   loadWorkplaceSettingsVersions,
-  resolveAllowanceRatesForDate,
+  mapSupabaseRowToWorkplaceVersion,
+  mapWorkplaceVersionToSupabaseRow,
+  resolveCompensationForDate,
   resolveWorkplaceSettingsForDate,
   saveUserDobToStorage,
   saveWorkplaceSettingsVersions,
@@ -486,7 +492,11 @@ interface AppContextValue {
   workplaceSettingsVersions: WorkplaceSettingsVersion[];
   activeWorkplaceSettings: ResolvedWorkplaceSettings;
   saveWorkplaceSettingsVersion: (version: WorkplaceSettingsVersion) => void;
-  deleteWorkplaceSettingsVersion: (versionId: string) => void;
+  deleteWorkplaceSettingsVersion: (versionId: string) => {
+    ok: boolean;
+    blockedByReferences?: number;
+    referencedDates?: string[];
+  };
   paySlips: PaySlip[];
   notificationPrefs: NotificationPreferences;
   holidayCompensationTarget: number;
@@ -762,24 +772,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveWorkplaceSettingsVersion = useCallback((version: WorkplaceSettingsVersion) => {
     const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
     if (!uid) return;
-    setWorkplaceSettingsVersions((prev) => {
-      const next = upsertWorkplaceSettingsVersion(prev, version);
-      saveWorkplaceSettingsVersions(uid, next);
-      workplaceSettingsRef.current = next;
-      return next;
-    });
-  }, []);
+    const stamped: WorkplaceSettingsVersion = {
+      ...version,
+      user_id: uid,
+      updated_at: new Date().toISOString(),
+    };
+    const next = upsertWorkplaceSettingsVersion(workplaceSettingsRef.current, stamped);
+    workplaceSettingsRef.current = next;
+    saveWorkplaceSettingsVersions(uid, next);
+    setWorkplaceSettingsVersions(next);
+    if (isSupabaseConfigured && supabase && isUuid(uid)) {
+      const persisted = next.find((v) => v.id === stamped.id) ?? stamped;
+      void supabase
+        .from('workplace_settings_versions')
+        .upsert(mapWorkplaceVersionToSupabaseRow(uid, persisted), {
+          onConflict: 'user_id,client_version_id',
+        })
+        .then(({ error }) => {
+          if (error) {
+            const code = typeof error.code === 'string' ? error.code : '';
+            const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+            const missingTable =
+              code === '42P01' ||
+              code === 'PGRST205' ||
+              msg.includes('does not exist') ||
+              msg.includes('could not find the table');
+            if (!missingTable) {
+              notifyNetworkFailure();
+            }
+          }
+        });
+    }
+  }, [notifyNetworkFailure]);
 
-  const deleteWorkplaceSettingsVersion = useCallback((versionId: string) => {
-    const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
-    if (!uid) return;
-    setWorkplaceSettingsVersions((prev) => {
-      const next = prev.filter((v) => v.id !== versionId);
-      saveWorkplaceSettingsVersions(uid, next);
-      workplaceSettingsRef.current = next;
-      return next;
-    });
-  }, []);
+  const deleteWorkplaceSettingsVersion = useCallback(
+    (
+      versionId: string
+    ): { ok: boolean; blockedByReferences?: number; referencedDates?: string[] } => {
+      const uid = stateRef.current.user?.id ?? stateRef.current.profile.id ?? '';
+      if (!uid) return { ok: false };
+      const refCheck = canDeleteCompensationVersion({
+        versionId,
+        overtimeRecords: stateRef.current.overtime.filter((o) =>
+          matchesScopedUser(o.user_id, uid)
+        ),
+      });
+      if (!refCheck.canDelete) {
+        return {
+          ok: false,
+          blockedByReferences: refCheck.referencedOvertimeCount,
+          referencedDates: refCheck.referencedDates,
+        };
+      }
+      setWorkplaceSettingsVersions((prev) => {
+        const next = prev.filter((v) => v.id !== versionId);
+        saveWorkplaceSettingsVersions(uid, next);
+        workplaceSettingsRef.current = next;
+        return next;
+      });
+      if (isSupabaseConfigured && supabase && isUuid(uid)) {
+        void supabase
+          .from('workplace_settings_versions')
+          .delete()
+          .eq('user_id', uid)
+          .eq('client_version_id', versionId)
+          .then(({ error }) => {
+            if (error) {
+              const code = typeof error.code === 'string' ? error.code : '';
+              const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+              const missingTable =
+                code === '42P01' ||
+                code === 'PGRST205' ||
+                msg.includes('does not exist') ||
+                msg.includes('could not find the table');
+              if (!missingTable) {
+                notifyNetworkFailure();
+              }
+            }
+          });
+      }
+      return { ok: true };
+    },
+    [notifyNetworkFailure]
+  );
 
   const activeWorkplaceSettings = useMemo(
     () =>
@@ -942,6 +1017,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           adjustmentsRes,
           policyRes,
           festivalCompRes,
+          workplaceVersionsRes,
         ] = await Promise.all([
           sb.from('ads').select('*').eq('is_active', true),
           sb.from('attendance').select('*').eq('user_id', uid),
@@ -963,6 +1039,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .select('*')
             .eq('user_id', uid)
             .order('festival_date', { ascending: false }),
+          sb
+            .from('workplace_settings_versions')
+            .select('*')
+            .eq('user_id', uid)
+            .order('effective_from', { ascending: true }),
         ]);
 
         if (!active || epoch !== hydrationEpochRef.current) return;
@@ -1019,13 +1100,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           notifyNetworkFailure();
         }
 
+        // Merge cloud workplace_settings_versions (cloud wins per client_version_id) with local cache.
+        if (!workplaceVersionsRes.error && Array.isArray(workplaceVersionsRes.data)) {
+          const cloudVersions = workplaceVersionsRes.data
+            .map((row) => mapSupabaseRowToWorkplaceVersion(row as Record<string, unknown>))
+            .filter((v): v is WorkplaceSettingsVersion => v !== null);
+          const localVersions = loadWorkplaceSettingsVersions(uid);
+          const mergedMap = new Map<string, WorkplaceSettingsVersion>();
+          for (const lv of localVersions) {
+            if (!lv.user_id || lv.user_id === uid) {
+              mergedMap.set(lv.id, lv);
+            }
+          }
+          for (const cv of cloudVersions) {
+            mergedMap.set(cv.id, cv);
+          }
+          const mergedList = Array.from(mergedMap.values()).sort((a, b) =>
+            a.effective_from.localeCompare(b.effective_from)
+          );
+          setWorkplaceSettingsVersions(mergedList);
+          workplaceSettingsRef.current = mergedList;
+          saveWorkplaceSettingsVersions(uid, mergedList);
+        }
+
         // Record honest per-category availability for backup exports (missing tables stay 'unavailable', errors stay 'failed').
         setBackupCategoryLoadStatus({
           attendance: attRes.error ? 'failed' : 'loaded',
           overtime: otRes.error ? 'failed' : 'loaded',
           leaves: leaveRes.error ? 'failed' : 'loaded',
           paySlips: slipRes.error ? 'failed' : 'loaded',
-          workplaceSettingsVersions: 'loaded',
+          workplaceSettingsVersions: workplaceVersionsRes.error
+            ? isMissingTableErr(workplaceVersionsRes.error)
+              ? 'unavailable'
+              : 'failed'
+            : 'loaded',
           holidayEvents: holidayRes.error
             ? isMissingTableErr(holidayRes.error)
               ? 'unavailable'
@@ -2290,6 +2398,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return nextState;
       });
 
+      const prevGrade = curState.grades.find((g) => g.id === prevProfile.grade_id) ?? null;
+      const shouldCreateCompVersion =
+        !isDobOnlyPatch && hasCompensationProfileChanged(prevProfile, nextProfileSnapshot);
+      if (shouldCreateCompVersion && resolvedUid) {
+        const historicalDates = [
+          ...curState.attendance
+            .filter((a) => matchesScopedUser(a.user_id, resolvedUid))
+            .map((a) => a.date),
+          ...curState.overtime
+            .filter((o) => matchesScopedUser(o.user_id, resolvedUid))
+            .map((o) => o.date),
+        ].filter(Boolean);
+        historicalDates.sort();
+        const compResult = createCompensationVersionFromProfileChange({
+          existing: workplaceSettingsRef.current,
+          userId: resolvedUid,
+          prevProfile,
+          nextProfile: nextProfileSnapshot,
+          prevGrade,
+          nextGrade: nextGrade ?? prevGrade,
+          effectiveFrom: getTodayIsoDate(),
+          earliestHistoricalDate: historicalDates[0] ?? null,
+          defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
+        });
+        if (compResult.changed) {
+          setWorkplaceSettingsVersions(compResult.versions);
+          workplaceSettingsRef.current = compResult.versions;
+          saveWorkplaceSettingsVersions(resolvedUid, compResult.versions);
+          if (isSupabaseConfigured && supabase && isUuid(resolvedUid)) {
+            const toPersist = [compResult.baselineVersion, compResult.createdVersion].filter(
+              (v): v is WorkplaceSettingsVersion => v !== null
+            );
+            if (toPersist.length > 0) {
+              void supabase
+                .from('workplace_settings_versions')
+                .upsert(
+                  toPersist.map((v) => mapWorkplaceVersionToSupabaseRow(resolvedUid, v)),
+                  { onConflict: 'user_id,client_version_id' }
+                )
+                .then(({ error }) => {
+                  if (error) {
+                    const code = typeof error.code === 'string' ? error.code : '';
+                    const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+                    const missingTable =
+                      code === '42P01' ||
+                      code === 'PGRST205' ||
+                      msg.includes('does not exist') ||
+                      msg.includes('could not find the table');
+                    if (!missingTable) {
+                      notifyNetworkFailure();
+                    }
+                  }
+                });
+            }
+          }
+        }
+      }
+
       if (isDobOnlyPatch) {
         return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
       }
@@ -2434,12 +2600,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userId = state.user?.id ?? state.profile.id;
       const isSameActiveSession = () =>
         (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
-      const hourlyRate = resolveEffectiveHourlyOtRate({
-        basicWage: activeGrade.basic_wage,
-        customOtRate: state.profile.custom_ot_rate,
-        dearnessAllowance: state.profile.dearness_allowance ?? 0,
-        isContractualUnverified: activeGrade.is_contractual_unverified,
+      const dateComp = resolveCompensationForDate({
+        versions: workplaceSettingsRef.current,
+        referenceDate: params.date,
+        userId,
+        profileFallback: state.profile,
+        gradeFallback: activeGrade,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
       });
+      const hourlyRate =
+        dateComp.hourlyOtRate ??
+        resolveEffectiveHourlyOtRate({
+          basicWage: activeGrade.basic_wage,
+          customOtRate: state.profile.custom_ot_rate,
+          dearnessAllowance: state.profile.dearness_allowance ?? 0,
+          isContractualUnverified: activeGrade.is_contractual_unverified,
+        });
       const effectiveHours = Math.min(
         16,
         Math.max(0, Number.isFinite(params.hours) ? params.hours : 0)
@@ -2448,21 +2625,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         360,
         Math.max(0, Math.round(params.overtimeBreakDuration ?? 0))
       );
-      const entryAllowanceRates = resolveAllowanceRatesForDate({
-        versions: workplaceSettingsRef.current,
-        referenceDate: params.date,
-        profileSnackRate: state.profile.snack_bill_rate,
-        profileNightRate: state.profile.night_bill_rate,
-        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
-        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
-      });
       const otCalc = calculateDailyOtAmount({
         hours: effectiveHours,
         hourlyOtRate: hourlyRate,
         snackBill: params.snackBill,
         nightBill: params.nightBill,
-        snackAmount: entryAllowanceRates.snackRate,
-        nightAmount: entryAllowanceRates.nightRate,
+        snackAmount: dateComp.snackRate,
+        nightAmount: dateComp.nightRate,
       });
 
       const resolvedDutyType: OvertimeDutyType = params.dutyType ?? 'overtime_duty';
@@ -2531,6 +2700,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           overtimeBreakDuration: clampedBreakDuration,
           shouldRemoveAttendance,
           needsAttendanceFallback,
+          appliedHourlyOtRate: hourlyRate,
+          appliedSnackRate: dateComp.snackRate,
+          appliedNightRate: dateComp.nightRate,
+          pureOtAmount: otCalc.otPay,
+          snackAllowanceAmount: otCalc.snackAllowance,
+          nightAllowanceAmount: otCalc.nightAllowance,
+          compensationVersionId: dateComp.versionId,
+          rateProvenance: 'snapshot_verified',
+          calculationVersion: OVERTIME_CALCULATION_VERSION,
         },
         commitLocalState: () =>
           commitOwnerScopedState({
@@ -2563,6 +2741,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   overtime_start_time: params.overtimeStartTime ?? null,
                   overtime_end_time: params.overtimeEndTime ?? null,
                   overtime_break_duration: clampedBreakDuration,
+                  applied_hourly_ot_rate: hourlyRate,
+                  applied_snack_rate: dateComp.snackRate,
+                  applied_night_rate: dateComp.nightRate,
+                  pure_ot_amount: otCalc.otPay,
+                  snack_allowance_amount: otCalc.snackAllowance,
+                  night_allowance_amount: otCalc.nightAllowance,
+                  compensation_version_id: dateComp.versionId,
+                  rate_provenance: 'snapshot_verified',
+                  calculation_version: OVERTIME_CALCULATION_VERSION,
                 };
                 nextOvertime =
                   existingOtIdx >= 0
@@ -2950,12 +3137,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userId = state.user?.id ?? state.profile.id;
       const isSameActiveSession = () =>
         (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
-      const hourlyRate = resolveEffectiveHourlyOtRate({
-        basicWage: activeGrade.basic_wage,
-        customOtRate: state.profile.custom_ot_rate,
-        dearnessAllowance: state.profile.dearness_allowance ?? 0,
-        isContractualUnverified: activeGrade.is_contractual_unverified,
+      const dateComp = resolveCompensationForDate({
+        versions: workplaceSettingsRef.current,
+        referenceDate: params.date,
+        userId,
+        profileFallback: state.profile,
+        gradeFallback: activeGrade,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
       });
+      const hourlyRate =
+        dateComp.hourlyOtRate ??
+        resolveEffectiveHourlyOtRate({
+          basicWage: activeGrade.basic_wage,
+          customOtRate: state.profile.custom_ot_rate,
+          dearnessAllowance: state.profile.dearness_allowance ?? 0,
+          isContractualUnverified: activeGrade.is_contractual_unverified,
+        });
       const effectiveHours =
         params.status === 'absent'
           ? 0
@@ -2966,21 +3164,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       const effectiveSnack = params.status === 'absent' ? false : params.snackBill;
       const effectiveNight = params.status === 'absent' ? false : params.nightBill;
-      const entryAllowanceRates = resolveAllowanceRatesForDate({
-        versions: workplaceSettingsRef.current,
-        referenceDate: params.date,
-        profileSnackRate: state.profile.snack_bill_rate,
-        profileNightRate: state.profile.night_bill_rate,
-        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
-        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
-      });
       const otCalc = calculateDailyOtAmount({
         hours: effectiveHours,
         hourlyOtRate: hourlyRate,
         snackBill: effectiveSnack,
         nightBill: effectiveNight,
-        snackAmount: entryAllowanceRates.snackRate,
-        nightAmount: entryAllowanceRates.nightRate,
+        snackAmount: dateComp.snackRate,
+        nightAmount: dateComp.nightRate,
       });
 
       const resolvedDutyType: AttendanceDutyType =
@@ -3063,6 +3253,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           overtimeEndTime: params.overtimeEndTime,
           overtimeBreakDuration: clampedBreakDuration,
           replaceHolidayConflictWorkDate: params.replaceHolidayConflictWorkDate,
+          appliedHourlyOtRate: hourlyRate,
+          appliedSnackRate: dateComp.snackRate,
+          appliedNightRate: dateComp.nightRate,
+          pureOtAmount: otCalc.otPay,
+          snackAllowanceAmount: otCalc.snackAllowance,
+          nightAllowanceAmount: otCalc.nightAllowance,
+          compensationVersionId: dateComp.versionId,
+          rateProvenance: 'snapshot_verified',
+          calculationVersion: OVERTIME_CALCULATION_VERSION,
         },
         commitLocalState: () =>
           commitOwnerScopedState({
@@ -3130,6 +3329,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   overtime_start_time: params.overtimeStartTime ?? null,
                   overtime_end_time: params.overtimeEndTime ?? null,
                   overtime_break_duration: clampedBreakDuration,
+                  applied_hourly_ot_rate: hourlyRate,
+                  applied_snack_rate: dateComp.snackRate,
+                  applied_night_rate: dateComp.nightRate,
+                  pure_ot_amount: otCalc.otPay,
+                  snack_allowance_amount: otCalc.snackAllowance,
+                  night_allowance_amount: otCalc.nightAllowance,
+                  compensation_version_id: dateComp.versionId,
+                  rate_provenance: 'snapshot_verified',
+                  calculation_version: OVERTIME_CALCULATION_VERSION,
                 };
                 nextOvertime =
                   existingOtIdx >= 0
