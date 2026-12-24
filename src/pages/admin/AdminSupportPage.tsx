@@ -18,12 +18,15 @@ import {
 } from '../../services/adminService';
 import type {
   SupportTicket,
+  SupportTicketCategory,
   SupportTicketNote,
   SupportTicketPriority,
   SupportTicketStatus,
 } from '../../types/admin';
 
-export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' | 'bug_report' }> = ({
+type CategoryFilter = 'all' | SupportTicketCategory;
+
+export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = ({
   defaultCategory = 'all',
 }) => {
   const { i18n } = useTranslation();
@@ -31,7 +34,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
   const { email: adminEmail, adminRole, can } = useAdminAuth();
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
-  const [category, setCategory] = useState(defaultCategory);
+  const [category, setCategory] = useState<CategoryFilter>(defaultCategory);
   const [statusFilter, setStatusFilter] = useState('all');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +45,9 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
   const [nextStatus, setNextStatus] = useState<SupportTicketStatus>('open');
   const [nextPriority, setNextPriority] = useState<SupportTicketPriority>('normal');
   const [notes, setNotes] = useState<SupportTicketNote[]>([]);
+  const [loadingNotes, setLoadingNotes] = useState(false);
   const [newNote, setNewNote] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setCategory(defaultCategory);
@@ -67,16 +72,20 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
     setNextStatus(t.status);
     setNextPriority(t.priority);
     setNewNote('');
+    setLoadingNotes(true);
     const nRes = await fetchTicketNotes(t.id);
     setNotes(nRes.ok && nRes.data ? nRes.data : []);
+    setLoadingNotes(false);
   };
 
   const handleSaveTicket = async () => {
     if (!activeTicket) return;
+    setBusy(true);
     const res = await updateSupportTicket(
       { id: activeTicket.id, status: nextStatus, priority: nextPriority, admin_response: responseText },
       meta
     );
+    setBusy(false);
     if (res.ok && res.data) {
       toast.success(isBn ? 'টিকেট আপডেট হয়েছে' : 'Ticket updated.');
       setActiveTicket(res.data);
@@ -87,16 +96,24 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTicket || !newNote.trim()) return;
+    setBusy(true);
     const res = await addTicketNote({ ticketId: activeTicket.id, note: newNote }, meta);
+    setBusy(false);
     if (res.ok && res.data) {
       setNotes((prev) => [res.data!, ...prev]);
       setNewNote('');
-      toast.success('Internal note added.');
+      toast.success(isBn ? 'অভ্যন্তরীণ নোট সংরক্ষিত।' : 'Internal note added.');
     } else toast.error(res.message ?? 'Failed to add note.');
   };
 
+  const statusTone = (status: string) => {
+    if (status === 'resolved' || status === 'closed') return 'text-[#5DC491]';
+    if (status === 'new') return 'text-[#F27E82]';
+    return 'text-[#F0B429]';
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'সাপোর্ট, ফিডব্যাক ও বাগ রিপোর্ট' : 'Support & Feedback'}
         description={
@@ -108,44 +125,50 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
           <button
             type="button"
             onClick={() => void loadTickets()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         }
       />
 
-      {errorMsg && <AdminErrorBanner variant="warning" title="Setup Required" message={errorMsg} />}
+      {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={errorMsg} />}
 
-      <AdminCard>
-        <div className="flex flex-wrap items-center gap-3">
-          <select className="admin-input sm:w-48" value={category} onChange={(e) => setCategory(e.target.value as 'all' | 'feedback' | 'bug_report')}>
-            <option value="all">All Categories</option>
-            <option value="support">Support</option>
-            <option value="feedback">Feedback</option>
-            <option value="bug_report">Bug Reports</option>
-            <option value="feature_request">Feature Requests</option>
-            <option value="contact">Contact</option>
-          </select>
-          <select className="admin-input sm:w-44" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="all">All Statuses</option>
-            <option value="new">New</option>
-            <option value="open">Open</option>
-            <option value="in_progress">In Progress</option>
-            <option value="waiting">Waiting</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
-        </div>
-      </AdminCard>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <select
+          className="admin-input sm:w-48"
+          value={category}
+          onChange={(e) => setCategory(e.target.value as CategoryFilter)}
+        >
+          <option value="all">{isBn ? 'সব বিভাগ' : 'All Categories'}</option>
+          <option value="support">{isBn ? 'সাপোর্ট' : 'Support'}</option>
+          <option value="feedback">{isBn ? 'ফিডব্যাক' : 'Feedback'}</option>
+          <option value="bug_report">{isBn ? 'বাগ রিপোর্ট' : 'Bug Reports'}</option>
+          <option value="feature_request">{isBn ? 'ফিচার অনুরোধ' : 'Feature Requests'}</option>
+          <option value="contact">{isBn ? 'যোগাযোগ' : 'Contact'}</option>
+        </select>
+        <select
+          className="admin-input sm:w-44"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="all">{isBn ? 'সব স্ট্যাটাস' : 'All Statuses'}</option>
+          <option value="new">New</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="waiting">Waiting</option>
+          <option value="resolved">Resolved</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
 
-      <AdminCard title={`Tickets (${tickets.length})`}>
+      <AdminCard title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${tickets.length})`}>
         {loading ? (
           <AdminLoadingRows rows={5} />
         ) : tickets.length === 0 ? (
           <AdminEmptyState
-            icon={<LifeBuoy className="h-5 w-5" />}
+            icon={<LifeBuoy className="h-4 w-4" />}
             title={isBn ? 'কোনো সাপোর্ট টিকেট নেই' : 'No support tickets yet'}
             description={
               isBn
@@ -154,21 +177,23 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
             }
           />
         ) : (
-          <div className="divide-y divide-[#242830]">
+          <div className="divide-y divide-[#232329]">
             {tickets.map((tk) => (
               <button
                 key={tk.id}
                 type="button"
                 onClick={() => void openTicket(tk)}
-                className="w-full py-3.5 text-left flex items-center justify-between gap-4 hover:bg-[#1A1E25]/50 px-2 rounded-lg transition-colors"
+                className="w-full py-3 text-left flex items-center justify-between gap-4 hover:bg-[#1A1A20]/55 -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{tk.subject}</p>
-                  <p className="text-xs text-[#767D89] truncate">
-                    {tk.user_email} · {tk.category} · {tk.priority}
+                  <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{tk.subject}</p>
+                  <p className="text-xs text-[#71717A] truncate mt-0.5">
+                    {tk.user_email} · {tk.category.replace('_', ' ')} · {tk.priority}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-[#F59E0B] shrink-0">{tk.status}</span>
+                <span className={`text-xs font-medium capitalize shrink-0 ${statusTone(tk.status)}`}>
+                  {tk.status.replace('_', ' ')}
+                </span>
               </button>
             ))}
           </div>
@@ -177,25 +202,32 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
 
       {activeTicket && (
         <div className="fixed inset-0 z-50 flex justify-end">
-          <div onClick={() => setActiveTicket(null)} className="absolute inset-0 bg-black/70 backdrop-blur-xs" />
-          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#101216] border-l border-[#242830] p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-[#242830] pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-white">{activeTicket.subject}</h2>
-                <p className="text-xs text-[#A7ADB7]">{activeTicket.user_email} · {new Date(activeTicket.created_at).toLocaleString()}</p>
+          <div onClick={() => setActiveTicket(null)} className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-[#232329] pb-4">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-[#F4F4F5]">{activeTicket.subject}</h2>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">
+                  {activeTicket.user_email} · {new Date(activeTicket.created_at).toLocaleString()}
+                </p>
               </div>
-              <button type="button" onClick={() => setActiveTicket(null)} className="rounded-lg p-1.5 text-[#A7ADB7] hover:text-white">
-                <X className="h-5 w-5" />
+              <button
+                type="button"
+                onClick={() => setActiveTicket(null)}
+                aria-label="Close ticket"
+                className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-sm text-[#D1D5DB] whitespace-pre-wrap leading-relaxed bg-[#15181D] border border-[#242830] rounded-xl p-4">
+            <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-lg p-3.5">
               {activeTicket.message}
             </p>
 
             {can('manage_support') && (
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   <select className="admin-input" value={nextStatus} onChange={(e) => setNextStatus(e.target.value as SupportTicketStatus)}>
                     <option value="new">New</option>
                     <option value="open">Open</option>
@@ -211,30 +243,60 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: 'all' | 'feedback' |
                     <option value="urgent">Urgent</option>
                   </select>
                 </div>
-                <textarea rows={3} className="admin-input resize-none" placeholder="Reply visible to user..." value={responseText} onChange={(e) => setResponseText(e.target.value)} />
-                <button type="button" onClick={() => void handleSaveTicket()} className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
+                <textarea
+                  rows={3}
+                  className="admin-input resize-none"
+                  placeholder={isBn ? 'ব্যবহারকারীকে দেখানোর জন্য উত্তর লিখুন...' : 'Reply visible to user...'}
+                  value={responseText}
+                  onChange={(e) => setResponseText(e.target.value)}
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleSaveTicket()}
+                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                >
                   <Save className="h-3.5 w-3.5" />
-                  <span>Save Response</span>
+                  <span>{busy ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : (isBn ? 'উত্তর সংরক্ষণ' : 'Save Response')}</span>
                 </button>
               </div>
             )}
 
-            <div className="border-t border-[#242830] pt-4 space-y-3">
-              <h3 className="text-sm font-semibold text-white">Internal Notes (Admin Only)</h3>
+            <div className="border-t border-[#232329] pt-4 space-y-3">
+              <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
+                {isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন)' : 'Internal Notes (Admin Only)'}
+              </h3>
               {can('manage_support') && (
                 <form onSubmit={handleAddNote} className="flex gap-2">
-                  <input className="admin-input" placeholder="Private internal note..." value={newNote} onChange={(e) => setNewNote(e.target.value)} />
-                  <button type="submit" className="rounded-xl border border-[#2C313B] bg-[#15181D] px-3.5 text-xs font-semibold text-white">Add</button>
+                  <input
+                    className="admin-input"
+                    placeholder={isBn ? 'গোপন অভ্যন্তরীণ নোট...' : 'Private internal note...'}
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy || !newNote.trim()}
+                    className="admin-secondary-btn px-3.5 text-xs font-medium shrink-0"
+                  >
+                    {isBn ? 'যোগ' : 'Add'}
+                  </button>
                 </form>
               )}
-              <div className="space-y-2">
-                {notes.map((n) => (
-                  <div key={n.id} className="rounded-lg border border-[#242830] bg-[#15181D] p-3 text-xs">
-                    <p className="text-white">{n.note}</p>
-                    <p className="text-[#767D89] mt-1">{n.admin_email} · {new Date(n.created_at).toLocaleString()}</p>
-                  </div>
-                ))}
-              </div>
+              {loadingNotes ? (
+                <AdminLoadingRows rows={2} />
+              ) : notes.length === 0 ? (
+                <p className="text-xs text-[#71717A]">{isBn ? 'কোনো অভ্যন্তরীণ নোট নেই।' : 'No internal notes yet.'}</p>
+              ) : (
+                <div className="space-y-2">
+                  {notes.map((n) => (
+                    <div key={n.id} className="rounded-lg border border-[#232329] bg-[#141418] p-3 text-xs">
+                      <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
+                      <p className="text-[#71717A] mt-1">{n.admin_email} · {new Date(n.created_at).toLocaleString()}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

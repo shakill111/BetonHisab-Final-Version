@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bell, Eye, FileText, HelpCircle, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import { Bell, Eye, FileText, HelpCircle, Pencil, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +9,7 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminTabs,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import {
@@ -27,6 +28,15 @@ import type { AppNotification, Helpline } from '../../types/rmg';
 
 type CommMode = 'notifications' | 'content' | 'helplines';
 
+const HELPLINE_CATEGORIES = [
+  { value: 'labor_rights', labelEn: 'Labor Rights', labelBn: 'শ্রমিক অধিকার' },
+  { value: 'wage_dispute', labelEn: 'Wage Dispute', labelBn: 'মজুরি বিরোধ' },
+  { value: 'safety', labelEn: 'Workplace Safety', labelBn: 'কর্মস্থল নিরাপত্তা' },
+  { value: 'emergency', labelEn: 'Emergency', labelBn: 'জরুরি সেবা' },
+  { value: 'legal_aid', labelEn: 'Legal Aid', labelBn: 'আইনি সহায়তা' },
+  { value: 'health', labelEn: 'Health & Welfare', labelBn: 'স্বাস্থ্য ও কল্যাণ' },
+] as const;
+
 export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = 'notifications' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -36,6 +46,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
   const [tab, setTab] = useState<CommMode>(mode);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notifForm, setNotifForm] = useState({
@@ -71,7 +82,19 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
   });
 
   const [helplines, setHelplines] = useState<Helpline[]>([]);
-  const [helplineForm, setHelplineForm] = useState({ title: '', title_bn: '', number: '', category: 'labor_rights' });
+  const [helplineForm, setHelplineForm] = useState<{
+    id?: string;
+    title: string;
+    title_bn: string;
+    number: string;
+    category: string;
+  }>({ title: '', title_bn: '', number: '', category: 'labor_rights' });
+
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: 'notification' | 'content' | 'helpline';
+    id: string;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
     setTab(mode);
@@ -102,7 +125,9 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
   const handleBroadcastConfirm = async () => {
     setConfirmBroadcast(false);
+    setBusy(true);
     const res = await sendNotificationAdmin({ ...notifForm, is_global: true }, meta);
+    setBusy(false);
     if (res.ok) {
       toast.success(isBn ? 'গ্লোবাল ঘোষণা প্রকাশিত হয়েছে' : 'Global notification published.');
       setNotifForm({ title: '', title_bn: '', message: '', message_bn: '', type: 'general' });
@@ -111,39 +136,73 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     } else toast.error(res.message ?? 'Failed to publish notification.');
   };
 
+  const resetContentForm = () =>
+    setContentForm({
+      slug: '',
+      content_type: 'notice',
+      title_en: '',
+      title_bn: '',
+      body_en: '',
+      body_bn: '',
+      status: 'draft',
+      version: 1,
+    });
+
   const handleSaveContent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!contentForm.slug.trim() || !contentForm.title_en.trim()) return;
-    const res = await upsertContentItem({ ...contentForm, published_at: null }, meta);
+    setBusy(true);
+    const nextVersion = contentForm.id ? contentForm.version + 1 : 1;
+    const res = await upsertContentItem({ ...contentForm, version: nextVersion, published_at: null }, meta);
+    setBusy(false);
     if (res.ok) {
       toast.success(isBn ? 'কনটেন্ট সংরক্ষিত হয়েছে' : 'Content item saved.');
-      setContentForm({
-        slug: '',
-        content_type: 'notice',
-        title_en: '',
-        title_bn: '',
-        body_en: '',
-        body_bn: '',
-        status: 'draft',
-        version: 1,
-      });
+      resetContentForm();
       void loadData();
     } else toast.error(res.message ?? 'Failed to save content.');
   };
 
+  const resetHelplineForm = () =>
+    setHelplineForm({ title: '', title_bn: '', number: '', category: 'labor_rights' });
+
   const handleSaveHelpline = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!helplineForm.title.trim() || !helplineForm.number.trim()) return;
+    setBusy(true);
     const res = await upsertHelplineAdmin(helplineForm, meta);
+    setBusy(false);
     if (res.ok) {
-      toast.success(isBn ? 'হেল্পলাইন সংরক্ষিত হয়েছে' : 'Helpline added.');
-      setHelplineForm({ title: '', title_bn: '', number: '', category: 'labor_rights' });
+      toast.success(
+        helplineForm.id
+          ? isBn ? 'হেল্পলাইন আপডেট হয়েছে' : 'Helpline updated.'
+          : isBn ? 'হেল্পলাইন যোগ হয়েছে' : 'Helpline added.'
+      );
+      resetHelplineForm();
       void loadData();
-    } else toast.error(res.message ?? 'Failed to add helpline.');
+    } else toast.error(res.message ?? 'Failed to save helpline.');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setBusy(true);
+    const res =
+      deleteTarget.kind === 'notification'
+        ? await deleteNotificationAdmin(deleteTarget.id, meta)
+        : deleteTarget.kind === 'content'
+          ? await deleteContentItem(deleteTarget.id, meta)
+          : await deleteHelplineAdmin(deleteTarget.id, meta);
+    setBusy(false);
+    setDeleteTarget(null);
+    if (res.ok) {
+      toast.success(isBn ? 'মুছে ফেলা হয়েছে' : 'Entry deleted.');
+      void loadData();
+    } else {
+      toast.error(res.message ?? (isBn ? 'মুছে ফেলা ব্যর্থ হয়েছে।' : 'Failed to delete entry.'));
+    }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'নোটিফিকেশন ও কনটেন্ট ম্যানেজমেন্ট' : 'Communication & Content'}
         description={
@@ -155,9 +214,9 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           <button
             type="button"
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         }
@@ -165,29 +224,20 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'বিজ্ঞপ্তি' : 'Notice'} message={errorMsg} />}
 
-      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#101216] border border-[#242830] w-fit">
-        {([
-          { id: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications' },
-          { id: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ' },
-          { id: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines' },
-        ] as const).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              tab === item.id ? 'bg-[#FF303B] text-white' : 'text-[#A7ADB7] hover:text-white'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        items={[
+          { key: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications', count: tab === 'notifications' ? notifications.length : undefined },
+          { key: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ', count: tab === 'content' ? contents.length : undefined },
+          { key: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines', count: tab === 'helplines' ? helplines.length : undefined },
+        ]}
+        activeKey={tab}
+        onChange={(k) => setTab(k as CommMode)}
+      />
 
       {loading ? (
         <AdminCard><AdminLoadingRows rows={5} /></AdminCard>
       ) : tab === 'notifications' ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <AdminCard title={isBn ? 'নতুন গ্লোবাল ঘোষণা তৈরি করুন' : 'Create Global Announcement'}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <input className="admin-input" placeholder="Title (English)" value={notifForm.title} onChange={(e) => setNotifForm((p) => ({ ...p, title: e.target.value }))} />
@@ -205,16 +255,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                 <button
                   type="button"
                   onClick={() => setShowPreview((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#2C313B] bg-[#101216] px-4 py-2 text-xs font-semibold text-white"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>{isBn ? 'প্রিভিউ' : 'Preview'}</span>
                 </button>
                 <button
                   type="button"
-                  disabled={!notifForm.title.trim() || !notifForm.message.trim()}
+                  disabled={busy || !notifForm.title.trim() || !notifForm.message.trim()}
                   onClick={() => setConfirmBroadcast(true)}
-                  className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{isBn ? 'সবাইকে পাঠান' : 'Publish to All'}</span>
@@ -223,32 +273,39 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             </div>
 
             {showPreview && (notifForm.title || notifForm.title_bn) && (
-              <div className="mt-4 rounded-xl border border-[#FF303B]/35 bg-[#101216] p-4 space-y-1">
-                <p className="text-[11px] font-semibold text-[#FF303B]">Preview · {notifForm.type}</p>
-                <p className="text-sm font-bold text-white">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>
-                <p className="text-xs text-[#A7ADB7]">{isBn && notifForm.message_bn ? notifForm.message_bn : notifForm.message}</p>
+              <div className="mt-4 rounded-lg border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
+                <p className="text-[11px] font-medium text-[#F27E82] uppercase tracking-wide">
+                  {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type}
+                </p>
+                <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>
+                <p className="text-xs text-[#A1A1AA]">{isBn && notifForm.message_bn ? notifForm.message_bn : notifForm.message}</p>
               </div>
             )}
           </AdminCard>
 
           <AdminCard title={`${isBn ? 'প্রকাশিত ঘোষণা' : 'Announcement History'} (${notifications.length})`}>
             {notifications.length === 0 ? (
-              <AdminEmptyState icon={<Bell className="h-5 w-5" />} title={isBn ? 'কোনো ঘোষণা নেই' : 'No global announcements'} description={isBn ? 'উপর থেকে নতুন ঘোষণা পাঠান।' : 'Global notifications sent here appear in users’ in-app notification sheet.'} />
+              <AdminEmptyState
+                icon={<Bell className="h-4 w-4" />}
+                title={isBn ? 'কোনো ঘোষণা নেই' : 'No global announcements'}
+                description={isBn ? 'উপর থেকে নতুন ঘোষণা পাঠান।' : 'Global notifications sent here appear in users’ in-app notification sheet.'}
+              />
             ) : (
-              <div className="divide-y divide-[#242830]">
+              <div className="divide-y divide-[#232329]">
                 {notifications.map((n) => (
                   <div key={n.id} className="py-3 flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-semibold text-white">{n.title}{n.title_bn ? ` · ${n.title_bn}` : ''}</p>
-                      <p className="text-xs text-[#A7ADB7]">{n.message}</p>
-                      <p className="text-[11px] text-[#767D89]">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
+                      <p className="text-[13px] font-medium text-[#F4F4F5]">{n.title}{n.title_bn ? ` · ${n.title_bn}` : ''}</p>
+                      <p className="text-xs text-[#A1A1AA]">{n.message}</p>
+                      <p className="text-[11px] text-[#71717A] tabular-nums">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => void deleteNotificationAdmin(n.id, meta).then(() => loadData())}
-                      className="rounded-lg p-2 text-[#A7ADB7] hover:bg-[#FF303B]/15 hover:text-[#FF303B]"
+                      aria-label={isBn ? 'ঘোষণা মুছুন' : 'Delete notification'}
+                      onClick={() => setDeleteTarget({ kind: 'notification', id: n.id, label: n.title })}
+                      className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors shrink-0"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ))}
@@ -257,10 +314,10 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           </AdminCard>
         </div>
       ) : tab === 'content' ? (
-        <div className="space-y-5">
-          <AdminCard title={contentForm.id ? 'Edit Content Item' : 'Create Content Item'}>
+        <div className="space-y-4">
+          <AdminCard title={contentForm.id ? (isBn ? 'কনটেন্ট সম্পাদনা' : 'Edit Content Item') : (isBn ? 'নতুন কনটেন্ট যোগ করুন' : 'Create Content Item')}>
             <form onSubmit={handleSaveContent} className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input className="admin-input" placeholder="slug (e.g. privacy-policy)" value={contentForm.slug} onChange={(e) => setContentForm((p) => ({ ...p, slug: e.target.value }))} />
+              <input className="admin-input font-mono" placeholder="slug (e.g. privacy-policy)" value={contentForm.slug} onChange={(e) => setContentForm((p) => ({ ...p, slug: e.target.value }))} />
               <select className="admin-input" value={contentForm.content_type} onChange={(e) => setContentForm((p) => ({ ...p, content_type: e.target.value as ContentItemType }))}>
                 <option value="notice">Notice</option>
                 <option value="policy">Privacy Policy</option>
@@ -281,36 +338,36 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               <textarea rows={3} className="admin-input md:col-span-3 resize-y" placeholder="মূল কনটেন্ট (বাংলা)" value={contentForm.body_bn} onChange={(e) => setContentForm((p) => ({ ...p, body_bn: e.target.value }))} />
               <div className="md:col-span-3 flex justify-end gap-2">
                 {contentForm.id && (
-                  <button
-                    type="button"
-                    onClick={() => setContentForm({ slug: '', content_type: 'notice', title_en: '', title_bn: '', body_en: '', body_bn: '', status: 'draft', version: 1 })}
-                    className="rounded-xl border border-[#2C313B] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Cancel Edit
+                  <button type="button" onClick={resetContentForm} className="admin-secondary-btn px-3.5 py-2 text-xs font-medium">
+                    {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
                 )}
-                <button type="submit" className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                  <Plus className="h-4 w-4" />
-                  <span>Save Content</span>
+                <button type="submit" disabled={busy || !contentForm.slug.trim() || !contentForm.title_en.trim()} className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{contentForm.id ? (isBn ? 'আপডেট করুন' : 'Update Item') : (isBn ? 'সংরক্ষণ করুন' : 'Save Content')}</span>
                 </button>
               </div>
             </form>
           </AdminCard>
 
-          <AdminCard title={`CMS Items (${contents.length})`}>
+          <AdminCard title={`${isBn ? 'CMS তালিকা' : 'CMS Items'} (${contents.length})`}>
             {contents.length === 0 ? (
-              <AdminEmptyState icon={<FileText className="h-5 w-5" />} title="No CMS entries yet" description="Create Privacy Policy, FAQ, Help, or bilingual announcement entries above." />
+              <AdminEmptyState icon={<FileText className="h-4 w-4" />} title={isBn ? 'কোনো CMS এন্ট্রি নেই' : 'No CMS entries yet'} description={isBn ? 'উপর থেকে নীতিমালা, FAQ বা সহায়তা কনটেন্ট তৈরি করুন।' : 'Create Privacy Policy, FAQ, Help, or bilingual announcement entries above.'} />
             ) : (
-              <div className="divide-y divide-[#242830]">
+              <div className="divide-y divide-[#232329]">
                 {contents.map((item) => (
                   <div key={item.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{item.title_en}</p>
-                      <p className="text-xs text-[#767D89]">
-                        /{item.slug} · {item.content_type} · {item.status} · v{item.version}
+                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{item.title_en}{item.title_bn ? ` · ${item.title_bn}` : ''}</p>
+                      <p className="text-xs text-[#71717A] tabular-nums">
+                        /{item.slug} · {item.content_type} ·{' '}
+                        <span className={item.status === 'published' ? 'text-[#5DC491]' : item.status === 'draft' ? 'text-[#F0B429]' : 'text-[#71717A]'}>
+                          {item.status}
+                        </span>{' '}
+                        · v{item.version}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() =>
@@ -323,19 +380,21 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                             body_en: item.body_en,
                             body_bn: item.body_bn,
                             status: item.status,
-                            version: item.version + 1,
+                            version: item.version,
                           })
                         }
-                        className="rounded-lg border border-[#2C313B] px-2.5 py-1.5 text-xs font-semibold text-white"
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
                       >
-                        Edit
+                        <Pencil className="h-3 w-3" />
+                        <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => void deleteContentItem(item.id, meta).then(() => loadData())}
-                        className="rounded-lg p-2 text-[#A7ADB7] hover:bg-[#FF303B]/15 hover:text-[#FF303B]"
+                        aria-label={isBn ? 'কনটেন্ট মুছুন' : 'Delete content'}
+                        onClick={() => setDeleteTarget({ kind: 'content', id: item.id, label: item.title_en })}
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
@@ -345,36 +404,69 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           </AdminCard>
         </div>
       ) : (
-        <div className="space-y-5">
-          <AdminCard title={isBn ? 'নতুন হেল্পলাইন যোগ করুন' : 'Add Official Helpline'}>
-            <form onSubmit={handleSaveHelpline} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="space-y-4">
+          <AdminCard title={helplineForm.id ? (isBn ? 'হেল্পলাইন সম্পাদনা' : 'Edit Official Helpline') : (isBn ? 'নতুন হেল্পলাইন যোগ করুন' : 'Add Official Helpline')}>
+            <form onSubmit={handleSaveHelpline} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <input className="admin-input" placeholder="Title (EN)" value={helplineForm.title} onChange={(e) => setHelplineForm((p) => ({ ...p, title: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={helplineForm.title_bn} onChange={(e) => setHelplineForm((p) => ({ ...p, title_bn: e.target.value }))} />
-              <input className="admin-input" placeholder="Phone number" value={helplineForm.number} onChange={(e) => setHelplineForm((p) => ({ ...p, number: e.target.value }))} />
-              <button type="submit" className="admin-primary-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>Add</span>
-              </button>
+              <input className="admin-input font-mono" placeholder="Phone number" value={helplineForm.number} onChange={(e) => setHelplineForm((p) => ({ ...p, number: e.target.value }))} />
+              <select className="admin-input" value={helplineForm.category} onChange={(e) => setHelplineForm((p) => ({ ...p, category: e.target.value }))}>
+                {HELPLINE_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {isBn ? c.labelBn : c.labelEn}
+                  </option>
+                ))}
+              </select>
+              <div className="flex gap-2">
+                {helplineForm.id && (
+                  <button type="button" onClick={resetHelplineForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                    {isBn ? 'বাতিল' : 'Cancel'}
+                  </button>
+                )}
+                <button type="submit" disabled={busy || !helplineForm.title.trim() || !helplineForm.number.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{helplineForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
+                </button>
+              </div>
             </form>
           </AdminCard>
-          <AdminCard title={`Helplines (${helplines.length})`}>
+          <AdminCard title={`${isBn ? 'হেল্পলাইন তালিকা' : 'Helplines'} (${helplines.length})`}>
             {helplines.length === 0 ? (
-              <AdminEmptyState icon={<HelpCircle className="h-5 w-5" />} title="No helplines in database" description="Add verified Bangladesh worker helplines above." />
+              <AdminEmptyState icon={<HelpCircle className="h-4 w-4" />} title={isBn ? 'কোনো হেল্পলাইন নেই' : 'No helplines in database'} description={isBn ? 'উপর থেকে যাচাইকৃত সরকারি হেল্পলাইন যোগ করুন।' : 'Add verified Bangladesh worker helplines above.'} />
             ) : (
-              <div className="divide-y divide-[#242830]">
+              <div className="divide-y divide-[#232329]">
                 {helplines.map((h) => (
                   <div key={h.id} className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-white">{h.title}</p>
-                      <p className="text-xs text-[#767D89] tabular-nums">{h.number} · {h.category}</p>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.title}</p>
+                      <p className="text-xs text-[#71717A] tabular-nums">{h.number} · {h.category}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void deleteHelplineAdmin(h.id, meta).then(() => loadData())}
-                      className="rounded-lg p-2 text-[#A7ADB7] hover:bg-[#FF303B]/15 hover:text-[#FF303B]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHelplineForm({
+                            id: h.id,
+                            title: h.title,
+                            title_bn: (h as Helpline & { title_bn?: string }).title_bn ?? '',
+                            number: h.number,
+                            category: h.category,
+                          })
+                        }
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'হেল্পলাইন মুছুন' : 'Delete helpline'}
+                        onClick={() => setDeleteTarget({ kind: 'helpline', id: h.id, label: h.title })}
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -394,8 +486,24 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         confirmLabel={isBn ? 'প্রকাশ করুন' : 'Publish Now'}
         cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
         danger={false}
+        busy={busy}
         onConfirm={() => void handleBroadcastConfirm()}
         onCancel={() => setConfirmBroadcast(false)}
+      />
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={isBn ? 'মুছে ফেলার নিশ্চিতকরণ' : 'Confirm Deletion'}
+        description={
+          isBn
+            ? `"${deleteTarget?.label}" স্থায়ীভাবে মুছে ফেলতে চান?`
+            : `Permanently delete "${deleteTarget?.label}"? This action is recorded in the audit log.`
+        }
+        confirmLabel={isBn ? 'মুছুন' : 'Delete'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        busy={busy}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   );

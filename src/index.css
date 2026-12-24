@@ -469,26 +469,29 @@
 }
 
 /* ============================================================================
- * Scoped Super Admin Panel Theme — Neon Red (#FF303B) on Deep Obsidian (#08090B)
+ * Scoped Super Admin Panel Theme — Refined Crimson (#E5484D) on Zinc Obsidian
  * Strictly isolated to /admin/* routes; never affects ordinary user themes.
  * ============================================================================ */
 .admin-theme {
-  --admin-bg: #08090B;
-  --admin-bg-secondary: #101216;
-  --admin-card: #15181D;
-  --admin-card-hover: #1A1E25;
-  --admin-border: #242830;
-  --admin-border-red: rgba(255, 48, 59, 0.28);
-  --admin-red: #FF303B;
-  --admin-red-bright: #FF1744;
-  --admin-red-soft: rgba(255, 48, 59, 0.14);
-  --admin-red-glow: rgba(255, 48, 59, 0.18);
-  --admin-text: #FFFFFF;
-  --admin-text-secondary: #A7ADB7;
-  --admin-text-muted: #767D89;
-  --admin-success: #22C55E;
-  --admin-warning: #F59E0B;
-  --admin-error: #EF4444;
+  --admin-bg: #09090B;
+  --admin-bg-secondary: #0F0F12;
+  --admin-card: #141418;
+  --admin-card-hover: #1A1A20;
+  --admin-border: #232329;
+  --admin-border-strong: #32323B;
+  --admin-border-red: rgba(229, 72, 77, 0.28);
+  --admin-red: #E5484D;
+  --admin-red-hover: #EE5B60;
+  --admin-red-bright: #EE5B60;
+  --admin-red-soft: rgba(229, 72, 77, 0.11);
+  --admin-red-glow: transparent;
+  --admin-text: #F4F4F5;
+  --admin-text-secondary: #A1A1AA;
+  --admin-text-muted: #71717A;
+  --admin-success: #30A46C;
+  --admin-warning: #E5A000;
+  --admin-error: #E5484D;
+  --admin-info: #5E9EF5;
 
   background-color: var(--admin-bg);
   color: var(--admin-text);
@@ -497,17 +500,22 @@
 
 .admin-theme .admin-input {
   width: 100%;
-  min-height: 42px;
-  border-radius: 10px;
+  min-height: 38px;
+  border-radius: 7px;
   border: 1px solid var(--admin-border);
   background-color: var(--admin-bg-secondary);
   color: var(--admin-text);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   outline: none;
   user-select: text;
   -webkit-user-select: text;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.admin-theme .admin-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--admin-border-strong);
 }
 
 .admin-theme .admin-input::placeholder {
@@ -516,39 +524,62 @@
 
 .admin-theme .admin-input:focus {
   border-color: var(--admin-red);
-  box-shadow: 0 0 0 3px rgba(255, 48, 59, 0.16);
+  box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.2);
+}
+
+.admin-theme .admin-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .admin-theme .admin-card {
   background-color: var(--admin-card);
   border: 1px solid var(--admin-border);
-  border-radius: 16px;
+  border-radius: 10px;
 }
 
 .admin-theme .admin-primary-btn {
-  background: linear-gradient(180deg, #FF3B46 0%, #FF1744 100%);
+  background-color: var(--admin-red);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 8px 22px -6px rgba(255, 48, 59, 0.48);
-  transition: transform 120ms ease, filter 120ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  transition: background-color 140ms ease, transform 100ms ease;
 }
 
 .admin-theme .admin-primary-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background-color: var(--admin-red-hover);
 }
 
 .admin-theme .admin-primary-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .admin-theme .admin-primary-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-theme .admin-secondary-btn {
+  background-color: var(--admin-card);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.admin-theme .admin-secondary-btn:hover:not(:disabled) {
+  border-color: var(--admin-border-strong);
+  background-color: var(--admin-card-hover);
+}
+
+.admin-theme .admin-secondary-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .admin-theme .admin-scroll-area {
   scrollbar-width: thin;
-  scrollbar-color: #2C313B transparent;
+  scrollbar-color: #2C2C34 transparent;
 }
 .admin-theme .admin-scroll-area::-webkit-scrollbar {
   display: block;
@@ -556,7 +587,7 @@
   height: 6px;
 }
 .admin-theme .admin-scroll-area::-webkit-scrollbar-thumb {
-  background-color: #2C313B;
+  background-color: #2C2C34;
   border-radius: 9999px;
 }
 
@@ -565,4 +596,5 @@
   user-select: text;
   -webkit-user-select: text;
 }
+
 

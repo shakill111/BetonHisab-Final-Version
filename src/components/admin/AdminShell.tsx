@@ -172,19 +172,19 @@ export const AdminShell: React.FC = () => {
   };
 
   const SidebarContent = (
-    <div className="flex h-full flex-col bg-[#101216] border-r border-[#242830]">
+    <div className="flex h-full flex-col bg-[#0F0F12] border-r border-[#232329]">
       {/* Brand Lockup */}
-      <div className="flex h-16 items-center justify-between px-5 border-b border-[#242830] shrink-0">
+      <div className="flex h-14 items-center justify-between px-4 border-b border-[#232329] shrink-0">
         <Link to="/admin" className="flex items-center gap-2.5 min-w-0">
-          <div className="relative rounded-xl ring-1 ring-[#FF303B]/45 shadow-[0_0_18px_rgba(255,48,59,0.22)] shrink-0">
-            <BrandLogo size={32} />
+          <div className="rounded-lg border border-[#2A2A32] bg-[#141418] p-0.5 shrink-0">
+            <BrandLogo size={28} />
           </div>
-          <div className="min-w-0">
-            <span className="block text-sm font-bold text-white tracking-tight truncate">
+          <div className="min-w-0 leading-tight">
+            <span className="block text-[13px] font-semibold text-[#F4F4F5] tracking-tight truncate">
               BetonHisab
             </span>
-            <span className="block text-[11px] font-semibold text-[#FF303B] truncate">
-              {isBn ? 'অ্যাডমিন কনসোল' : 'Admin Console'}
+            <span className="block text-[10px] font-medium text-[#E5484D] tracking-wide uppercase truncate">
+              {isBn ? 'অ্যাডমিন' : 'Admin'}
             </span>
           </div>
         </Link>
@@ -192,31 +192,31 @@ export const AdminShell: React.FC = () => {
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label={isBn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-          className="lg:hidden rounded-lg p-1.5 text-[#A7ADB7] hover:bg-[#1A1E25] hover:text-white"
+          className="lg:hidden rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Quick Nav Search */}
-      <div className="px-3.5 pt-3.5 pb-2 shrink-0">
+      <div className="px-3 pt-3 pb-1.5 shrink-0">
         <div className="relative">
-          <Search className="h-3.5 w-3.5 text-[#767D89] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-3.5 w-3.5 text-[#71717A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
-            placeholder={isBn ? 'মেনু খুঁজুন...' : 'Jump to section...'}
-            className="w-full h-9 rounded-lg border border-[#242830] bg-[#0B0D11] pl-8 pr-3 text-xs text-white placeholder:text-[#767D89] focus:outline-none focus:border-[#FF303B]/60"
+            placeholder={isBn ? 'মেনু খুঁজুন...' : 'Find section...'}
+            className="w-full h-8 rounded-[7px] border border-[#232329] bg-[#09090B] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#E5484D]/70"
           />
         </div>
       </div>
 
       {/* Navigation Groups */}
-      <nav className="flex-1 overflow-y-auto admin-scroll-area px-3 py-2 space-y-5">
+      <nav className="flex-1 overflow-y-auto admin-scroll-area px-2.5 py-2 space-y-4">
         {filteredGroups.map((group) => (
           <div key={group.groupKey}>
-            <p className="px-2.5 mb-1.5 text-[11px] font-semibold text-[#767D89] tracking-wide">
+            <p className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
               {t(group.groupKey)}
             </p>
             <div className="space-y-0.5">
@@ -229,17 +229,23 @@ export const AdminShell: React.FC = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      `relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
                         isActive
-                          ? 'bg-[#FF303B]/14 text-white border border-[#FF303B]/30 shadow-[0_0_16px_rgba(255,48,59,0.12)]'
-                          : 'text-[#A7ADB7] border border-transparent hover:bg-[#171B22] hover:text-white'
+                          ? 'bg-[#1A1A20] text-[#F4F4F5]'
+                          : 'text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5]'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
+                        {isActive && (
+                          <span
+                            className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#E5484D]"
+                            aria-hidden="true"
+                          />
+                        )}
                         <Icon
-                          className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FF303B]' : 'text-[#767D89]'}`}
+                          className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#E5484D]' : 'text-[#71717A]'}`}
                         />
                         <span className="truncate">{t(item.labelKey)}</span>
                       </>
@@ -253,18 +259,18 @@ export const AdminShell: React.FC = () => {
       </nav>
 
       {/* Footer Actions */}
-      <div className="p-3 border-t border-[#242830] space-y-1 shrink-0">
+      <div className="p-2.5 border-t border-[#232329] space-y-0.5 shrink-0">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#A7ADB7] hover:bg-[#171B22] hover:text-white transition-colors"
+          className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5] transition-colors"
         >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
           <span className="truncate">{isBn ? 'শ্রমিক অ্যাপে যান' : 'Open Worker App'}</span>
         </Link>
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#FF6B73] hover:bg-[#FF303B]/12 transition-colors"
+          className="w-full flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#F27E82] hover:bg-[#E5484D]/10 transition-colors"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('admin.nav.logout')}</span>
@@ -274,9 +280,9 @@ export const AdminShell: React.FC = () => {
   );
 
   return (
-    <div className="admin-theme min-h-screen flex bg-[#08090B] text-white overflow-x-hidden">
+    <div className="admin-theme min-h-screen flex bg-[#09090B] text-[#F4F4F5] overflow-x-hidden">
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
+      <aside className="hidden lg:block lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
         {SidebarContent}
       </aside>
 
@@ -289,14 +295,14 @@ export const AdminShell: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/75 backdrop-blur-[2px]"
             />
             <motion.aside
-              initial={{ x: -272 }}
+              initial={{ x: -260 }}
               animate={{ x: 0 }}
-              exit={{ x: -272 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-64 max-w-[82vw] h-full"
+              exit={{ x: -260 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-60 max-w-[82vw] h-full"
             >
               {SidebarContent}
             </motion.aside>
@@ -307,32 +313,32 @@ export const AdminShell: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Single-Row Top Header */}
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-[#242830] bg-[#08090B]/92 backdrop-blur-md">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-[#232329] bg-[#09090B]/90 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={isBn ? 'মেনু খুলুন' : 'Open menu'}
-              className="lg:hidden rounded-lg p-2 text-[#A7ADB7] hover:bg-[#15181D] hover:text-white shrink-0"
+              className="lg:hidden rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4.5 w-4.5" />
             </button>
-            <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="hidden sm:inline text-[#767D89] truncate">{currentBreadcrumb.group}</span>
-              <span className="hidden sm:inline text-[#3F4552]">/</span>
-              <span className="font-semibold text-white truncate">{currentBreadcrumb.page}</span>
+            <div className="flex items-center gap-2 text-[13px] min-w-0">
+              <span className="hidden sm:inline text-[#71717A] truncate">{currentBreadcrumb.group}</span>
+              <span className="hidden sm:inline text-[#32323B]">/</span>
+              <span className="font-medium text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <LanguageToggle />
             <Link
               to="/admin/account/profile"
-              className="hidden sm:flex items-center gap-2 rounded-lg border border-[#242830] bg-[#15181D] px-3 py-1.5 hover:border-[#FF303B]/45 transition-colors"
+              className="hidden sm:flex items-center gap-2 rounded-md border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors"
             >
-              <span className="text-xs font-medium text-white max-w-[160px] truncate">{email}</span>
-              <span className="text-[#3F4552]">·</span>
-              <span className="text-xs font-semibold text-[#FF303B] whitespace-nowrap">
+              <span className="text-xs font-medium text-[#F4F4F5] max-w-[160px] truncate">{email}</span>
+              <span className="text-[#32323B]">·</span>
+              <span className="text-[11px] font-medium text-[#F27E82] whitespace-nowrap">
                 {getAdminRoleLabel(adminRole, isBn)}
               </span>
             </Link>
@@ -341,8 +347,8 @@ export const AdminShell: React.FC = () => {
 
         {/* Honest Migration 018 Banner if DB migration not applied yet */}
         {!migrationReady && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-3 text-xs text-[#FCD34D]">
-            <strong className="text-white">
+          <div className="mx-4 sm:mx-6 mt-4 rounded-lg border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429]">
+            <strong className="text-[#F4F4F5] font-medium">
               {isBn ? 'ডাটাবেস মাইগ্রেশন ০১৮ বাকি আছে: ' : 'Database Migration 018 Pending: '}
             </strong>
             {isBn
@@ -351,7 +357,7 @@ export const AdminShell: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6">
+        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
           <Outlet />
         </main>
       </div>

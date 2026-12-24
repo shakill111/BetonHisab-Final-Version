@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   KeyRound,
   MessageSquarePlus,
   RefreshCw,
@@ -21,9 +22,10 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminTabs,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
-import { getAdminRoleLabel } from '../../services/adminAuthHelpers';
+import { buildCsvDocument, getAdminRoleLabel } from '../../services/adminAuthHelpers';
 import {
   addUserNote,
   fetchAdminUsers,
@@ -97,6 +99,32 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  const handleExportCsv = () => {
+    if (users.length === 0) return;
+    const csv = buildCsvDocument(
+      ['Public ID', 'Name', 'Email', 'Role', 'Status', 'Designation', 'Branch', 'Language', 'Profile Completed', 'Joined'],
+      users.map((u) => [
+        u.public_id || '',
+        u.full_name || '',
+        u.email,
+        u.admin_role || 'worker',
+        u.is_banned ? 'suspended' : 'active',
+        u.designation || '',
+        u.branch || '',
+        u.language_pref || '',
+        u.profile_completed ? 'yes' : 'no',
+        u.created_at,
+      ])
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `betonhisab-users-${filter}-p${page}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const openDetails = async (user: AdminUserSummary) => {
     setSelected(user);
@@ -194,7 +222,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={
           filter === 'active'
@@ -209,14 +237,26 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             : 'Shows account metadata only. Personal salary, attendance, and PaySlip records remain protected by privacy isolation.'
         }
         actions={
-          <button
-            type="button"
-            onClick={() => void loadUsers()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50 transition-colors"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
-          </button>
+          <>
+            {users.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isBn ? 'CSV এক্সপোর্ট' : 'Export CSV'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadUsers()}
+              className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
+            </button>
+          </>
         }
       />
 
@@ -228,59 +268,44 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         />
       )}
 
-      {/* Filter & Search Bar */}
-      <AdminCard>
-        <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0B0D11] border border-[#242830] w-fit">
-            {(['all', 'active', 'banned'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setFilter(tab);
-                  setPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                  filter === tab
-                    ? 'bg-[#FF303B] text-white'
-                    : 'text-[#A7ADB7] hover:text-white'
-                }`}
-              >
-                {tab === 'all'
-                  ? isBn ? 'সব' : 'All'
-                  : tab === 'active'
-                    ? isBn ? 'সক্রিয়' : 'Active'
-                    : isBn ? 'স্থগিত' : 'Suspended'}
-              </button>
-            ))}
-          </div>
+      <AdminTabs
+        items={[
+          { key: 'all', label: isBn ? 'সব' : 'All' },
+          { key: 'active', label: isBn ? 'সক্রিয়' : 'Active' },
+          { key: 'banned', label: isBn ? 'স্থগিত' : 'Suspended' },
+        ]}
+        activeKey={filter}
+        onChange={(k) => {
+          setFilter(k as 'all' | 'active' | 'banned');
+          setPage(1);
+        }}
+      />
 
-          <div className="flex flex-col sm:flex-row gap-2.5 flex-1 md:max-w-lg">
-            <div className="relative flex-1">
-              <Search className="h-4 w-4 text-[#767D89] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder={isBn ? 'ইমেইল বা ৯-সংখ্যার আইডি...' : 'Search email or Public ID...'}
-                className="admin-input pl-9"
-              />
-            </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'created_at' | 'email' | 'updated_at')}
-              className="admin-input sm:w-44"
-            >
-              <option value="created_at">{isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first'}</option>
-              <option value="updated_at">{isBn ? 'সর্বশেষ আপডেট' : 'Recently updated'}</option>
-              <option value="email">{isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)'}</option>
-            </select>
-          </div>
+      {/* Search & Sort Toolbar */}
+      <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-sm">
+          <Search className="h-3.5 w-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={isBn ? 'ইমেইল বা ৯-সংখ্যার আইডি...' : 'Search email or Public ID...'}
+            className="admin-input pl-8"
+          />
         </div>
-      </AdminCard>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as 'created_at' | 'email' | 'updated_at')}
+          className="admin-input sm:w-44"
+        >
+          <option value="created_at">{isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first'}</option>
+          <option value="updated_at">{isBn ? 'সর্বশেষ আপডেট' : 'Recently updated'}</option>
+          <option value="email">{isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)'}</option>
+        </select>
+      </div>
 
       {/* Users Table */}
       <AdminCard>
@@ -288,7 +313,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
           <AdminLoadingRows rows={6} />
         ) : users.length === 0 ? (
           <AdminEmptyState
-            icon={<Users className="h-5 w-5" />}
+            icon={<Users className="h-4 w-4" />}
             title={isBn ? 'কোনো ব্যবহারকারী পাওয়া যায়নি' : 'No users found'}
             description={
               isBn
@@ -297,52 +322,52 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             }
           />
         ) : (
-          <div className="overflow-x-auto admin-scroll-area -mx-5 px-5">
+          <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#242830] text-xs font-semibold text-[#767D89]">
-                  <th className="py-3 pr-4">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
-                  <th className="py-3 pr-4">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
-                  <th className="py-3 pr-4">{isBn ? 'ধরন' : 'Role'}</th>
-                  <th className="py-3 pr-4">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
-                  <th className="py-3 pr-4">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
-                  <th className="py-3 pr-4">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
-                  <th className="py-3 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                <tr className="border-b border-[#232329] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                  <th className="py-2.5 pr-4">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'ধরন' : 'Role'}</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
+                  <th className="py-2.5 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E222A] text-sm">
+              <tbody className="divide-y divide-[#1D1D22] text-[13px]">
                 {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#1A1E25]/60 transition-colors">
-                    <td className="py-3 pr-4 min-w-0">
-                      <p className="font-semibold text-white truncate max-w-[230px]">
+                  <tr key={u.id} className="hover:bg-[#1A1A20]/55 transition-colors">
+                    <td className="py-2.5 pr-4 min-w-0">
+                      <p className="font-medium text-[#F4F4F5] truncate max-w-[230px]">
                         {u.full_name || u.email}
                       </p>
-                      <p className="text-xs text-[#767D89] truncate max-w-[230px]">{u.email}</p>
+                      <p className="text-xs text-[#71717A] truncate max-w-[230px]">{u.email}</p>
                     </td>
-                    <td className="py-3 pr-4 font-mono text-xs text-[#A7ADB7] tabular-nums">
+                    <td className="py-2.5 pr-4 font-mono text-xs text-[#A1A1AA] tabular-nums">
                       {u.public_id || '—'}
                     </td>
-                    <td className="py-3 pr-4 text-xs text-[#A7ADB7]">
+                    <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">
                       {u.admin_role ? getAdminRoleLabel(u.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
                     </td>
-                    <td className="py-3 pr-4 text-xs font-semibold">
+                    <td className="py-2.5 pr-4 text-xs font-medium">
                       {u.is_banned ? (
-                        <span className="text-[#FF303B]">{isBn ? 'স্থগিত' : 'Suspended'}</span>
+                        <span className="text-[#F27E82]">{isBn ? 'স্থগিত' : 'Suspended'}</span>
                       ) : (
-                        <span className="text-[#22C55E]">{isBn ? 'সক্রিয়' : 'Active'}</span>
+                        <span className="text-[#5DC491]">{isBn ? 'সক্রিয়' : 'Active'}</span>
                       )}
                     </td>
-                    <td className="py-3 pr-4 text-xs text-[#A7ADB7]">
+                    <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">
                       {u.profile_completed ? (isBn ? 'সম্পূর্ণ' : 'Complete') : isBn ? 'অসম্পূর্ণ' : 'Incomplete'}
                     </td>
-                    <td className="py-3 pr-4 text-xs text-[#767D89] tabular-nums">
+                    <td className="py-2.5 pr-4 text-xs text-[#71717A] tabular-nums">
                       {new Date(u.created_at).toLocaleDateString()}
                     </td>
-                    <td className="py-3 text-right whitespace-nowrap space-x-2">
+                    <td className="py-2.5 text-right whitespace-nowrap space-x-1.5">
                       <button
                         type="button"
                         onClick={() => void openDetails(u)}
-                        className="rounded-lg border border-[#2C313B] bg-[#101216] px-2.5 py-1.5 text-xs font-semibold text-white hover:border-[#FF303B]/50"
+                        className="admin-secondary-btn px-2.5 py-1 text-xs font-medium"
                       >
                         {isBn ? 'বিস্তারিত' : 'Manage'}
                       </button>
@@ -352,14 +377,14 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                           onClick={() =>
                             setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
                           }
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                             u.is_banned
-                              ? 'bg-[#22C55E]/15 text-[#4ADE80] hover:bg-[#22C55E]/25'
-                              : 'bg-[#FF303B]/15 text-[#FF6B73] hover:bg-[#FF303B]/25'
+                              ? 'border-[#30A46C]/30 bg-[#30A46C]/10 text-[#5DC491] hover:bg-[#30A46C]/18'
+                              : 'border-[#E5484D]/30 bg-[#E5484D]/10 text-[#F27E82] hover:bg-[#E5484D]/18'
                           }`}
                         >
                           {u.is_banned
-                            ? isBn ? 'সক্রিয় করুন' : 'Restore'
+                            ? isBn ? 'সক্রিয়' : 'Restore'
                             : isBn ? 'স্থগিত' : 'Suspend'}
                         </button>
                       )}
@@ -372,26 +397,28 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         )}
 
         {/* Pagination */}
-        <div className="mt-4 pt-4 border-t border-[#242830] flex items-center justify-between text-xs text-[#A7ADB7]">
+        <div className="mt-4 pt-3.5 border-t border-[#232329] flex items-center justify-between text-xs text-[#A1A1AA]">
           <span className="tabular-nums">
             {isBn ? `মোট ${total} জন` : `${total} total`} · {isBn ? `পৃষ্ঠা ${page}/${totalPages}` : `Page ${page} of ${totalPages}`}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-[#2C313B] p-1.5 hover:border-[#FF303B]/50 disabled:opacity-40"
+              aria-label="Previous page"
+              className="admin-secondary-btn p-1.5"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-[#2C313B] p-1.5 hover:border-[#FF303B]/50 disabled:opacity-40"
+              aria-label="Next page"
+              className="admin-secondary-btn p-1.5"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -402,43 +429,54 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
             onClick={() => setSelected(null)}
-            className="absolute inset-0 bg-black/70 backdrop-blur-xs"
+            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#101216] border-l border-[#242830] p-6 space-y-6">
-            <div className="flex items-start justify-between gap-3 border-b border-[#242830] pb-4">
+          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-[#232329] pb-4">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-white truncate">
+                <h2 className="text-base font-semibold text-[#F4F4F5] truncate">
                   {selected.full_name || selected.email}
                 </h2>
-                <p className="text-xs text-[#A7ADB7] truncate">{selected.email}</p>
+                <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{selected.email}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-lg p-1.5 text-[#A7ADB7] hover:bg-[#1A1E25] hover:text-white"
+                aria-label="Close details"
+                className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl bg-[#15181D] border border-[#242830] p-3">
-                <p className="text-[#767D89]">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</p>
-                <p className="mt-1 font-mono font-semibold text-white tabular-nums">{selected.public_id || '—'}</p>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</p>
+                <p className="mt-1 font-mono font-medium text-[#F4F4F5] tabular-nums">{selected.public_id || '—'}</p>
               </div>
-              <div className="rounded-xl bg-[#15181D] border border-[#242830] p-3">
-                <p className="text-[#767D89]">{isBn ? 'স্ট্যাটাস' : 'Status'}</p>
-                <p className={`mt-1 font-semibold ${selected.is_banned ? 'text-[#FF303B]' : 'text-[#22C55E]'}`}>
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'স্ট্যাটাস' : 'Status'}</p>
+                <p className={`mt-1 font-medium ${selected.is_banned ? 'text-[#F27E82]' : 'text-[#5DC491]'}`}>
                   {selected.is_banned ? (isBn ? 'স্থগিত' : 'Suspended') : isBn ? 'সক্রিয়' : 'Active'}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#15181D] border border-[#242830] p-3">
-                <p className="text-[#767D89]">{isBn ? 'শাখা' : 'Branch'}</p>
-                <p className="mt-1 font-semibold text-white truncate">{selected.branch || '—'}</p>
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'পদবি' : 'Designation'}</p>
+                <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.designation || '—'}</p>
               </div>
-              <div className="rounded-xl bg-[#15181D] border border-[#242830] p-3">
-                <p className="text-[#767D89]">{isBn ? 'ভাষা' : 'Language'}</p>
-                <p className="mt-1 font-semibold text-white">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'শাখা' : 'Branch'}</p>
+                <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.branch || '—'}</p>
+              </div>
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'ভাষা' : 'Language'}</p>
+                <p className="mt-1 font-medium text-[#F4F4F5]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
+              </div>
+              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+                <p className="text-[#71717A]">{isBn ? 'রোল' : 'Role'}</p>
+                <p className="mt-1 font-medium text-[#F4F4F5]">
+                  {selected.admin_role ? getAdminRoleLabel(selected.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
+                </p>
               </div>
             </div>
 
@@ -450,8 +488,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                     onClick={() =>
                       setConfirmState({ open: true, target: selected, nextBanned: !selected.is_banned })
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white ${
-                      selected.is_banned ? 'bg-[#16A34A] hover:bg-[#15803D]' : 'bg-[#FF303B] hover:bg-[#FF1744]'
+                    className={`inline-flex items-center gap-1.5 rounded-[7px] px-3 py-2 text-xs font-medium text-white transition-colors ${
+                      selected.is_banned ? 'bg-[#30A46C] hover:bg-[#2B9361]' : 'bg-[#E5484D] hover:bg-[#EE5B60]'
                     }`}
                   >
                     {selected.is_banned ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldBan className="h-3.5 w-3.5" />}
@@ -466,7 +504,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   type="button"
                   disabled={busyAction}
                   onClick={() => void handleResetPassword(selected.email)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#2C313B] bg-[#15181D] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#FF303B]/50"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>{isBn ? 'রিসেট লিংক পাঠান' : 'Send Password Reset'}</span>
@@ -476,9 +514,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             {/* Send Targeted Notification */}
             {can('manage_notifications') && (
-              <form onSubmit={handleSendUserNotification} className="space-y-2.5 border-t border-[#242830] pt-4">
-                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                  <Send className="h-4 w-4 text-[#FF303B]" />
+              <form onSubmit={handleSendUserNotification} className="space-y-2.5 border-t border-[#232329] pt-4">
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
+                  <Send className="h-3.5 w-3.5 text-[#E5484D]" />
                   <span>{isBn ? 'অ্যাকাউন্টে নোটিফিকেশন পাঠান' : 'Send Account Notification'}</span>
                 </h3>
                 <input
@@ -498,7 +536,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 <button
                   type="submit"
                   disabled={busyAction || !notifTitle.trim() || !notifMessage.trim()}
-                  className="admin-primary-btn rounded-xl px-4 py-2 text-xs font-bold"
+                  className="admin-primary-btn px-3.5 py-2 text-xs font-medium"
                 >
                   {isBn ? 'পাঠান' : 'Send Notice'}
                 </button>
@@ -506,9 +544,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             )}
 
             {/* Internal Admin Notes */}
-            <div className="space-y-3 border-t border-[#242830] pt-4">
-              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <MessageSquarePlus className="h-4 w-4 text-[#FF303B]" />
+            <div className="space-y-3 border-t border-[#232329] pt-4">
+              <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
+                <MessageSquarePlus className="h-3.5 w-3.5 text-[#E5484D]" />
                 <span>{isBn ? 'অভ্যন্তরীণ অ্যাডমিন নোট' : 'Internal Admin Notes'}</span>
               </h3>
               {can('manage_users') && (
@@ -523,7 +561,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   <button
                     type="submit"
                     disabled={busyAction || !newNote.trim()}
-                    className="rounded-xl border border-[#2C313B] bg-[#15181D] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#FF303B]/50 disabled:opacity-40"
+                    className="admin-secondary-btn px-3 py-1.5 text-xs font-medium"
                   >
                     {isBn ? 'নোট যোগ করুন' : 'Add Note'}
                   </button>
@@ -531,12 +569,12 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
               )}
               <div className="space-y-2">
                 {notes.length === 0 ? (
-                  <p className="text-xs text-[#767D89]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
+                  <p className="text-xs text-[#71717A]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
                 ) : (
                   notes.map((n) => (
-                    <div key={n.id} className="rounded-lg border border-[#242830] bg-[#15181D] p-3 text-xs space-y-1">
-                      <p className="text-white leading-relaxed">{n.note}</p>
-                      <p className="text-[#767D89]">
+                    <div key={n.id} className="rounded-lg border border-[#232329] bg-[#141418] p-3 text-xs space-y-1">
+                      <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
+                      <p className="text-[#71717A]">
                         {n.admin_email} · {new Date(n.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -547,13 +585,13 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             {/* User Audit Events */}
             {userAudit.length > 0 && (
-              <div className="space-y-2 border-t border-[#242830] pt-4">
-                <h3 className="text-sm font-semibold text-white">{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</h3>
+              <div className="space-y-2 border-t border-[#232329] pt-4">
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</h3>
                 <div className="space-y-2">
                   {userAudit.map((ev) => (
-                    <div key={ev.id} className="rounded-lg border border-[#242830] bg-[#15181D] p-2.5 text-xs">
-                      <p className="font-semibold text-white">{ev.action}</p>
-                      <p className="text-[#767D89]">
+                    <div key={ev.id} className="rounded-lg border border-[#232329] bg-[#141418] p-2.5 text-xs">
+                      <p className="font-medium text-[#F4F4F5]">{ev.action}</p>
+                      <p className="text-[#71717A] mt-0.5">
                         {ev.reason || '—'} · {new Date(ev.created_at).toLocaleString()}
                       </p>
                     </div>

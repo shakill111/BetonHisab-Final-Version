@@ -34,6 +34,15 @@ import {
 import type { AdminAuditLog, PlatformStats, SupportTicket } from '../../types/admin';
 import type { AppNotification } from '../../types/rmg';
 
+const TOOLTIP_STYLE: React.CSSProperties = {
+  backgroundColor: '#141418',
+  border: '1px solid #2C2C35',
+  borderRadius: '8px',
+  color: '#F4F4F5',
+  fontSize: '12px',
+  padding: '8px 10px',
+};
+
 export const AdminDashboardPage: React.FC = () => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -52,7 +61,7 @@ export const AdminDashboardPage: React.FC = () => {
     const [statsRes, logsRes, ticketsRes, notifRes] = await Promise.all([
       fetchPlatformStats(),
       can('view_audit_logs') ? fetchAuditLogs({ limit: 6 }) : Promise.resolve({ ok: true, data: [] }),
-      can('view_support') ? fetchSupportTickets({ status: 'new' }) : Promise.resolve({ ok: true, data: [] }),
+      can('view_support') ? fetchSupportTickets({ openOnly: true }) : Promise.resolve({ ok: true, data: [] }),
       can('manage_notifications') ? fetchNotificationsAdmin() : Promise.resolve({ ok: true, data: [] }),
     ]);
 
@@ -82,12 +91,18 @@ export const AdminDashboardPage: React.FC = () => {
 
   const accountStatusData = stats
     ? [
-        { name: isBn ? 'সক্রিয়' : 'Active', value: stats.active_users, color: '#22C55E' },
-        { name: isBn ? 'স্থগিত' : 'Suspended', value: stats.banned_users, color: '#FF303B' },
+        { name: isBn ? 'সক্রিয়' : 'Active', value: stats.active_users, color: '#30A46C' },
+        { name: isBn ? 'স্থগিত' : 'Suspended', value: stats.banned_users, color: '#E5484D' },
       ]
     : [];
 
   const registrationSeries = stats?.registration_series ?? [];
+
+  const statusTone = (status: string) => {
+    if (status === 'new') return 'text-[#F27E82]';
+    if (status === 'in_progress' || status === 'open') return 'text-[#F0B429]';
+    return 'text-[#A1A1AA]';
+  };
 
   return (
     <div className="space-y-6">
@@ -103,9 +118,9 @@ export const AdminDashboardPage: React.FC = () => {
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50 transition-colors disabled:opacity-50"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         }
@@ -120,7 +135,7 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <AdminStatCard
           label={isBn ? 'মোট নিবন্ধিত ব্যবহারকারী' : 'Total Registered Users'}
           value={stats ? stats.total_users.toLocaleString() : '—'}
@@ -145,7 +160,7 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Secondary Record Counts */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <AdminStatCard label={isBn ? 'হাজিরা রেকর্ড' : 'Attendance'} value={stats ? stats.total_attendance.toLocaleString() : '—'} />
         <AdminStatCard label={isBn ? 'ওভারটাইম রেকর্ড' : 'Overtime'} value={stats ? stats.total_overtime.toLocaleString() : '—'} />
         <AdminStatCard label={isBn ? 'ছুটির আবেদন' : 'Leaves'} value={stats ? stats.total_leaves.toLocaleString() : '—'} />
@@ -155,49 +170,47 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <AdminCard
           title={isBn ? 'দৈনিক নিবন্ধন প্রবণতা (১৪ দিন)' : 'Registration Trend (14 Days)'}
-          subtitle={isBn ? 'auth / users টেবিল থেকে আসল গণনা' : 'Actual daily signups from public.users'}
+          subtitle={isBn ? 'public.users টেবিল থেকে দৈনিক সাইন-আপ গণনা' : 'Daily signups from public.users'}
           className="lg:col-span-2"
         >
           {loading ? (
             <AdminLoadingRows rows={4} />
           ) : registrationSeries.length > 0 ? (
-            <div className="h-64 w-full">
+            <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={registrationSeries} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <AreaChart data={registrationSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="adminRedArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#FF303B" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#FF303B" stopOpacity={0} />
+                    <linearGradient id="adminCrimsonArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#E5484D" stopOpacity={0.18} />
+                      <stop offset="95%" stopColor="#E5484D" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#242830" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#232329" vertical={false} />
                   <XAxis
                     dataKey="day"
-                    tick={{ fill: '#767D89', fontSize: 11 }}
+                    tick={{ fill: '#71717A', fontSize: 11 }}
                     tickFormatter={(v: string) => v.slice(5)}
                     axisLine={false}
                     tickLine={false}
                   />
-                  <YAxis allowDecimals={false} tick={{ fill: '#767D89', fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#101216',
-                      border: '1px solid #2C313B',
-                      borderRadius: '10px',
-                      color: '#FFFFFF',
-                      fontSize: '12px',
-                    }}
+                  <YAxis allowDecimals={false} tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: '#32323B', strokeWidth: 1 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    stroke="#E5484D"
+                    strokeWidth={1.75}
+                    fill="url(#adminCrimsonArea)"
                   />
-                  <Area type="monotone" dataKey="count" stroke="#FF303B" strokeWidth={2} fill="url(#adminRedArea)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           ) : (
             <AdminEmptyState
-              icon={<ClipboardList className="h-5 w-5" />}
+              icon={<ClipboardList className="h-4 w-4" />}
               title={isBn ? 'ট্রেন্ড ডেটা পাওয়া যায়নি' : 'No trend series available'}
               description={
                 isBn
@@ -222,7 +235,7 @@ export const AdminDashboardPage: React.FC = () => {
                       dataKey="value"
                       nameKey="name"
                       innerRadius={48}
-                      outerRadius={72}
+                      outerRadius={68}
                       stroke="none"
                       paddingAngle={2}
                     >
@@ -230,31 +243,23 @@ export const AdminDashboardPage: React.FC = () => {
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#101216',
-                        border: '1px solid #2C313B',
-                        borderRadius: '10px',
-                        color: '#FFFFFF',
-                        fontSize: '12px',
-                      }}
-                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-center text-xs">
-                <div className="rounded-lg bg-[#101216] border border-[#242830] py-2.5">
-                  <p className="text-[#A7ADB7]">{isBn ? 'সক্রিয়' : 'Active'}</p>
-                  <p className="mt-0.5 text-base font-bold text-[#22C55E] tabular-nums">{stats.active_users}</p>
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="rounded-lg bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
+                  <p className="text-[#A1A1AA]">{isBn ? 'সক্রিয়' : 'Active'}</p>
+                  <p className="mt-0.5 text-base font-semibold text-[#5DC491] tabular-nums">{stats.active_users}</p>
                 </div>
-                <div className="rounded-lg bg-[#101216] border border-[#242830] py-2.5">
-                  <p className="text-[#A7ADB7]">{isBn ? 'স্থগিত' : 'Suspended'}</p>
-                  <p className="mt-0.5 text-base font-bold text-[#FF303B] tabular-nums">{stats.banned_users}</p>
+                <div className="rounded-lg bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
+                  <p className="text-[#A1A1AA]">{isBn ? 'স্থগিত' : 'Suspended'}</p>
+                  <p className="mt-0.5 text-base font-semibold text-[#F27E82] tabular-nums">{stats.banned_users}</p>
                 </div>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[#767D89] py-12 text-center">
+            <p className="text-xs text-[#71717A] py-16 text-center">
               {isBn ? 'এখনো কোনো নিবন্ধিত অ্যাকাউন্ট নেই।' : 'No registered accounts found yet.'}
             </p>
           )}
@@ -262,27 +267,19 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Module Usage Bar Chart + Recent Lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AdminCard
           title={isBn ? 'মডিউল ব্যবহারের পরিসংখ্যান' : 'Stored Records by Module'}
           subtitle={isBn ? 'ব্যক্তিগত তথ্য প্রকাশ ছাড়াই শুধুমাত্র মোট সংখ্যা' : 'Aggregate counts only — individual payroll data stays private'}
         >
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={moduleUsageData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#242830" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#A7ADB7', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#767D89', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#101216',
-                    border: '1px solid #2C313B',
-                    borderRadius: '10px',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="count" fill="#FF303B" radius={[6, 6, 0, 0]} maxBarSize={52} />
+              <BarChart data={moduleUsageData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#232329" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: '#A1A1AA', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+                <Bar dataKey="count" fill="#E5484D" radius={[4, 4, 0, 0]} maxBarSize={44} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -294,7 +291,7 @@ export const AdminDashboardPage: React.FC = () => {
             can('view_audit_logs') ? (
               <Link
                 to="/admin/system/audit"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF303B] hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#F27E82] hover:text-[#F4F4F5] transition-colors whitespace-nowrap"
               >
                 <span>{isBn ? 'সব দেখুন' : 'View all'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -304,7 +301,7 @@ export const AdminDashboardPage: React.FC = () => {
         >
           {recentLogs.length === 0 ? (
             <AdminEmptyState
-              icon={<ClipboardList className="h-5 w-5" />}
+              icon={<ClipboardList className="h-4 w-4" />}
               title={isBn ? 'কোনো অডিট লগ নেই' : 'No audit events recorded yet'}
               description={
                 isBn
@@ -313,16 +310,16 @@ export const AdminDashboardPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="divide-y divide-[#242830]">
+            <div className="divide-y divide-[#232329]">
               {recentLogs.map((log) => (
                 <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{log.action}</p>
-                    <p className="text-[#767D89] truncate">
+                    <p className="font-medium text-[#F4F4F5] truncate">{log.action}</p>
+                    <p className="text-[#71717A] truncate mt-0.5">
                       {log.admin_email || 'system'} · {log.target_table}
                     </p>
                   </div>
-                  <span className="text-[#767D89] tabular-nums shrink-0">
+                  <span className="text-[#71717A] tabular-nums shrink-0">
                     {new Date(log.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -332,33 +329,42 @@ export const AdminDashboardPage: React.FC = () => {
         </AdminCard>
       </div>
 
-      {/* Bottom Split: Pending Support + Recent Announcements */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* Bottom Split: All Active Support Tickets + Recent Announcements */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AdminCard
-          title={isBn ? 'নতুন সাপোর্ট টিকেট' : 'New Support Requests'}
+          title={isBn ? 'খোলা সাপোর্ট টিকেট' : 'Active Support Requests'}
+          subtitle={isBn ? 'নতুন, খোলা ও চলমান সব অনুরোধ' : 'All open, in-progress, and waiting requests'}
           right={
-            <Link to="/admin/support" className="text-xs font-semibold text-[#FF303B] hover:underline whitespace-nowrap">
-              {isBn ? 'ম্যানেজ করুন' : 'Manage'}
-            </Link>
+            can('view_support') ? (
+              <Link to="/admin/support" className="text-xs font-medium text-[#F27E82] hover:text-[#F4F4F5] transition-colors whitespace-nowrap">
+                {isBn ? 'ম্যানেজ করুন' : 'Manage'}
+              </Link>
+            ) : undefined
           }
         >
           {openTickets.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#767D89] flex flex-col items-center gap-2">
-              <LifeBuoy className="h-5 w-5 opacity-60" />
-              <span>{isBn ? 'কোনো নতুন টিকেট নেই।' : 'No pending support requests.'}</span>
+            <div className="py-8 text-center text-xs text-[#71717A] flex flex-col items-center gap-2">
+              <LifeBuoy className="h-4 w-4 opacity-60" />
+              <span>{isBn ? 'কোনো খোলা টিকেট নেই।' : 'No active support requests.'}</span>
             </div>
           ) : (
-            <div className="divide-y divide-[#242830]">
+            <div className="divide-y divide-[#232329]">
               {openTickets.map((tk) => (
-                <div key={tk.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <Link
+                  key={tk.id}
+                  to="/admin/support"
+                  className="py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[#1A1A20]/50 -mx-2 px-2 rounded-md transition-colors"
+                >
                   <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{tk.subject}</p>
-                    <p className="text-[#767D89] truncate">
+                    <p className="font-medium text-[#F4F4F5] truncate">{tk.subject}</p>
+                    <p className="text-[#71717A] truncate mt-0.5">
                       {tk.user_email} · {tk.priority}
                     </p>
                   </div>
-                  <span className="text-[#F59E0B] font-semibold shrink-0">{tk.status}</span>
-                </div>
+                  <span className={`font-medium shrink-0 capitalize ${statusTone(tk.status)}`}>
+                    {tk.status.replace('_', ' ')}
+                  </span>
+                </Link>
               ))}
             </div>
           )}
@@ -367,22 +373,24 @@ export const AdminDashboardPage: React.FC = () => {
         <AdminCard
           title={isBn ? 'সাম্প্রতিক ঘোষণা' : 'Recent Global Announcements'}
           right={
-            <Link to="/admin/notifications" className="text-xs font-semibold text-[#FF303B] hover:underline whitespace-nowrap">
-              {isBn ? 'নতুন পাঠান' : 'Send new'}
-            </Link>
+            can('manage_notifications') ? (
+              <Link to="/admin/notifications" className="text-xs font-medium text-[#F27E82] hover:text-[#F4F4F5] transition-colors whitespace-nowrap">
+                {isBn ? 'নতুন পাঠান' : 'Send new'}
+              </Link>
+            ) : undefined
           }
         >
           {announcements.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#767D89] flex flex-col items-center gap-2">
-              <Bell className="h-5 w-5 opacity-60" />
+            <div className="py-8 text-center text-xs text-[#71717A] flex flex-col items-center gap-2">
+              <Bell className="h-4 w-4 opacity-60" />
               <span>{isBn ? 'কোনো গ্লোবাল ঘোষণা নেই।' : 'No global announcements published yet.'}</span>
             </div>
           ) : (
-            <div className="divide-y divide-[#242830]">
+            <div className="divide-y divide-[#232329]">
               {announcements.map((n) => (
                 <div key={n.id} className="py-2.5 text-xs space-y-0.5">
-                  <p className="font-semibold text-white truncate">{isBn && n.title_bn ? n.title_bn : n.title}</p>
-                  <p className="text-[#767D89] truncate">
+                  <p className="font-medium text-[#F4F4F5] truncate">{isBn && n.title_bn ? n.title_bn : n.title}</p>
+                  <p className="text-[#71717A] truncate">
                     {n.type} · {new Date(n.created_at).toLocaleDateString()}
                   </p>
                 </div>

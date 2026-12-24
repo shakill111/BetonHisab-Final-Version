@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Save, RotateCcw } from 'lucide-react';
+import { RefreshCw, RotateCcw, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,6 +7,7 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminTabs,
   AdminToggle,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -47,7 +48,11 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       for (const row of sRes.data) nextMap[row.setting_key] = row;
       setSettingsMap(nextMap);
     } else if (sRes.errorCode === 'MIGRATION_REQUIRED') {
-      setErrorMsg(isBn ? 'অ্যাপ সেটিংস ও ফিচার ফ্ল্যাগ চালু করতে মাইগ্রেশন ০১৮ প্রয়োগ করুন।' : 'Apply Migration 018 in Supabase to persist application settings and feature flags.');
+      setErrorMsg(
+        isBn
+          ? 'অ্যাপ সেটিংস ও ফিচার ফ্ল্যাগ চালু করতে মাইগ্রেশন ০১৮ প্রয়োগ করুন।'
+          : 'Apply Migration 018 in Supabase to persist application settings and feature flags.'
+      );
     } else {
       setErrorMsg(sRes.message ?? 'Failed to load settings.');
     }
@@ -107,10 +112,18 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     }
   };
 
+  const tabTitles: Record<SettingsTab, string> = {
+    general: isBn ? 'সাধারণ সেটিংস' : 'General Settings',
+    branding: isBn ? 'ব্র্যান্ডিং ও উপস্থিতি' : 'Branding & Identity',
+    features: isBn ? 'ফিচার কন্ট্রোল' : 'Feature Controls',
+    registration: isBn ? 'নিবন্ধন নীতিমালা' : 'Registration Settings',
+    maintenance: isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Maintenance Mode',
+  };
+
   const lastUpdated = tab !== 'features' ? settingsMap[tab]?.updated_at : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'অ্যাপ্লিকেশন সেটিংস' : 'Application Settings'}
         description={
@@ -122,9 +135,9 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           <button
             type="button"
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         }
@@ -138,27 +151,17 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
         />
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#101216] border border-[#242830] w-fit">
-        {([
-          { id: 'general', label: isBn ? 'সাধারণ' : 'General' },
-          { id: 'branding', label: isBn ? 'ব্র্যান্ডিং' : 'Branding' },
-          { id: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features' },
-          { id: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration' },
-          { id: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance' },
-        ] as const).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              tab === item.id ? 'bg-[#FF303B] text-white' : 'text-[#A7ADB7] hover:text-white'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        items={[
+          { key: 'general', label: isBn ? 'সাধারণ' : 'General' },
+          { key: 'branding', label: isBn ? 'ব্র্যান্ডিং' : 'Branding' },
+          { key: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features', count: flags.length || undefined },
+          { key: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration' },
+          { key: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance' },
+        ]}
+        activeKey={tab}
+        onChange={(k) => setTab(k as SettingsTab)}
+      />
 
       {loading ? (
         <AdminCard>
@@ -173,14 +176,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               : 'Disabling a feature never deletes historical records or corrupts calculations.'
           }
         >
-          <div className="divide-y divide-[#242830]">
+          <div className="divide-y divide-[#232329]">
             {flags.map((flag) => (
-              <div key={flag.feature_key} className="py-3.5 flex items-center justify-between gap-4">
+              <div key={flag.feature_key} className="py-3 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-[13px] font-medium text-[#F4F4F5]">
                     {isBn && flag.label_bn ? flag.label_bn : flag.label_en}
                   </p>
-                  <p className="text-xs text-[#A7ADB7] mt-0.5">
+                  <p className="text-xs text-[#71717A] mt-0.5 leading-relaxed">
                     {isBn && flag.description_bn ? flag.description_bn : flag.description_en}
                   </p>
                 </div>
@@ -195,7 +198,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
         </AdminCard>
       ) : (
         <AdminCard
-          title={tab.charAt(0).toUpperCase() + tab.slice(1) + ' Settings'}
+          title={tabTitles[tab]}
           subtitle={
             lastUpdated
               ? `${isBn ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${new Date(lastUpdated).toLocaleString()}`
@@ -211,6 +214,9 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 <Field label={isBn ? 'সাপোর্ট ইমেইল' : 'Support Email'}>
                   <input type="email" className="admin-input" value={String(draft.support_email ?? '')} onChange={(e) => updateField('support_email', e.target.value)} />
                 </Field>
+                <Field label={isBn ? 'যোগাযোগের নম্বর' : 'Contact Phone'}>
+                  <input className="admin-input" value={String(draft.contact_phone ?? '')} onChange={(e) => updateField('contact_phone', e.target.value)} placeholder="+880..." />
+                </Field>
                 <Field label={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}>
                   <select className="admin-input" value={String(draft.default_language ?? 'bn')} onChange={(e) => updateField('default_language', e.target.value)}>
                     <option value="bn">বাংলা (bn)</option>
@@ -223,11 +229,25 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 <Field label={isBn ? 'কারেন্সি' : 'Default Currency'}>
                   <input className="admin-input" value={String(draft.default_currency ?? 'BDT')} onChange={(e) => updateField('default_currency', e.target.value)} />
                 </Field>
+                <Field label={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}>
+                  <select className="admin-input" value={String(draft.date_format ?? 'YYYY-MM-DD')} onChange={(e) => updateField('date_format', e.target.value)}>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                    <option value="DD MMM YYYY">DD MMM YYYY</option>
+                  </select>
+                </Field>
+                <Field label={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}>
+                  <select className="admin-input" value={String(draft.number_format ?? 'en-BD')} onChange={(e) => updateField('number_format', e.target.value)}>
+                    <option value="en-BD">Bangladesh (en-BD)</option>
+                    <option value="bn-BD">বাংলা (bn-BD)</option>
+                    <option value="en-US">International (en-US)</option>
+                  </select>
+                </Field>
                 <Field label={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}>
                   <select className="admin-input" value={String(draft.app_status ?? 'operational')} onChange={(e) => updateField('app_status', e.target.value)}>
-                    <option value="operational">Operational</option>
-                    <option value="degraded">Degraded</option>
-                    <option value="maintenance">Maintenance</option>
+                    <option value="operational">{isBn ? 'সচল (Operational)' : 'Operational'}</option>
+                    <option value="degraded">{isBn ? 'ধীরগতি (Degraded)' : 'Degraded'}</option>
+                    <option value="maintenance">{isBn ? 'রক্ষণাবেক্ষণ (Maintenance)' : 'Maintenance'}</option>
                   </select>
                 </Field>
                 <div className="md:col-span-2">
@@ -247,10 +267,23 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <input className="admin-input" value={String(draft.footer_text ?? '')} onChange={(e) => updateField('footer_text', e.target.value)} />
                 </Field>
                 <Field label={isBn ? 'লোগো URL' : 'Logo URL'}>
-                  <input className="admin-input" value={String(draft.logo_url ?? '')} onChange={(e) => updateField('logo_url', e.target.value)} placeholder="https://..." />
+                  <input className="admin-input" value={String(draft.logo_url ?? '')} onChange={(e) => updateField('logo_url', e.target.value)} placeholder="/brand-logo.png or https://..." />
                 </Field>
-                <Field label={isBn ? 'প্রাইমারি অ্যাপ রঙ' : 'Worker App Accent'}>
-                  <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
+                <Field label={isBn ? 'অ্যাপ আইকন URL' : 'App Icon URL'}>
+                  <input className="admin-input" value={String(draft.icon_url ?? '')} onChange={(e) => updateField('icon_url', e.target.value)} placeholder="/pwa-192x192.png or https://..." />
+                </Field>
+                <Field label={isBn ? 'ফ্যাভিকন URL' : 'Favicon URL'}>
+                  <input className="admin-input" value={String(draft.favicon_url ?? '')} onChange={(e) => updateField('favicon_url', e.target.value)} placeholder="/icon.svg or https://..." />
+                </Field>
+                <Field label={isBn ? 'শ্রমিক অ্যাপের প্রাইমারি রঙ' : 'Worker App Accent'}>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-9 w-9 rounded-md border border-[#232329] shrink-0"
+                      style={{ backgroundColor: String(draft.primary_color ?? '#B8FF35') }}
+                      aria-hidden="true"
+                    />
+                    <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
+                  </div>
                 </Field>
                 <Field label={isBn ? 'লগইন ঘোষণা (EN)' : 'Login Announcement (EN)'}>
                   <input className="admin-input" value={String(draft.login_announcement_en ?? '')} onChange={(e) => updateField('login_announcement_en', e.target.value)} />
@@ -263,20 +296,28 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'registration' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#242830] bg-[#101216] p-4">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
                   <div>
-                    <p className="text-sm font-semibold text-white">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
-                    <p className="text-xs text-[#A7ADB7]">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
+                    <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
                   </div>
                   <AdminToggle checked={Boolean(draft.signup_enabled)} onChange={(v) => updateField('signup_enabled', v)} />
                 </div>
-                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#242830] bg-[#101216] p-4">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
                   <div>
-                    <p className="text-sm font-semibold text-white">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
-                    <p className="text-xs text-[#A7ADB7]">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
+                    <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
                   </div>
                   <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
                 </div>
+                <Field label={isBn ? 'নিবন্ধন সীমা মোড' : 'Restriction Mode'}>
+                  <select className="admin-input" value={String(draft.restriction_mode ?? 'open')} onChange={(e) => updateField('restriction_mode', e.target.value)}>
+                    <option value="open">{isBn ? 'উন্মুক্ত (Open)' : 'Open'}</option>
+                    <option value="invite_only">{isBn ? 'শুধু আমন্ত্রণ (Invite Only)' : 'Invite Only'}</option>
+                    <option value="closed">{isBn ? 'বন্ধ (Closed)' : 'Closed'}</option>
+                  </select>
+                </Field>
+                <div className="hidden md:block" />
                 <Field label={isBn ? 'নিবন্ধন নোটিশ (EN)' : 'Registration Notice (EN)'}>
                   <input className="admin-input" value={String(draft.notice_en ?? '')} onChange={(e) => updateField('notice_en', e.target.value)} />
                 </Field>
@@ -288,10 +329,10 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'maintenance' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#FF303B]/35 bg-[#FF303B]/10 p-4">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#E5484D]/30 bg-[#E5484D]/[0.07] px-4 py-3.5">
                   <div>
-                    <p className="text-sm font-semibold text-white">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
-                    <p className="text-xs text-[#FCA5A5]">
+                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
+                    <p className="text-xs text-[#F27E82] mt-0.5 leading-relaxed">
                       {isBn
                         ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
                         : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
@@ -319,8 +360,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             )}
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#242830] flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#A7ADB7]">
+          <div className="mt-5 pt-4 border-t border-[#232329] flex flex-wrap items-center justify-between gap-3">
+            <p className={`text-xs ${dirty ? 'text-[#F0B429]' : 'text-[#71717A]'}`}>
               {dirty
                 ? isBn ? 'অসংরক্ষিত পরিবর্তন রয়েছে' : 'You have unsaved changes.'
                 : isBn ? 'সব পরিবর্তন সংরক্ষিত' : 'All changes saved.'}
@@ -333,16 +374,16 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   setDraft({ ...(settingsMap[tab]?.value ?? {}) });
                   setDirty(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2C313B] bg-[#101216] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>{isBn ? 'বাতিল' : 'Cancel'}</span>
+                <span>{isBn ? 'বাতিল' : 'Reset'}</span>
               </button>
               <button
                 type="button"
                 disabled={!dirty || saving}
                 onClick={() => void handleSave()}
-                className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'সংরক্ষণ করুন' : 'Save Changes'}</span>
@@ -357,7 +398,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="space-y-1.5">
-    <label className="block text-xs font-medium text-[#A7ADB7]">{label}</label>
+    <label className="block text-xs font-medium text-[#A1A1AA]">{label}</label>
     {children}
   </div>
 );

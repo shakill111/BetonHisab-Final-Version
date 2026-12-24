@@ -693,6 +693,24 @@ export async function upsertDesignationAdmin(
   return { ok: true, data: data as PlatformDesignation };
 }
 
+export async function deleteDesignationAdmin(
+  id: string,
+  meta: { adminEmail: string; adminRole: string }
+): Promise<AdminServiceResult<true>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const { error } = await client.sb.from('platform_designations').delete().eq('id', id);
+  if (error) return mapError(error);
+  await recordAdminAuditLog({
+    action: 'designation_deleted',
+    targetTable: 'public.platform_designations',
+    targetId: id,
+    adminEmail: meta.adminEmail,
+    adminRole: meta.adminRole,
+  });
+  return { ok: true, data: true };
+}
+
 export async function fetchPlatformHolidays(): Promise<AdminServiceResult<PlatformHoliday[]>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -1022,12 +1040,14 @@ export async function deleteAdAdmin(
 export async function fetchSupportTickets(params?: {
   category?: string;
   status?: string;
+  openOnly?: boolean;
 }): Promise<AdminServiceResult<SupportTicket[]>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
   let query = client.sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(100);
   if (params?.category && params.category !== 'all') query = query.eq('category', params.category);
-  if (params?.status && params.status !== 'all') query = query.eq('status', params.status);
+  if (params?.openOnly) query = query.not('status', 'in', '(resolved,closed)');
+  else if (params?.status && params.status !== 'all') query = query.eq('status', params.status);
   const { data, error } = await query;
   if (error) return mapError(error);
   return { ok: true, data: (data ?? []) as SupportTicket[] };

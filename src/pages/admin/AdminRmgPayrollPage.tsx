@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Download, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,12 +9,15 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminTabs,
+  AdminToggle,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { WAGE_SCHEDULE_REGISTRY } from '../../data/rmgReference';
 import { buildCsvDocument } from '../../services/adminAuthHelpers';
 import {
   deleteCompanyAdmin,
+  deleteDesignationAdmin,
   deletePlatformHoliday,
   fetchAppSettings,
   fetchCompaniesAdmin,
@@ -39,6 +42,9 @@ import type { Company } from '../../types/rmg';
 
 type RmgTab = 'companies' | 'designations' | 'grades' | 'policies' | 'holidays';
 
+const GRADE_OPTIONS = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7'];
+const GRADE_ID_OPTIONS = ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5', 'grade-6', 'grade-7'];
+
 export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initialTab = 'companies' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -46,20 +52,37 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
   const [tab, setTab] = useState<RmgTab>(initialTab);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [companies, setCompanies] = useState<Company[]>([]);
-  const [companyForm, setCompanyForm] = useState({ name: '', branches: '', min_wage_grade: 'Grade 4' });
+  const [companyForm, setCompanyForm] = useState<{
+    id?: string;
+    name: string;
+    branches: string;
+    min_wage_grade: string;
+  }>({ name: '', branches: '', min_wage_grade: 'Grade 4' });
 
   const [designations, setDesignations] = useState<PlatformDesignation[]>([]);
-  const [desForm, setDesForm] = useState({
+  const [desForm, setDesForm] = useState<{
+    id?: string;
+    designation_code: string;
+    label_en: string;
+    label_bn: string;
+    default_grade_id: string;
+    employment_category: 'worker' | 'employee';
+    category_en: string;
+    category_bn: string;
+    is_active: boolean;
+  }>({
     designation_code: '',
     label_en: '',
     label_bn: '',
     default_grade_id: 'grade-4',
-    employment_category: 'worker' as 'worker' | 'employee',
+    employment_category: 'worker',
     category_en: '',
     category_bn: '',
+    is_active: true,
   });
 
   const [grades, setGrades] = useState<AdminGradeRecord[]>([]);
@@ -67,17 +90,30 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
   const [gradeReason, setGradeReason] = useState('');
 
   const [holidays, setHolidays] = useState<PlatformHoliday[]>([]);
-  const [holForm, setHolForm] = useState({
+  const [holidayYearFilter, setHolidayYearFilter] = useState('all');
+  const [holForm, setHolForm] = useState<{
+    id?: string;
+    holiday_date: string;
+    name_en: string;
+    name_bn: string;
+    holiday_type: PlatformHolidayType;
+    is_paid: boolean;
+    source_ref: string;
+  }>({
     holiday_date: '',
     name_en: '',
     name_bn: '',
-    holiday_type: 'government_holiday' as PlatformHolidayType,
+    holiday_type: 'government_holiday',
     is_paid: true,
     source_ref: '',
   });
 
   const [policySettings, setPolicySettings] = useState<Record<string, AppSettingRecord>>({});
-  const [deleteTarget, setDeleteTarget] = useState<{ kind: 'company' | 'holiday'; id: string; label: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: 'company' | 'designation' | 'holiday';
+    id: string;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -119,41 +155,81 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
-  const handleAddCompany = async (e: React.FormEvent) => {
+  const resetCompanyForm = () => setCompanyForm({ name: '', branches: '', min_wage_grade: 'Grade 4' });
+
+  const handleSaveCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!companyForm.name.trim()) return;
+    setBusy(true);
     const res = await upsertCompanyAdmin(
       {
+        id: companyForm.id,
         name: companyForm.name,
         branches: companyForm.branches.split(',').map((b) => b.trim()).filter(Boolean),
         min_wage_grade: companyForm.min_wage_grade,
       },
       meta
     );
+    setBusy(false);
     if (res.ok) {
-      setCompanyForm({ name: '', branches: '', min_wage_grade: 'Grade 4' });
-      toast.success(isBn ? 'কারখানা যোগ হয়েছে' : 'Company added.');
+      resetCompanyForm();
+      toast.success(
+        companyForm.id
+          ? isBn ? 'কারখানা আপডেট হয়েছে' : 'Company updated.'
+          : isBn ? 'কারখানা যোগ হয়েছে' : 'Company added.'
+      );
       void loadTab();
-    } else toast.error(res.message ?? 'Failed to add company.');
+    } else toast.error(res.message ?? 'Failed to save company.');
   };
 
-  const handleAddDesignation = async (e: React.FormEvent) => {
+  const resetDesForm = () =>
+    setDesForm({
+      designation_code: '',
+      label_en: '',
+      label_bn: '',
+      default_grade_id: 'grade-4',
+      employment_category: 'worker',
+      category_en: '',
+      category_bn: '',
+      is_active: true,
+    });
+
+  const handleSaveDesignation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!desForm.designation_code.trim() || !desForm.label_en.trim()) return;
-    const res = await upsertDesignationAdmin({ ...desForm, is_active: true }, meta);
+    setBusy(true);
+    const res = await upsertDesignationAdmin(desForm, meta);
+    setBusy(false);
     if (res.ok) {
-      setDesForm({
-        designation_code: '',
-        label_en: '',
-        label_bn: '',
-        default_grade_id: 'grade-4',
-        employment_category: 'worker',
-        category_en: '',
-        category_bn: '',
-      });
-      toast.success(isBn ? 'পদবি সংরক্ষিত হয়েছে' : 'Designation added.');
+      resetDesForm();
+      toast.success(
+        desForm.id
+          ? isBn ? 'পদবি আপডেট হয়েছে' : 'Designation updated.'
+          : isBn ? 'পদবি সংরক্ষিত হয়েছে' : 'Designation added.'
+      );
       void loadTab();
     } else toast.error(res.message ?? 'Failed to save designation.');
+  };
+
+  const handleToggleDesignation = async (d: PlatformDesignation, nextActive: boolean) => {
+    const res = await upsertDesignationAdmin(
+      {
+        id: d.id,
+        designation_code: d.designation_code,
+        label_en: d.label_en,
+        label_bn: d.label_bn,
+        default_grade_id: d.default_grade_id,
+        employment_category: d.employment_category,
+        category_en: d.category_en,
+        category_bn: d.category_bn,
+        is_active: nextActive,
+      },
+      meta
+    );
+    if (res.ok) {
+      setDesignations((prev) => prev.map((item) => (item.id === d.id ? { ...item, is_active: nextActive } : item)));
+      toast.success(isBn ? 'পদবির স্ট্যাটাস আপডেট হয়েছে' : 'Designation status updated.');
+    } else toast.error(res.message ?? 'Failed to update designation.');
   };
 
   const handleSaveGrade = async (e: React.FormEvent) => {
@@ -161,7 +237,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     if (!editingGrade || !gradeReason.trim()) return;
     const original = grades.find((g) => g.id === editingGrade.id);
     if (!original) return;
+    setBusy(true);
     const res = await updateGradeAdmin(editingGrade, original, { ...meta, reason: gradeReason });
+    setBusy(false);
     if (res.ok) {
       toast.success(isBn ? 'রেফারেন্স গ্রেড আপডেট হয়েছে' : 'Reference grade updated.');
       setEditingGrade(null);
@@ -170,35 +248,56 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     } else toast.error(res.message ?? 'Failed to update grade.');
   };
 
-  const handleAddHoliday = async (e: React.FormEvent) => {
+  const resetHolForm = () =>
+    setHolForm({
+      holiday_date: '',
+      name_en: '',
+      name_bn: '',
+      holiday_type: 'government_holiday',
+      is_paid: true,
+      source_ref: '',
+    });
+
+  const handleSaveHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!holForm.holiday_date || !holForm.name_en.trim()) return;
+    setBusy(true);
     const res = await upsertPlatformHoliday(
       {
-        ...holForm,
+        id: holForm.id,
+        holiday_date: holForm.holiday_date,
+        name_en: holForm.name_en,
+        name_bn: holForm.name_bn,
+        holiday_type: holForm.holiday_type,
+        is_paid: holForm.is_paid,
+        source_ref: holForm.source_ref,
         effective_year: Number(holForm.holiday_date.slice(0, 4)),
         is_active: true,
       },
       meta
     );
+    setBusy(false);
     if (res.ok) {
-      setHolForm({
-        holiday_date: '',
-        name_en: '',
-        name_bn: '',
-        holiday_type: 'government_holiday',
-        is_paid: true,
-        source_ref: '',
-      });
-      toast.success(isBn ? 'ছুটির দিন যোগ হয়েছে' : 'Holiday added to calendar.');
+      resetHolForm();
+      toast.success(
+        holForm.id
+          ? isBn ? 'ছুটির দিন আপডেট হয়েছে' : 'Holiday updated.'
+          : isBn ? 'ছুটির দিন যোগ হয়েছে' : 'Holiday added to calendar.'
+      );
       void loadTab();
     } else toast.error(res.message ?? 'Failed to save holiday.');
   };
 
+  const holidayYears = Array.from(new Set(holidays.map((h) => String(h.effective_year || h.holiday_date.slice(0, 4))))).sort();
+  const visibleHolidays =
+    holidayYearFilter === 'all'
+      ? holidays
+      : holidays.filter((h) => String(h.effective_year || h.holiday_date.slice(0, 4)) === holidayYearFilter);
+
   const handleExportHolidays = () => {
     const csv = buildCsvDocument(
       ['Date', 'Name (EN)', 'Name (BN)', 'Type', 'Paid', 'Source'],
-      holidays.map((h) => [h.holiday_date, h.name_en, h.name_bn, h.holiday_type, h.is_paid, h.source_ref])
+      visibleHolidays.map((h) => [h.holiday_date, h.name_en, h.name_bn, h.holiday_type, h.is_paid, h.source_ref])
     );
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -225,10 +324,14 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    setBusy(true);
     const res =
       deleteTarget.kind === 'company'
         ? await deleteCompanyAdmin(deleteTarget.id, meta)
-        : await deletePlatformHoliday(deleteTarget.id, meta);
+        : deleteTarget.kind === 'designation'
+          ? await deleteDesignationAdmin(deleteTarget.id, meta)
+          : await deletePlatformHoliday(deleteTarget.id, meta);
+    setBusy(false);
     setDeleteTarget(null);
     if (res.ok) {
       toast.success(isBn ? 'মুছে ফেলা হয়েছে' : 'Entry deleted.');
@@ -236,8 +339,17 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     } else toast.error(res.message ?? 'Delete failed.');
   };
 
+  const liveGross = editingGrade
+    ? Number(editingGrade.basic_wage || 0) +
+      Number(editingGrade.house_rent || 0) +
+      Number(editingGrade.medical || 0) +
+      Number(editingGrade.conveyance || 0) +
+      Number(editingGrade.food || 0)
+    : 0;
+  const liveOtRate = editingGrade ? Math.round(((Number(editingGrade.basic_wage || 0) / 208) * 2) * 100) / 100 : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'RMG, বেতন ও রেফারেন্স ডেটা' : 'RMG, Wage & Reference Data'}
         description={
@@ -249,9 +361,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           <button
             type="button"
             onClick={() => void loadTab()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         }
@@ -259,92 +371,159 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'তথ্য লোড সতর্কতা' : 'Notice'} message={errorMsg} />}
 
-      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#101216] border border-[#242830] w-fit">
-        {([
-          { id: 'companies', label: isBn ? 'কারখানা ও শাখা' : 'Companies' },
-          { id: 'designations', label: isBn ? 'পদবি' : 'Designations' },
-          { id: 'grades', label: isBn ? 'গ্রেড ও মজুরি' : 'Grades & Wages' },
-          { id: 'policies', label: isBn ? 'হাজিরা / ওটি / ছুটি' : 'Work & OT Rules' },
-          { id: 'holidays', label: isBn ? 'ছুটির ক্যালেন্ডার' : 'Holidays' },
-        ] as const).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              tab === item.id ? 'bg-[#FF303B] text-white' : 'text-[#A7ADB7] hover:text-white'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <AdminTabs
+        items={[
+          { key: 'companies', label: isBn ? 'কারখানা ও শাখা' : 'Companies', count: tab === 'companies' ? companies.length : undefined },
+          { key: 'designations', label: isBn ? 'পদবি' : 'Designations', count: tab === 'designations' ? designations.length : undefined },
+          { key: 'grades', label: isBn ? 'গ্রেড ও মজুরি' : 'Grades & Wages', count: tab === 'grades' ? grades.length : undefined },
+          { key: 'policies', label: isBn ? 'হাজিরা / ওটি / ছুটি' : 'Work & OT Rules' },
+          { key: 'holidays', label: isBn ? 'ছুটির ক্যালেন্ডার' : 'Holidays', count: tab === 'holidays' ? holidays.length : undefined },
+        ]}
+        activeKey={tab}
+        onChange={(k) => setTab(k as RmgTab)}
+      />
 
       {loading ? (
         <AdminCard><AdminLoadingRows rows={5} /></AdminCard>
       ) : tab === 'companies' ? (
-        <div className="space-y-5">
-          <AdminCard title={isBn ? 'নতুন কারখানা যোগ করুন' : 'Add Reference Company'}>
-            <form onSubmit={handleAddCompany} className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="space-y-4">
+          <AdminCard title={companyForm.id ? (isBn ? 'কারখানা সম্পাদনা' : 'Edit Company') : (isBn ? 'নতুন কারখানা যোগ করুন' : 'Add Reference Company')}>
+            <form onSubmit={handleSaveCompany} className="grid grid-cols-1 md:grid-cols-5 gap-3">
               <input className="admin-input" placeholder={isBn ? 'কারখানার নাম' : 'Company name'} value={companyForm.name} onChange={(e) => setCompanyForm((p) => ({ ...p, name: e.target.value }))} />
               <input className="admin-input md:col-span-2" placeholder={isBn ? 'শাখাসমূহ (কমা দিয়ে)' : 'Branches (comma separated)'} value={companyForm.branches} onChange={(e) => setCompanyForm((p) => ({ ...p, branches: e.target.value }))} />
-              <button type="submit" className="admin-primary-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>{isBn ? 'যোগ করুন' : 'Add Company'}</span>
-              </button>
+              <select className="admin-input" value={companyForm.min_wage_grade} onChange={(e) => setCompanyForm((p) => ({ ...p, min_wage_grade: e.target.value }))}>
+                {GRADE_OPTIONS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+              <div className="flex gap-2">
+                {companyForm.id && (
+                  <button type="button" onClick={resetCompanyForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                    {isBn ? 'বাতিল' : 'Cancel'}
+                  </button>
+                )}
+                <button type="submit" disabled={busy || !companyForm.name.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium">
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{companyForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
+                </button>
+              </div>
             </form>
           </AdminCard>
           <AdminCard title={`${isBn ? 'সংরক্ষিত কারখানা' : 'Companies'} (${companies.length})`}>
-            <div className="divide-y divide-[#242830]">
+            <div className="divide-y divide-[#232329]">
               {companies.map((c) => (
                 <div key={c.id} className="py-3 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{c.name}</p>
-                    <p className="text-xs text-[#767D89] truncate">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
+                    <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{c.name}</p>
+                    <p className="text-xs text-[#71717A] truncate mt-0.5">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget({ kind: 'company', id: c.id, label: c.name })}
-                    className="rounded-lg p-2 text-[#A7ADB7] hover:bg-[#FF303B]/15 hover:text-[#FF303B]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCompanyForm({
+                          id: c.id,
+                          name: c.name,
+                          branches: c.branches.join(', '),
+                          min_wage_grade: c.min_wage_grade || 'Grade 4',
+                        })
+                      }
+                      className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isBn ? 'মুছুন' : 'Delete company'}
+                      onClick={() => setDeleteTarget({ kind: 'company', id: c.id, label: c.name })}
+                      className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </AdminCard>
         </div>
       ) : tab === 'designations' ? (
-        <div className="space-y-5">
-          <AdminCard title={isBn ? 'নতুন পদবি যোগ করুন' : 'Add Designation'}>
-            <form onSubmit={handleAddDesignation} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <input className="admin-input" placeholder="code (e.g. helper)" value={desForm.designation_code} onChange={(e) => setDesForm((p) => ({ ...p, designation_code: e.target.value }))} />
+        <div className="space-y-4">
+          <AdminCard title={desForm.id ? (isBn ? 'পদবি সম্পাদনা' : 'Edit Designation') : (isBn ? 'নতুন পদবি যোগ করুন' : 'Add Designation')}>
+            <form onSubmit={handleSaveDesignation} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <input className="admin-input font-mono" placeholder="code (e.g. helper)" value={desForm.designation_code} onChange={(e) => setDesForm((p) => ({ ...p, designation_code: e.target.value }))} />
               <input className="admin-input" placeholder="Label (EN)" value={desForm.label_en} onChange={(e) => setDesForm((p) => ({ ...p, label_en: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={desForm.label_bn} onChange={(e) => setDesForm((p) => ({ ...p, label_bn: e.target.value }))} />
-              <button type="submit" className="admin-primary-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>{isBn ? 'সংরক্ষণ' : 'Save'}</span>
-              </button>
+              <select className="admin-input" value={desForm.default_grade_id} onChange={(e) => setDesForm((p) => ({ ...p, default_grade_id: e.target.value }))}>
+                {GRADE_ID_OPTIONS.map((gid) => (
+                  <option key={gid} value={gid}>{gid.replace('-', ' ').toUpperCase()}</option>
+                ))}
+              </select>
+              <select className="admin-input" value={desForm.employment_category} onChange={(e) => setDesForm((p) => ({ ...p, employment_category: e.target.value as 'worker' | 'employee' }))}>
+                <option value="worker">{isBn ? 'শ্রমিক (Worker)' : 'Worker'}</option>
+                <option value="employee">{isBn ? 'কর্মচারী (Employee)' : 'Employee'}</option>
+              </select>
+              <input className="admin-input" placeholder="Category (EN, e.g. Sewing)" value={desForm.category_en} onChange={(e) => setDesForm((p) => ({ ...p, category_en: e.target.value }))} />
+              <input className="admin-input" placeholder="বিভাগ (বাংলা)" value={desForm.category_bn} onChange={(e) => setDesForm((p) => ({ ...p, category_bn: e.target.value }))} />
+              <div className="flex gap-2">
+                {desForm.id && (
+                  <button type="button" onClick={resetDesForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                    {isBn ? 'বাতিল' : 'Cancel'}
+                  </button>
+                )}
+                <button type="submit" disabled={busy || !desForm.designation_code.trim() || !desForm.label_en.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium">
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{desForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'সংরক্ষণ' : 'Save')}</span>
+                </button>
+              </div>
             </form>
           </AdminCard>
           <AdminCard title={`${isBn ? 'পদবি তালিকা' : 'Designations'} (${designations.length})`}>
             {designations.length === 0 ? (
               <AdminEmptyState
-                icon={<Plus className="h-5 w-5" />}
+                icon={<Plus className="h-4 w-4" />}
                 title={isBn ? 'কোনো কাস্টম পদবি নেই' : 'No custom designations stored'}
                 description={isBn ? 'উপরে ফর্ম থেকে পদবি যোগ করুন অথবা অ্যাপের বিল্ট-ইন তালিকা ব্যবহৃত হবে।' : 'Built-in RMG designations remain active in the app until custom records are added here.'}
               />
             ) : (
-              <div className="divide-y divide-[#242830]">
+              <div className="divide-y divide-[#232329]">
                 {designations.map((d) => (
-                  <div key={d.id} className="py-3 flex items-center justify-between gap-4 text-sm">
-                    <div>
-                      <p className="font-semibold text-white">{d.label_en} {d.label_bn ? `· ${d.label_bn}` : ''}</p>
-                      <p className="text-xs text-[#767D89]">{d.designation_code} · {d.employment_category} · {d.default_grade_id}</p>
+                  <div key={d.id} className="py-3 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{d.label_en}{d.label_bn ? ` · ${d.label_bn}` : ''}</p>
+                      <p className="text-xs text-[#71717A] mt-0.5">{d.designation_code} · {d.employment_category} · {d.default_grade_id}{d.category_en ? ` · ${d.category_en}` : ''}</p>
                     </div>
-                    <span className={`text-xs font-semibold ${d.is_active ? 'text-[#22C55E]' : 'text-[#767D89]'}`}>
-                      {d.is_active ? 'Active' : 'Disabled'}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <AdminToggle checked={d.is_active} onChange={(next) => void handleToggleDesignation(d, next)} label={d.label_en} />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDesForm({
+                            id: d.id,
+                            designation_code: d.designation_code,
+                            label_en: d.label_en,
+                            label_bn: d.label_bn,
+                            default_grade_id: d.default_grade_id,
+                            employment_category: d.employment_category,
+                            category_en: d.category_en,
+                            category_bn: d.category_bn,
+                            is_active: d.is_active,
+                          })
+                        }
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'মুছুন' : 'Delete designation'}
+                        onClick={() => setDeleteTarget({ kind: 'designation', id: d.id, label: d.label_en })}
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -352,84 +531,124 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           </AdminCard>
         </div>
       ) : tab === 'grades' ? (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <AdminCard title={isBn ? 'গেজেট ও শিডিউল রেজিস্ট্রি (Read-only Reference)' : 'Statutory Wage Schedule Registry'}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {WAGE_SCHEDULE_REGISTRY.map((sch) => (
-                <div key={sch.id} className="rounded-xl border border-[#242830] bg-[#101216] p-4 text-xs space-y-1">
-                  <p className="text-sm font-semibold text-white">{sch.id} ({sch.year})</p>
-                  <p className="text-[#A7ADB7]">Status: {sch.legal_status} · Category: {sch.employment_category}</p>
-                  <p className="text-[#767D89]">Effective: {sch.effective_from || 'Pending / Draft'}</p>
+                <div key={sch.id} className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5 text-xs space-y-1">
+                  <p className="text-[13px] font-medium text-[#F4F4F5]">{sch.id} ({sch.year})</p>
+                  <p className="text-[#A1A1AA]">Status: {sch.legal_status} · Category: {sch.employment_category}</p>
+                  <p className="text-[#71717A]">Effective: {sch.effective_from || 'Pending / Draft'}</p>
                 </div>
               ))}
             </div>
           </AdminCard>
 
+          {editingGrade && (
+            <AdminCard
+              title={`${isBn ? 'গ্রেড সম্পাদনা' : 'Edit Reference'}: ${editingGrade.schedule_id} / ${editingGrade.grade_code}`}
+              subtitle={
+                isBn
+                  ? `আনুমানিক মোট (Gross): ৳${liveGross.toLocaleString()} · আইনগত OT রেট: ৳${liveOtRate}/ঘণ্টা`
+                  : `Computed Gross: ৳${liveGross.toLocaleString()} · Statutory OT Rate ((basic/208)×2): ৳${liveOtRate}/hr`
+              }
+            >
+              <form onSubmit={handleSaveGrade} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <LabeledInput label="Grade Name (EN)">
+                  <input className="admin-input" value={editingGrade.grade_name} onChange={(e) => setEditingGrade({ ...editingGrade, grade_name: e.target.value })} />
+                </LabeledInput>
+                <LabeledInput label="গ্রেডের নাম (বাংলা)">
+                  <input className="admin-input" value={editingGrade.grade_name_bn} onChange={(e) => setEditingGrade({ ...editingGrade, grade_name_bn: e.target.value })} />
+                </LabeledInput>
+                <LabeledInput label="Basic Wage (৳)">
+                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.basic_wage} onChange={(e) => setEditingGrade({ ...editingGrade, basic_wage: Number(e.target.value) })} />
+                </LabeledInput>
+                <LabeledInput label="House Rent (৳)">
+                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.house_rent} onChange={(e) => setEditingGrade({ ...editingGrade, house_rent: Number(e.target.value) })} />
+                </LabeledInput>
+                <LabeledInput label="Medical (৳)">
+                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.medical} onChange={(e) => setEditingGrade({ ...editingGrade, medical: Number(e.target.value) })} />
+                </LabeledInput>
+                <LabeledInput label="Conveyance (৳)">
+                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.conveyance} onChange={(e) => setEditingGrade({ ...editingGrade, conveyance: Number(e.target.value) })} />
+                </LabeledInput>
+                <LabeledInput label="Food (৳)">
+                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.food} onChange={(e) => setEditingGrade({ ...editingGrade, food: Number(e.target.value) })} />
+                </LabeledInput>
+                <LabeledInput label={isBn ? 'অডিট কারণ (আবশ্যিক)' : 'Audit Reason (Required)'}>
+                  <input className="admin-input" value={gradeReason} onChange={(e) => setGradeReason(e.target.value)} placeholder="e.g. Gazette update" />
+                </LabeledInput>
+                <div className="sm:col-span-2 lg:col-span-4 flex gap-2 justify-end pt-1">
+                  <button type="button" onClick={() => setEditingGrade(null)} className="admin-secondary-btn px-3.5 py-2 text-xs font-medium">
+                    {isBn ? 'বাতিল' : 'Cancel'}
+                  </button>
+                  <button type="submit" disabled={busy || !gradeReason.trim()} className="admin-primary-btn px-3.5 py-2 text-xs font-medium">
+                    {isBn ? 'রেফারেন্স সংরক্ষণ' : 'Save Reference'}
+                  </button>
+                </div>
+              </form>
+            </AdminCard>
+          )}
+
           <AdminCard title={`${isBn ? 'ডাটাবেস গ্রেড তালিকা' : 'Database Wage Grades'} (${grades.length})`}>
-            <div className="overflow-x-auto admin-scroll-area -mx-5 px-5">
-              <table className="w-full min-w-[700px] text-left border-collapse text-sm">
+            <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
+              <table className="w-full min-w-[740px] text-left border-collapse text-[13px]">
                 <thead>
-                  <tr className="border-b border-[#242830] text-xs font-semibold text-[#767D89]">
+                  <tr className="border-b border-[#232329] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
                     <th className="py-2.5 pr-4">Schedule</th>
                     <th className="py-2.5 pr-4">Grade</th>
                     <th className="py-2.5 pr-4 text-right">Basic</th>
                     <th className="py-2.5 pr-4 text-right">House Rent</th>
                     <th className="py-2.5 pr-4 text-right">Med/Conv/Food</th>
+                    <th className="py-2.5 pr-4 text-right">Gross</th>
                     <th className="py-2.5 pr-4 text-right">OT/hr</th>
                     <th className="py-2.5 text-right">Edit</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E222A] tabular-nums">
-                  {grades.map((g) => (
-                    <tr key={g.id} className="hover:bg-[#1A1E25]/50">
-                      <td className="py-2.5 pr-4 text-xs text-[#A7ADB7]">{g.schedule_id}</td>
-                      <td className="py-2.5 pr-4 font-semibold text-white">{g.grade_code}</td>
-                      <td className="py-2.5 pr-4 text-right text-white">৳{Number(g.basic_wage).toLocaleString()}</td>
-                      <td className="py-2.5 pr-4 text-right text-[#A7ADB7]">৳{Number(g.house_rent).toLocaleString()}</td>
-                      <td className="py-2.5 pr-4 text-right text-[#A7ADB7]">৳{Number(g.medical) + Number(g.conveyance) + Number(g.food)}</td>
-                      <td className="py-2.5 pr-4 text-right text-[#FF303B] font-semibold">৳{g.default_ot_rate}</td>
-                      <td className="py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingGrade({ ...g });
-                            setGradeReason('');
-                          }}
-                          className="rounded-lg border border-[#2C313B] px-2.5 py-1 text-xs font-semibold text-white hover:border-[#FF303B]/50"
-                        >
-                          {isBn ? 'সম্পাদনা' : 'Edit'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                <tbody className="divide-y divide-[#1D1D22] tabular-nums">
+                  {grades.map((g) => {
+                    const gross =
+                      Number(g.basic_wage) +
+                      Number(g.house_rent) +
+                      Number(g.medical) +
+                      Number(g.conveyance) +
+                      Number(g.food);
+                    return (
+                      <tr key={g.id} className="hover:bg-[#1A1A20]/50">
+                        <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">{g.schedule_id}</td>
+                        <td className="py-2.5 pr-4 font-medium text-[#F4F4F5]">{g.grade_code}</td>
+                        <td className="py-2.5 pr-4 text-right text-[#F4F4F5]">৳{Number(g.basic_wage).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[#A1A1AA]">৳{Number(g.house_rent).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[#A1A1AA]">৳{Number(g.medical) + Number(g.conveyance) + Number(g.food)}</td>
+                        <td className="py-2.5 pr-4 text-right text-[#F4F4F5] font-medium">৳{gross.toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[#F27E82] font-medium">৳{g.default_ot_rate}</td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGrade({ ...g });
+                              setGradeReason('');
+                            }}
+                            className="admin-secondary-btn px-2.5 py-1 text-xs font-medium"
+                          >
+                            {isBn ? 'সম্পাদনা' : 'Edit'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </AdminCard>
-
-          {editingGrade && (
-            <AdminCard title={`Edit Reference: ${editingGrade.schedule_id} / ${editingGrade.grade_code}`}>
-              <form onSubmit={handleSaveGrade} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <input className="admin-input" value={editingGrade.grade_name} onChange={(e) => setEditingGrade({ ...editingGrade, grade_name: e.target.value })} placeholder="Grade Name (EN)" />
-                <input type="number" className="admin-input" value={editingGrade.basic_wage} onChange={(e) => setEditingGrade({ ...editingGrade, basic_wage: Number(e.target.value) })} placeholder="Basic" />
-                <input type="number" className="admin-input" value={editingGrade.house_rent} onChange={(e) => setEditingGrade({ ...editingGrade, house_rent: Number(e.target.value) })} placeholder="House Rent" />
-                <input className="admin-input" value={gradeReason} onChange={(e) => setGradeReason(e.target.value)} placeholder="Audit reason (required)" />
-                <div className="sm:col-span-2 lg:col-span-4 flex gap-2 justify-end">
-                  <button type="button" onClick={() => setEditingGrade(null)} className="rounded-xl border border-[#2C313B] px-4 py-2 text-xs font-semibold text-white">Cancel</button>
-                  <button type="submit" disabled={!gradeReason.trim()} className="admin-primary-btn rounded-xl px-4 py-2 text-xs font-bold">Save Reference</button>
-                </div>
-              </form>
-            </AdminCard>
-          )}
         </div>
       ) : tab === 'policies' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {(['attendance_defaults', 'overtime_defaults', 'leave_defaults'] as AppSettingKey[]).map((key) => {
             const val = policySettings[key]?.value ?? {};
             return (
               <PolicyEditorCard
                 key={key}
-                settingKey={key}
                 title={
                   key === 'attendance_defaults'
                     ? isBn ? 'হাজিরা ডিফল্ট' : 'Attendance Defaults'
@@ -437,6 +656,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       ? isBn ? 'ওভারটাইম ডিফল্ট' : 'Overtime Defaults'
                       : isBn ? 'ছুটির ডিফল্ট' : 'Leave Defaults'
                 }
+                isBn={isBn}
                 initial={val}
                 onSave={(next) => void handleSavePolicyGroup(key, next)}
               />
@@ -444,15 +664,15 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           })}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <AdminCard
-            title={isBn ? 'ছুটির দিন যোগ করুন' : 'Add Platform Holiday'}
+            title={holForm.id ? (isBn ? 'ছুটির দিন সম্পাদনা' : 'Edit Platform Holiday') : (isBn ? 'ছুটির দিন যোগ করুন' : 'Add Platform Holiday')}
             right={
-              holidays.length > 0 ? (
+              visibleHolidays.length > 0 ? (
                 <button
                   type="button"
                   onClick={handleExportHolidays}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C313B] px-3 py-1.5 text-xs font-semibold text-white hover:border-[#FF303B]/50"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>CSV</span>
@@ -460,7 +680,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               ) : undefined
             }
           >
-            <form onSubmit={handleAddHoliday} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <form onSubmit={handleSaveHoliday} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="date" className="admin-input" value={holForm.holiday_date} onChange={(e) => setHolForm((p) => ({ ...p, holiday_date: e.target.value }))} />
               <input className="admin-input" placeholder="Holiday Name (EN)" value={holForm.name_en} onChange={(e) => setHolForm((p) => ({ ...p, name_en: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={holForm.name_bn} onChange={(e) => setHolForm((p) => ({ ...p, name_bn: e.target.value }))} />
@@ -470,35 +690,88 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 <option value="factory_declared_holiday">Factory</option>
                 <option value="alternative_holiday">Alternative</option>
               </select>
-              <button type="submit" className="admin-primary-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                <Plus className="h-4 w-4" />
-                <span>{isBn ? 'যোগ' : 'Add'}</span>
-              </button>
+              <input className="admin-input" placeholder="Source Ref (e.g. Gazette 2026)" value={holForm.source_ref} onChange={(e) => setHolForm((p) => ({ ...p, source_ref: e.target.value }))} />
+              <div className="flex items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
+                  <AdminToggle checked={holForm.is_paid} onChange={(v) => setHolForm((p) => ({ ...p, is_paid: v }))} label="Paid holiday" />
+                  <span>{isBn ? 'সবেতন' : 'Paid'}</span>
+                </label>
+                <div className="flex gap-1.5">
+                  {holForm.id && (
+                    <button type="button" onClick={resetHolForm} className="admin-secondary-btn px-2.5 py-2 text-xs font-medium">
+                      {isBn ? 'বাতিল' : 'Cancel'}
+                    </button>
+                  )}
+                  <button type="submit" disabled={busy || !holForm.holiday_date || !holForm.name_en.trim()} className="admin-primary-btn inline-flex items-center gap-1 px-3 py-2 text-xs font-medium">
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{holForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
+                  </button>
+                </div>
+              </div>
             </form>
           </AdminCard>
 
-          <AdminCard title={`${isBn ? 'ক্যালেন্ডার তালিকা' : 'Holiday Calendar'} (${holidays.length})`}>
-            {holidays.length === 0 ? (
+          <AdminCard
+            title={`${isBn ? 'ক্যালেন্ডার তালিকা' : 'Holiday Calendar'} (${visibleHolidays.length})`}
+            right={
+              holidayYears.length > 0 ? (
+                <select
+                  className="admin-input h-8 text-xs py-1 w-28"
+                  value={holidayYearFilter}
+                  onChange={(e) => setHolidayYearFilter(e.target.value)}
+                >
+                  <option value="all">{isBn ? 'সব বছর' : 'All years'}</option>
+                  {holidayYears.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              ) : undefined
+            }
+          >
+            {visibleHolidays.length === 0 ? (
               <AdminEmptyState
-                icon={<Plus className="h-5 w-5" />}
+                icon={<Plus className="h-4 w-4" />}
                 title={isBn ? 'কোনো ছুটি যোগ করা হয়নি' : 'No platform holidays yet'}
                 description={isBn ? 'সরকারি ও উৎসব ছুটির রেফারেন্স দিন এখানে যোগ করুন।' : 'Add government or festival holiday references here.'}
               />
             ) : (
-              <div className="divide-y divide-[#242830]">
-                {holidays.map((h) => (
-                  <div key={h.id} className="py-3 flex items-center justify-between gap-4 text-sm">
-                    <div>
-                      <p className="font-semibold text-white">{h.name_en} {h.name_bn ? `· ${h.name_bn}` : ''}</p>
-                      <p className="text-xs text-[#767D89] tabular-nums">{h.holiday_date} · {h.holiday_type} · {h.is_paid ? 'Paid' : 'Unpaid'}</p>
+              <div className="divide-y divide-[#232329]">
+                {visibleHolidays.map((h) => (
+                  <div key={h.id} className="py-3 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.name_en}{h.name_bn ? ` · ${h.name_bn}` : ''}</p>
+                      <p className="text-xs text-[#71717A] tabular-nums mt-0.5">
+                        {h.holiday_date} · {h.holiday_type} · {h.is_paid ? 'Paid' : 'Unpaid'}{h.source_ref ? ` · ${h.source_ref}` : ''}
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
-                      className="rounded-lg p-2 text-[#A7ADB7] hover:bg-[#FF303B]/15 hover:text-[#FF303B]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHolForm({
+                            id: h.id,
+                            holiday_date: h.holiday_date,
+                            name_en: h.name_en,
+                            name_bn: h.name_bn,
+                            holiday_type: h.holiday_type,
+                            is_paid: h.is_paid,
+                            source_ref: h.source_ref ?? '',
+                          })
+                        }
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'মুছুন' : 'Delete holiday'}
+                        onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -513,6 +786,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         description={`Delete "${deleteTarget?.label}" from platform reference data? Existing user history will not be modified.`}
         confirmLabel={isBn ? 'মুছুন' : 'Delete'}
         cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        busy={busy}
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
@@ -520,41 +794,146 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
   );
 };
 
+const LabeledInput: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="space-y-1">
+    <label className="block text-[11px] font-medium text-[#A1A1AA]">{label}</label>
+    {children}
+  </div>
+);
+
+function formatPolicyLabel(key: string): string {
+  return key
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 const PolicyEditorCard: React.FC<{
-  settingKey: AppSettingKey;
   title: string;
+  isBn: boolean;
   initial: Record<string, unknown>;
   onSave: (next: Record<string, unknown>) => void;
-}> = ({ title, initial, onSave }) => {
-  const [text, setText] = useState(JSON.stringify(initial, null, 2));
+}> = ({ title, isBn, initial, onSave }) => {
+  const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
+  const [rawMode, setRawMode] = useState(false);
+  const [rawText, setRawText] = useState(JSON.stringify(initial, null, 2));
+
   useEffect(() => {
-    setText(JSON.stringify(initial, null, 2));
+    setDraft({ ...initial });
+    setRawText(JSON.stringify(initial, null, 2));
   }, [initial]);
 
+  const entries = Object.entries(draft);
+
   const handleSave = () => {
-    try {
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      onSave(parsed);
-    } catch {
-      toast.error('Invalid JSON configuration.');
+    if (rawMode) {
+      try {
+        const parsed = JSON.parse(rawText) as Record<string, unknown>;
+        onSave(parsed);
+      } catch {
+        toast.error(isBn ? 'অবৈধ JSON কনফিগারেশন।' : 'Invalid JSON configuration.');
+      }
+      return;
     }
+    onSave(draft);
   };
 
   return (
-    <AdminCard title={title}>
-      <textarea
-        rows={9}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="admin-input font-mono text-xs resize-none"
-      />
+    <AdminCard
+      title={title}
+      right={
+        <button
+          type="button"
+          onClick={() => {
+            if (!rawMode) setRawText(JSON.stringify(draft, null, 2));
+            else {
+              try {
+                setDraft(JSON.parse(rawText) as Record<string, unknown>);
+              } catch {
+                // Keep prior draft on invalid toggle back
+              }
+            }
+            setRawMode((v) => !v);
+          }}
+          className="text-[11px] font-medium text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+        >
+          {rawMode ? (isBn ? 'ফর্ম ভিউ' : 'Form') : 'JSON'}
+        </button>
+      }
+    >
+      {rawMode ? (
+        <textarea
+          rows={9}
+          value={rawText}
+          onChange={(e) => setRawText(e.target.value)}
+          className="admin-input font-mono text-xs resize-none"
+        />
+      ) : entries.length === 0 ? (
+        <p className="text-xs text-[#71717A] py-6">
+          {isBn ? 'কোনো নীতিমালা কী পাওয়া যায়নি। JSON মোড বা মাইগ্রেশন ০১৮ দেখুন।' : 'No policy keys seeded yet. Apply Migration 018 or switch to JSON.'}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {entries.map(([key, value]) => {
+            if (typeof value === 'boolean') {
+              return (
+                <div key={key} className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-xs text-[#A1A1AA]">{formatPolicyLabel(key)}</span>
+                  <AdminToggle
+                    checked={value}
+                    onChange={(next) => setDraft((prev) => ({ ...prev, [key]: next }))}
+                    label={key}
+                  />
+                </div>
+              );
+            }
+            if (typeof value === 'number') {
+              return (
+                <LabeledInput key={key} label={formatPolicyLabel(key)}>
+                  <input
+                    type="number"
+                    className="admin-input tabular-nums"
+                    value={value}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
+                  />
+                </LabeledInput>
+              );
+            }
+            if (typeof value === 'string') {
+              return (
+                <LabeledInput key={key} label={formatPolicyLabel(key)}>
+                  <input
+                    className="admin-input"
+                    value={value}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, [key]: e.target.value }))}
+                  />
+                </LabeledInput>
+              );
+            }
+            return (
+              <LabeledInput key={key} label={formatPolicyLabel(key)}>
+                <input
+                  className="admin-input font-mono text-xs"
+                  value={JSON.stringify(value)}
+                  onChange={(e) => {
+                    try {
+                      setDraft((prev) => ({ ...prev, [key]: JSON.parse(e.target.value) }));
+                    } catch {
+                      // Leave unchanged until valid JSON
+                    }
+                  }}
+                />
+              </LabeledInput>
+            );
+          })}
+        </div>
+      )}
       <button
         type="button"
         onClick={handleSave}
-        className="mt-3 admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+        className="mt-4 admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
       >
         <Save className="h-3.5 w-3.5" />
-        <span>Save</span>
+        <span>{isBn ? 'সংরক্ষণ' : 'Save'}</span>
       </button>
     </AdminCard>
   );

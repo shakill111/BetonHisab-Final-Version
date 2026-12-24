@@ -16,14 +16,14 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
   const isBn = i18n.language === 'bn';
   const location = useLocation();
   const { user, authLoading } = useApp();
-  const { loading, isAdmin, adminRole, isBanned, userId, email, signOutAdmin } = useAdminAuth();
+  const { loading, isAdmin, adminRole, isBanned, userId, email, error: authError, signOutAdmin } = useAdminAuth();
 
   if (authLoading || loading) {
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4">
-        <div className="text-center space-y-4">
-          <div className="mx-auto h-10 w-10 rounded-full border-2 border-[#FF303B]/25 border-t-[#FF303B] animate-spin" />
-          <p className="text-sm font-semibold text-[#A7ADB7]">
+        <div className="text-center space-y-3">
+          <div className="mx-auto h-8 w-8 rounded-full border-2 border-[#232329] border-t-[#E5484D] animate-spin" />
+          <p className="text-[13px] font-medium text-[#A1A1AA]">
             {isBn ? 'অ্যাডমিন অনুমোদন যাচাই করা হচ্ছে...' : 'Verifying admin authorization...'}
           </p>
         </div>
@@ -34,22 +34,22 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
   if (!isSupabaseConfigured) {
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-[#2A2D35] bg-[#15181D] p-7 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FF303B]/15 text-[#FF303B]">
-            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+        <div className="w-full max-w-md rounded-xl border border-[#232329] bg-[#141418] p-6 text-center space-y-4">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-xl font-bold text-white">
+          <h1 className="text-lg font-semibold text-[#F4F4F5]">
             {isBn ? 'Supabase সংযুক্ত নয়' : 'Cloud Auth Not Configured'}
           </h1>
-          <p className="text-sm text-[#A7ADB7] leading-relaxed">
+          <p className="text-[13px] text-[#A1A1AA] leading-relaxed">
             {isBn
               ? 'অ্যাডমিন প্যানেলে নিরাপদে লগইন করতে VITE_SUPABASE_URL এবং VITE_SUPABASE_ANON_KEY কনফিগার করুন। ব্রাউজারে কোনো ফেক অ্যাডমিন লগইন অনুমোদিত নয়।'
               : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to verify real server-side admin access. Client-only mock admin logins are disabled for security.'}
           </p>
-          <div className="pt-2 flex justify-center">
+          <div className="pt-1 flex justify-center">
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF303B] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#FF1744] transition-colors whitespace-nowrap"
+              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? 'লগইনে ফিরে যান' : 'Back to Login'}</span>
@@ -98,18 +98,23 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
 
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-[#FF303B]/35 bg-[#15181D] p-7 text-center space-y-5 shadow-[0_0_40px_rgba(255,48,59,0.14)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FF303B]/15 text-[#FF303B]">
-            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+        <div className="w-full max-w-md rounded-xl border border-[#2A2A32] bg-[#141418] p-6 text-center space-y-5">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">{title}</h1>
-            <p className="text-sm text-[#A7ADB7] leading-relaxed">{desc}</p>
+            <h1 className="text-lg font-semibold text-[#F4F4F5]">{title}</h1>
+            <p className="text-[13px] text-[#A1A1AA] leading-relaxed">{desc}</p>
+            {authError && (
+              <p className="text-xs text-[#F27E82] border border-[#E5484D]/25 bg-[#E5484D]/[0.07] rounded-md px-3 py-2 text-left">
+                {authError}
+              </p>
+            )}
           </div>
-          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+          <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
             <Link
               to={isAdmin ? '/admin' : '/'}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#2A2D35] bg-[#101216] px-4 py-2.5 text-sm font-semibold text-white hover:border-[#FF303B]/50 transition-colors whitespace-nowrap"
+              className="admin-secondary-btn inline-flex items-center justify-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isAdmin ? (isBn ? 'ড্যাশবোর্ডে যান' : 'Admin Dashboard') : isBn ? 'মূল অ্যাপে ফিরুন' : 'Return to App'}</span>
@@ -117,7 +122,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
             <button
               type="button"
               onClick={() => void signOutAdmin()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF303B] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#FF1744] transition-colors whitespace-nowrap"
+              className="admin-primary-btn inline-flex items-center justify-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? 'লগআউট' : 'Sign Out'}</span>

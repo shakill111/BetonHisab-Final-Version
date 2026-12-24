@@ -5,9 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AdminCard,
+  AdminConfirmDialog,
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminTabs,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useApp } from '../../context/AppContext';
@@ -25,6 +27,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
     email,
     userId,
     adminRole,
+    error: authError,
     can,
     signOutAdmin,
     signOutOtherSessions,
@@ -42,6 +45,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
   const [assignRole, setAssignRole] = useState<AdminRole>('support_admin');
   const [assignNote, setAssignNote] = useState('');
 
+  const [revokeTarget, setRevokeTarget] = useState<AdminRoleRecord | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,9 +60,9 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
     setRolesError(null);
     const res = await fetchAdminRoleRecords();
     if (res.ok && res.data) setRoles(res.data);
-    else setRolesError(res.message ?? 'Apply Migration 018 to manage multi-role admin access.');
+    else setRolesError(res.message ?? (isBn ? 'মাল্টি-রোল RBAC এর জন্য মাইগ্রেশন ০১৮ প্রয়োজন।' : 'Apply Migration 018 to manage multi-role admin access.'));
     setLoadingRoles(false);
-  }, [can]);
+  }, [can, isBn]);
 
   useEffect(() => {
     if (tab === 'access') void loadRoles();
@@ -77,34 +81,60 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
     });
     setBusy(false);
     if (res.ok) {
-      toast.success('Admin role saved.');
+      toast.success(isBn ? 'অ্যাডমিন রোল সংরক্ষিত হয়েছে।' : 'Admin role saved.');
       setAssignEmail('');
       setAssignNote('');
       void loadRoles();
-    } else toast.error(res.message ?? 'Could not assign role.');
+    } else toast.error(res.message ?? (isBn ? 'রোল নির্ধারণ ব্যর্থ।' : 'Could not assign role.'));
   };
 
-  const handleToggleRoleActive = async (rec: AdminRoleRecord) => {
+  const handleInlineRoleChange = async (rec: AdminRoleRecord, nextRole: AdminRole) => {
     if (!rec.email || rec.user_id === userId) return;
+    setBusy(true);
+    const res = await assignAdminRoleByEmail({
+      email: rec.email,
+      adminRole: nextRole,
+      notes: rec.notes || 'Role updated by super_admin',
+      isActive: rec.is_active,
+      meta: { adminEmail: email ?? '', adminRole: adminRole ?? '' },
+    });
+    setBusy(false);
+    if (res.ok) {
+      toast.success(isBn ? 'রোল আপডেট হয়েছে।' : 'Role updated.');
+      void loadRoles();
+    } else toast.error(res.message ?? (isBn ? 'আপডেট ব্যর্থ।' : 'Failed to update role.'));
+  };
+
+  const handleConfirmToggleActive = async (rec: AdminRoleRecord, reason?: string) => {
+    if (!rec.email || rec.user_id === userId) return;
+    setBusy(true);
     const res = await assignAdminRoleByEmail({
       email: rec.email,
       adminRole: rec.admin_role,
-      notes: rec.notes || 'Status toggled by super_admin',
+      notes: reason || rec.notes || 'Status toggled by super_admin',
       isActive: !rec.is_active,
       meta: { adminEmail: email ?? '', adminRole: adminRole ?? '' },
     });
-    if (res.ok) void loadRoles();
-    else toast.error(res.message ?? 'Failed to update role.');
+    setBusy(false);
+    setRevokeTarget(null);
+    if (res.ok) {
+      toast.success(
+        rec.is_active
+          ? isBn ? 'অ্যাডমিন অ্যাক্সেস বাতিল করা হয়েছে।' : 'Admin access revoked.'
+          : isBn ? 'অ্যাডমিন অ্যাক্সেস পুনরুদ্ধার করা হয়েছে।' : 'Admin access restored.'
+      );
+      void loadRoles();
+    } else toast.error(res.message ?? (isBn ? 'স্ট্যাটাস আপডেট ব্যর্থ।' : 'Failed to update role.'));
   };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters.');
+    if (newPassword.trim().length < 8) {
+      toast.error(isBn ? 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।' : 'Password must be at least 8 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match.');
+      toast.error(isBn ? 'পাসওয়ার্ড দুটি মেলেনি।' : 'Passwords do not match.');
       return;
     }
     setBusy(true);
@@ -114,7 +144,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
       setNewPassword('');
       setConfirmPassword('');
       toast.success(isBn ? 'অ্যাডমিন পাসওয়ার্ড আপডেট হয়েছে' : 'Admin password updated.');
-    } else toast.error(res.error ?? 'Failed to change password.');
+    } else toast.error(res.error ?? (isBn ? 'পাসওয়ার্ড পরিবর্তন ব্যর্থ।' : 'Failed to change password.'));
   };
 
   const handleLogout = async () => {
@@ -124,7 +154,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'অ্যাডমিন অ্যাকাউন্ট ও অ্যাক্সেস' : 'Admin Account & Access'}
         description={
@@ -134,46 +164,41 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
         }
       />
 
-      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#101216] border border-[#242830] w-fit">
-        {([
-          { id: 'profile', label: isBn ? 'প্রোফাইল' : 'Profile' },
-          ...(can('manage_admin_roles') ? [{ id: 'access', label: isBn ? 'অ্যাডমিন অ্যাক্সেস' : 'RBAC Roles' }] : []),
-          { id: 'security', label: isBn ? 'পাসওয়ার্ড ও সেশন' : 'Password & Security' },
-        ] as Array<{ id: AccountTab; label: string }>).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              tab === item.id ? 'bg-[#FF303B] text-white' : 'text-[#A7ADB7] hover:text-white'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {authError && (
+        <AdminErrorBanner variant="error" title={isBn ? 'অনুমোদন সতর্কতা' : 'Authorization Notice'} message={authError} />
+      )}
+
+      <AdminTabs
+        items={[
+          { key: 'profile', label: isBn ? 'প্রোফাইল' : 'Profile' },
+          ...(can('manage_admin_roles') ? [{ key: 'access', label: isBn ? 'অ্যাডমিন অ্যাক্সেস' : 'RBAC Roles', count: roles.length || undefined }] : []),
+          { key: 'security', label: isBn ? 'পাসওয়ার্ড ও সেশন' : 'Password & Security' },
+        ]}
+        activeKey={tab}
+        onChange={(k) => setTab(k as AccountTab)}
+      />
 
       {tab === 'profile' ? (
         <AdminCard title={isBn ? 'বর্তমান অ্যাডমিন পরিচয়' : 'Current Admin Session'}>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-            <div className="rounded-xl border border-[#242830] bg-[#101216] p-4">
-              <p className="text-xs text-[#767D89]">Email</p>
-              <p className="mt-1 font-semibold text-white truncate">{email || '—'}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
+            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+              <p className="text-xs text-[#71717A]">{isBn ? 'ইমেইল' : 'Email'}</p>
+              <p className="mt-1 font-medium text-[#F4F4F5] truncate">{email || '—'}</p>
             </div>
-            <div className="rounded-xl border border-[#242830] bg-[#101216] p-4">
-              <p className="text-xs text-[#767D89]">Authorized Role</p>
-              <p className="mt-1 font-semibold text-[#FF303B]">{getAdminRoleLabel(adminRole, isBn)}</p>
+            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+              <p className="text-xs text-[#71717A]">{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</p>
+              <p className="mt-1 font-medium text-[#F27E82]">{getAdminRoleLabel(adminRole, isBn)}</p>
             </div>
-            <div className="rounded-xl border border-[#242830] bg-[#101216] p-4">
-              <p className="text-xs text-[#767D89]">User UUID</p>
-              <p className="mt-1 font-mono text-xs text-[#A7ADB7] truncate">{userId || '—'}</p>
+            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+              <p className="text-xs text-[#71717A]">User UUID</p>
+              <p className="mt-1 font-mono text-xs text-[#A1A1AA] truncate">{userId || '—'}</p>
             </div>
           </div>
           <div className="mt-5">
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF303B] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#FF1744]"
+              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium"
             >
               <LogOut className="h-4 w-4" />
               <span>{isBn ? 'লগআউট' : 'Sign Out'}</span>
@@ -181,53 +206,80 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           </div>
         </AdminCard>
       ) : tab === 'access' ? (
-        <div className="space-y-5">
-          {rolesError && <AdminErrorBanner variant="warning" title="Setup Required" message={rolesError} />}
-          <AdminCard title="Assign Admin Role (Super Admin Only)">
-            <p className="text-xs text-[#A7ADB7] mb-3">
-              Users must already exist via Supabase Auth. No public admin signup exists, and plain passwords are never handled here.
+        <div className="space-y-4">
+          {rolesError && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={rolesError} />}
+          <AdminCard title={isBn ? 'অ্যাডমিন রোল নির্ধারণ (Super Admin)' : 'Assign Admin Role (Super Admin Only)'}>
+            <p className="text-xs text-[#71717A] mb-3 leading-relaxed">
+              {isBn
+                ? 'ব্যবহারকারীর অ্যাকাউন্টটি আগে Supabase Auth-এ নিবন্ধিত থাকতে হবে। এখানে কখনোই পাসওয়ার্ড সংরক্ষণ করা হয় না।'
+                : 'Users must already exist via Supabase Auth. No public admin signup exists, and plain passwords are never handled here.'}
             </p>
             <form onSubmit={handleAssignRole} className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <input type="email" className="admin-input" placeholder="Registered user email" value={assignEmail} onChange={(e) => setAssignEmail(e.target.value)} />
+              <input type="email" className="admin-input" placeholder={isBn ? 'নিবন্ধিত ইমেইল' : 'Registered user email'} value={assignEmail} onChange={(e) => setAssignEmail(e.target.value)} />
               <select className="admin-input" value={assignRole} onChange={(e) => setAssignRole(e.target.value as AdminRole)}>
                 {ADMIN_ROLES.map((r) => (
-                  <option key={r} value={r}>{getAdminRoleLabel(r, false)}</option>
+                  <option key={r} value={r}>{getAdminRoleLabel(r, isBn)}</option>
                 ))}
               </select>
-              <input className="admin-input" placeholder="Note / reason" value={assignNote} onChange={(e) => setAssignNote(e.target.value)} />
-              <button type="submit" disabled={busy} className="admin-primary-btn inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
-                <UserPlus className="h-4 w-4" />
-                <span>Assign Role</span>
+              <input className="admin-input" placeholder={isBn ? 'নোট / কারণ' : 'Note / reason'} value={assignNote} onChange={(e) => setAssignNote(e.target.value)} />
+              <button type="submit" disabled={busy || !assignEmail.trim()} className="admin-primary-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>{isBn ? 'রোল দিন' : 'Assign Role'}</span>
               </button>
             </form>
           </AdminCard>
 
           <AdminCard
-            title={`Authorized Admins (${roles.length})`}
+            title={`${isBn ? 'অনুমোদিত অ্যাডমিনবৃন্দ' : 'Authorized Admins'} (${roles.length})`}
             right={
-              <button type="button" onClick={() => void loadRoles()} className="rounded-lg border border-[#2C313B] p-1.5 text-[#A7ADB7] hover:text-white">
-                <RefreshCw className="h-3.5 w-3.5" />
+              <button type="button" onClick={() => void loadRoles()} className="admin-secondary-btn p-1.5">
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingRoles ? 'animate-spin' : ''}`} />
               </button>
             }
           >
             {loadingRoles ? (
               <AdminLoadingRows rows={3} />
             ) : (
-              <div className="divide-y divide-[#242830]">
+              <div className="divide-y divide-[#232329]">
                 {roles.map((r) => (
-                  <div key={r.user_id} className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-white">{r.email || r.user_id}</p>
-                      <p className="text-xs text-[#767D89]">{getAdminRoleLabel(r.admin_role, false)} · {r.is_active ? 'Active' : 'Revoked'}</p>
+                  <div key={r.user_id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{r.email || r.user_id}</p>
+                      <p className="text-xs text-[#71717A] mt-0.5">
+                        <span className={r.is_active ? 'text-[#5DC491]' : 'text-[#F27E82]'}>
+                          {r.is_active ? (isBn ? 'সক্রিয়' : 'Active') : (isBn ? 'বাতিল' : 'Revoked')}
+                        </span>
+                        {r.notes ? ` · ${r.notes}` : ''}
+                        {r.created_at ? ` · ${new Date(r.created_at).toLocaleDateString()}` : ''}
+                      </p>
                     </div>
-                    {r.user_id !== userId && (
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleRoleActive(r)}
-                        className="rounded-lg border border-[#2C313B] px-3 py-1.5 text-xs font-semibold text-white hover:border-[#FF303B]/50"
-                      >
-                        {r.is_active ? 'Revoke' : 'Restore'}
-                      </button>
+                    {r.user_id !== userId ? (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          disabled={busy}
+                          value={r.admin_role}
+                          onChange={(e) => void handleInlineRoleChange(r, e.target.value as AdminRole)}
+                          className="admin-input h-8 py-1 text-xs w-40"
+                        >
+                          {ADMIN_ROLES.map((roleOpt) => (
+                            <option key={roleOpt} value={roleOpt}>
+                              {getAdminRoleLabel(roleOpt, isBn)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => (r.is_active ? setRevokeTarget(r) : void handleConfirmToggleActive(r))}
+                          className="admin-secondary-btn px-2.5 py-1.5 text-xs font-medium whitespace-nowrap"
+                        >
+                          {r.is_active ? (isBn ? 'বাতিল' : 'Revoke') : (isBn ? 'পুনরুদ্ধার' : 'Restore')}
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-[#71717A] shrink-0">
+                        {getAdminRoleLabel(r.admin_role, isBn)} ({isBn ? 'আপনি' : 'You'})
+                      </span>
                     )}
                   </div>
                 ))}
@@ -236,50 +288,90 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           </AdminCard>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <AdminCard title={isBn ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Admin Password'}>
             <form onSubmit={handlePasswordChange} className="space-y-3">
-              <input type="password" className="admin-input" placeholder="New password (min 8 chars)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-              <input type="password" className="admin-input" placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-              <button type="submit" disabled={busy} className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold">
+              <input
+                type="password"
+                className="admin-input"
+                placeholder={isBn ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)' : 'New password (min 8 chars)'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <input
+                type="password"
+                className="admin-input"
+                placeholder={isBn ? 'পাসওয়ার্ড পুনরায় লিখুন' : 'Confirm new password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              <p className="text-[11px] text-[#71717A]">
+                {newPassword.length > 0 && newPassword.trim().length < 8
+                  ? isBn ? 'কমপক্ষে ৮ অক্ষর প্রয়োজন।' : 'Minimum 8 characters required.'
+                  : confirmPassword.length > 0 && newPassword !== confirmPassword
+                    ? isBn ? 'পাসওয়ার্ড মিলছে না।' : 'Passwords do not match.'
+                    : isBn ? 'আপনার পাসওয়ার্ড সরাসরি Supabase Auth-এ আপডেট হবে।' : 'Updated directly via Supabase Auth.'}
+              </p>
+              <button
+                type="submit"
+                disabled={busy || newPassword.trim().length < 8 || newPassword !== confirmPassword}
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+              >
                 <KeyRound className="h-3.5 w-3.5" />
-                <span>Update Password</span>
+                <span>{isBn ? 'পাসওয়ার্ড আপডেট' : 'Update Password'}</span>
               </button>
             </form>
           </AdminCard>
 
           <AdminCard title={isBn ? 'সেশন ও পুনরুদ্ধার' : 'Sessions & Recovery'}>
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <button
                 type="button"
                 disabled={busy || !email}
                 onClick={async () => {
                   if (!email) return;
                   const res = await requestAdminPasswordReset(email);
-                  if (res.ok) toast.success('Recovery email sent to your admin inbox.');
-                  else toast.error(res.error ?? 'Failed to send reset email.');
+                  if (res.ok) toast.success(isBn ? 'রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে।' : 'Recovery email sent to your admin inbox.');
+                  else toast.error(res.error ?? (isBn ? 'ইমেইল পাঠানো ব্যর্থ।' : 'Failed to send reset email.'));
                 }}
-                className="w-full rounded-xl border border-[#2C313B] bg-[#101216] px-4 py-2.5 text-sm font-semibold text-white hover:border-[#FF303B]/50 text-left"
+                className="admin-secondary-btn w-full px-3.5 py-2.5 text-[13px] font-medium text-left"
               >
-                Send Password Reset Email ({email})
+                {isBn ? `পাসওয়ার্ড রিসেট ইমেইল পাঠান (${email})` : `Send Password Reset Email (${email})`}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={async () => {
                   const res = await signOutOtherSessions();
-                  if (res.ok) toast.success('All other admin sessions signed out.');
-                  else toast.error(res.error ?? 'Could not revoke other sessions.');
+                  if (res.ok) toast.success(isBn ? 'অন্য সব অ্যাডমিন সেশন লগআউট হয়েছে।' : 'All other admin sessions signed out.');
+                  else toast.error(res.error ?? (isBn ? 'সেশন বাতিল ব্যর্থ।' : 'Could not revoke other sessions.'));
                 }}
-                className="w-full rounded-xl border border-[#FF303B]/35 bg-[#FF303B]/10 px-4 py-2.5 text-sm font-semibold text-[#FF6B73] hover:bg-[#FF303B]/18 text-left flex items-center gap-2"
+                className="w-full rounded-[7px] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
               >
                 <ShieldAlert className="h-4 w-4 shrink-0" />
-                <span>Sign Out All Other Sessions</span>
+                <span>{isBn ? 'অন্য সব সেশন লগআউট করুন' : 'Sign Out All Other Sessions'}</span>
               </button>
             </div>
           </AdminCard>
         </div>
       )}
+
+      <AdminConfirmDialog
+        open={Boolean(revokeTarget)}
+        title={isBn ? 'অ্যাডমিন অ্যাক্সেস বাতিল করবেন?' : 'Revoke Admin Access?'}
+        description={
+          isBn
+            ? `${revokeTarget?.email || revokeTarget?.user_id} অ্যাকাউন্টের অ্যাডমিন অনুমতি অবিলম্বে বন্ধ হবে।`
+            : `Revoking ${revokeTarget?.email || revokeTarget?.user_id} removes their admin panel access immediately.`
+        }
+        confirmLabel={isBn ? 'বাতিল করুন' : 'Revoke Access'}
+        cancelLabel={isBn ? 'ফিরে যান' : 'Cancel'}
+        requireReason
+        reasonLabel={isBn ? 'বাতিলের কারণ (অডিট লগ)' : 'Reason (recorded in audit log)'}
+        busy={busy}
+        onConfirm={(reason) => revokeTarget && void handleConfirmToggleActive(revokeTarget, reason)}
+        onCancel={() => setRevokeTarget(null)}
+      />
     </div>
   );
 };
