@@ -444,20 +444,20 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/22 via-[var(--bg-surface)] to-[#75E900]/8 p-4 shadow-[var(--card-shadow)]"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
+            <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalEarnedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0 shadow-xs">
+            <span className="h-8 w-8 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums truncate">
+          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">
             {formatCurrencyBDT(report.totalEarned, language, 0)}
           </p>
-          <p className="mt-1 text-xs font-bold text-accent-neon tabular-nums truncate">
+          <p className="mt-1 text-xs font-semibold text-accent-neon tabular-nums truncate">
             {t('reports.totalEarnedSub', {
               months: formatNumberLocalized(report.activeMonthsCount, language),
             })}
@@ -470,17 +470,17 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, delay: 0.05, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl glossy-card p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl glossy-card p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
+            <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalOtLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0 shadow-xs">
+            <span className="h-8 w-8 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">
+          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[var(--text-primary)] tabular-nums">
             {formatNumberLocalized(report.totalOtHours, language, 1)}{' '}
             <span className="text-xs font-semibold text-[var(--text-muted)]">
               {t('attendance.hoursSuffix')}
@@ -497,20 +497,20 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, delay: 0.1, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/18 via-[var(--bg-surface)] to-[#FF8A24]/5 p-4 shadow-[var(--card-shadow)]"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)] truncate">
+            <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalBonusesLabel')}
             </span>
-            <span className="h-8 w-8 rounded-2xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 shadow-xs">
+            <span className="h-8 w-8 rounded-lg bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
               <Award className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tabular-nums truncate">
+          <p className="mt-2.5 text-xl sm:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">
             {formatCurrencyBDT(report.totalBonuses, language, 0)}
           </p>
-          <p className="mt-1 text-xs font-bold text-[#C85A00] dark:text-[#FF8A24] truncate">
+          <p className="mt-1 text-xs font-semibold text-[#A64700] dark:text-[#FF8A24] truncate">
             {t('reports.totalBonusesSub')}
           </p>
         </motion.div>
@@ -528,7 +528,7 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="lg:col-span-2 rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
+          className="lg:col-span-2 rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
@@ -662,7 +662,7 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
+          className="rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
@@ -769,7 +769,7 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="rounded-3xl glossy-card p-4 sm:p-5 min-w-0"
+          className="rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">

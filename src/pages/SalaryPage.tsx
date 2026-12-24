@@ -697,7 +697,7 @@ export const SalaryPage: React.FC = () => {
                   variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleOpenMonth(row.monthYear)}
-                  className="w-full rounded-3xl glossy-hero p-5 text-left"
+                  className="w-full rounded-2xl glossy-hero p-5 text-left"
                 >
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -769,7 +769,7 @@ export const SalaryPage: React.FC = () => {
                 variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleOpenMonth(row.monthYear)}
-                className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#75E900]/45 transition-all flex items-center justify-between gap-3"
+                className="w-full rounded-2xl glossy-card p-4 text-left hover:border-[#75E900]/45 transition-all flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span

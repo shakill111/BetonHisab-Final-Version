@@ -31,7 +31,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Official Source & Legal Verification Metadata Card */}
-      <section className="rounded-3xl glossy-card p-4 sm:p-5 space-y-3">
+      <section className="rounded-2xl glossy-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
@@ -104,7 +104,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
       </section>
 
       {/* Financial Wage Table */}
-      <section className="rounded-3xl glossy-card overflow-hidden">
+      <section className="rounded-2xl glossy-card overflow-hidden">
         <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">

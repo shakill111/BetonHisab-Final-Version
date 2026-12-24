@@ -318,21 +318,11 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col justify-center px-4 py-6 safe-pb relative overflow-hidden">
-      {/* Subtle Ambient Brand Aura */}
-      <div
-        className="pointer-events-none absolute -top-28 -right-24 h-72 w-72 rounded-full bg-[#B8FF35]/18 blur-3xl dark:bg-[#B8FF35]/12"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-[#FF8A24]/12 blur-3xl dark:bg-[#75E900]/10"
-        aria-hidden="true"
-      />
-
       {/* Top Header Bar */}
       <div className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
-          <BrandLogo size={40} />
-          <BrandWordmark className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]" />
+          <BrandLogo size={38} />
+          <BrandWordmark className="text-xl font-bold tracking-tight text-[var(--text-primary)]" />
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle variant="compact" />
@@ -344,39 +334,39 @@ export const LoginPage: React.FC = () => {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto lg:grid lg:grid-cols-2 lg:gap-7 items-stretch"
+        className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto lg:grid lg:grid-cols-2 lg:gap-6 items-stretch"
       >
         {/* Left Brand & RMG Summary Panel */}
-        <div className="rounded-3xl glossy-hero p-6 sm:p-8 flex flex-col justify-between mb-5 lg:mb-0">
+        <div className="rounded-2xl glossy-hero p-6 sm:p-8 flex flex-col justify-between mb-5 lg:mb-0">
           <div className="relative z-10">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+            <p className="text-xs font-semibold text-[#B8FF35]">
               {t('appTagline')}
             </p>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white">
+            <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-white">
               {t('auth.welcomeTitle')}
             </h1>
-            <p className="mt-3 text-sm text-[#D4DCD5] leading-relaxed">
+            <p className="mt-3 text-sm text-[#C7D0C8] leading-relaxed">
               {t('auth.welcomeSubtitle')}
             </p>
           </div>
 
-          <div className="relative z-10 mt-8 pt-5 border-t border-[#28312A] space-y-2 text-xs">
+          <div className="relative z-10 mt-8 pt-5 border-t border-[#263329] space-y-2 text-xs">
             <p className="font-semibold text-[#B8FF35]">{t('dashboard.ruleNote')}</p>
             <p className="text-[#879188]">{t('salary.subtitle')}</p>
           </div>
         </div>
 
-        {/* Right Immersive Auth Card */}
-        <div className="rounded-3xl glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
+        {/* Right Auth Card */}
+        <div className="rounded-2xl glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {mode !== 'forgot' && mode !== 'recovery' && (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[42px] rounded-xl text-sm font-extrabold transition-all ${
+                className={`min-h-[40px] rounded-lg text-sm transition-colors ${
                   mode === 'login'
-                    ? 'liquid-neon-btn'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
+                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t('auth.loginTab')}
@@ -384,10 +374,10 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[42px] rounded-xl text-sm font-extrabold transition-all ${
+                className={`min-h-[40px] rounded-lg text-sm transition-colors ${
                   mode === 'signup'
-                    ? 'liquid-neon-btn'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
+                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                 }`}
               >
                 {t('auth.signupTab')}

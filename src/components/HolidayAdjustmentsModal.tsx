@@ -90,7 +90,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
             aria-valuemax={Math.max(1, targetInput)}
           >
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
+              className="h-full rounded-full bg-[#B8FF35]"
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ type: 'spring', stiffness: 260, damping: 28 }}

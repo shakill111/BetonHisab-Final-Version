@@ -41,8 +41,7 @@ const LEVEL_STYLES: Record<
   strong: {
     labelKey: 'auth.strengthStrong',
     textClass: 'text-accent-neon',
-    barClass:
-      'bg-gradient-to-r from-[#75E900] to-[#B8FF35] shadow-[0_0_8px_rgba(184,255,53,0.45)]',
+    barClass: 'bg-[#75E900] dark:bg-[#B8FF35]',
     isStrongIcon: true,
   },
 };
@@ -76,13 +75,13 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
             ];
 
             return (
-              <div className="mt-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/75 px-3 py-2.5 space-y-2">
+              <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/75 px-3 py-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-[var(--text-muted)]">
+                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
                     {t('auth.passwordStrengthTitle')}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-extrabold ${style.textClass}`}
+                    className={`inline-flex items-center gap-1 text-[11px] font-bold ${style.textClass}`}
                     aria-live="polite"
                   >
                     <StatusIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

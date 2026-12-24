@@ -140,19 +140,19 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-[54px] rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 text-left transition-all active:scale-[0.98] ${
+            className={`min-h-[52px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
               active
-                ? 'border-[1.5px] border-[#75E900] dark:border-[#B8FF35] bg-[#75E900]/10 dark:bg-[#B8FF35]/10 text-[var(--text-primary)] shadow-[0_6px_18px_-10px_rgba(117,233,0,0.45)]'
+                ? 'border-[1.5px] border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
                 : hasError
-                  ? 'border-[#FF4545]/75 bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#FF4545]'
+                  ? 'border-[#E5484D]/75 bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5484D]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
             }`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                   active
-                    ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-[#B8FF35] shadow-sm'
+                    ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-[#B8FF35]'
                     : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                 }`}
               >

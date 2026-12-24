@@ -473,13 +473,13 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
 
   return (
     <section
-      className="rounded-3xl glossy-hero text-white px-3.5 py-3 sm:px-5 sm:py-4 space-y-2.5"
+      className="rounded-2xl glossy-hero text-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-2.5"
       aria-label={t('dashboard.leaveOverviewTitle')}
     >
       {/* 1. Ultra-Clean Header with Headline Remaining Total */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <h2 className="text-[13px] sm:text-sm font-extrabold tracking-tight text-white truncate">
+          <h2 className="text-[13px] sm:text-sm font-bold tracking-tight text-white truncate">
             {t('dashboard.leaveOverviewTitle')}
           </h2>
           <span className="text-[11px] font-medium text-white/50 tabular-nums shrink-0">
@@ -549,16 +549,6 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
               );
             })}
           </motion.div>
-
-          {/* One-time soft specular light sheen gliding smoothly across the ribbon */}
-          {!reduceMotion && (
-            <motion.span
-              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-20deg]"
-              initial={{ x: '-120%', opacity: 0 }}
-              animate={{ x: '420%', opacity: [0, 0.9, 0] }}
-              transition={{ duration: 0.9, delay: 0.65, ease: [0.4, 0, 0.2, 1] }}
-            />
-          )}
         </div>
       )}
 

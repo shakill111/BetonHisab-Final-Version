@@ -376,7 +376,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: 0.08 }}
-      className="rounded-3xl glossy-card p-5 space-y-4"
+      className="rounded-2xl glossy-card p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 min-w-0">

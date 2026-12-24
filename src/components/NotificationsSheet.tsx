@@ -42,7 +42,7 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
       Icon: Clock,
       badgeClass: isRead
         ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
-        : 'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A]',
+        : 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
     };
   }
   if (type === 'salary') {

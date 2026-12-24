@@ -734,7 +734,7 @@ export const OnboardingPage: React.FC = () => {
               <p className="text-xs font-bold text-accent-neon">
                 {t('onboarding.stepLabel', { current: step, total: 4 })}
               </p>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
                 {t('onboarding.progressTitle')}
               </h1>
             </div>
@@ -745,16 +745,16 @@ export const OnboardingPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="h-2.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] overflow-hidden mb-5">
+        <div className="h-2 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] overflow-hidden mb-5">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35] shadow-[0_0_12px_rgba(184,255,53,0.45)]"
+            className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35]"
             initial={false}
             animate={{ width: `${progressPct}%` }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           />
         </div>
 
-        <div className="rounded-3xl glossy-card p-6">
+        <div className="rounded-2xl glossy-card p-6">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 && (
               <motion.div

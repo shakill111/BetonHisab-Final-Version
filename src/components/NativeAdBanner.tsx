@@ -55,7 +55,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
   const subtitle = activeAd.description?.trim() || t('dashboard.adFallbackDesc');
 
   const content = (
-    <div className="rounded-3xl glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
+    <div className="rounded-2xl glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
           {t('dashboard.sponsored')}

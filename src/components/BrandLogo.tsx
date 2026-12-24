@@ -17,7 +17,7 @@ interface BrandLogoProps {
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 36,
   className = '',
-  glow = false,
+  glow: _glow = false,
 }) => {
   return (
     <img
@@ -28,9 +28,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       style={{ width: size, height: size }}
       draggable={false}
       decoding="async"
-      className={`inline-block shrink-0 object-contain select-none pointer-events-none ${
-        glow ? 'dark:drop-shadow-[0_0_14px_rgba(57,255,20,0.45)]' : ''
-      } ${className}`}
+      className={`inline-block shrink-0 object-contain select-none pointer-events-none ${className}`}
     />
   );
 };
@@ -44,7 +42,7 @@ interface BrandWordmarkProps {
  * BetonHisab — Two-tone Official Wordmark matching the primary lockup
  */
 export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
-  className = 'text-base font-extrabold tracking-tight text-[var(--text-primary)]',
+  className = 'text-base font-bold tracking-tight text-[var(--text-primary)]',
   accentClassName = 'text-[#52C400] dark:text-[#B8FF35]',
 }) => {
   return (

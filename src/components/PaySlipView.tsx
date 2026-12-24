@@ -887,12 +887,12 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
       {/* Controls Card (Manual Bonus / Deductions + Generate & Lock Action) */}
       {data.isLocked ? (
-        <div className="rounded-3xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-bold text-[var(--text-primary)]">
+        <div className="rounded-2xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-bold text-[var(--text-primary)]">
           <Lock className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
           <span>{t('salary.lockedNotice')}</span>
         </div>
       ) : (
-        <section className="rounded-3xl glossy-card p-5 space-y-4">
+        <section className="rounded-2xl glossy-card p-5 space-y-4">
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">

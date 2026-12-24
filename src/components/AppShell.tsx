@@ -278,8 +278,8 @@ export const AppShell: React.FC = () => {
       <div className="space-y-4">
         {/* Section 1: Main 5 Tabs (with compact Close button inline on Mobile Drawer) */}
         <section className="space-y-2">
-          <div className="flex items-center justify-between px-1.5">
-            <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+          <div className="flex items-center justify-between px-2">
+            <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
               {t('nav.menuSection')}
             </h2>
             {isMobileDrawer && (
@@ -287,17 +287,14 @@ export const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label={t('nav.closeMenu')}
-                className="min-h-[36px] min-w-[36px] -mr-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="min-h-[34px] min-w-[34px] -mr-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <nav
-            className="rounded-3xl glossy-subcard p-1.5 space-y-1"
-            aria-label={t('nav.menuSection')}
-          >
+          <nav className="space-y-0.5" aria-label={t('nav.menuSection')}>
             {primaryNavItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -316,18 +313,18 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'liquid-neon-btn font-extrabold'
-                        : 'font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                        : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <Icon
-                        className={`w-[18px] h-[18px] shrink-0 ${
-                          isActive ? 'text-[#090D0A]' : 'text-accent-neon'
+                        className={`w-[17px] h-[17px] shrink-0 ${
+                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
                         }`}
                         aria-hidden="true"
                       />
@@ -341,14 +338,11 @@ export const AppShell: React.FC = () => {
         </section>
 
         {/* Section 2: Tools & Resources */}
-        <section className="space-y-2">
-          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
+          <h2 className="px-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
             {t('nav.toolsSection')}
           </h2>
-          <nav
-            className="rounded-3xl glossy-subcard p-1.5 space-y-1"
-            aria-label={t('nav.toolsSection')}
-          >
+          <nav className="space-y-0.5" aria-label={t('nav.toolsSection')}>
             {toolsNavItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -366,18 +360,18 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[46px] flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-[15px] tracking-tight transition-all whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35] dark:text-[#090D0A] dark:border-transparent font-extrabold shadow-xs'
-                        : 'font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                        : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <Icon
-                        className={`w-[18px] h-[18px] shrink-0 ${
-                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-accent-neon'
+                        className={`w-[17px] h-[17px] shrink-0 ${
+                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
                         }`}
                         aria-hidden="true"
                       />
@@ -394,13 +388,13 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setHolidayModalOpen(true);
               }}
-              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-all"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
-              <span className="flex items-center gap-3.5 min-w-0">
-                <CalendarHeart className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-3 min-w-0">
+                <CalendarHeart className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2.5 py-0.5 rounded-xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#B8FF35]/35 dark:border-[#B8FF35]/30 text-xs font-extrabold text-[#B8FF35] tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -408,28 +402,28 @@ export const AppShell: React.FC = () => {
           </nav>
         </section>
 
-        {/* Section 3: Account, Security & Support (Moved above App & Preferences) */}
-        <section className="space-y-2">
-          <div className="px-1.5 space-y-0.5">
-            <h2 className="text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+        {/* Section 3: Account, Security & Support */}
+        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
+          <div className="px-2 space-y-0.5">
+            <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
               {t('nav.accountSection')}
             </h2>
             {isDemoAccount && (
-              <p className="text-[11px] font-extrabold text-[#B84E00] dark:text-[#FFA754] leading-snug">
+              <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FFA754] leading-snug">
                 {t('demo.sidebarStatus')}
               </p>
             )}
           </div>
 
-          <div className="rounded-3xl glossy-subcard p-1.5 space-y-1">
+          <div className="space-y-0.5">
             {isDemoAccount && (
               <button
                 type="button"
                 onClick={() => void handleCreateRealAccount()}
-                className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-2xl liquid-neon-btn px-3.5 py-2 text-[13px] font-extrabold tracking-tight"
+                className="w-full min-h-[40px] mb-1 flex items-center justify-between gap-2 rounded-xl liquid-neon-btn px-3 py-2 text-[13px] font-semibold tracking-tight"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <UserPlus className="w-[17px] h-[17px] shrink-0" aria-hidden="true" />
+                  <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('demo.sidebarSignUpCta')}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -438,10 +432,10 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
-              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
-              <span className="flex items-center gap-3.5 min-w-0">
-                <KeyRound className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-3 min-w-0">
+                <KeyRound className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('nav.accountSecurityLink')}</span>
               </span>
               <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -453,10 +447,10 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setContactSheetOpen(true);
               }}
-              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
-              <span className="flex items-center gap-3.5 min-w-0">
-                <Headphones className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-3 min-w-0">
+                <Headphones className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.contactUsBtn')}</span>
               </span>
               <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -476,19 +470,19 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
               }}
               className={({ isActive }) =>
-                `w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight transition-colors ${
+                `w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors ${
                   isActive
-                    ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35] dark:text-[#090D0A] dark:border-transparent font-extrabold'
-                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                    : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className="flex items-center gap-3.5 min-w-0">
+                  <span className="flex items-center gap-3 min-w-0">
                     <FileLock2
-                      className={`w-[18px] h-[18px] shrink-0 ${
-                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-accent-neon'
+                      className={`w-[17px] h-[17px] shrink-0 ${
+                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
                       }`}
                       aria-hidden="true"
                     />
@@ -507,10 +501,10 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={handleLoginOrSwitch}
-              className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-extrabold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
-              <span className="flex items-center gap-3.5 min-w-0">
-                <LogIn className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+              <span className="flex items-center gap-3 min-w-0">
+                <LogIn className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">
                   {user ? t('nav.switchAccount') : t('nav.loginSignup')}
                 </span>
@@ -521,34 +515,34 @@ export const AppShell: React.FC = () => {
         </section>
 
         {/* Section 4: App & Preferences */}
-        <section className="space-y-2">
-          <h2 className="px-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+          <h2 className="px-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
             {t('nav.appSection')}
           </h2>
-          <div className="rounded-3xl glossy-subcard p-2 space-y-3">
+          <div className="space-y-2.5 px-1">
             {/* Theme Mode (Light / Dark / System) */}
-            <div className="space-y-1.5 px-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
-                <SunMoon className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                <SunMoon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('profile.themeHeading')}</span>
               </div>
               <ThemeToggle variant="segmented" />
             </div>
 
             {/* Language Selector */}
-            <div className="space-y-1.5 px-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
-                <Globe className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('profile.language')}</span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <div className="grid grid-cols-2 gap-1 rounded-xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
+                  className={`min-h-[36px] rounded-lg text-[13px] transition-colors ${
                     language === 'bn'
-                      ? 'liquid-neon-btn'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)]'
+                      : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                   }`}
                 >
                   বাংলা
@@ -556,10 +550,10 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`min-h-[40px] rounded-xl text-[13px] font-extrabold active:scale-95 transition-all ${
+                  className={`min-h-[36px] rounded-lg text-[13px] transition-colors ${
                     language === 'en'
-                      ? 'liquid-neon-btn'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)]'
+                      : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                   }`}
                 >
                   English
@@ -568,35 +562,35 @@ export const AppShell: React.FC = () => {
             </div>
 
             {/* Reminders & Install App */}
-            <div className="pt-1.5 border-t border-[var(--border-subtle)] space-y-2">
+            <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
               <button
                 type="button"
                 onClick={() => {
                   setSidebarOpen(false);
                   setRemindersSheetOpen(true);
                 }}
-                className="w-full min-h-[46px] flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-[15px] font-bold tracking-tight text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors"
+                className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-xl px-2 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
               >
-                <span className="flex items-center gap-3.5 min-w-0">
-                  <Bell className="w-[18px] h-[18px] text-accent-neon shrink-0" aria-hidden="true" />
+                <span className="flex items-center gap-3 min-w-0">
+                  <Bell className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('profile.notificationsHeading')}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               </button>
 
-              <div className="flex items-center gap-2 px-1">
+              <div className="flex items-center gap-2">
                 {isInstalled ? (
-                  <div className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#090D0A] dark:bg-[#B8FF35]/12 border border-[#B8FF35]/35 px-3 py-2 flex items-center gap-2 text-[13px] font-extrabold text-[#B8FF35]">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <div className="flex-1 min-w-0 min-h-[38px] rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-accent-neon">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.appInstalled')}</span>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={handleInstallClick}
-                    className="flex-1 min-w-0 min-h-[42px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/40 px-3 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all shadow-xs"
+                    className="flex-1 min-w-0 min-h-[38px] rounded-lg bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#232C25] dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-white hover:border-[#B8FF35]/60 active:scale-[0.985] transition-colors"
                   >
-                    <Download className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
+                    <Download className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.installApp')}</span>
                   </button>
                 )}
@@ -607,9 +601,9 @@ export const AppShell: React.FC = () => {
                     void handleShareApp();
                   }}
                   aria-label={t('nav.shareApp')}
-                  className="shrink-0 min-h-[42px] rounded-2xl liquid-neon-btn px-3.5 py-2 flex items-center justify-center gap-1.5 text-[13px] font-extrabold"
+                  className="shrink-0 min-h-[38px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] active:scale-[0.985] transition-colors"
                 >
-                  <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('nav.shareApp')}</span>
                 </button>
               </div>
@@ -618,18 +612,18 @@ export const AppShell: React.FC = () => {
         </section>
       </div>
 
-      {/* Prominent Red Sign-Out Button at Bottom */}
+      {/* Sign-Out Button at Bottom */}
       {user && (
-        <div className="pt-2 border-t border-[var(--border-subtle)]">
+        <div className="pt-3 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => {
               setSidebarOpen(false);
               setLogoutSheetOpen(true);
             }}
-            className="w-full min-h-[48px] rounded-2xl liquid-red-btn px-4 py-2.5 flex items-center justify-center gap-2.5 text-[15px] font-extrabold"
+            className="w-full min-h-[42px] rounded-xl border border-[#E5484D]/35 bg-[#E5484D]/[0.08] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
           >
-            <LogOut className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('auth.signOut')}</span>
           </button>
         </div>
@@ -643,7 +637,7 @@ export const AppShell: React.FC = () => {
 
       <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-clip lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
         {/* Desktop Navigation Rail */}
-        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-3xl glossy-card p-5 overflow-y-auto overscroll-contain">
+        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-2xl glossy-card p-4 overflow-y-auto overscroll-contain">
           {renderSidebarContent(false)}
         </aside>
 
@@ -715,14 +709,14 @@ export const AppShell: React.FC = () => {
                 exit={{ opacity: 0, y: 8, scale: 0.97, pointerEvents: 'none' }}
                 transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 style={{ willChange: 'transform, opacity' }}
-                className="relative z-10 w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl space-y-3"
+                className="relative z-10 w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#232C25] flex items-center justify-center shrink-0">
                       <Smartphone className="w-4 h-4" aria-hidden="true" />
                     </span>
-                    <h2 className="text-sm font-extrabold text-[var(--text-primary)] truncate">
+                    <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
                       {t('nav.installGuideTitle')}
                     </h2>
                   </div>
@@ -730,7 +724,7 @@ export const AppShell: React.FC = () => {
                     type="button"
                     onClick={() => setInstallGuideOpen(false)}
                     aria-label={t('common.close')}
-                    className="min-h-[36px] min-w-[36px] rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] flex items-center justify-center"
+                    className="min-h-[34px] min-w-[34px] rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] flex items-center justify-center"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -738,11 +732,11 @@ export const AppShell: React.FC = () => {
 
                 <div className="space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
                   {!isIOS && (
-                    <div className="rounded-2xl glossy-subcard p-3">
+                    <div className="rounded-xl glossy-subcard p-3">
                       {t('nav.installGuideAndroid')}
                     </div>
                   )}
-                  <div className="rounded-2xl glossy-subcard p-3">
+                  <div className="rounded-xl glossy-subcard p-3">
                     {t('nav.installGuideIos')}
                   </div>
                 </div>
@@ -750,7 +744,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInstallGuideOpen(false)}
-                  className="w-full min-h-[46px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+                  className="w-full min-h-[44px] rounded-xl liquid-neon-btn text-sm font-bold"
                 >
                   {t('common.close')}
                 </button>
@@ -769,17 +763,17 @@ export const AppShell: React.FC = () => {
                 onClick={() => setSidebarOpen(true)}
                 aria-label={t('nav.openMenu')}
                 aria-expanded={sidebarOpen}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 active:scale-95 transition-transform shrink-0"
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-transform shrink-0"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
 
               <NavLink
                 to="/"
-                className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
+                className="flex items-center gap-2 text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
               >
-                <BrandLogo size={34} />
-                <BrandWordmark className="text-[17px] font-extrabold tracking-tight text-[var(--text-primary)]" />
+                <BrandLogo size={32} />
+                <BrandWordmark className="text-[17px] font-bold tracking-tight text-[var(--text-primary)]" />
               </NavLink>
             </div>
 
@@ -806,10 +800,10 @@ export const AppShell: React.FC = () => {
             </motion.div>
           </main>
 
-          {/* Glossy Liquid-Glass Fixed 5-Tab Bottom Navigation Bar */}
+          {/* Fixed 5-Tab Bottom Navigation Bar */}
           <nav
             aria-label="Mobile bottom navigation"
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-bar border-t bottom-nav-safe shadow-[0_-10px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_-12px_36px_rgba(0,0,0,0.6)]"
+            className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-bar border-t bottom-nav-safe"
           >
             <div className="w-full max-w-2xl mx-auto grid grid-cols-5 h-16 items-center px-2 sm:px-6 gap-1">
               {primaryNavItems.map((item) => {
@@ -820,9 +814,9 @@ export const AppShell: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-2xl active:scale-95 transition-all ${
+                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl active:scale-95 transition-colors ${
                         isActive
-                          ? 'text-[#090D0A]'
+                          ? 'text-[#B8FF35] dark:text-[#090D0A]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`
                     }
@@ -833,18 +827,18 @@ export const AppShell: React.FC = () => {
                           <motion.span
                             layoutId="bottom-nav-active-pill"
                             transition={{ type: 'spring', stiffness: 640, damping: 38, mass: 0.7 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-2xl bg-gradient-to-b from-[#CCFF66] via-[#B8FF35] to-[#75E900] shadow-[0_6px_18px_rgba(117,233,0,0.42),inset_0_1px_0_rgba(255,255,255,0.65)]"
+                            className="absolute inset-x-0.5 inset-y-1 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35]"
                             aria-hidden="true"
                           />
                         )}
                         <Icon
                           className="relative z-10 w-[18px] h-[18px] shrink-0"
-                          strokeWidth={isActive ? 2.5 : 1.9}
+                          strokeWidth={isActive ? 2.25 : 1.8}
                           aria-hidden="true"
                         />
                         <span
                           className={`relative z-10 text-[11px] leading-none whitespace-nowrap ${
-                            isActive ? 'font-extrabold' : 'font-bold'
+                            isActive ? 'font-semibold' : 'font-medium'
                           }`}
                         >
                           {item.label}

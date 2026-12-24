@@ -206,17 +206,8 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       aria-label={t('profile.idCardTitle')}
-      className="rounded-3xl glossy-hero p-5 text-white"
+      className="rounded-2xl glossy-hero p-5 text-white"
     >
-      {/* Subtle luminous neon & obsidian edge glow */}
-      <div
-        className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#B8FF35]/18 blur-2xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#75E900]/12 blur-2xl"
-        aria-hidden="true"
-      />
 
       {/* Top Row: Verified / Demo Badge & Share ID */}
       <div className="relative z-10 flex items-center justify-between gap-2">

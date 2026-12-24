@@ -535,21 +535,21 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-gradient-to-br from-[#B8FF35]/20 via-[var(--bg-surface)] to-[#75E900]/8 p-3 sm:p-3.5 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#75E900]"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+              <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.thisMonthOt')}
               </span>
-              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-1">
+            <div className="mt-2.5 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums tracking-tight">
+                <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(payroll.totalOtHours, 1)}
                 </p>
                 <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
@@ -653,22 +653,22 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className={`h-full flex flex-col justify-between rounded-3xl p-3 sm:p-3.5 text-left transition-all ${
+          className={`h-full flex flex-col justify-between rounded-2xl p-3.5 text-left transition-colors ${
             payroll.absentDays > 0
-              ? 'border border-[#FF4545]/50 bg-gradient-to-br from-[#FF4545]/10 via-[var(--bg-surface)] to-[var(--bg-surface)] shadow-[var(--card-shadow)] hover:border-[#FF4545]'
-              : 'glossy-card hover:border-[#75E900]/50'
+              ? 'border border-[#E5484D]/45 bg-[var(--bg-surface)] hover:border-[#E5484D]'
+              : 'glossy-card hover:border-[var(--border-strong)]'
           }`}
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+              <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.attendanceCard')}
               </span>
               <span
-                className={`h-6 w-6 sm:h-7 sm:w-7 rounded-xl flex items-center justify-center shrink-0 ${
+                className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
-                    ? 'bg-[#FF4545]/15 text-[#D91E18] dark:text-[#FF7B7B]'
-                    : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
+                    ? 'bg-[#E5484D]/12 text-[#C62828] dark:text-[#FF7B7B]'
+                    : 'bg-[#090D0A] text-[#B8FF35] border border-[#263329]'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -761,18 +761,18 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
-          className="h-full flex flex-col justify-between rounded-3xl border border-[#FF8A24]/40 bg-gradient-to-br from-[#FF8A24]/16 via-[var(--bg-surface)] to-[#FF8A24]/4 p-3 sm:p-3.5 text-left shadow-[var(--card-shadow)] transition-all hover:border-[#FF8A24]"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+              <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {currentMonthSlipState.isConflict
                   ? t('dashboard.conflictSlipCard')
                   : lockedCardMetrics
                     ? t('dashboard.lockedSlipCard')
                     : t('dashboard.estSalaryCard')}
               </span>
-              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -886,24 +886,24 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-3xl glossy-subcard p-3 sm:p-3.5 text-left transition-all hover:border-[#75E900]/40"
+          className="h-full flex flex-col justify-between rounded-2xl glossy-subcard p-3 sm:p-3.5 text-left transition-all hover:border-[#75E900]/40"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-tight">
+              <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.lifetimeOt')}
               </span>
-              <span className="h-6 w-6 sm:h-7 sm:w-7 rounded-xl ot-fire-badge border border-[#FFB703]/65 text-[#FFF8DC] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg ot-fire-badge text-white flex items-center justify-center shrink-0">
                 <Flame
-                  className="w-3.5 h-3.5 animate-flame-flicker drop-shadow-[0_0_6px_rgba(255,224,130,0.9)]"
+                  className="w-3.5 h-3.5"
                   aria-hidden="true"
                 />
               </span>
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-1">
+            <div className="mt-2.5 flex items-center justify-between gap-1">
               <div className="shrink-0 leading-none">
-                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums tracking-tight">
+                <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
                 </p>
                 <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
@@ -1083,7 +1083,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-3xl glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-2xl glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
@@ -1108,7 +1108,7 @@ export const DashboardPage: React.FC = () => {
               aria-valuemax={holidayCompensationTarget}
             >
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
+                className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35]"
                 initial={false}
                 animate={{
                   width: `${Math.min(
@@ -1124,7 +1124,7 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* 4. Recent Activity Feed (Last 3 Logs) */}
-      <section className="rounded-3xl glossy-card p-5">
+      <section className="rounded-2xl glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">

@@ -120,7 +120,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-3xl sm:mb-4 sm:rounded-3xl glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-2xl sm:mb-4 sm:rounded-2xl glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
               onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
@@ -132,7 +132,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
-                <BrandLogo size={48} glow />
+                <BrandLogo size={46} />
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {t('pwa.installPromptTitle')}

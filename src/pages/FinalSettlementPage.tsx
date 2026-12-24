@@ -1159,7 +1159,7 @@ export const FinalSettlementPage: React.FC = () => {
       {/* Step-by-Step Guided Progress Bar */}
       <nav
         aria-label={t('settlement.title')}
-        className="rounded-3xl glossy-card p-3.5 sm:p-4 space-y-3 print:hidden"
+        className="rounded-2xl glossy-card p-3.5 sm:p-4 space-y-3 print:hidden"
       >
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11.5px] sm:text-xs font-semibold text-[var(--text-muted)] leading-snug">
@@ -1182,7 +1182,7 @@ export const FinalSettlementPage: React.FC = () => {
             className="pointer-events-none absolute top-[18px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35] transition-all duration-300"
+              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-all duration-300"
               style={{ width: `${((activeStep - 1) / 4) * 100}%` }}
             />
           </div>
@@ -1206,7 +1206,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span
                   className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums transition-all ${
                     isCurrent
-                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/70 shadow-[0_6px_16px_-6px_rgba(117,233,0,0.55)] scale-105'
+                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#090D0A] dark:border-[#B8FF35]'
                       : isPast
                         ? 'bg-[var(--bg-surface)] text-accent-neon border border-[#75E900]/55'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[#75E900]/45'
@@ -1246,8 +1246,8 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-1"
             onClick={() => markStepInteracted(1)}
             onFocusCapture={() => markStepInteracted(1)}
-            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
-              activeStep === 1 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
+              activeStep === 1 ? 'border-[#67C500]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
             <div className="space-y-1.5">
@@ -1283,7 +1283,7 @@ export const FinalSettlementPage: React.FC = () => {
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition-all ${
                     isSyncingVisual
-                      ? 'border-[#75E900] bg-[#B8FF35]/18 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(184,255,53,0.22)]'
+                      ? 'border-[#67C500] bg-[#7CE600]/12 text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
                   }`}
                 >
@@ -1438,7 +1438,7 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-2"
             onClick={() => markStepInteracted(2)}
             onFocusCapture={() => markStepInteracted(2)}
-            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
               activeStep === 2 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
@@ -1852,7 +1852,7 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-3"
             onClick={() => markStepInteracted(3)}
             onFocusCapture={() => markStepInteracted(3)}
-            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
               activeStep === 3 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
@@ -2339,7 +2339,7 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-4"
             onClick={() => markStepInteracted(4)}
             onFocusCapture={() => markStepInteracted(4)}
-            className={`scroll-mt-20 rounded-3xl glossy-card p-5 space-y-4 transition-colors ${
+            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-4 transition-colors ${
               activeStep === 4 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
@@ -3359,9 +3359,9 @@ export const FinalSettlementPage: React.FC = () => {
                 }}
                 className={`relative overflow-hidden inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
                   calcPhase === 'calculating'
-                    ? 'bg-[#090D0A] text-white border border-[#B8FF35]/70 shadow-[0_0_24px_-4px_rgba(184,255,53,0.45)] cursor-wait'
+                    ? 'bg-[#090D0A] text-white border border-[#B8FF35]/50 cursor-wait'
                     : isResultReadyAndFresh
-                      ? 'liquid-neon-btn ring-2 ring-[#B8FF35]/45'
+                      ? 'liquid-neon-btn ring-1 ring-[#67C500]/50 dark:ring-[#B8FF35]/50'
                       : 'liquid-neon-btn'
                 }`}
               >
@@ -3374,7 +3374,7 @@ export const FinalSettlementPage: React.FC = () => {
                       duration: prefersReducedMotion ? 0.6 : 6,
                       ease: 'linear',
                     }}
-                    className="pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-[#75E900]/25 via-[#B8FF35]/35 to-[#B8FF35]/20"
+                    className="pointer-events-none absolute inset-0 origin-left bg-[#B8FF35]/20"
                     aria-hidden="true"
                   />
                 )}
@@ -3438,12 +3438,12 @@ export const FinalSettlementPage: React.FC = () => {
                     ? 'dirty'
                     : 'idle'
             }
-            className={`rounded-3xl glossy-hero text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
+            className={`rounded-2xl glossy-hero text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
               calcPhase === 'calculating' || !isResultReadyAndFresh ? 'p-5 space-y-4' : ''
-            } ${activeStep === 5 || isResultReadyAndFresh ? 'ring-2 ring-[#B8FF35]/55' : ''}`}
+            } ${activeStep === 5 || isResultReadyAndFresh ? 'ring-1 ring-[#B8FF35]/45' : ''}`}
           >
             <div className="hidden print:block border-b border-white/20 px-5 pt-4 pb-2 text-[11px] text-white/85">
-              <p className="font-extrabold text-white">
+              <p className="font-bold text-white">
                 {profile.full_name} ({profile.worker_id}) · {companyName}
               </p>
               <p className="mt-0.5 tabular-nums">
@@ -3460,35 +3460,27 @@ export const FinalSettlementPage: React.FC = () => {
                 aria-live="polite"
                 className="relative z-10 py-8 flex flex-col items-center justify-center text-center space-y-4"
               >
-                <div className="relative flex h-20 w-20 items-center justify-center">
+                <div className="relative flex h-18 w-18 items-center justify-center">
                   <span
-                    className="absolute inset-2 rounded-full bg-[#B8FF35]/25 blur-lg"
+                    className="bh-orbit-ring absolute inset-0 rounded-full border-2 border-white/15 border-t-[#B8FF35]"
                     aria-hidden="true"
                   />
-                  <span
-                    className="bh-orbit-ring absolute inset-0 rounded-full border-[2.5px] border-transparent border-t-[#B8FF35] border-r-[#75E900]"
-                    aria-hidden="true"
-                  />
-                  <span
-                    className="bh-orbit-ring-reverse absolute inset-2 rounded-full border-[1.5px] border-transparent border-b-[#B8FF35]/55 border-l-[#75E900]/40"
-                    aria-hidden="true"
-                  />
-                  <div className="bh-logo-breathe relative z-10 flex items-center justify-center">
-                    <BrandLogo size={42} glow />
+                  <div className="relative z-10 flex items-center justify-center">
+                    <BrandLogo size={38} />
                   </div>
                 </div>
 
                 <div className="space-y-1.5 max-w-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                  <p className="text-xs font-semibold text-[#B8FF35]">
                     {t('settlement.resultHeading')}
                   </p>
-                  <p className="text-[11px] font-extrabold text-white/75 tabular-nums">
+                  <p className="text-[11px] font-semibold text-white/75 tabular-nums">
                     {t('settlement.calcStageProgress', {
                       current: formatNumberLocalized(calcStageIndex, language),
                       total: formatNumberLocalized(5, language),
                     })}
                   </p>
-                  <p className="text-sm font-extrabold text-white">
+                  <p className="text-sm font-bold text-white">
                     {t(`settlement.calculatingStep${calcStageIndex}`)}
                   </p>
                   <p className="text-[11.5px] text-white/70 leading-relaxed">
@@ -3508,14 +3500,14 @@ export const FinalSettlementPage: React.FC = () => {
                       duration: prefersReducedMotion ? 0.6 : 6,
                       ease: 'linear',
                     }}
-                    className="h-full origin-left rounded-full bg-gradient-to-r from-[#75E900] to-[#B8FF35]"
+                    className="h-full origin-left rounded-full bg-[#B8FF35]"
                   />
                 </div>
               </div>
             ) : !isResultReadyAndFresh ? (
               <div className="relative z-10 py-3 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                  <p className="text-xs font-semibold text-[#B8FF35]">
                     {t('settlement.resultHeading')}
                   </p>
                   <span className="text-[11px] font-bold text-white/70">
@@ -3579,7 +3571,7 @@ export const FinalSettlementPage: React.FC = () => {
           </motion.section>
 
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3 print:hidden">
+          <section className="rounded-2xl glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />

@@ -117,9 +117,9 @@ const FilledCheckBadge: React.FC<{ positionClass?: string }> = ({
 
 const ProfileSkeleton: React.FC = () => (
   <div className="space-y-4 animate-pulse" aria-hidden="true">
-    <div className="h-56 rounded-3xl bg-[var(--bg-surface-2)]" />
-    <div className="h-44 rounded-3xl bg-[var(--bg-surface-2)]" />
-    <div className="h-52 rounded-3xl bg-[var(--bg-surface-2)]" />
+    <div className="h-56 rounded-2xl bg-[var(--bg-surface-2)]" />
+    <div className="h-44 rounded-2xl bg-[var(--bg-surface-2)]" />
+    <div className="h-52 rounded-2xl bg-[var(--bg-surface-2)]" />
   </div>
 );
 
@@ -1209,7 +1209,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {!profile.worker_id?.trim() && (
-        <div className="rounded-3xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-extrabold text-[var(--text-primary)]">
               {t('profile.incompleteBannerTitle')}
@@ -1246,7 +1246,7 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.03 }}
-            className="rounded-3xl glossy-card p-5"
+            className="rounded-2xl glossy-card p-5"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
@@ -1396,7 +1396,7 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.06 }}
-            className="rounded-3xl glossy-card p-5"
+            className="rounded-2xl glossy-card p-5"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
@@ -1662,9 +1662,9 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.09 }}
-            className={`scroll-mt-20 rounded-3xl glossy-card p-5 transition-all duration-300 ${
+            className={`scroll-mt-20 rounded-2xl glossy-card p-5 transition-colors duration-200 ${
               securityHighlighted
-                ? 'ring-2 ring-[#75E900] dark:ring-[#B8FF35] shadow-[0_0_28px_rgba(117,233,0,0.24)]'
+                ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35]'
                 : ''
             }`}
           >

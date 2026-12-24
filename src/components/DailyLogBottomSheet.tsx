@@ -111,14 +111,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.presentGeneral',
     icon: BadgeCheck,
     idleIconClass:
-      'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/30',
+      'bg-[#090D0A] text-[#B8FF35] border-[#263329]',
     selectedCardClass:
-      'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/36 via-[#B8FF35]/16 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] shadow-[0_10px_24px_-10px_rgba(117,233,0,0.42)]',
+      'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A] border-white/50 shadow-[0_6px_14px_-4px_rgba(117,233,0,0.55)]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
   },
   general_duty: {
     id: 'general_duty',
@@ -128,14 +128,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.generalDutyDesc',
     icon: ArrowLeftRight,
     idleIconClass:
-      'bg-[#0EA5E9]/14 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] border-[#0EA5E9]/25',
+      'bg-[#0EA5E9]/12 dark:bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#38BDF8] border-[#0EA5E9]/25',
     selectedCardClass:
-      'border-[#0EA5E9] dark:border-[#38BDF8] bg-gradient-to-r from-[#38BDF8]/24 via-[#0EA5E9]/10 to-[var(--bg-surface)] dark:from-[#38BDF8]/20 dark:via-[#0F202A] dark:to-[#10181C] shadow-[0_10px_24px_-10px_rgba(14,165,233,0.38)]',
+      'border-[#0EA5E9] dark:border-[#38BDF8] bg-[#0EA5E9]/[0.08] dark:bg-[#38BDF8]/[0.08]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#7DD3FC] to-[#0284C7] text-[#04141D] border-white/45 shadow-[0_6px_14px_-4px_rgba(14,165,233,0.5)]',
+      'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] border-[#0284C7] dark:border-[#38BDF8]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#0EA5E9] dark:bg-[#38BDF8] text-[#04141D] shadow-[0_2px_8px_rgba(56,189,248,0.45)]',
+      'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D]',
   },
   overtime_duty: {
     id: 'overtime_duty',
@@ -145,14 +145,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.overtimeDutyDesc',
     icon: Flame,
     idleIconClass:
-      'bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/25',
+      'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/25',
     selectedCardClass:
-      'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/28 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] shadow-[0_10px_24px_-10px_rgba(255,138,36,0.38)]',
+      'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#FFA754] to-[#FF7A14] text-[#090D0A] border-white/45 shadow-[0_6px_14px_-4px_rgba(255,138,36,0.5)]',
+      'bg-[#FF8A24] text-[#090D0A] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#FF8A24] text-[#090D0A] shadow-[0_2px_8px_rgba(255,138,36,0.42)]',
+      'bg-[#FF8A24] text-[#090D0A]',
   },
   legacy_friday: {
     id: 'legacy_friday',
@@ -162,14 +162,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.legacyFridayRuleNote',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/22',
+      'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/22',
     selectedCardClass:
-      'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/28 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] shadow-[0_10px_24px_-10px_rgba(255,138,36,0.38)]',
+      'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#FFA754] to-[#FF7A14] text-[#090D0A] border-white/45 shadow-[0_6px_14px_-4px_rgba(255,138,36,0.5)]',
+      'bg-[#FF8A24] text-[#090D0A] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#FF8A24] text-[#090D0A] shadow-[0_2px_8px_rgba(255,138,36,0.42)]',
+      'bg-[#FF8A24] text-[#090D0A]',
   },
   holiday_adjust: {
     id: 'holiday_adjust',
@@ -180,12 +180,12 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-[var(--border-subtle)]',
     selectedCardClass:
-      'border-[#090D0A] dark:border-[#B8FF35] bg-gradient-to-r from-[#141E16] via-[#0E1410] to-[#090D0A] text-white shadow-[0_12px_26px_-10px_rgba(9,13,10,0.55)]',
+      'border-[#090D0A] dark:border-[#B8FF35] bg-[#090D0A] text-white',
     selectedIconClass:
-      'bg-[#B8FF35] text-[#090D0A] border-white/35 shadow-[0_6px_14px_-4px_rgba(184,255,53,0.45)]',
+      'bg-[#B8FF35] text-[#090D0A] border-[#B8FF35]',
     selectedLabelClass: 'text-white',
     checkBadgeClass:
-      'bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(184,255,53,0.4)]',
+      'bg-[#B8FF35] text-[#090D0A]',
   },
   govt_holiday: {
     id: 'govt_holiday',
@@ -194,14 +194,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'fridayDuty.govtHolidayDutyTitle',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/30',
+      'bg-[#090D0A] text-[#B8FF35] border-[#263329]',
     selectedCardClass:
-      'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/32 via-[#B8FF35]/14 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] shadow-[0_10px_24px_-10px_rgba(117,233,0,0.36)]',
+      'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#CCFF66] to-[#75E900] text-[#090D0A] border-white/50 shadow-[0_6px_14px_-4px_rgba(117,233,0,0.5)]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
   },
   absent: {
     id: 'absent',
@@ -210,14 +210,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.absentOption',
     icon: CalendarOff,
     idleIconClass:
-      'bg-[#FF4545]/12 text-[#C92A2A] dark:text-[#FF7B7B] border-[#FF4545]/20',
+      'bg-[#E5484D]/10 text-[#C62828] dark:text-[#FF7B7B] border-[#E5484D]/22',
     selectedCardClass:
-      'border-[#FF4545] bg-gradient-to-r from-[#FF6060]/24 via-[#FF4545]/12 to-[var(--bg-surface)] dark:from-[#FF4545]/22 dark:via-[#241012] dark:to-[#141A16] shadow-[0_10px_24px_-10px_rgba(255,69,69,0.38)]',
+      'border-[#E5484D] bg-[#E5484D]/[0.08] dark:bg-[#E5484D]/[0.10]',
     selectedIconClass:
-      'bg-gradient-to-br from-[#FF6B6B] to-[#FF3B3B] text-white border-white/30 shadow-[0_6px_14px_-4px_rgba(255,69,69,0.5)]',
+      'bg-[#E5484D] text-white border-[#CC363C]',
     selectedLabelClass: 'text-[#B91C1C] dark:text-[#FF8585]',
     checkBadgeClass:
-      'bg-[#FF4545] text-white shadow-[0_2px_8px_rgba(255,69,69,0.42)]',
+      'bg-[#E5484D] text-white',
   },
 };
 
@@ -1193,7 +1193,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="relative z-10 w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
+            className="relative z-10 w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
           >
             {/* Top Drag Handle + Header */}
             <div
@@ -1424,16 +1424,16 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 }}
                                 className={
                                   isWeeklyOff
-                                    ? 'w-full min-h-[68px] rounded-2xl border-[1.5px] border-[#0EA5E9]/65 dark:border-[#38BDF8]/70 bg-gradient-to-r from-[#38BDF8]/18 via-[#0EA5E9]/8 to-[var(--bg-surface)] dark:from-[#38BDF8]/16 dark:via-[#0F202A] dark:to-[#10181C] px-3.5 py-3 flex items-center justify-between gap-3 text-left shadow-[0_8px_22px_-10px_rgba(14,165,233,0.42)] hover:border-[#0EA5E9] dark:hover:border-[#38BDF8] active:scale-[0.98] transition-all'
-                                    : 'w-full min-h-[68px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/55 px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
+                                    ? 'w-full min-h-[64px] rounded-xl border border-[#0EA5E9] dark:border-[#38BDF8] bg-[#0EA5E9]/[0.08] dark:bg-[#38BDF8]/[0.08] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#0EA5E9]/[0.12] active:scale-[0.985] transition-colors'
+                                    : 'w-full min-h-[64px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/55 px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
                                 }
                               >
                                 <div className="flex items-center gap-3.5 min-w-0">
                                   <span
                                     className={
                                       isWeeklyOff
-                                        ? 'h-11 w-11 rounded-2xl border border-white/45 bg-gradient-to-br from-[#7DD3FC] to-[#0284C7] text-[#04141D] flex items-center justify-center shrink-0 shadow-[0_6px_14px_-4px_rgba(14,165,233,0.45)]'
-                                        : 'h-11 w-11 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-muted)] flex items-center justify-center shrink-0'
+                                        ? 'h-10 w-10 rounded-xl border border-[#0284C7] dark:border-[#38BDF8] bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] flex items-center justify-center shrink-0'
+                                        : 'h-10 w-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-muted)] flex items-center justify-center shrink-0'
                                     }
                                   >
                                     <CalendarClock
@@ -1852,13 +1852,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           key={preset}
                                           type="button"
                                           onClick={() => handleHoursChange(String(preset))}
-                                          className={`w-[calc((100%-1.5rem)/4)] shrink-0 snap-start min-h-[42px] rounded-2xl border text-[13px] font-extrabold tabular-nums active:scale-95 transition-all inline-flex items-center justify-center gap-1 ${
+                                          className={`w-[calc((100%-1.5rem)/4)] shrink-0 snap-start min-h-[42px] rounded-xl border text-[13px] font-semibold tabular-nums active:scale-[0.98] transition-colors inline-flex items-center justify-center gap-1 ${
                                             active
                                               ? isHighOt
-                                                ? 'border-[#FF6A1A] bg-gradient-to-b from-[#FF9F38] via-[#FF7A1C] to-[#FF4D1A] text-white shadow-[0_6px_18px_rgba(255,106,26,0.38)]'
-                                                : 'liquid-neon-btn'
+                                                ? 'border-[#C2410C] bg-[#EA580C] text-white'
+                                                : 'liquid-neon-btn font-bold'
                                               : isHighOt
-                                                ? 'border-[#FF8A24]/40 bg-[#FF8A24]/10 text-[#C85A00] dark:text-[#FF9E44] hover:border-[#FF8A24]'
+                                                ? 'border-[#FF8A24]/35 bg-[#FF8A24]/[0.08] text-[#B85000] dark:text-[#FF9E44] hover:border-[#FF8A24]'
                                                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                           }`}
                                         >

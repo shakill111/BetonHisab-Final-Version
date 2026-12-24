@@ -557,7 +557,7 @@ export const CalculatorPage: React.FC = () => {
       {/* Main Responsive Calculator Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
-        <section className="lg:col-span-7 rounded-3xl glossy-card p-5 space-y-4">
+        <section className="lg:col-span-7 rounded-2xl glossy-card p-5 space-y-4">
           {/* Wage Schedule Reference & Switcher */}
           <div className="rounded-2xl glossy-subcard px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -721,21 +721,21 @@ export const CalculatorPage: React.FC = () => {
                       dt === 'friday_duty'
                         ? 'liquid-orange-btn'
                         : dt === 'holiday_duty'
-                          ? 'bg-gradient-to-b from-[#7DD3FC] via-[#38BDF8] to-[#0284C7] text-[#04141D] border-white/40 shadow-[0_8px_20px_-6px_rgba(14,165,233,0.48),inset_0_1.5px_0_rgba(255,255,255,0.55)]'
+                          ? 'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] border-[#0284C7] dark:border-[#38BDF8]'
                           : 'liquid-neon-btn';
                     const idleClass =
                       dt === 'friday_duty'
-                        ? 'border-[#FF8A24]/30 bg-[#FF8A24]/8 text-[#B45309] dark:text-[#FFA754] hover:border-[#FF8A24]/60'
+                        ? 'border-[#FF8A24]/30 bg-[#FF8A24]/[0.07] text-[#A64700] dark:text-[#FFA754] hover:border-[#FF8A24]/60'
                         : dt === 'holiday_duty'
-                          ? 'border-[#0EA5E9]/30 bg-[#0EA5E9]/8 text-[#0369A1] dark:text-[#38BDF8] hover:border-[#38BDF8]/60'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50';
+                          ? 'border-[#0EA5E9]/30 bg-[#0EA5E9]/[0.07] text-[#0369A1] dark:text-[#38BDF8] hover:border-[#38BDF8]/60'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-strong)]';
                     return (
                       <button
                         key={dt}
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setDutyType(dt)}
-                        className={`min-h-[44px] rounded-2xl border px-2 py-2 text-xs sm:text-[13px] font-extrabold leading-tight transition-all active:scale-95 ${
+                        className={`min-h-[42px] rounded-xl border px-2 py-2 text-xs sm:text-[13px] font-semibold leading-tight transition-colors active:scale-[0.985] ${
                           selected ? activeClass : idleClass
                         }`}
                       >
@@ -782,13 +782,13 @@ export const CalculatorPage: React.FC = () => {
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => handleDailyHoursChange(String(hr))}
-                        className={`min-h-[40px] rounded-xl border text-xs sm:text-[13px] font-extrabold tabular-nums transition-all active:scale-95 inline-flex items-center justify-center gap-0.5 ${
+                        className={`min-h-[40px] rounded-lg border text-xs sm:text-[13px] font-semibold tabular-nums transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-0.5 ${
                           isActive
                             ? isHighOt
-                              ? 'border-[#FF6A1A] bg-gradient-to-b from-[#FF9F38] via-[#FF7A1C] to-[#FF4D1A] text-white shadow-[0_6px_18px_rgba(255,106,26,0.38)]'
-                              : 'liquid-neon-btn'
+                              ? 'border-[#C2410C] bg-[#EA580C] text-white'
+                              : 'liquid-neon-btn font-bold'
                             : isHighOt
-                              ? 'border-[#FF8A24]/40 bg-[#FF8A24]/10 text-[#C85A00] dark:text-[#FF9E44] hover:border-[#FF8A24]'
+                              ? 'border-[#FF8A24]/35 bg-[#FF8A24]/[0.07] text-[#A64700] dark:text-[#FF9E44] hover:border-[#FF8A24]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -827,32 +827,32 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={dailySnackBill}
                   onClick={() => setDailySnackBill((v) => !v)}
-                  className={`min-h-[58px] rounded-2xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                  className={`min-h-[56px] rounded-xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailySnackBill
-                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-gradient-to-r from-[#CCFF66]/32 via-[#B8FF35]/14 to-[var(--bg-surface)] dark:from-[#B8FF35]/20 dark:via-[#172613] dark:to-[#101812] text-[var(--text-primary)] shadow-[0_8px_20px_-8px_rgba(117,233,0,0.42)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/45'
+                      ? 'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                      className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
-                          ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/40 shadow-xs'
-                          : 'bg-[#090D0A]/8 dark:bg-[#B8FF35]/10 text-[#52C400] dark:text-[#B8FF35] border-[#75E900]/20'
+                          ? 'bg-[#090D0A] text-[#B8FF35] border-[#263329]'
+                          : 'bg-[var(--bg-surface)] text-accent-neon border-[var(--border-subtle)]'
                       }`}
                     >
                       <Coffee className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[11.5px] sm:text-xs font-extrabold truncate text-[var(--text-primary)]">
+                        <span className="text-[11.5px] sm:text-xs font-semibold truncate text-[var(--text-primary)]">
                           {t('calculator.snackShortLabel')}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-bold text-accent-neon tabular-nums">
+                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-accent-neon tabular-nums">
                         <span>{formatCurrencyBDT(snackRate, language)}</span>
                         {dailySummary.isAutoSnack && (
-                          <span className="px-1 py-[1px] rounded bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9px] font-extrabold leading-none uppercase">
+                          <span className="px-1 py-[1px] rounded bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9px] font-bold leading-none">
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
@@ -860,9 +860,9 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                   </span>
                   <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       dailySnackBill
-                        ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]'
+                        ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]'
                         : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
@@ -875,18 +875,18 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={dailyNightBill}
                   onClick={() => setDailyNightBill((v) => !v)}
-                  className={`min-h-[58px] rounded-2xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                  className={`min-h-[56px] rounded-xl border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailyNightBill
-                      ? 'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/28 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] text-[var(--text-primary)] shadow-[0_8px_20px_-8px_rgba(255,138,36,0.42)]'
+                      ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                      className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
-                          ? 'bg-gradient-to-br from-[#FFA754] to-[#FF7A14] text-[#090D0A] border-white/40 shadow-[0_4px_12px_-4px_rgba(255,138,36,0.5)]'
-                          : 'bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FFA754] border-[#FF8A24]/25'
+                          ? 'bg-[#FF8A24] text-[#090D0A] border-[#E37412]'
+                          : 'bg-[#FF8A24]/10 text-[#A64700] dark:text-[#FFA754] border-[#FF8A24]/25'
                       }`}
                     >
                       <Moon className="w-4 h-4" aria-hidden="true" />
@@ -1087,9 +1087,9 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={includeFestivalBonus}
                   onClick={() => setIncludeFestivalBonus((prev) => !prev)}
-                  className={`col-span-2 min-h-[44px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-extrabold transition-all active:scale-[0.99] ${
+                  className={`col-span-2 min-h-[44px] rounded-xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold transition-colors active:scale-[0.99] ${
                     includeFestivalBonus
-                      ? 'border-[#FF8A24] bg-gradient-to-r from-[#FFA754]/24 via-[#FF8A24]/12 to-[var(--bg-surface)] dark:from-[#FF8A24]/22 dark:via-[#22160C] dark:to-[#141A16] text-[var(--text-primary)]'
+                      ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
                   }`}
                 >
@@ -1141,14 +1141,14 @@ export const CalculatorPage: React.FC = () => {
         </section>
 
         {/* Right: Live Result Hero Card */}
-        <section className="lg:col-span-5 rounded-3xl glossy-hero text-white p-5 space-y-4">
+        <section className="lg:col-span-5 rounded-2xl glossy-hero text-white p-5 space-y-4">
           {mode === 'daily' ? (
             <>
               <div className="relative z-10">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                <p className="text-xs font-semibold text-[#B8FF35]">
                   {t('calculator.dailyResultTitle')}
                 </p>
-                <p className="mt-1.5 text-3xl font-extrabold text-white tabular-nums">
+                <p className="mt-1.5 text-3xl font-bold text-white tabular-nums">
                   {formatCurrencyBDT(dailySummary.totalExtra, language, 2)}
                 </p>
                 <p className="mt-0.5 text-xs font-medium text-white/70">

@@ -729,20 +729,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             aria-hidden="true"
             className="pointer-events-none select-none absolute -right-24 -top-10 z-10 h-[440px] w-[440px] sm:h-[490px] sm:w-[490px] object-contain opacity-[0.11] -rotate-12"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#39FF14]/[0.07] blur-3xl"
-          />
-
           <div className="relative p-5 space-y-5">
             {/* 1. TOP SECTION: Dedicated Worker Profile Card */}
-            <div
-              className="relative overflow-hidden rounded-2xl border border-[#B8FF35]/35 p-4 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)]"
-              style={{
-                background:
-                  'radial-gradient(120% 100% at 92% 6%, rgba(184, 255, 53, 0.16) 0%, rgba(117, 233, 0, 0.04) 38%, rgba(9, 13, 10, 0) 68%), linear-gradient(160deg, rgba(22, 31, 24, 0.56) 0%, rgba(9, 13, 10, 0.52) 58%, rgba(12, 18, 14, 0.56) 100%)',
-              }}
-            >
+            <div className="relative overflow-hidden rounded-xl border border-[#2A382D] bg-[#101612] p-4">
               {/* Profile Card Top Row */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/40 bg-[#B8FF35]/15 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">

@@ -61,7 +61,7 @@ export class ErrorBoundary extends React.Component<
         role="alert"
         className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-10"
       >
-        <div className="w-full max-w-md rounded-3xl glossy-card p-7 text-center">
+        <div className="w-full max-w-md rounded-2xl glossy-card p-7 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF4545]/12 text-[#FF4545] border border-[#FF4545]/25">
             <AlertTriangle className="h-7 w-7" aria-hidden="true" />
           </div>

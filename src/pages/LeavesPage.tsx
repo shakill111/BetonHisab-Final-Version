@@ -1183,7 +1183,7 @@ export const LeavesPage: React.FC = () => {
               return (
                 <div
                   key={rule.id}
-                  className={`rounded-3xl p-4 space-y-2.5 transition-all ${theme.cardClass}`}
+                  className={`rounded-2xl p-4 space-y-2.5 transition-all ${theme.cardClass}`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -1342,7 +1342,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Leave History & Status Filter */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
@@ -1520,7 +1520,7 @@ export const LeavesPage: React.FC = () => {
       {/* TAB 2: HOLIDAYS */}
       {activeTab === 'holidays' && (
         <div className="space-y-4">
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
@@ -1603,7 +1603,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Section 118(3) & 119(1) Festival Duty Compensation Manager */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
@@ -1750,7 +1750,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Existing Friday General Duty Alternative Holiday Links (Read-only mirror) */}
-          <section className="rounded-3xl glossy-card p-5 space-y-2.5">
+          <section className="rounded-2xl glossy-card p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Link2 className="w-4 h-4 text-[#A855F7]" aria-hidden="true" />
@@ -1796,7 +1796,7 @@ export const LeavesPage: React.FC = () => {
       {activeTab === 'rules' && (
         <div className="space-y-4">
           {/* Authoritative Earned Leave Summary */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
@@ -2007,7 +2007,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Leave & Holiday Policy Settings */}
-          <section className="rounded-3xl glossy-card p-5 space-y-4">
+          <section className="rounded-2xl glossy-card p-5 space-y-4">
             <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
               {t('leaves.policySettingsTitle')}
             </h2>
@@ -2136,7 +2136,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Year-End Carry-Forward Review & Idempotent Rollover */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                 {t('leaves.yearTransitionTitle', {
@@ -2234,7 +2234,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Balance Ledger Adjustments */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                 {t('leaves.ledgerTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
@@ -2297,7 +2297,7 @@ export const LeavesPage: React.FC = () => {
           </section>
 
           {/* Active Leave Rules Table */}
-          <section className="rounded-3xl glossy-card p-5 space-y-3">
+          <section className="rounded-2xl glossy-card p-5 space-y-3">
             <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               {t('leaves.activeRulesTitle')}

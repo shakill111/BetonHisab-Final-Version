@@ -22,15 +22,15 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
           </div>
           <div className={`h-10 w-10 rounded-2xl ${block}`} />
         </div>
-        <div className={`h-36 rounded-3xl ${block}`} />
+        <div className={`h-36 rounded-2xl ${block}`} />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className={`h-28 rounded-3xl ${neonTint}`} />
-          <div className={`h-28 rounded-3xl ${block}`} />
-          <div className={`h-28 rounded-3xl ${block}`} />
-          <div className={`h-28 rounded-3xl ${blockSub}`} />
+          <div className={`h-28 rounded-2xl ${neonTint}`} />
+          <div className={`h-28 rounded-2xl ${block}`} />
+          <div className={`h-28 rounded-2xl ${block}`} />
+          <div className={`h-28 rounded-2xl ${blockSub}`} />
         </div>
         <div className={`h-14 rounded-2xl ${neonTint}`} />
-        <div className={`h-44 rounded-3xl ${block}`} />
+        <div className={`h-44 rounded-2xl ${block}`} />
       </div>
     );
   }
@@ -42,8 +42,8 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
           <div className={`h-6 w-36 rounded-xl ${block}`} />
           <div className={`h-10 w-24 rounded-2xl ${neonTint}`} />
         </div>
-        <div className={`h-24 rounded-3xl ${block}`} />
-        <div className={`h-64 rounded-3xl ${block}`} />
+        <div className={`h-24 rounded-2xl ${block}`} />
+        <div className={`h-64 rounded-2xl ${block}`} />
         <div className="space-y-2.5">
           <div className={`h-20 rounded-2xl ${block}`} />
           <div className={`h-20 rounded-2xl ${blockSub}`} />
@@ -59,11 +59,11 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
           <div className={`h-6 w-40 rounded-xl ${block}`} />
           <div className={`h-9 w-24 rounded-2xl ${block}`} />
         </div>
-        <div className={`h-28 rounded-3xl ${neonTint}`} />
+        <div className={`h-28 rounded-2xl ${neonTint}`} />
         <div className="space-y-3">
-          <div className={`h-20 rounded-3xl ${block}`} />
-          <div className={`h-20 rounded-3xl ${block}`} />
-          <div className={`h-20 rounded-3xl ${blockSub}`} />
+          <div className={`h-20 rounded-2xl ${block}`} />
+          <div className={`h-20 rounded-2xl ${block}`} />
+          <div className={`h-20 rounded-2xl ${blockSub}`} />
         </div>
       </div>
     );
@@ -77,12 +77,12 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
           <div className={`h-10 w-28 rounded-2xl ${neonTint}`} />
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <div className={`h-24 rounded-3xl ${neonTint}`} />
-          <div className={`h-24 rounded-3xl ${block}`} />
-          <div className={`h-24 rounded-3xl ${blockSub}`} />
+          <div className={`h-24 rounded-2xl ${neonTint}`} />
+          <div className={`h-24 rounded-2xl ${block}`} />
+          <div className={`h-24 rounded-2xl ${blockSub}`} />
         </div>
-        <div className={`h-64 rounded-3xl ${block}`} />
-        <div className={`h-64 rounded-3xl ${block}`} />
+        <div className={`h-64 rounded-2xl ${block}`} />
+        <div className={`h-64 rounded-2xl ${block}`} />
       </div>
     );
   }
@@ -94,12 +94,12 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
       aria-label="Loading content"
     >
       <div className={`h-8 w-44 rounded-xl ${block}`} />
-      <div className={`h-32 rounded-3xl ${block}`} />
+      <div className={`h-32 rounded-2xl ${block}`} />
       <div className="grid grid-cols-2 gap-3">
-        <div className={`h-24 rounded-3xl ${neonTint}`} />
-        <div className={`h-24 rounded-3xl ${block}`} />
+        <div className={`h-24 rounded-2xl ${neonTint}`} />
+        <div className={`h-24 rounded-2xl ${block}`} />
       </div>
-      <div className={`h-44 rounded-3xl ${block}`} />
+      <div className={`h-44 rounded-2xl ${block}`} />
     </div>
   );
 };

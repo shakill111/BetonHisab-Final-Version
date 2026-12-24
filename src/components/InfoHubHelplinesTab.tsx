@@ -61,7 +61,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, delay: idx * 0.03 }}
-              className="rounded-3xl glossy-card p-4 sm:p-5"
+              className="rounded-2xl glossy-card p-4 sm:p-5"
             >
               <div className="flex items-start gap-3.5">
                 <span
