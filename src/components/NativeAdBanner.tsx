@@ -55,7 +55,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
   const subtitle = activeAd.description?.trim() || t('dashboard.adFallbackDesc');
 
   const content = (
-    <div className="rounded-2xl glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
+    <div className="rounded-card glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
           {t('dashboard.sponsored')}
@@ -69,7 +69,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
             src={safeImageUrl}
             alt={headline}
             onError={() => setImgFailed(true)}
-            className="w-full h-28 object-cover rounded-2xl bg-[var(--bg-surface-2)]"
+            className="w-full h-28 object-cover rounded-card bg-[var(--bg-surface-2)]"
           />
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -85,7 +85,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
         </div>
       ) : (
         <div className="flex items-center gap-3.5">
-          <span className="h-11 w-11 rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+          <span className="h-11 w-11 rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">

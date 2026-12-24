@@ -754,7 +754,7 @@ export const OnboardingPage: React.FC = () => {
           />
         </div>
 
-        <div className="rounded-2xl glossy-card p-6">
+        <div className="rounded-card glossy-card p-6">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 && (
               <motion.div
@@ -976,7 +976,7 @@ export const OnboardingPage: React.FC = () => {
                       : activeCategoryScheduleMeta.sourceEn}
                   </p>
                   {activeCategoryScheduleMeta.isDraft && !activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                         {t('profile.draft2026Banner')}
                       </p>
@@ -988,7 +988,7 @@ export const OnboardingPage: React.FC = () => {
                     </div>
                   )}
                   {activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                         {t('profile.unverified2026StaffTitle')}
                       </p>
@@ -1125,7 +1125,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 {isUnverifiedEmployeeContract && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                  <div className="rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                     <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                       {t('onboarding.contractCompensationNotice')}
                     </p>
@@ -1328,7 +1328,7 @@ export const OnboardingPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="rounded-2xl glossy-subcard p-4 space-y-2.5 text-sm">
+                <div className="rounded-card glossy-subcard p-4 space-y-2.5 text-sm">
                   <SummaryRow label={t('onboarding.fullName')} value={fullName} />
                   <SummaryRow label={t('onboarding.workerId')} value={workerId} />
                   <SummaryRow

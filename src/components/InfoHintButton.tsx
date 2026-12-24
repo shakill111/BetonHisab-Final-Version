@@ -187,7 +187,7 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                   zIndex: 150,
                   willChange: 'transform, opacity',
                 }}
-                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-lg"
+                className="rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-lg"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">

@@ -22,7 +22,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       <div
         role="group"
         aria-label={t('profile.themeHeading')}
-        className="grid grid-cols-3 gap-1.5 rounded-2xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]"
+        className="grid grid-cols-3 gap-1.5 rounded-card p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]"
       >
         {options.map((opt) => {
           const Icon = opt.icon;

@@ -54,7 +54,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
       <header className="px-1">
         <div className="flex items-center gap-3">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
             aria-hidden="true"
           >
             <BookOpen className="h-5 w-5" />
@@ -81,7 +81,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
       <div
         role="tablist"
         aria-label={t('infoHub.title')}
-        className="grid grid-cols-3 gap-1 rounded-2xl glossy-subcard p-1"
+        className="grid grid-cols-3 gap-1 rounded-card glossy-subcard p-1"
       >
         {TABS.map(({ key, labelKey, icon: Icon }) => {
           const isActive = activeTab === key;
@@ -102,7 +102,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
                 <motion.span
                   layoutId="info-hub-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
+                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
               )}

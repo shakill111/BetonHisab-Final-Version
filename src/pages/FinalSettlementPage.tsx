@@ -1128,7 +1128,7 @@ export const FinalSettlementPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
             aria-hidden="true"
           >
             <Scale className="h-5 w-5" />
@@ -1150,7 +1150,7 @@ export const FinalSettlementPage: React.FC = () => {
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('settlement.lawTag')}</span>
         </span>
@@ -1159,7 +1159,7 @@ export const FinalSettlementPage: React.FC = () => {
       {/* Step-by-Step Guided Progress Bar */}
       <nav
         aria-label={t('settlement.title')}
-        className="rounded-2xl glossy-card p-3.5 sm:p-4 space-y-3 print:hidden"
+        className="rounded-card glossy-card p-3.5 sm:p-4 space-y-3 print:hidden"
       >
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11.5px] sm:text-xs font-semibold text-[var(--text-muted)] leading-snug">
@@ -1204,7 +1204,7 @@ export const FinalSettlementPage: React.FC = () => {
                 className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
               >
                 <span
-                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums transition-all ${
+                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-extrabold tabular-nums transition-all ${
                     isCurrent
                       ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#090D0A] dark:border-[#B8FF35]'
                       : isPast
@@ -1246,7 +1246,7 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-1"
             onClick={() => markStepInteracted(1)}
             onFocusCapture={() => markStepInteracted(1)}
-            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
               activeStep === 1 ? 'border-[#67C500]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
@@ -1254,7 +1254,7 @@ export const FinalSettlementPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-extrabold tabular-nums ${
                       activeStep === 1
                         ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
                         : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
@@ -1349,13 +1349,13 @@ export const FinalSettlementPage: React.FC = () => {
             {!result.isValidRange ? (
               <div
                 role="alert"
-                className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-[#FF4545]"
+                className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-[#FF4545]"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.invalidDateRange')}</span>
               </div>
             ) : (
-              <div className="rounded-2xl glossy-subcard px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-card glossy-subcard px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold text-[var(--text-muted)]">
                     {t('settlement.exactTenureLabel')}
@@ -1396,7 +1396,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {result.isFutureProjection && (
                   <p
                     role="note"
-                    className="w-full rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                    className="w-full rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
                   >
                     {t('settlement.futureProjectionNote')}
                   </p>
@@ -1438,14 +1438,14 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-2"
             onClick={() => markStepInteracted(2)}
             onFocusCapture={() => markStepInteracted(2)}
-            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
               activeStep === 2 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-extrabold tabular-nums ${
                     activeStep === 2
                       ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
                       : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
@@ -1508,7 +1508,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             {/* Worker Category Selector (BLA Sec. 4, 20, 26, 27) */}
-            <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-[var(--text-primary)]">
                   {t('settlement.workerCategoryLabel')}
@@ -1557,7 +1557,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             {/* Legal Coverage (BLA Sec. 2(65) Worker Definition) */}
-            <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
               <span className="block text-xs font-extrabold text-[var(--text-primary)]">
                 {t('settlement.legalCoverageLabel')}
               </span>
@@ -1597,7 +1597,7 @@ export const FinalSettlementPage: React.FC = () => {
 
             {/* Contextual Sec. 16(7) exception toggle for retrenchment */}
             {reason === 'retrenchment' && (
-              <label className="flex items-start gap-2.5 rounded-2xl glossy-subcard p-3.5 text-[11.5px] font-bold text-[var(--text-secondary)] cursor-pointer select-none">
+              <label className="flex items-start gap-2.5 rounded-control glossy-subcard p-3.5 text-[11.5px] font-bold text-[var(--text-secondary)] cursor-pointer select-none">
                 <input
                   id="settlement-sec16-7-toggle"
                   type="checkbox"
@@ -1611,7 +1611,7 @@ export const FinalSettlementPage: React.FC = () => {
 
             {/* Contextual dismissal gross misconduct gate (BLA Act 43/2026 Sec. 23(3) / 23(4)) */}
             {reason === 'dismissal' && (
-              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+              <div className="rounded-card glossy-subcard p-3.5 space-y-2">
                 <span className="block text-xs font-extrabold text-[var(--text-primary)]">
                   {t('settlement.dismissalStatusLabel')}
                 </span>
@@ -1645,7 +1645,7 @@ export const FinalSettlementPage: React.FC = () => {
 
             {/* Contextual death-in-service selector (BLA Sec. 19) */}
             {reason === 'death' && (
-              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2">
+              <div className="rounded-card glossy-subcard p-3.5 space-y-2">
                 <span className="block text-xs font-extrabold text-[var(--text-primary)]">
                   {t('settlement.deathTypeLabel')}
                 </span>
@@ -1738,7 +1738,7 @@ export const FinalSettlementPage: React.FC = () => {
             )}
 
             {showNoticeToggle && (
-              <div className="rounded-2xl glossy-subcard p-3.5 space-y-2.5">
+              <div className="rounded-card glossy-subcard p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -1852,14 +1852,14 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-3"
             onClick={() => markStepInteracted(3)}
             onFocusCapture={() => markStepInteracted(3)}
-            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
               activeStep === 3 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-extrabold tabular-nums ${
                     activeStep === 3
                       ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
                       : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
@@ -1997,7 +1997,7 @@ export const FinalSettlementPage: React.FC = () => {
               {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
                 <p
                   role="note"
-                  className="col-span-2 rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                  className="col-span-2 rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
                 >
                   {result.wageBasisWarnings.some(
                     (w) => w.includes('contradicts') || w.includes('amount_missing')
@@ -2024,7 +2024,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="col-span-2 rounded-xl glossy-subcard px-3 py-2 flex flex-col justify-center">
+              <div className="col-span-2 rounded-control glossy-subcard px-3 py-2 flex flex-col justify-center">
                 <span className="text-[10.5px] font-bold text-[var(--text-muted)] leading-tight">
                   {t('settlement.statutoryWageSummaryLabel')}
                 </span>
@@ -2086,7 +2086,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             {/* Legal vs Factory Policy Wage Base Options (BLA Sec. 2(45), 20, 26, 119) */}
-            <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
+            <div className="rounded-card glossy-subcard p-3.5 space-y-3">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="text-[11.5px] font-extrabold text-[var(--text-primary)]">
@@ -2123,7 +2123,7 @@ export const FinalSettlementPage: React.FC = () => {
                   })}
                 </div>
                 {leaveEncashmentWageMode === 'sec119' && (
-                  <div className="mt-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5">
+                  <div className="mt-2.5 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5">
                     <div>
                       <p className="text-[11px] font-extrabold text-[var(--text-primary)]">
                         {t('settlement.sec119Inputs.title')}
@@ -2339,7 +2339,7 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-4"
             onClick={() => markStepInteracted(4)}
             onFocusCapture={() => markStepInteracted(4)}
-            className={`scroll-mt-20 rounded-2xl glossy-card p-5 space-y-4 transition-colors ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-4 transition-colors ${
               activeStep === 4 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
             }`}
           >
@@ -2347,7 +2347,7 @@ export const FinalSettlementPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-extrabold tabular-nums ${
                       activeStep === 4
                         ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
                         : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
@@ -2380,11 +2380,11 @@ export const FinalSettlementPage: React.FC = () => {
               </p>
 
               {/* App Data & PaySlip Reconciliation Status Strip */}
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] leading-relaxed space-y-1.5">
+              <div className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] leading-relaxed space-y-1.5">
                 {appReconciliation.hasPaySlipConflict && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-2.5 flex items-start gap-2 text-[11px] leading-relaxed"
+                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-2.5 flex items-start gap-2 text-[11px] leading-relaxed"
                   >
                     <AlertTriangle
                       className="w-3.5 h-3.5 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
@@ -2465,7 +2465,7 @@ export const FinalSettlementPage: React.FC = () => {
                           return (
                             <div
                               key={u.monthYear}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] px-2.5 py-1.5 text-[10.5px]"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-[var(--bg-surface)] px-2.5 py-1.5 text-[10.5px]"
                             >
                               <span className="font-extrabold text-[var(--text-primary)]">
                                 {formatMonthYearLocalized(u.monthYear, language)}
@@ -2526,7 +2526,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {appReconciliation.unpaid.hasUnverifiedTargetBonusPolicy && (
                   <p
                     role="note"
-                    className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-300"
+                    className="rounded-control border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-300"
                   >
                     {t('settlement.targetBonusUnverifiedPolicyNote', {
                       amount: formatCurrencyBDT(
@@ -2544,7 +2544,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {appReconciliation.unpaid.festivalCompensationPendingDays > 0 && (
                   <p
                     role="note"
-                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#C85A00] dark:text-[#FFB36B]"
+                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#C85A00] dark:text-[#FFB36B]"
                   >
                     {t('settlement.festivalPendingDaysNote', {
                       days: formatNumberLocalized(
@@ -2564,7 +2564,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             {/* Auto Earned Leave Sub-Calculator (14-day / 18-day rule & 40d/60d cap) */}
-            <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
+            <div className="rounded-card glossy-subcard p-3.5 space-y-3">
               <div className="flex items-center gap-1.5 min-w-0">
                 <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
                 <p className="text-xs font-extrabold text-[var(--text-primary)]">
@@ -2577,7 +2577,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span className="block text-[10.5px] font-bold text-[var(--text-muted)]">
                   {t('settlement.leaveSourceLabel')}
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                <div className="grid grid-cols-3 gap-1 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
                   {(
                     [
                       ['hybrid', 'settlement.hybridWorkedBtn'],
@@ -2609,7 +2609,7 @@ export const FinalSettlementPage: React.FC = () => {
               {needsLegacyDivisorConfirmation && (
                 <div
                   role="note"
-                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
                 >
                   <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2666,7 +2666,7 @@ export const FinalSettlementPage: React.FC = () => {
               {needsLegacyCapConfirmation && (
                 <div
                   role="note"
-                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
                 >
                   <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2761,7 +2761,7 @@ export const FinalSettlementPage: React.FC = () => {
                 return (
                   <div
                     role="note"
-                    className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] space-y-1"
+                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] space-y-1"
                   >
                     {showUnverified && (
                       <>
@@ -3007,7 +3007,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </label>
 
                 {showVoluntaryLeaveBenefit && (
-                  <div className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/5 p-3 space-y-1.5">
+                  <div className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/5 p-3 space-y-1.5">
                     <label
                       htmlFor="settlement-voluntary-leave-benefit"
                       className="block text-[11px] font-bold text-[var(--text-secondary)] leading-snug"
@@ -3438,7 +3438,7 @@ export const FinalSettlementPage: React.FC = () => {
                     ? 'dirty'
                     : 'idle'
             }
-            className={`rounded-2xl glossy-hero text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
+            className={`rounded-card glossy-hero text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none ${
               calcPhase === 'calculating' || !isResultReadyAndFresh ? 'p-5 space-y-4' : ''
             } ${activeStep === 5 || isResultReadyAndFresh ? 'ring-1 ring-[#B8FF35]/45' : ''}`}
           >
@@ -3516,7 +3516,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3.5 pt-1">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#B8FF35]/30 bg-white/5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-[#B8FF35]/30 bg-white/5">
                     <BrandLogo size={30} glow />
                   </div>
                   <div className="min-w-0">
@@ -3531,7 +3531,7 @@ export const FinalSettlementPage: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="rounded-xl border border-white/15 bg-white/8 px-3.5 py-2.5 text-[11.5px] font-medium text-white/80 leading-relaxed">
+                <p className="rounded-control border border-white/15 bg-white/8 px-3.5 py-2.5 text-[11.5px] font-medium text-white/80 leading-relaxed">
                   {isDirtyAfterCalc
                     ? t('settlement.staleResultHint')
                     : t('settlement.awaitingHint')}
@@ -3571,9 +3571,9 @@ export const FinalSettlementPage: React.FC = () => {
           </motion.section>
 
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
-          <section className="rounded-2xl glossy-card p-5 space-y-3 print:hidden">
+          <section className="rounded-card glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">

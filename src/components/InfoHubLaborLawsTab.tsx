@@ -61,8 +61,8 @@ export const InfoHubLaborLawsTab: React.FC = () => {
 
       {/* Accordion List */}
       {filteredLaws.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center space-y-3">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+        <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center space-y-3">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
             <Scale className="h-6 w-6" aria-hidden="true" />
           </span>
           <p className="text-sm font-medium text-[var(--text-secondary)]">{t('infoHub.lawsEmpty')}</p>
@@ -86,7 +86,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
             return (
               <div
                 key={law.id}
-                className="rounded-2xl glossy-card overflow-hidden"
+                className="rounded-card glossy-card overflow-hidden"
               >
                 <button
                   type="button"
@@ -106,7 +106,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
                   <motion.span
                     animate={{ rotate: isOpen ? 180 : 0 }}
                     transition={{ duration: 0.2 }}
-                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl glossy-subcard text-[var(--text-secondary)]"
+                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control glossy-subcard text-[var(--text-secondary)]"
                     aria-hidden="true"
                   >
                     <ChevronDown className="h-4 w-4" />

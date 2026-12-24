@@ -313,7 +313,7 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
                         ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
                         : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
@@ -360,7 +360,7 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[42px] flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
                         ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
                         : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
@@ -394,7 +394,7 @@ export const AppShell: React.FC = () => {
                 <CalendarHeart className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-chip bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -470,7 +470,7 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
               }}
               className={({ isActive }) =>
-                `w-full min-h-[42px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[14px] tracking-tight transition-colors ${
+                `w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors ${
                   isActive
                     ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
                     : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
@@ -535,7 +535,7 @@ export const AppShell: React.FC = () => {
                 <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('profile.language')}</span>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+              <div className="grid grid-cols-2 gap-1 rounded-control p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
@@ -580,7 +580,7 @@ export const AppShell: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 {isInstalled ? (
-                  <div className="flex-1 min-w-0 min-h-[38px] rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-accent-neon">
+                  <div className="flex-1 min-w-0 min-h-[38px] rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-accent-neon">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.appInstalled')}</span>
                   </div>
@@ -637,7 +637,7 @@ export const AppShell: React.FC = () => {
 
       <div className="w-full min-h-screen relative bg-[var(--bg-canvas)] overflow-x-clip lg:grid lg:grid-cols-[292px_1fr] xl:grid-cols-[312px_1fr] lg:gap-6 lg:px-6 lg:py-6">
         {/* Desktop Navigation Rail */}
-        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-2xl glossy-card p-4 overflow-y-auto overscroll-contain">
+        <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] rounded-card glossy-card p-4 overflow-y-auto overscroll-contain">
           {renderSidebarContent(false)}
         </aside>
 
@@ -709,11 +709,11 @@ export const AppShell: React.FC = () => {
                 exit={{ opacity: 0, y: 8, scale: 0.97, pointerEvents: 'none' }}
                 transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 style={{ willChange: 'transform, opacity' }}
-                className="relative z-10 w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
+                className="relative z-10 w-full max-w-sm rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#232C25] flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#232C25] flex items-center justify-center shrink-0">
                       <Smartphone className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -732,11 +732,11 @@ export const AppShell: React.FC = () => {
 
                 <div className="space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
                   {!isIOS && (
-                    <div className="rounded-xl glossy-subcard p-3">
+                    <div className="rounded-control glossy-subcard p-3">
                       {t('nav.installGuideAndroid')}
                     </div>
                   )}
-                  <div className="rounded-xl glossy-subcard p-3">
+                  <div className="rounded-control glossy-subcard p-3">
                     {t('nav.installGuideIos')}
                   </div>
                 </div>
@@ -814,7 +814,7 @@ export const AppShell: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-xl active:scale-95 transition-colors ${
+                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control active:scale-95 transition-colors ${
                         isActive
                           ? 'text-[#B8FF35] dark:text-[#090D0A]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -827,7 +827,7 @@ export const AppShell: React.FC = () => {
                           <motion.span
                             layoutId="bottom-nav-active-pill"
                             transition={{ type: 'spring', stiffness: 640, damping: 38, mass: 0.7 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35]"
+                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-[#090D0A] dark:bg-[#B8FF35]"
                             aria-hidden="true"
                           />
                         )}
@@ -912,7 +912,7 @@ export const AppShell: React.FC = () => {
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{t('profile.contactUsDesc')}</p>
-          <div className="rounded-2xl glossy-subcard px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">
+          <div className="rounded-card glossy-subcard px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">
             {t('profile.supportEmailLabel')}
           </div>
           <Link
@@ -976,7 +976,7 @@ export const AppShell: React.FC = () => {
         onRestore={() => setShareSheetOpen(true)}
       >
         <div className="space-y-3">
-          <div className="rounded-2xl glossy-subcard px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
+          <div className="rounded-card glossy-subcard px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
             {typeof window !== 'undefined' ? window.location.origin : ''}
           </div>
 

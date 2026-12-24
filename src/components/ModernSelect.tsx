@@ -331,7 +331,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         <span className="min-w-0 flex-1 flex items-center gap-2">
           {selectedOption?.accent && (
             <span
-              className={`h-6 min-w-[26px] px-1.5 rounded-lg inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${selectedOption.accent.chipClass}`}
+              className={`h-6 min-w-[26px] px-1.5 rounded-chip inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${selectedOption.accent.chipClass}`}
               aria-hidden="true"
             >
               {selectedOption.accent.chipText}
@@ -391,7 +391,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                   zIndex: 140,
                   willChange: 'transform, opacity',
                 }}
-                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-lg overflow-hidden"
+                className="rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-lg overflow-hidden"
               >
                 {searchable && (
                   <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
@@ -515,7 +515,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                         >
                           {accent && (
                             <span
-                              className={`h-7 min-w-[30px] px-1.5 rounded-lg inline-flex items-center justify-center text-[11px] font-black tracking-tight shrink-0 tabular-nums ${accent.chipClass}`}
+                              className={`h-7 min-w-[30px] px-1.5 rounded-chip inline-flex items-center justify-center text-[11px] font-black tracking-tight shrink-0 tabular-nums ${accent.chipClass}`}
                               aria-hidden="true"
                             >
                               {accent.chipText}
@@ -532,7 +532,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               </span>
                               {opt.badge && (
                                 <span
-                                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 tabular-nums ${
+                                  className={`rounded-chip px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 tabular-nums ${
                                     accent
                                       ? accent.badgeClass
                                       : 'bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'

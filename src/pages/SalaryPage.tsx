@@ -417,7 +417,7 @@ export const SalaryPage: React.FC = () => {
 
         <div
           role="alert"
-          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-4 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-4 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-1">
@@ -462,7 +462,7 @@ export const SalaryPage: React.FC = () => {
         </div>
 
         {isEmptyMonthPreview && (
-          <div className="rounded-2xl glossy-card border-[#75E900]/35 dark:border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-card glossy-card border-[#75E900]/35 dark:border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <Info className="w-4 h-4 text-accent-neon shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-xs font-medium text-[var(--text-secondary)] leading-relaxed">
@@ -481,7 +481,7 @@ export const SalaryPage: React.FC = () => {
 
         {!activeSlipData.isLocked && activeMonthFestivalEval && activeMonthFestivalEval.records.length > 0 && (
           <div
-            className={`rounded-2xl glossy-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+            className={`rounded-card glossy-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
               festivalCompensationLoadStatus === 'load_failed'
                 ? 'border border-[#FF4545]/45'
                 : 'border border-[#B8FF35]/30'
@@ -596,7 +596,7 @@ export const SalaryPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-2xl glossy-card p-1 shrink-0">
+        <div className="flex items-center gap-0.5 rounded-card glossy-card p-1 shrink-0">
           <button
             type="button"
             onClick={() => setSelectedYear((y) => y - 1)}
@@ -626,7 +626,7 @@ export const SalaryPage: React.FC = () => {
           className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
@@ -641,7 +641,7 @@ export const SalaryPage: React.FC = () => {
           className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
               <BarChart3 className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
@@ -655,7 +655,7 @@ export const SalaryPage: React.FC = () => {
       {slipRecon.hasConflict && (
         <div
           role="alert"
-          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
@@ -773,7 +773,7 @@ export const SalaryPage: React.FC = () => {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                    className={`h-10 w-10 rounded-card flex items-center justify-center shrink-0 ${
                       row.hasConflict
                         ? 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FFB36B] border border-[#FF8A24]/45'
                         : row.isLocked || hasNet

@@ -341,7 +341,7 @@ export const LoginPage: React.FC = () => {
         <AuthHeroPanel />
 
         {/* Right Auth Card */}
-        <div className="rounded-[var(--radius-card)] glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
+        <div className="rounded-card glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {mode !== 'forgot' && mode !== 'recovery' && (
             <div className="grid grid-cols-2 gap-1 p-1 app-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
               <button

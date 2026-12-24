@@ -120,7 +120,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-2xl sm:mb-4 sm:rounded-2xl glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-sheet sm:mb-4 sm:rounded-sheet glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
               onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
@@ -154,7 +154,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             </div>
 
             {showIOSSteps ? (
-              <div className="mt-4 space-y-3 rounded-2xl glossy-subcard p-3.5">
+              <div className="mt-4 space-y-3 rounded-card glossy-subcard p-3.5">
                 <p className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                   <Share className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
                   <span>{t('common.installIosStep1')}</span>

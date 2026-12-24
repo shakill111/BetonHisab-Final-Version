@@ -58,11 +58,11 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#B8FF35]/15 text-[#B8FF35]"
+            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#B8FF35]/15 text-[#B8FF35]"
             aria-hidden="true"
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -95,11 +95,11 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F59E0B]/40 bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#F59E0B]/40 bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#FBBF24]"
+            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#F59E0B]/15 text-[#FBBF24]"
             aria-hidden="true"
           >
             <AlertTriangle className="h-4 w-4" />
@@ -160,11 +160,11 @@ export const PWAUpdateBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
     >
       <div className="flex items-start gap-3">
         <span
-          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
             isUpdateFailed
               ? 'bg-[#FF4545]/15 text-[#FF4545]'
               : 'bg-[#B8FF35]/15 text-[#B8FF35]'

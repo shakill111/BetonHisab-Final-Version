@@ -441,7 +441,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'migration_pending' && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
           >
             <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -453,7 +453,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'load_failed' && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs space-y-2"
+            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs space-y-2"
           >
             <div className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
@@ -481,7 +481,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {legacyNeedsConfirmation && (
           <div
             role="status"
-            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
           >
             <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -491,7 +491,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         )}
 
         {/* Festival Duty Date & Derived Preceding Month */}
-        <div className="rounded-2xl glossy-subcard p-3.5 space-y-3">
+        <div className="rounded-card glossy-subcard p-3.5 space-y-3">
           {activeFestivalDates.length > 0 && (
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-[var(--text-secondary)]">
@@ -546,7 +546,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {hasAttendanceConflict && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
@@ -564,7 +564,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {prevMonthConflict && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
@@ -583,7 +583,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         )}
 
         {/* Section 119(1) Statutory Wage Inputs */}
-        <div className="rounded-2xl glossy-card p-3.5 space-y-3">
+        <div className="rounded-card glossy-card p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
               {t('festivalComp.statutorySectionTitle')}
@@ -636,13 +636,13 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Dearness Allowance (DA) */}
-          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[var(--text-primary)]">
                 {t('festivalComp.daLabel')}
               </span>
               <span
-                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(daStatus))}
               </span>
@@ -694,13 +694,13 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Ad-hoc / Interim Wage */}
-          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[var(--text-primary)]">
                 {t('festivalComp.adhocLabel')}
               </span>
               <span
-                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(adhocStatus))}
               </span>
@@ -752,7 +752,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Statutory Food-Grain Proviso */}
-          <div className="rounded-xl bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <span className="text-[11px] font-bold text-[var(--text-primary)] block leading-snug">
@@ -763,7 +763,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 </span>
               </div>
               <span
-                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
               >
                 {t(getFoodGrainBadgeKey(foodGrainStatus))}
               </span>
@@ -814,7 +814,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit User Verification Attestation */}
-          <label className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] p-3 cursor-pointer">
+          <label className="flex items-start gap-2.5 rounded-control border border-[var(--border-subtle)] p-3 cursor-pointer">
             <input
               id="fci-attest-toggle"
               type="checkbox"
@@ -848,7 +848,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         </div>
 
         {/* Separate Manual / Company-Confirmed Amount */}
-        <div className="rounded-2xl glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
+        <div className="rounded-card glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
           <div>
             <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
               {t('festivalComp.manualSectionTitle')}
@@ -894,7 +894,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         </div>
 
         {/* Transparent Live Calculation Preview */}
-        <div className="rounded-2xl glossy-hero p-4 space-y-2.5 text-white">
+        <div className="rounded-card glossy-hero p-4 space-y-2.5 text-white">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
               {hasAttendanceConflict ? (
@@ -980,7 +980,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {formErrors.length > 0 && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 space-y-1 text-xs"
+            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 space-y-1 text-xs"
           >
             {formErrors.map((code) => (
               <p key={code} className="text-[#FF4545] font-semibold">

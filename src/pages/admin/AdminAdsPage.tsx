@@ -221,7 +221,7 @@ export const AdminAdsPage: React.FC = () => {
                 onChange={(e) => setMaxFreq(Number(e.target.value))}
               />
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#232329] bg-[#0F0F12] px-3 py-2 h-[38px]">
+            <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 py-2 h-[38px]">
               <span className="text-xs text-[#A1A1AA] truncate">{isBn ? 'ডেমো মোডে দেখান' : 'Show in Demo Mode'}</span>
               <AdminToggle checked={showInDemo} onChange={(v) => setShowInDemo(v)} label="Show in demo" />
             </div>
@@ -318,7 +318,7 @@ export const AdminAdsPage: React.FC = () => {
                     type="button"
                     aria-label={isBn ? 'মুছুন' : 'Delete placement'}
                     onClick={() => setDeleteTarget(ad)}
-                    className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                    className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

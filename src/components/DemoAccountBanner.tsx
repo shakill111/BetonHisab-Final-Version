@@ -36,10 +36,10 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
     return (
       <section
         aria-label={t('demo.stripTitle')}
-        className="mb-3.5 rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/[0.07] dark:bg-[#FF8A24]/[0.08] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        className="mb-3.5 rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/[0.07] dark:bg-[#FF8A24]/[0.08] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
       >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-          <span className="h-8 w-8 rounded-lg bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <span className="h-8 w-8 rounded-control bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <Eye className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -68,10 +68,10 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
   return (
     <section
       aria-label={t('demo.bannerTitle')}
-      className="rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3"
+      className="rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3"
     >
       <div className="flex items-start gap-3">
-        <span className="h-10 w-10 rounded-xl bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 mt-0.5">
+        <span className="h-10 w-10 rounded-control bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0 mt-0.5">
           <Eye className="w-5 h-5" aria-hidden="true" />
         </span>
 

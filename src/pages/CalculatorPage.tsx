@@ -485,7 +485,7 @@ export const CalculatorPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
             aria-hidden="true"
           >
             <Calculator className="h-5 w-5" />
@@ -506,7 +506,7 @@ export const CalculatorPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('calculator.ruleBadge')}</span>
         </span>
@@ -516,7 +516,7 @@ export const CalculatorPage: React.FC = () => {
       <div
         role="tablist"
         aria-label={t('calculator.title')}
-        className="grid grid-cols-2 gap-1 rounded-2xl glossy-subcard p-1"
+        className="grid grid-cols-2 gap-1 rounded-card glossy-subcard p-1"
       >
         {(['daily', 'monthly'] as CalcMode[]).map((item) => {
           const active = mode === item;
@@ -537,7 +537,7 @@ export const CalculatorPage: React.FC = () => {
                 <motion.span
                   layoutId="calculator-mode-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-xl bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
+                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
               )}
@@ -557,9 +557,9 @@ export const CalculatorPage: React.FC = () => {
       {/* Main Responsive Calculator Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
-        <section className="lg:col-span-7 rounded-2xl glossy-card p-5 space-y-4">
+        <section className="lg:col-span-7 rounded-card glossy-card p-5 space-y-4">
           {/* Wage Schedule Reference & Switcher */}
-          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5 space-y-2">
+          <div className="rounded-card glossy-subcard px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t('calculator.schedulePreset')}
@@ -567,8 +567,8 @@ export const CalculatorPage: React.FC = () => {
               <span
                 className={
                   isDraftWageScheduleId(scheduleId)
-                    ? 'shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 tabular-nums'
-                    : 'shrink-0 rounded-lg border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums'
+                    ? 'shrink-0 rounded-control border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 tabular-nums'
+                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums'
                 }
               >
                 {isDraftWageScheduleId(scheduleId)
@@ -642,7 +642,7 @@ export const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Hourly OT Rate Bar */}
-          <div className="rounded-2xl glossy-subcard p-3.5 space-y-2.5">
+          <div className="rounded-card glossy-subcard p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-1.5">
@@ -813,7 +813,7 @@ export const CalculatorPage: React.FC = () => {
                 />
 
                 {/* Duty window readout synced with Daily Log */}
-                <div className="mt-2 rounded-xl border border-[#75E900]/30 dark:border-[#B8FF35]/25 bg-[#75E900]/8 dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                <div className="mt-2 rounded-control border border-[#75E900]/30 dark:border-[#B8FF35]/25 bg-[#75E900]/8 dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {t('dailyLog.shiftScheduleLine', { endTime: dailySummary.shiftEndTimeLabel })}
@@ -835,7 +835,7 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-8 w-8 rounded-control border flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
                           ? 'bg-[#090D0A] text-[#B8FF35] border-[#263329]'
                           : 'bg-[var(--bg-surface)] text-accent-neon border-[var(--border-subtle)]'
@@ -883,7 +883,7 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-8 w-8 rounded-control border flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
                           ? 'bg-[#FF8A24] text-[#090D0A] border-[#E37412]'
                           : 'bg-[#FF8A24]/10 text-[#A64700] dark:text-[#FFA754] border-[#FF8A24]/25'
@@ -1124,7 +1124,7 @@ export const CalculatorPage: React.FC = () => {
               {!monthlyPreview.valid && monthlyValidationMessages.length > 0 && (
                 <div
                   role="alert"
-                  className="col-span-2 rounded-2xl border border-[#FF5C5C]/45 bg-[#FF5C5C]/12 px-3.5 py-2.5 text-xs text-[#C62828] dark:text-[#FF8F8F] flex items-start gap-2"
+                  className="col-span-2 rounded-card border border-[#FF5C5C]/45 bg-[#FF5C5C]/12 px-3.5 py-2.5 text-xs text-[#C62828] dark:text-[#FF8F8F] flex items-start gap-2"
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-0.5">
@@ -1141,7 +1141,7 @@ export const CalculatorPage: React.FC = () => {
         </section>
 
         {/* Right: Live Result Hero Card */}
-        <section className="lg:col-span-5 rounded-2xl glossy-hero text-white p-5 space-y-4">
+        <section className="lg:col-span-5 rounded-card glossy-hero text-white p-5 space-y-4">
           {mode === 'daily' ? (
             <>
               <div className="relative z-10">
@@ -1182,7 +1182,7 @@ export const CalculatorPage: React.FC = () => {
               {!dailyValidation.valid && dailyValidationMessages.length > 0 && (
                 <div
                   role="alert"
-                  className="relative z-10 rounded-2xl border border-[#FF5C5C]/45 bg-[#FF5C5C]/20 px-3.5 py-2.5 text-xs text-[#FFD1D1] flex items-start gap-2"
+                  className="relative z-10 rounded-card border border-[#FF5C5C]/45 bg-[#FF5C5C]/20 px-3.5 py-2.5 text-xs text-[#FFD1D1] flex items-start gap-2"
                 >
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-0.5">
@@ -1318,7 +1318,7 @@ export const CalculatorPage: React.FC = () => {
         className="w-full min-h-[52px] rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+          <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
           <span className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] truncate">

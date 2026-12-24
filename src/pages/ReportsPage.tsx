@@ -100,7 +100,7 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
         : labels.estimated;
 
   return (
-    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
+    <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
         <span className="font-extrabold text-[var(--text-primary)]">{row.monthFull}</span>
         <span
@@ -169,7 +169,7 @@ const BreakdownTooltip: React.FC<BreakdownTooltipProps> = ({ active, payload, la
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-2xl glossy-card px-3.5 py-2.5 shadow-xl text-xs border border-[#75E900]/35 dark:border-[#B8FF35]/30">
+    <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs border border-[#75E900]/35 dark:border-[#B8FF35]/30">
       <p className="font-extrabold text-[var(--text-primary)]">{item.name}</p>
       <p className="mt-1 font-extrabold text-accent-neon tabular-nums">
         {formatCurrencyBDT(item.value, language, 0)} (
@@ -338,7 +338,7 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between gap-2 sm:justify-end shrink-0">
-          <div className="flex items-center gap-0.5 rounded-2xl glossy-card p-1">
+          <div className="flex items-center gap-0.5 rounded-card glossy-card p-1">
             <button
               type="button"
               onClick={() => {
@@ -382,7 +382,7 @@ export const ReportsPage: React.FC = () => {
       {report.hasPaySlipConflict && (
         <div
           role="alert"
-          className="rounded-2xl border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle
             className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
@@ -408,7 +408,7 @@ export const ReportsPage: React.FC = () => {
       {(report.uncertainOtDaysCount > 0 ||
         report.festivalCompensationPendingDaysTotal > 0 ||
         report.targetBonusUnverifiedTotal > 0) && (
-        <div className="rounded-2xl border border-[#FF8A24]/35 bg-[#FF8A24]/8 px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#C85A00] dark:text-[#FFB36B] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <div className="rounded-card border border-[#FF8A24]/35 bg-[#FF8A24]/8 px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#C85A00] dark:text-[#FFB36B] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
           {report.uncertainOtDaysCount > 0 && (
             <span>
               {t('reports.uncertainOtNote', {
@@ -444,13 +444,13 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalEarnedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -470,13 +470,13 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, delay: 0.05, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl glossy-card p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card glossy-card p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalOtLabel')}
             </span>
-            <span className="h-8 w-8 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -497,13 +497,13 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, delay: 0.1, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalBonusesLabel')}
             </span>
-            <span className="h-8 w-8 rounded-lg bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-control bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
               <Award className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -528,12 +528,12 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="lg:col-span-2 rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
+          className="lg:col-span-2 rounded-card glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.monthlyEarningsTitle')}</span>
@@ -544,22 +544,22 @@ export const ReportsPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {peakMonth && (
-                <span className="inline-flex items-center gap-1 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold tabular-nums">
                   <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>
                     {peakMonth.monthShort}: {formatCompactTaka(peakMonth.netSalary, language)}
                   </span>
                 </span>
               )}
-              <span className="rounded-xl glossy-subcard px-2.5 py-1 text-[11px] font-extrabold text-[var(--text-muted)] tabular-nums">
+              <span className="rounded-control glossy-subcard px-2.5 py-1 text-[11px] font-extrabold text-[var(--text-muted)] tabular-nums">
                 {localizedYear}
               </span>
             </div>
           </div>
 
           {!report.hasAnyData ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <CalendarDays className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -662,12 +662,12 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
+          className="rounded-card glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.otTrendsTitle')}</span>
@@ -677,7 +677,7 @@ export const ReportsPage: React.FC = () => {
               </p>
             </div>
             {peakOtMonth && (
-              <span className="rounded-xl border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
+              <span className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
                 {peakOtMonth.monthShort}: {formatNumberLocalized(peakOtMonth.otHours, language, 1)}{' '}
                 {t('attendance.hoursSuffix')}
               </span>
@@ -685,8 +685,8 @@ export const ReportsPage: React.FC = () => {
           </div>
 
           {!report.hasOtData ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <Clock className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -769,11 +769,11 @@ export const ReportsPage: React.FC = () => {
         <motion.section
           variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
           transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-          className="rounded-2xl glossy-card p-4 sm:p-5 min-w-0"
+          className="rounded-card glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
@@ -784,8 +784,8 @@ export const ReportsPage: React.FC = () => {
           </div>
 
           {!report.hasAnyData || pieSlices.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                 <PieChartIcon className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">

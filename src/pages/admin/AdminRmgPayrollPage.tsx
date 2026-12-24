@@ -463,7 +463,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       type="button"
                       aria-label={isBn ? 'মুছুন' : 'Delete company'}
                       onClick={() => setDeleteTarget({ kind: 'company', id: c.id, label: c.name })}
-                      className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -553,7 +553,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete designation'}
                         onClick={() => setDeleteTarget({ kind: 'designation', id: d.id, label: d.label_en })}
-                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -573,7 +573,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {WAGE_SCHEDULE_REGISTRY.map((sch) => (
-                <div key={sch.id} className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5 text-xs space-y-1">
+                <div key={sch.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 text-xs space-y-1">
                   <p className="text-[13px] font-medium text-[#F4F4F5]">{sch.id} ({sch.year})</p>
                   <p className="text-[#A1A1AA]">Status: {sch.legal_status} · Category: {sch.employment_category}</p>
                   <p className="text-[#71717A]">Effective: {sch.effective_from || 'Pending / Draft'}</p>
@@ -831,7 +831,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete holiday'}
                         onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
-                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

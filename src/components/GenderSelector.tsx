@@ -126,7 +126,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
     <div
       role="radiogroup"
       aria-label={ariaLabel ?? t('profile.genderLabel')}
-      className={`grid grid-cols-2 gap-2.5 rounded-2xl transition-all ${
+      className={`grid grid-cols-2 gap-2.5 rounded-card transition-all ${
         hasError ? 'ring-2 ring-[#FF4545]/35 p-0.5' : ''
       }`}
     >
@@ -150,7 +150,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition-colors ${
                   active
                     ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-[#B8FF35]'
                     : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)]'

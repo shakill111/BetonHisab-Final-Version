@@ -68,7 +68,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
         <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">{t('holidayComp.subtitle')}</p>
 
         {/* Live Progress Card */}
-        <div className="rounded-2xl glossy-hero p-4 space-y-3">
+        <div className="rounded-card glossy-hero p-4 space-y-3">
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-bold text-white">
               <CalendarHeart className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
@@ -161,7 +161,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               {adjustmentDates.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-xl glossy-subcard px-3 py-2 flex items-center justify-between text-xs"
+                  className="rounded-control glossy-subcard px-3 py-2 flex items-center justify-between text-xs"
                 >
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] tabular-nums">
                     <CheckCircle2 className="w-3.5 h-3.5 text-accent-neon" aria-hidden="true" />

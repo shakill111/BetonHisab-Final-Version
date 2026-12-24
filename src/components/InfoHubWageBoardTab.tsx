@@ -31,10 +31,10 @@ export const InfoHubWageBoardTab: React.FC = () => {
   return (
     <div className="space-y-3.5">
       {/* Official Source & Legal Verification Metadata Card */}
-      <section className="rounded-2xl glossy-card p-4 sm:p-5 space-y-3">
+      <section className="rounded-card glossy-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+            className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-extrabold ${
               isVerifiedGazette
                 ? 'border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
                 : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
@@ -72,7 +72,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           </div>
         </div>
 
-        <p className="rounded-xl border border-[#75E900]/30 bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
+        <p className="rounded-control border border-[#75E900]/30 bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
           {language === 'bn'
             ? `বর্তমানে আইনত কার্যকর গেজেট: ${active2023Meta.label_bn} (কার্যকর ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)})।`
             : `Currently legally effective gazette: ${active2023Meta.label_en} (effective ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)}).`}
@@ -104,12 +104,12 @@ export const InfoHubWageBoardTab: React.FC = () => {
       </section>
 
       {/* Financial Wage Table */}
-      <section className="rounded-2xl glossy-card overflow-hidden">
+      <section className="rounded-card glossy-card overflow-hidden">
         <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-5 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
                 aria-hidden="true"
               >
                 <FileSpreadsheet className="h-5 w-5" />
@@ -130,7 +130,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="rounded-lg border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
+            <span className="rounded-control border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
               {t('infoHub.estimatedSplitBadge')}
             </span>
           </div>
@@ -216,7 +216,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
         </div>
       </section>
 
-      <p className="rounded-2xl glossy-card px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
+      <p className="rounded-card glossy-card px-4 py-3 text-xs text-[var(--text-secondary)] leading-relaxed">
         {t('infoHub.wageBoardNote2026')}
       </p>
     </div>

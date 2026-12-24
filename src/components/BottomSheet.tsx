@@ -119,7 +119,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="relative z-10 flex w-full max-w-md max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl pb-[env(safe-area-inset-bottom)]"
+            className="relative z-10 flex w-full max-w-md max-h-[90dvh] flex-col overflow-hidden rounded-t-sheet sm:rounded-sheet border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl pb-[env(safe-area-inset-bottom)]"
           >
             <div
               onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
