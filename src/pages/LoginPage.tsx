@@ -347,7 +347,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[40px] rounded-[calc(var(--radius-control)-3px)] text-sm transition-colors ${
+                className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
                   mode === 'login'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -358,7 +358,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[40px] rounded-[calc(var(--radius-control)-3px)] text-sm transition-colors ${
+                className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
                   mode === 'signup'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -478,7 +478,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2"
+                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signInBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -687,7 +687,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2"
+                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signUpBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -758,7 +758,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold"
+                  className="btn-md w-full liquid-neon-btn px-4 py-2.5"
                 >
                   {t('auth.sendResetBtn')}
                 </button>
@@ -795,7 +795,7 @@ export const LoginPage: React.FC = () => {
                       setSearchParams({}, { replace: true });
                       switchMode('forgot');
                     }}
-                    className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold"
+                    className="btn-md w-full liquid-neon-btn px-4 py-2.5"
                   >
                     {t('auth.sendResetBtn')}
                   </button>
@@ -919,7 +919,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={submitting || !isPasswordRecovery}
-                      className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold disabled:opacity-60"
+                      className="btn-md w-full liquid-neon-btn px-4 py-2.5 disabled:opacity-60"
                     >
                       {t('auth.updatePasswordBtn')}
                     </button>
@@ -948,7 +948,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleGoogleAuth}
-                  className="w-full min-h-[46px] app-btn-secondary px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2.5"
+                  className="btn-md w-full app-btn-secondary px-4 py-2.5 flex items-center justify-center gap-2.5"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -975,7 +975,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleQuickDemoWorker}
-                  className="w-full min-h-[46px] app-btn-dark px-3 py-2 text-[13px] font-bold flex items-center justify-center gap-1.5"
+                  className="btn-md w-full app-btn-dark px-3 py-2 flex items-center justify-center gap-1.5"
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('auth.demoWorkerBtn')}</span>

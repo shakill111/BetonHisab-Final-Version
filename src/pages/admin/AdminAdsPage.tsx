@@ -172,7 +172,7 @@ export const AdminAdsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadData()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -229,7 +229,7 @@ export const AdminAdsPage: React.FC = () => {
               type="button"
               disabled={busy}
               onClick={() => void persistAdsConfig()}
-              className="admin-secondary-btn inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5 text-xs font-medium"
+              className="admin-secondary-btn inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{isBn ? 'নীতি সংরক্ষণ' : 'Save Policy'}</span>
@@ -264,11 +264,11 @@ export const AdminAdsPage: React.FC = () => {
             </label>
             <div className="flex items-center gap-2">
               {form.id && (
-                <button type="button" onClick={resetForm} className="admin-secondary-btn px-3.5 py-2 text-xs font-medium">
+                <button type="button" onClick={resetForm} className="admin-secondary-btn px-3.5 py-2">
                   {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
               )}
-              <button type="submit" disabled={busy || !form.title.trim() || !form.target_url.trim()} className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+              <button type="submit" disabled={busy || !form.title.trim() || !form.target_url.trim()} className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2">
                 <Plus className="h-3.5 w-3.5" />
                 <span>{form.id ? (isBn ? 'আপডেট করুন' : 'Update Placement') : (isBn ? 'যোগ করুন' : 'Add Placement')}</span>
               </button>
@@ -309,7 +309,7 @@ export const AdminAdsPage: React.FC = () => {
                         is_active: ad.is_active,
                       })
                     }
-                    className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                    className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                   >
                     <Pencil className="h-3 w-3" />
                     <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>

@@ -345,7 +345,7 @@ export const AdminConfirmDialog: React.FC<{
                 type="button"
                 disabled={busy}
                 onClick={onCancel}
-                className="admin-secondary-btn px-3.5 py-2 text-[13px] font-medium whitespace-nowrap"
+                className="admin-secondary-btn px-3.5 py-2 whitespace-nowrap"
               >
                 {cancelLabel}
               </button>
@@ -353,7 +353,7 @@ export const AdminConfirmDialog: React.FC<{
                 type="button"
                 disabled={busy || (requireReason && !reason.trim())}
                 onClick={() => onConfirm(reason.trim())}
-                className={`rounded-[var(--admin-radius-control)] px-3.5 py-2 text-[13px] font-medium text-white transition-colors whitespace-nowrap disabled:opacity-50 ${
+                className={`btn-xs rounded-[var(--admin-radius-control)] px-3.5 py-2 text-white transition-colors whitespace-nowrap disabled:opacity-50 ${
                   danger
                     ? 'bg-[#E5484D] hover:bg-[#EE5B60]'
                     : 'bg-[#3B82F6] hover:bg-[#2563EB]'

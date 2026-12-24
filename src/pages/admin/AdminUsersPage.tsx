@@ -399,7 +399,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                           onClick={() =>
                             setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
                           }
-                          className={`rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 transition-colors ${
                             u.is_banned
                               ? 'border-[#30A46C]/30 bg-[#30A46C]/10 text-[#5DC491] hover:bg-[#30A46C]/18'
                               : 'border-[#E5484D]/30 bg-[#E5484D]/10 text-[#F27E82] hover:bg-[#E5484D]/18'
@@ -532,7 +532,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                     onClick={() =>
                       setConfirmState({ open: true, target: selected, nextBanned: !selected.is_banned })
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] px-3 py-2 text-xs font-medium text-white transition-colors ${
+                    className={`btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] px-3 py-2 text-white transition-colors ${
                       selected.is_banned ? 'bg-[#30A46C] hover:bg-[#2B9361]' : 'bg-[#E5484D] hover:bg-[#EE5B60]'
                     }`}
                   >

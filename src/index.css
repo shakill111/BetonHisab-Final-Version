@@ -20,6 +20,25 @@
   --radius-card: 14px;
   --radius-sheet: 16px;
   --radius-chip: 6px;
+
+  /* Centralized Button Scale Tokens — edit here to update all buttons app-wide */
+  --btn-h-lg: 50px;
+  --btn-h-md: 44px;
+  --btn-h-sm: 38px;
+  --btn-h-xs: 32px;
+
+  --btn-text-lg: 0.9375rem;
+  --btn-text-md: 0.875rem;
+  --btn-text-sm: 0.8125rem;
+  --btn-text-xs: 0.75rem;
+
+  --btn-weight: 700;
+  --btn-weight-sm: 600;
+
+  --btn-icon-lg: 19px;
+  --btn-icon-md: 17px;
+  --btn-icon-sm: 15px;
+  --btn-icon-xs: 13px;
 }
 
 :root {
@@ -237,11 +256,13 @@
 }
 
 .app-btn-secondary {
-  min-height: 44px;
+  min-height: var(--btn-h-md);
   border-radius: var(--radius-control);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface-2);
   color: var(--text-primary);
+  font-size: var(--btn-text-md);
+  font-weight: var(--btn-weight);
   transition: border-color 120ms ease, background-color 120ms ease, transform 60ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -255,11 +276,13 @@
 }
 
 .app-btn-dark {
-  min-height: 44px;
+  min-height: var(--btn-h-md);
   border-radius: var(--radius-control);
   border: 1px solid #28312A;
   background-color: #090D0A;
   color: #B8FF35;
+  font-size: var(--btn-text-md);
+  font-weight: var(--btn-weight);
   transition: border-color 120ms ease, background-color 120ms ease, transform 60ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -274,6 +297,61 @@
 
 .app-btn-dark:active:not(:disabled) {
   transform: scale(0.985);
+}
+
+/* Unified Button Category Primitives (unlayered so tokens stay consistent app-wide) */
+.btn-lg {
+  min-height: var(--btn-h-lg);
+  font-size: var(--btn-text-lg);
+  font-weight: var(--btn-weight);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.btn-lg > svg {
+  width: var(--btn-icon-lg);
+  height: var(--btn-icon-lg);
+  stroke-width: 2.15;
+}
+
+.btn-md {
+  min-height: var(--btn-h-md);
+  font-size: var(--btn-text-md);
+  font-weight: var(--btn-weight);
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+
+.btn-md > svg {
+  width: var(--btn-icon-md);
+  height: var(--btn-icon-md);
+  stroke-width: 2.1;
+}
+
+.btn-sm {
+  min-height: var(--btn-h-sm);
+  font-size: var(--btn-text-sm);
+  font-weight: var(--btn-weight-sm);
+  line-height: 1.2;
+}
+
+.btn-sm > svg {
+  width: var(--btn-icon-sm);
+  height: var(--btn-icon-sm);
+  stroke-width: 2;
+}
+
+.btn-xs {
+  min-height: var(--btn-h-xs);
+  font-size: var(--btn-text-xs);
+  font-weight: var(--btn-weight-sm);
+  line-height: 1.2;
+}
+
+.btn-xs > svg {
+  width: var(--btn-icon-xs);
+  height: var(--btn-icon-xs);
+  stroke-width: 2;
 }
 
 @layer components {
@@ -559,11 +637,20 @@
 }
 
 .admin-theme .admin-primary-btn {
+  min-height: var(--btn-h-xs);
   background-color: var(--admin-red);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--admin-radius-control);
+  font-size: var(--btn-text-xs);
+  font-weight: var(--btn-weight-sm);
+  line-height: 1.2;
   transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.admin-theme .admin-primary-btn > svg {
+  width: var(--btn-icon-xs);
+  height: var(--btn-icon-xs);
 }
 
 .admin-theme .admin-primary-btn:hover:not(:disabled) {
@@ -580,11 +667,20 @@
 }
 
 .admin-theme .admin-secondary-btn {
+  min-height: var(--btn-h-xs);
   background-color: var(--admin-card);
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-control);
+  font-size: var(--btn-text-xs);
+  font-weight: var(--btn-weight-sm);
+  line-height: 1.2;
   transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.admin-theme .admin-secondary-btn > svg {
+  width: var(--btn-icon-xs);
+  height: var(--btn-icon-xs);
 }
 
 .admin-theme .admin-secondary-btn:hover:not(:disabled) {

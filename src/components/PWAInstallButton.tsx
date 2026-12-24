@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="w-full min-h-[46px] flex items-center justify-center gap-2 liquid-neon-btn px-4 py-2.5 text-sm font-bold"
+        className="btn-md w-full flex items-center justify-center gap-2 liquid-neon-btn px-4 py-2.5"
       >
         <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="whitespace-nowrap">{t('profile.installApp')}</span>
@@ -39,7 +39,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="w-full min-h-[46px] flex items-center justify-center gap-2 app-btn-secondary px-4 py-2.5 text-sm font-semibold"
+          className="btn-md w-full flex items-center justify-center gap-2 app-btn-secondary px-4 py-2.5"
         >
           <Smartphone className="w-4 h-4 shrink-0 text-accent-neon" aria-hidden="true" />
           <span className="whitespace-nowrap">{t('profile.installIos')}</span>
@@ -66,7 +66,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[46px] app-btn-dark py-2.5 text-sm font-bold"
+                className="btn-md mt-5 w-full app-btn-dark py-2.5"
               >
                 {t('common.close')}
               </button>

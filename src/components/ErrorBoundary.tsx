@@ -79,7 +79,7 @@ export class ErrorBoundary extends React.Component<
               onClick={() => {
                 void this.handleReload();
               }}
-              className="min-h-[46px] liquid-neon-btn px-4 text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              className="btn-md liquid-neon-btn px-4 inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>{reloadLabel}</span>
@@ -89,7 +89,7 @@ export class ErrorBoundary extends React.Component<
               onClick={() => {
                 window.location.href = '/';
               }}
-              className="min-h-[46px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-bold text-[var(--text-primary)] hover:opacity-90 active:scale-[0.98] transition-transform inline-flex items-center justify-center gap-2"
+              className="btn-md rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-[var(--text-primary)] hover:opacity-90 active:scale-[0.98] transition-transform inline-flex items-center justify-center gap-2"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
               <span>{homeLabel}</span>

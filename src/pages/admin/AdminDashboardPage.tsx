@@ -141,7 +141,7 @@ export const AdminDashboardPage: React.FC = () => {
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>

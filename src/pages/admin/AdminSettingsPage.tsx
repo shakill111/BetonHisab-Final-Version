@@ -149,7 +149,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           <button
             type="button"
             onClick={() => void loadData()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -411,7 +411,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   setDraft({ ...(settingsMap[tab]?.value ?? {}) });
                   setDirty(false);
                 }}
-                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{isBn ? 'বাতিল' : 'Reset'}</span>
@@ -420,7 +420,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 type="button"
                 disabled={!dirty || saving}
                 onClick={() => void handleSave()}
-                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'সংরক্ষণ করুন' : 'Save Changes'}</span>

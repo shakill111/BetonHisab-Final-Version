@@ -127,7 +127,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
           <button
             type="button"
             onClick={() => void loadTickets()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -266,7 +266,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSaveTicket()}
-                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{busy ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : (isBn ? 'উত্তর সংরক্ষণ' : 'Save Response')}</span>
@@ -290,7 +290,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   <button
                     type="submit"
                     disabled={busy || !newNote.trim()}
-                    className="admin-secondary-btn px-3.5 text-xs font-medium shrink-0"
+                    className="admin-secondary-btn px-3.5 shrink-0"
                   >
                     {isBn ? 'যোগ' : 'Add'}
                   </button>

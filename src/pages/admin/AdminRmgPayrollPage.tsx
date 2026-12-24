@@ -379,7 +379,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           <button
             type="button"
             onClick={() => void loadTab()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -420,11 +420,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </select>
               <div className="flex gap-2">
                 {companyForm.id && (
-                  <button type="button" onClick={resetCompanyForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                  <button type="button" onClick={resetCompanyForm} className="admin-secondary-btn px-3 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
                 )}
-                <button type="submit" disabled={busy || !companyForm.name.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium">
+                <button type="submit" disabled={busy || !companyForm.name.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2">
                   <Plus className="h-3.5 w-3.5" />
                   <span>{companyForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
                 </button>
@@ -454,7 +454,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                           min_wage_grade: c.min_wage_grade || 'Grade 4',
                         })
                       }
-                      className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                      className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                     >
                       <Pencil className="h-3 w-3" />
                       <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
@@ -497,11 +497,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               <input className="admin-input" placeholder="বিভাগ (বাংলা)" value={desForm.category_bn} onChange={(e) => setDesForm((p) => ({ ...p, category_bn: e.target.value }))} />
               <div className="flex gap-2">
                 {desForm.id && (
-                  <button type="button" onClick={resetDesForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                  <button type="button" onClick={resetDesForm} className="admin-secondary-btn px-3 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
                 )}
-                <button type="submit" disabled={busy || !desForm.designation_code.trim() || !desForm.label_en.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium">
+                <button type="submit" disabled={busy || !desForm.designation_code.trim() || !desForm.label_en.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2">
                   <Plus className="h-3.5 w-3.5" />
                   <span>{desForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'সংরক্ষণ' : 'Save')}</span>
                 </button>
@@ -544,7 +544,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                             is_active: d.is_active,
                           })
                         }
-                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
                         <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>
@@ -619,10 +619,10 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                   <input className="admin-input" value={gradeReason} onChange={(e) => setGradeReason(e.target.value)} placeholder="e.g. Gazette update" />
                 </LabeledInput>
                 <div className="sm:col-span-2 lg:col-span-4 flex gap-2 justify-end pt-1">
-                  <button type="button" onClick={() => setEditingGrade(null)} className="admin-secondary-btn px-3.5 py-2 text-xs font-medium">
+                  <button type="button" onClick={() => setEditingGrade(null)} className="admin-secondary-btn px-3.5 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
-                  <button type="submit" disabled={busy || !gradeReason.trim()} className="admin-primary-btn px-3.5 py-2 text-xs font-medium">
+                  <button type="submit" disabled={busy || !gradeReason.trim()} className="admin-primary-btn px-3.5 py-2">
                     {isBn ? 'রেফারেন্স সংরক্ষণ' : 'Save Reference'}
                   </button>
                 </div>
@@ -673,7 +673,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                               setEditingGrade({ ...g });
                               setGradeReason('');
                             }}
-                            className="admin-secondary-btn px-2.5 py-1 text-xs font-medium"
+                            className="admin-secondary-btn px-2.5 py-1"
                           >
                             {isBn ? 'সম্পাদনা' : 'Edit'}
                           </button>
@@ -734,7 +734,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 <button
                   type="button"
                   onClick={handleExportHolidays}
-                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>CSV</span>
@@ -760,11 +760,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 </label>
                 <div className="flex gap-1.5">
                   {holForm.id && (
-                    <button type="button" onClick={resetHolForm} className="admin-secondary-btn px-2.5 py-2 text-xs font-medium">
+                    <button type="button" onClick={resetHolForm} className="admin-secondary-btn px-2.5 py-2">
                       {isBn ? 'বাতিল' : 'Cancel'}
                     </button>
                   )}
-                  <button type="submit" disabled={busy || !holForm.holiday_date || !holForm.name_en.trim()} className="admin-primary-btn inline-flex items-center gap-1 px-3 py-2 text-xs font-medium">
+                  <button type="submit" disabled={busy || !holForm.holiday_date || !holForm.name_en.trim()} className="admin-primary-btn inline-flex items-center gap-1 px-3 py-2">
                     <Plus className="h-3.5 w-3.5" />
                     <span>{holForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
                   </button>
@@ -822,7 +822,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                             source_ref: h.source_ref ?? '',
                           })
                         }
-                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
                         <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>
@@ -998,7 +998,7 @@ const PolicyEditorCard: React.FC<{
       <button
         type="button"
         onClick={handleSave}
-        className="mt-4 admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+        className="mt-4 admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
       >
         <Save className="h-3.5 w-3.5" />
         <span>{isBn ? 'সংরক্ষণ' : 'Save'}</span>

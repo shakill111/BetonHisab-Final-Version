@@ -49,7 +49,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
           <div className="pt-1 flex justify-center">
             <Link
               to="/login"
-              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
+              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2 whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? 'লগইনে ফিরে যান' : 'Back to Login'}</span>
@@ -114,7 +114,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
           <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
             <Link
               to={isAdmin ? '/admin' : '/'}
-              className="admin-secondary-btn inline-flex items-center justify-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
+              className="admin-secondary-btn inline-flex items-center justify-center gap-2 px-4 py-2 whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isAdmin ? (isBn ? 'ড্যাশবোর্ডে যান' : 'Admin Dashboard') : isBn ? 'মূল অ্যাপে ফিরুন' : 'Return to App'}</span>
@@ -122,7 +122,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
             <button
               type="button"
               onClick={() => void signOutAdmin()}
-              className="admin-primary-btn inline-flex items-center justify-center gap-2 px-4 py-2 text-[13px] font-medium whitespace-nowrap"
+              className="admin-primary-btn inline-flex items-center justify-center gap-2 px-4 py-2 whitespace-nowrap"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>{isBn ? 'লগআউট' : 'Sign Out'}</span>

@@ -262,7 +262,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           <button
             type="button"
             onClick={() => void loadData()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -307,7 +307,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                 <button
                   type="button"
                   onClick={() => setShowPreview((v) => !v)}
-                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>{isBn ? 'প্রিভিউ' : 'Preview'}</span>
@@ -316,7 +316,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                   type="button"
                   disabled={busy || !notifForm.title.trim() || !notifForm.message.trim()}
                   onClick={() => setConfirmBroadcast(true)}
-                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
                 >
                   <Send className="h-3.5 w-3.5" />
                   <span>{isBn ? 'সবাইকে পাঠান' : 'Publish to All'}</span>
@@ -398,11 +398,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               <textarea rows={3} className="admin-input md:col-span-3 resize-y" placeholder="মূল কনটেন্ট (বাংলা)" value={contentForm.body_bn} onChange={(e) => setContentForm((p) => ({ ...p, body_bn: e.target.value }))} />
               <div className="md:col-span-3 flex justify-end gap-2">
                 {contentForm.id && (
-                  <button type="button" onClick={resetContentForm} className="admin-secondary-btn px-3.5 py-2 text-xs font-medium">
+                  <button type="button" onClick={resetContentForm} className="admin-secondary-btn px-3.5 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
                 )}
-                <button type="submit" disabled={busy || !contentForm.slug.trim() || !contentForm.title_en.trim()} className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+                <button type="submit" disabled={busy || !contentForm.slug.trim() || !contentForm.title_en.trim()} className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2">
                   <Plus className="h-3.5 w-3.5" />
                   <span>{contentForm.id ? (isBn ? 'আপডেট করুন' : 'Update Item') : (isBn ? 'সংরক্ষণ করুন' : 'Save Content')}</span>
                 </button>
@@ -447,7 +447,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                             version: item.version,
                           })
                         }
-                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
                         <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
@@ -487,11 +487,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               </select>
               <div className="flex gap-2">
                 {helplineForm.id && (
-                  <button type="button" onClick={resetHelplineForm} className="admin-secondary-btn px-3 py-2 text-xs font-medium">
+                  <button type="button" onClick={resetHelplineForm} className="admin-secondary-btn px-3 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
                 )}
-                <button type="submit" disabled={busy || !helplineForm.title.trim() || !helplineForm.number.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+                <button type="submit" disabled={busy || !helplineForm.title.trim() || !helplineForm.number.trim()} className="admin-primary-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2">
                   <Plus className="h-3.5 w-3.5" />
                   <span>{helplineForm.id ? (isBn ? 'আপডেট' : 'Update') : (isBn ? 'যোগ' : 'Add')}</span>
                 </button>
@@ -536,7 +536,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                             category: h.category,
                           })
                         }
-                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium"
+                        className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
                         <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>

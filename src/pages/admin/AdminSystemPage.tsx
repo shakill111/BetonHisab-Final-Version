@@ -154,7 +154,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           <button
             type="button"
             onClick={() => void loadData()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'পুনরায় পরীক্ষা' : 'Run Check'}</span>
@@ -318,7 +318,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                 <button
                   type="button"
                   onClick={handleExportAudit}
-                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium"
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Export CSV</span>

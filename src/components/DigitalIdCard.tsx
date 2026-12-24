@@ -231,7 +231,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-control border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-bold text-white backdrop-blur-xs hover:bg-white/20 active:scale-[0.98] transition-transform"
+          className="btn-sm inline-flex items-center gap-1.5 rounded-control border border-white/15 bg-white/10 px-3.5 py-1.5 text-white backdrop-blur-xs hover:bg-white/20 active:scale-[0.98] transition-transform"
         >
           <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t('profile.shareIdBtn')}</span>

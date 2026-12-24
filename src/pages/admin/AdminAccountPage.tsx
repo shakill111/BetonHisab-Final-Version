@@ -225,7 +225,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium"
+              className="admin-primary-btn inline-flex items-center gap-2 px-4 py-2"
             >
               <LogOut className="h-4 w-4" />
               <span>{isBn ? 'লগআউট' : 'Sign Out'}</span>
@@ -253,7 +253,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                 ))}
               </select>
               <input className="admin-input" placeholder={isBn ? 'নোট / কারণ' : 'Note / reason'} value={assignNote} onChange={(e) => setAssignNote(e.target.value)} />
-              <button type="submit" disabled={busy || !assignEmail.trim()} className="admin-primary-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium">
+              <button type="submit" disabled={busy || !assignEmail.trim()} className="admin-primary-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2">
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>{isBn ? 'রোল দিন' : 'Assign Role'}</span>
               </button>
@@ -304,7 +304,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                           type="button"
                           disabled={busy}
                           onClick={() => (r.is_active ? setRevokeTarget(r) : void handleConfirmToggleActive(r))}
-                          className="admin-secondary-btn px-2.5 py-1.5 text-xs font-medium whitespace-nowrap"
+                          className="admin-secondary-btn px-2.5 py-1.5 whitespace-nowrap"
                         >
                           {r.is_active ? (isBn ? 'বাতিল' : 'Revoke') : (isBn ? 'পুনরুদ্ধার' : 'Restore')}
                         </button>
@@ -352,7 +352,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
               <button
                 type="submit"
                 disabled={busy || newPassword.trim().length < 8 || newPassword !== confirmPassword}
-                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium"
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 <span>{isBn ? 'পাসওয়ার্ড আপডেট' : 'Update Password'}</span>
@@ -375,7 +375,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                   if (res.ok) toast.success(isBn ? 'রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে।' : 'Recovery email sent to your admin inbox.');
                   else toast.error(res.error ?? (isBn ? 'ইমেইল পাঠানো ব্যর্থ।' : 'Failed to send reset email.'));
                 }}
-                className="admin-secondary-btn w-full px-3.5 py-2.5 text-[13px] font-medium text-left flex items-center gap-2"
+                className="admin-secondary-btn w-full px-3.5 py-2.5 text-left flex items-center gap-2"
               >
                 <Mail className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                 <span className="truncate">{isBn ? `পাসওয়ার্ড রিসেট ইমেইল পাঠান (${email})` : `Send Password Reset Email (${email})`}</span>
@@ -388,7 +388,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                   if (res.ok) toast.success(isBn ? 'অন্য সব অ্যাডমিন সেশন লগআউট হয়েছে।' : 'All other admin sessions signed out.');
                   else toast.error(res.error ?? (isBn ? 'সেশন বাতিল ব্যর্থ।' : 'Could not revoke other sessions.'));
                 }}
-                className="w-full rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
+                className="btn-xs w-full rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2 text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
               >
                 <ShieldAlert className="h-4 w-4 shrink-0" />
                 <span>{isBn ? 'অন্য সব সেশন লগআউট করুন' : 'Sign Out All Other Sessions'}</span>
