@@ -1136,6 +1136,8 @@
     "updateAvailableTitle": "নতুন আপডেট পাওয়া গেছে",
     "updateAvailableDesc": "BetonHisab-এর একটি নতুন সংস্করণ প্রস্তুত। সুবিধামতো রিলোড করে আপডেট করুন।",
     "updateNowBtn": "এখনই আপডেট করুন",
+    "sidebarUpdateAvailable": "নতুন আপডেট আছে",
+    "sidebarUpdating": "আপডেট হচ্ছে...",
     "updateNowConfirmBtn": "তবুও রিলোড করুন",
     "updateLaterBtn": "পরে",
     "updateUnsavedWarning": "তথ্য হারিয়ে যাওয়া এড়াতে আপডেটের আগে বর্তমান এন্ট্রিটি সেভ করা শেষ করুন।",

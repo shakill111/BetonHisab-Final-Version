@@ -1053,7 +1053,7 @@ export const DashboardPage: React.FC = () => {
               <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <Calculator className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
               </span>
-              <span className="text-[13.5px] sm:text-sm font-extrabold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openCalculator')}
               </span>
             </span>
@@ -1068,7 +1068,7 @@ export const DashboardPage: React.FC = () => {
               <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <Scale className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
               </span>
-              <span className="text-[13.5px] sm:text-sm font-extrabold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openSettlement')}
               </span>
             </span>
