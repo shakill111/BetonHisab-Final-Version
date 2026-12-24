@@ -151,7 +151,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-colors"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

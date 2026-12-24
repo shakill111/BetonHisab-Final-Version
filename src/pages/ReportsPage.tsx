@@ -347,7 +347,7 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y - 1);
               }}
               aria-label={t('reports.prevYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -362,7 +362,7 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y + 1);
               }}
               aria-label={t('reports.nextYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -577,7 +577,7 @@ export const ReportsPage: React.FC = () => {
                 </Link>
                 <Link
                   to="/payslip"
-                  className="min-h-[42px] px-4 rounded-2xl glossy-subcard text-[var(--text-primary)] text-sm font-extrabold inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-95 transition-all"
+                  className="min-h-[42px] px-4 rounded-control glossy-subcard text-[var(--text-primary)] text-sm font-extrabold inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-95 transition-all"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>
@@ -866,7 +866,7 @@ export const ReportsPage: React.FC = () => {
                         if (pieIdx === -1) return;
                         setActiveSliceIndex((prev) => (prev === pieIdx ? null : pieIdx));
                       }}
-                      className={`w-full rounded-2xl px-3 py-2 text-left transition-all ${
+                      className={`w-full rounded-control px-3 py-2 text-left transition-all ${
                         isHighlighted
                           ? 'glossy-subcard ring-1 ring-[#75E900]/55 dark:ring-[#B8FF35]/45'
                           : 'hover:bg-[var(--bg-surface-2)]'

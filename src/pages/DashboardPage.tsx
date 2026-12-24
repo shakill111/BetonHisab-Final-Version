@@ -425,7 +425,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-2xl bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
+            className="h-11 w-11 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
@@ -451,7 +451,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="relative min-h-[44px] min-w-[44px] rounded-2xl glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="relative min-h-[44px] min-w-[44px] rounded-control glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {unreadCount > 0 && (
@@ -517,7 +517,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               onClick={() => setProfilePromptDismissed(true)}
               aria-label={t('common.close')}
-              className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+              className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -535,7 +535,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
+          className="h-full flex flex-col justify-between rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -653,7 +653,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className={`h-full flex flex-col justify-between rounded-2xl p-3.5 text-left transition-colors ${
+          className={`h-full flex flex-col justify-between rounded-card p-3.5 text-left transition-colors ${
             payroll.absentDays > 0
               ? 'border border-[#E5484D]/45 bg-[var(--bg-surface)] hover:border-[#E5484D]'
               : 'glossy-card hover:border-[var(--border-strong)]'
@@ -761,7 +761,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
-          className="h-full flex flex-col justify-between rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
+          className="h-full flex flex-col justify-between rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -886,7 +886,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
+          className="h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -1037,7 +1037,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="min-h-[58px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
@@ -1047,7 +1047,7 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
             <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
@@ -1062,7 +1062,7 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
             <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
@@ -1083,7 +1083,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-2xl glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-card glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
@@ -1168,7 +1168,7 @@ export const DashboardPage: React.FC = () => {
                       hasOt: item.type === 'ot' ? true : undefined,
                     })
                   }
-                  className="w-full min-h-[52px] py-2.5 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] rounded-xl transition-colors"
+                  className="w-full min-h-[52px] py-2.5 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] rounded-control transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span

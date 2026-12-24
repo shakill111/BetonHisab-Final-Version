@@ -504,7 +504,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             ? t('settlement.showFieldAria', { label })
             : t('settlement.hideFieldAria', { label })
         }
-        className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors active:scale-90 ${
+        className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-control transition-colors active:scale-90 ${
           isHidden
             ? 'bg-[#FF8A24]/20 text-[#FFB36B] hover:bg-[#FF8A24]/30'
             : 'text-white/45 hover:bg-white/10 hover:text-[#39FF14]'
@@ -1187,7 +1187,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isSharingNative}
                 onClick={handleNativeShareImage}
-                className="min-h-[46px] cursor-pointer rounded-2xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-95 transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-[46px] cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-95 transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isSharingNative ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -1202,7 +1202,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCopySummary(hiddenFields)}
-                className="min-h-[42px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
               >
                 <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.copySummaryBtn')}</span>
@@ -1214,7 +1214,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   setIsShareSheetOpen(false);
                   window.setTimeout(() => onPrint(), 150);
                 }}
-                className="min-h-[42px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.printBtn')}</span>

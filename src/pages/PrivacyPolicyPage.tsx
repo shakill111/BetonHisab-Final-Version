@@ -29,7 +29,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isBn ? 'ফিরে যান' : 'Back to App'}</span>

@@ -1146,7 +1146,7 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`min-h-[42px] rounded-xl px-2 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all ${
+              className={`min-h-[42px] rounded-control px-2 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all ${
                 isActive
                   ? 'liquid-neon-btn shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1363,7 +1363,7 @@ export const LeavesPage: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setStatusFilter(st)}
-                    className={`min-h-[32px] rounded-xl border px-2.5 text-[11px] font-extrabold transition-all active:scale-95 ${getStatusFilterButtonClass(
+                    className={`min-h-[32px] rounded-control border px-2.5 text-[11px] font-extrabold transition-all active:scale-95 ${getStatusFilterButtonClass(
                       st,
                       isActive
                     )}`}
@@ -1457,7 +1457,7 @@ export const LeavesPage: React.FC = () => {
                             disabled={busy}
                             onClick={() => openEditLeaveSheet(lv)}
                             aria-label={t('leaves.editLeave')}
-                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] active:scale-95"
+                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] active:scale-95"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -1468,7 +1468,7 @@ export const LeavesPage: React.FC = () => {
                               onClick={() => handleSoftCancel(lv)}
                               aria-label={t('leaves.softCancelLeave')}
                               title={t('leaves.softCancelLeave')}
-                              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#C85A00] dark:text-[#FF8A24] hover:bg-[#FF8A24]/12 active:scale-95"
+                              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[#C85A00] dark:text-[#FF8A24] hover:bg-[#FF8A24]/12 active:scale-95"
                             >
                               <XCircle className="w-4 h-4" />
                             </button>
@@ -1479,7 +1479,7 @@ export const LeavesPage: React.FC = () => {
                             onClick={() => handleHardDeleteLeave(lv)}
                             aria-label={t('leaves.deleteLeave')}
                             title={t('leaves.deleteLeave')}
-                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545] active:scale-95"
+                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545] active:scale-95"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1497,7 +1497,7 @@ export const LeavesPage: React.FC = () => {
                               disabled={busy}
                               onClick={() => handleStatusChange(lv, st)}
                               aria-pressed={isCurrent}
-                              className={`min-h-[32px] rounded-xl border px-2 py-1 text-[11px] font-extrabold transition-all active:scale-95 ${
+                              className={`min-h-[32px] rounded-control border px-2 py-1 text-[11px] font-extrabold transition-all active:scale-95 ${
                                 isCurrent
                                   ? getStatusPillClass(st)
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1582,7 +1582,7 @@ export const LeavesPage: React.FC = () => {
                         disabled={busy}
                         onClick={() => openEditHolidaySheet(h)}
                         aria-label={t('leaves.editHoliday')}
-                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -1591,7 +1591,7 @@ export const LeavesPage: React.FC = () => {
                         disabled={busy}
                         onClick={() => handleDeleteHoliday(h.id)}
                         aria-label={t('leaves.deleteHoliday')}
-                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545]"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545]"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1620,7 +1620,7 @@ export const LeavesPage: React.FC = () => {
                   setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="min-h-[36px] px-3 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
+                className="min-h-[36px] px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -1659,7 +1659,7 @@ export const LeavesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="min-h-[34px] px-3 rounded-xl border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold shrink-0"
+                  className="min-h-[34px] px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -2285,7 +2285,7 @@ export const LeavesPage: React.FC = () => {
                           }
                         }}
                         aria-label={t('leaves.deleteLeave')}
-                        className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#FF4545]"
+                        className="p-1.5 rounded-control text-[var(--text-muted)] hover:text-[#FF4545]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -2329,7 +2329,7 @@ export const LeavesPage: React.FC = () => {
                         type="button"
                         onClick={() => openEditRuleSheet(r)}
                         aria-label={t('leaves.editRule')}
-                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]"
+                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -2345,7 +2345,7 @@ export const LeavesPage: React.FC = () => {
                             }
                           }}
                           aria-label={t('leaves.deleteLeave')}
-                          className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[#FF4545]"
+                          className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[#FF4545]"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2393,7 +2393,7 @@ export const LeavesPage: React.FC = () => {
                       setLeaveType(rule.leave_type);
                       setCustomCategoryId(rule.leave_type === 'custom' ? rule.id : null);
                     }}
-                    className={`min-h-[42px] px-3 rounded-2xl border text-xs font-extrabold text-left active:scale-95 transition-all ${
+                    className={`min-h-[42px] px-3 rounded-control border text-xs font-extrabold text-left active:scale-95 transition-all ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'

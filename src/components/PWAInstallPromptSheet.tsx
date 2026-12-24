@@ -147,7 +147,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 type="button"
                 onClick={handleDismiss}
                 aria-label={t('pwa.notNowBtn')}
-                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
+                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -165,7 +165,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
+                  className="w-full min-h-[44px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
                 >
                   {t('common.close')}
                 </button>
@@ -175,7 +175,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                  className="min-h-[46px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   {t('pwa.notNowBtn')}
                 </button>

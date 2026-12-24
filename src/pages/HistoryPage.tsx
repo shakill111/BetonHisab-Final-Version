@@ -945,7 +945,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -1071,7 +1071,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-2xl glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
+                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1100,7 +1100,7 @@ export const HistoryPage: React.FC = () => {
                   }
                   toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
                 }}
-                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
                   holdingTarget === 'banner'
                     ? 'border-[#B8FF35] ring-1 ring-[#B8FF35]/60 scale-[0.99]'
                     : 'border-[#FF8A24]/45 hover:border-[#FF8A24]'
@@ -1184,7 +1184,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(-1)}
             aria-label="Previous month"
-            className="min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -1203,7 +1203,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`min-h-[32px] px-2.5 rounded-xl border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+              className={`min-h-[32px] px-2.5 rounded-control border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
                 monthYear !== todayMonth
                   ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -1217,7 +1217,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(1)}
             aria-label="Next month"
-            className="min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -1458,7 +1458,7 @@ export const HistoryPage: React.FC = () => {
                     ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
                     : `Inspect daily log for ${isoDate}`
                 }
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-xl border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
                     : isToday && todayPulse
@@ -1718,7 +1718,7 @@ export const HistoryPage: React.FC = () => {
                     type="button"
                     onClick={() => toggleMonthGroup(group.monthYear)}
                     aria-expanded={isExpanded}
-                    className={`w-full rounded-2xl px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
+                    className={`w-full rounded-card px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
                       isCurrentMonth ? 'glossy-hero' : 'glossy-hero-red'
                     } ${
                       isExpanded
@@ -1898,7 +1898,7 @@ export const HistoryPage: React.FC = () => {
                                   e.preventDefault();
                                   e.stopPropagation();
                                 }}
-                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-2xl glossy-card p-4 flex items-center justify-between gap-3 text-left ${
+                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-control glossy-card p-4 flex items-center justify-between gap-3 text-left ${
                                   isHoldingLog
                                     ? 'border-[#67C500] dark:border-[#B8FF35] ring-1 ring-[#B8FF35]/60'
                                     : isLockedLog
@@ -2157,7 +2157,7 @@ export const HistoryPage: React.FC = () => {
                       const workDate = inspectedSummary.linkedWork!.workDate;
                       setInspectedDate(workDate);
                     }}
-                    className="min-h-[38px] px-3 rounded-xl border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                    className="min-h-[38px] px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>

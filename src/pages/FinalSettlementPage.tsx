@@ -1201,7 +1201,7 @@ export const FinalSettlementPage: React.FC = () => {
                 type="button"
                 onClick={() => goToStep(stepNum)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
+                className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
               >
                 <span
                   className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums transition-all ${
@@ -1281,7 +1281,7 @@ export const FinalSettlementPage: React.FC = () => {
                     handleResetWageFromProfile();
                   }}
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition-all ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition-all ${
                     isSyncingVisual
                       ? 'border-[#67C500] bg-[#7CE600]/12 text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
@@ -1478,7 +1478,7 @@ export const FinalSettlementPage: React.FC = () => {
                     type="button"
                     onClick={() => setReason(key)}
                     aria-pressed={selected}
-                    className={`min-h-[54px] rounded-2xl border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-all active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
+                    className={`min-h-[54px] rounded-control border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-all active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50'
@@ -1531,7 +1531,7 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ workerCategory: cat });
                       }}
                       aria-pressed={selected}
-                      className={`min-h-[46px] rounded-xl border px-2.5 py-2 text-left transition-all active:scale-95 ${
+                      className={`min-h-[46px] rounded-control border px-2.5 py-2 text-left transition-all active:scale-95 ${
                         selected
                           ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1571,7 +1571,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setLegalCoverage(cov)}
                         aria-pressed={selected}
-                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                        className={`min-h-[38px] rounded-control border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
                           selected
                             ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1624,7 +1624,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDismissalMisconductMode(mode)}
                         aria-pressed={selected}
-                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                        className={`min-h-[38px] rounded-control border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
                           selected
                             ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1658,7 +1658,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDeathOnDuty(isOnDuty)}
                         aria-pressed={selected}
-                        className={`min-h-[40px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold leading-tight transition-all active:scale-95 ${
+                        className={`min-h-[40px] rounded-control border px-2.5 py-1.5 text-[11px] font-extrabold leading-tight transition-all active:scale-95 ${
                           selected
                             ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1688,7 +1688,7 @@ export const FinalSettlementPage: React.FC = () => {
                             type="button"
                             onClick={() => setDeathRetirementBenefitStatus(statusOpt)}
                             aria-pressed={selected}
-                            className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                            className={`min-h-[38px] rounded-control border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
                               selected
                                 ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1765,7 +1765,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(true)}
-                    className={`min-h-[42px] rounded-xl border px-3 text-xs font-extrabold transition-all active:scale-95 ${
+                    className={`min-h-[42px] rounded-control border px-3 text-xs font-extrabold transition-all active:scale-95 ${
                       noticeServedOrGiven
                         ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1776,7 +1776,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(false)}
-                    className={`min-h-[42px] rounded-xl border px-3 text-xs font-extrabold transition-all active:scale-95 ${
+                    className={`min-h-[42px] rounded-control border px-3 text-xs font-extrabold transition-all active:scale-95 ${
                       !noticeServedOrGiven
                         ? 'border-[#FF8A24]/65 bg-[#FF8A24]/16 text-[#C85A00] dark:text-[#FF8A24]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -2063,7 +2063,7 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ gratuityPolicy: policy });
                       }}
                       aria-pressed={active}
-                      className={`min-h-[46px] rounded-xl border px-3 py-2 text-left sm:text-center transition-all active:scale-95 ${
+                      className={`min-h-[46px] rounded-control border px-3 py-2 text-left sm:text-center transition-all active:scale-95 ${
                         active
                           ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
@@ -2111,7 +2111,7 @@ export const FinalSettlementPage: React.FC = () => {
                           }
                         }}
                         aria-pressed={active}
-                        className={`min-h-[38px] rounded-xl border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
+                        className={`min-h-[38px] rounded-control border px-2 py-1.5 text-[10.5px] font-extrabold leading-tight transition-all active:scale-95 ${
                           active
                             ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -2290,7 +2290,7 @@ export const FinalSettlementPage: React.FC = () => {
                             persistSettlementPrefs({ noticePayWageBase: base });
                           }}
                           aria-pressed={active}
-                          className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
+                          className={`min-h-[38px] rounded-control border px-2.5 py-1.5 text-[11px] font-extrabold transition-all active:scale-95 ${
                             active
                               ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -2369,7 +2369,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleFillFromUnpaidReconciliation}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#B8FF35] active:scale-95 transition-transform"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('settlement.fillMonthLogBtn')}</span>
@@ -2592,7 +2592,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => handleSelectEarnedLeaveSource(mode)}
                         aria-pressed={isActiveSource}
-                        className={`min-h-[38px] rounded-lg px-2 py-1.5 text-[11px] font-extrabold leading-tight text-center flex items-center justify-center transition-all active:scale-95 ${
+                        className={`min-h-[38px] rounded-control px-2 py-1.5 text-[11px] font-extrabold leading-tight text-center flex items-center justify-center transition-all active:scale-95 ${
                           isActiveSource
                             ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-xs'
                             : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
@@ -2635,7 +2635,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-lg bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
+                      className="rounded-control bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
                     >
                       {t('settlement.legacyDivisorSwitch18Btn')}
                     </button>
@@ -2655,7 +2655,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
+                      className="rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
                     >
                       {t('settlement.legacyDivisorKeep14Btn')}
                     </button>
@@ -2695,7 +2695,7 @@ export const FinalSettlementPage: React.FC = () => {
                           policyDefaultCap
                         );
                       }}
-                      className="rounded-lg bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
+                      className="rounded-control bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
                     >
                       {t('settlement.legacyCapSwitchBtn', {
                         policyCap: formatNumberLocalized(policyDefaultCap, language),
@@ -2717,7 +2717,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
+                      className="rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95"
                     >
                       {t('settlement.legacyCapKeepBtn', {
                         savedCap: formatNumberLocalized(leaveMaxCap, language),
@@ -2847,7 +2847,7 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[46px] h-full flex items-center justify-center rounded-xl border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
+                        className={`min-h-[46px] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
                           selected
                             ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
@@ -2892,7 +2892,7 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[46px] h-full flex items-center justify-center rounded-xl border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
+                        className={`min-h-[46px] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[11px] font-extrabold leading-snug text-center transition-all active:scale-95 ${
                           selected
                             ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
@@ -3357,7 +3357,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   handleCalculateSettlement();
                 }}
-                className={`relative overflow-hidden inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                className={`relative overflow-hidden inline-flex min-h-[46px] items-center justify-center gap-2 rounded-control px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
                   calcPhase === 'calculating'
                     ? 'bg-[#090D0A] text-white border border-[#B8FF35]/50 cursor-wait'
                     : isResultReadyAndFresh
@@ -3540,7 +3540,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => goToStep(4)}
-                  className="w-full min-h-[44px] rounded-2xl border border-[#B8FF35]/45 bg-[#B8FF35]/14 hover:bg-[#B8FF35]/22 px-4 py-2.5 text-xs font-extrabold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                  className="w-full min-h-[44px] rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/14 hover:bg-[#B8FF35]/22 px-4 py-2.5 text-xs font-extrabold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
                 >
                   <Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('settlement.goToCalculateBtn')}</span>
@@ -3591,7 +3591,7 @@ export const FinalSettlementPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 to="/info?tab=helplines"
-                className="min-h-[42px] rounded-2xl glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] rounded-control glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <PhoneCall className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('settlement.difeHelplineBtn')}</span>
@@ -3599,7 +3599,7 @@ export const FinalSettlementPage: React.FC = () => {
 
               <Link
                 to="/info?tab=laws"
-                className="min-h-[42px] rounded-2xl glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] rounded-control glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Scale className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('settlement.readLawBtn')}</span>

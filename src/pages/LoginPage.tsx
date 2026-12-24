@@ -347,7 +347,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[40px] rounded-[7px] text-sm transition-colors ${
+                className={`min-h-[40px] rounded-[calc(var(--radius-control)-3px)] text-sm transition-colors ${
                   mode === 'login'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -358,7 +358,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[40px] rounded-[7px] text-sm transition-colors ${
+                className={`min-h-[40px] rounded-[calc(var(--radius-control)-3px)] text-sm transition-colors ${
                   mode === 'signup'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -462,7 +462,7 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -590,7 +590,7 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -648,7 +648,7 @@ export const LoginPage: React.FC = () => {
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -832,7 +832,7 @@ export const LoginPage: React.FC = () => {
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -890,7 +890,7 @@ export const LoginPage: React.FC = () => {
                           type="button"
                           onClick={() => setShowConfirmPassword((prev) => !prev)}
                           aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         >
                           {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>

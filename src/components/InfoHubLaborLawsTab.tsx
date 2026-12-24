@@ -46,7 +46,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label={t('infoHub.lawsClearSearch')}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -69,7 +69,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-2xl glossy-subcard px-4 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-control glossy-subcard px-4 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             {t('infoHub.lawsClearSearch')}
           </button>

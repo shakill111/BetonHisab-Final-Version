@@ -56,7 +56,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
           type="button"
           disabled={switching}
           onClick={() => void handleGoToAuth('signup')}
-          className="min-h-[38px] self-start sm:self-center shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg liquid-neon-btn px-3.5 py-1.5 text-xs font-bold whitespace-nowrap"
+          className="min-h-[38px] self-start sm:self-center shrink-0 inline-flex items-center justify-center gap-1.5 liquid-neon-btn px-3.5 py-1.5 text-xs font-bold whitespace-nowrap"
         >
           <UserPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('demo.stripCta')}</span>
@@ -133,7 +133,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
           type="button"
           disabled={switching}
           onClick={() => void handleGoToAuth('login')}
-          className="min-h-[44px] min-w-0 rounded-xl glossy-subcard px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-[13px] font-semibold leading-tight text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.985] transition-all inline-flex items-center justify-center gap-1.5 text-center"
+          className="min-h-[44px] min-w-0 rounded-control glossy-subcard px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-[13px] font-semibold leading-tight text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.985] transition-all inline-flex items-center justify-center gap-1.5 text-center"
         >
           <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-neon shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">{t('demo.loginCta')}</span>

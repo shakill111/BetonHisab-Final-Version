@@ -231,7 +231,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-extrabold text-white backdrop-blur-xs hover:bg-white/20 active:scale-95 transition-transform"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-control border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-extrabold text-white backdrop-blur-xs hover:bg-white/20 active:scale-95 transition-transform"
         >
           <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t('profile.shareIdBtn')}</span>
@@ -266,7 +266,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
                 aria-label="Update ID photo"
-                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
+                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-control border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -300,7 +300,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                   type="button"
                   onClick={handleCopyPublicId}
                   aria-label={t('profile.publicIdCopyAria')}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-95 transition-all"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-control bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-95 transition-all"
                 >
                   {copiedPublicId ? (
                     <Check className="h-3 w-3 text-[#B8FF35]" aria-hidden="true" />

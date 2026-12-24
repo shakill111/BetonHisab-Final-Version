@@ -470,7 +470,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={retrying}
               onClick={handleRetryLoad}
-              className="min-h-[34px] px-3 rounded-xl border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="min-h-[34px] px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{t('festivalComp.retryLoadBtn')}</span>
@@ -503,7 +503,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                     key={d}
                     type="button"
                     onClick={() => setFestivalDate(d)}
-                    className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold tabular-nums border transition-all ${
+                    className={`min-h-[34px] px-2.5 rounded-control text-[11px] font-bold tabular-nums border transition-all ${
                       festivalDate === d
                         ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -654,7 +654,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleDaStatusChange(option)}
                   aria-pressed={daStatus === option}
-                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     daStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -712,7 +712,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleAdhocStatusChange(option)}
                   aria-pressed={adhocStatus === option}
-                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     adhocStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -779,7 +779,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleFoodGrainStatusChange(option)}
                   aria-pressed={foodGrainStatus === option}
-                  className={`min-h-[34px] px-2 rounded-xl text-[10px] font-bold border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     foodGrainStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -997,7 +997,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={saving}
               onClick={handleDelete}
-              className="min-h-[48px] px-4 rounded-2xl border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-95 transition-all"
+              className="min-h-[48px] px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-95 transition-all"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               <span>{t('festivalComp.deleteBtn')}</span>

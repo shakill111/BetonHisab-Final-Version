@@ -96,7 +96,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="min-h-[44px] px-4 rounded-2xl glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-control glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>

@@ -444,7 +444,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleSaveDob()}
-            className="min-h-[40px] shrink-0 rounded-xl glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
+            className="min-h-[40px] shrink-0 rounded-control glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
           >
             {bn ? 'সংরক্ষণ' : 'Save'}
           </button>
@@ -558,7 +558,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                     }
                   }}
                   aria-label={bn ? 'মুছুন' : 'Delete'}
-                  className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[#FF4545]"
+                  className="p-2 rounded-control text-[var(--text-muted)] hover:text-[#FF4545]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

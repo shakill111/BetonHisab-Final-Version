@@ -396,7 +396,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 {searchable && (
                   <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
                     {isCustomMode && onAddCustom ? (
-                      <div className="flex items-center gap-1.5 rounded-xl border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] p-1 pl-3">
+                      <div className="flex items-center gap-1.5 rounded-control border border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)] p-1 pl-3">
                         <input
                           ref={customInputRef}
                           type="text"
@@ -415,7 +415,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           type="button"
                           disabled={!customDraft.trim() || addingCustom}
                           onClick={() => void submitCustom(customDraft)}
-                          className="liquid-neon-btn min-h-[34px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 disabled:pointer-events-none"
+                          className="liquid-neon-btn min-h-[34px] shrink-0 px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 disabled:pointer-events-none"
                         >
                           {customAddConfirmLabel}
                         </button>
@@ -430,13 +430,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               20
                             );
                           }}
-                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35]">
+                      <div className="flex items-center gap-1.5 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35]">
                         <Search
                           className="w-3.5 h-3.5 text-accent-neon shrink-0 pointer-events-none"
                           aria-hidden="true"
@@ -473,7 +473,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                 setIsCustomMode(true);
                               }
                             }}
-                            className="liquid-neon-btn min-h-[34px] shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="liquid-neon-btn min-h-[34px] shrink-0 px-2.5 py-1.5 text-[11px] font-extrabold whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" aria-hidden="true" />
                             <span>{customAddLabel}</span>
@@ -503,7 +503,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelect(opt.value)}
-                          className={`w-full min-h-[44px] rounded-xl px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-all ${
+                          className={`w-full min-h-[44px] rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-all ${
                             accent
                               ? isSelected
                                 ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
