@@ -28,6 +28,7 @@ import { useApp } from '../context/AppContext';
 import type { AttendanceRecord, OvertimeRecord } from '../types/rmg';
 import {
   calculateDailyEarningBreakdown,
+  calculateGrossFromGrade,
   calculateMonthlyPayroll,
 } from '../utils/calculations';
 import {
@@ -409,6 +410,17 @@ export const HistoryPage: React.FC = () => {
       holidayEventsForDate: dayHolidays,
       weeklyOffDay: inspectedWeeklyOffDay,
     });
+    const effectiveHourlyOtRate =
+      otBreakdown?.appliedHourlyOtRate ??
+      otBreakdown?.hourlyOtRate ??
+      inspectedComp?.hourlyOtRate ??
+      payroll.hourlyOtRate;
+    const effectiveSnackRate = inspectedComp?.snackRate ?? inspectedRates.snackRate;
+    const effectiveNightRate = inspectedComp?.nightRate ?? inspectedRates.nightRate;
+    const effectiveGrossSalary = calculateGrossFromGrade(effectiveDayGrade);
+    const effectiveBasicWage = effectiveDayGrade.basic_wage;
+    const hasVersionedCompensation = Boolean(inspectedComp?.hasVersionedCompensation);
+    const isWeeklyOff = isWeeklyOffDate(inspectedDate, inspectedWeeklyOffDay);
     return {
       date: inspectedDate,
       att,
@@ -422,6 +434,14 @@ export const HistoryPage: React.FC = () => {
       isApprovedLeave,
       classification,
       weeklyOffDay: inspectedWeeklyOffDay,
+      isWeeklyOff,
+      effectiveHourlyOtRate,
+      effectiveSnackRate,
+      effectiveNightRate,
+      effectiveGrossSalary,
+      effectiveBasicWage,
+      effectiveDayDa: effectiveDayDa ?? 0,
+      hasVersionedCompensation,
     };
   }, [
     activeGrade,
@@ -1351,66 +1371,58 @@ export const HistoryPage: React.FC = () => {
             const isHoldingCell = holdingDate === isoDate;
 
             let cellStyle =
-              'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[#75E900]/50';
+              'bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12';
             let otSubClass = 'text-[var(--text-muted)]';
 
             if (isIntenseFireOt) {
-              cellStyle = isOtOnly
-                ? 'ot-fire-intense border-[1.5px] border-dashed ring-1 ring-[#FF8A24]/85'
-                : isGeneralDuty
-                  ? 'ot-fire-intense border-[1.5px] ring-1 ring-[#38BDF8]/85'
-                  : 'ot-fire-intense border-[1.5px] ring-1 ring-[#FF4545]/75';
+              cellStyle = 'ot-fire-intense';
               otSubClass = 'text-[#FFE082] font-black';
             } else if (isFireOt) {
-              cellStyle = isOtOnly
-                ? 'ot-fire-5 border-[1.5px] border-dashed ring-1 ring-[#FF8A24]/70'
-                : isGeneralDuty
-                  ? 'ot-fire-5 border-[1.5px] ring-1 ring-[#38BDF8]/70'
-                  : 'ot-fire-5 border-[1.5px]';
+              cellStyle = 'ot-fire-5';
               otSubClass = 'text-[#FFF8DC] font-black';
             } else if (dayClass === 'general_duty') {
               cellStyle =
-                'bg-[#0EA5E9] dark:bg-[#38BDF8] border-[#0284C7] dark:border-[#38BDF8] text-white dark:text-[#04141D]';
+                'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D]';
               otSubClass = 'text-white/90 dark:text-[#04141D]/90';
             } else if (dayClass === 'overtime_only_duty') {
               cellStyle =
-                'border-[1.5px] border-dashed border-[#FF8A24] bg-[#FF8A24]/14 dark:bg-[#FF8A24]/18 text-[#9A3412] dark:text-[#FDBA74]';
+                'bg-[#FF8A24]/18 dark:bg-[#FF8A24]/24 text-[#9A3412] dark:text-[#FDBA74]';
               otSubClass = 'text-[#C2410C] dark:text-[#FDBA74] font-bold';
             } else if (dayClass === 'present') {
               cellStyle =
-                'bg-[#7CE600] dark:bg-[#B8FF35] border-[#67C500] dark:border-[#B8FF35] text-[#090D0A]';
+                'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]';
               otSubClass = 'text-[#090D0A]/85';
             } else if (dayClass === 'absent') {
               cellStyle =
-                'bg-[#E5484D] border-[#CC363C] text-white';
+                'bg-[#E5484D] text-white';
               otSubClass = 'text-white/95';
             } else if (dayClass === 'friday_duty_legacy') {
               cellStyle =
-                'bg-[#FF8A24] border-[#E37412] text-[#090D0A]';
+                'bg-[#FF8A24] text-[#090D0A]';
               otSubClass = 'text-[#090D0A]/85';
             } else if (dayClass === 'holiday_duty_legacy' || dayClass === 'government_holiday') {
               cellStyle =
-                'bg-[#090D0A] dark:bg-[#222B24] border-[#263329] dark:border-[#323F35] text-[#B8FF35]';
+                'bg-[#090D0A] dark:bg-[#222B24] text-[#B8FF35]';
               otSubClass = 'text-white/85';
             } else if (dayClass === 'festival_holiday') {
               cellStyle =
-                'border-[#D97706]/70 bg-[#D97706]/18 text-[#92400E] dark:text-[#FCD34D]';
+                'bg-[#D97706]/20 dark:bg-[#D97706]/24 text-[#92400E] dark:text-[#FCD34D]';
               otSubClass = 'text-[#B45309] dark:text-[#FCD34D]';
             } else if (dayClass === 'factory_declared_holiday') {
               cellStyle =
-                'border-[#4F46E5]/65 bg-[#4F46E5]/16 text-[#3730A3] dark:text-[#A5B4FC]';
+                'bg-[#4F46E5]/18 dark:bg-[#4F46E5]/24 text-[#3730A3] dark:text-[#A5B4FC]';
               otSubClass = 'text-[#4338CA] dark:text-[#A5B4FC]';
             } else if (dayClass === 'compensatory_weekly_holiday') {
               cellStyle =
-                'border-[1.5px] border-dashed border-[#0891B2] bg-[#0891B2]/16 text-[#155E75] dark:text-[#67E8F9]';
+                'bg-[#0891B2]/18 dark:bg-[#0891B2]/24 text-[#155E75] dark:text-[#67E8F9]';
               otSubClass = 'text-[#0E7490] dark:text-[#67E8F9]';
             } else if (dayClass === 'alternative_holiday' || linkedAltHoliday) {
               cellStyle =
-                'border-[1.5px] border-dashed border-[#A855F7] bg-[#A855F7]/14 dark:bg-[#A855F7]/20 text-[#6B21A8] dark:text-[#E9D5FF]';
+                'bg-[#A855F7]/18 dark:bg-[#A855F7]/24 text-[#6B21A8] dark:text-[#E9D5FF]';
               otSubClass = 'text-[#7E22CE] dark:text-[#D8B4FE]';
             } else if (dayClass === 'unpaid_leave') {
               cellStyle =
-                'border-[#E11D48]/60 bg-[#E11D48]/14 text-[#9F1239] dark:text-[#FDA4AF]';
+                'bg-[#E11D48]/18 dark:bg-[#E11D48]/22 text-[#9F1239] dark:text-[#FDA4AF]';
               otSubClass = 'text-[#BE123C] dark:text-[#FDA4AF]';
             } else if (
               dayClass === 'casual_leave' ||
@@ -1421,15 +1433,15 @@ export const HistoryPage: React.FC = () => {
               isApprovedLeave
             ) {
               cellStyle =
-                'border-[#14B8A6]/65 bg-[#14B8A6]/14 text-[#0F766E] dark:text-[#5EEAD4]';
+                'bg-[#14B8A6]/18 dark:bg-[#14B8A6]/22 text-[#0F766E] dark:text-[#5EEAD4]';
               otSubClass = 'text-[#0F766E] dark:text-[#5EEAD4]';
             } else if (dayClass === 'weekly_off' || isWeeklyOff) {
               cellStyle =
-                'bg-[var(--bg-surface-2)]/65 border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[#38BDF8]/60';
+                'bg-[var(--bg-surface-2)]/55 text-[var(--text-muted)] hover:bg-[#38BDF8]/12';
               otSubClass = 'text-[var(--text-muted)]';
             } else if (isSelected) {
               cellStyle =
-                'bg-[#090D0A] dark:bg-[#1A241D] border-[#090D0A] dark:border-[#B8FF35] text-[#B8FF35] shadow-md';
+                'bg-[#090D0A] dark:bg-[#1A241D] text-[#B8FF35] shadow-md';
               otSubClass = 'opacity-80';
             }
 
@@ -1458,7 +1470,7 @@ export const HistoryPage: React.FC = () => {
                     ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
                     : `Inspect daily log for ${isoDate}`
                 }
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border-0 flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
                     : isToday && todayPulse
@@ -1631,19 +1643,19 @@ export const HistoryPage: React.FC = () => {
             <span>{t('fridayDuty.legendGeneralDuty')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#FF8A24] bg-[#FF8A24]/30" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#FF8A24]/30 dark:bg-[#FF8A24]/40" aria-hidden="true" />
             <span>{t('fridayDuty.legendFridayOtOnly')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#A855F7] bg-[#A855F7]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#A855F7]/30 dark:bg-[#A855F7]/40" aria-hidden="true" />
             <span>{t('fridayDuty.legendAltHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
             <span>{t('fridayDuty.legendWeeklyOff')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#090D0A] dark:bg-[#222B24] border border-[#B8FF35]/50" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#090D0A] dark:bg-[#222B24]" aria-hidden="true" />
             <span>{t('fridayDuty.legendGovtHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
@@ -1651,23 +1663,23 @@ export const HistoryPage: React.FC = () => {
             <span>{t('fridayDuty.legendAbsent')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#14B8A6] bg-[#14B8A6]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#14B8A6]/30 dark:bg-[#14B8A6]/40" aria-hidden="true" />
             <span>{t('fridayDuty.legendLeave')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#D97706] bg-[#D97706]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#D97706]/30 dark:bg-[#D97706]/40" aria-hidden="true" />
             <span>{t('leaves.legendFestivalHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#4F46E5] bg-[#4F46E5]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#4F46E5]/30 dark:bg-[#4F46E5]/40" aria-hidden="true" />
             <span>{t('leaves.legendFactoryHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#0891B2] bg-[#0891B2]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#0891B2]/30 dark:bg-[#0891B2]/40" aria-hidden="true" />
             <span>{t('leaves.legendCompWeeklyHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#E11D48] bg-[#E11D48]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#E11D48]/30 dark:bg-[#E11D48]/40" aria-hidden="true" />
             <span>{t('leaves.legendUnpaidLeave')}</span>
           </span>
         </div>
@@ -2223,48 +2235,108 @@ export const HistoryPage: React.FC = () => {
 
             {!inspectedSummary.att && !inspectedSummary.ot ? (
               !inspectedSummary.linkedWork && inspectedSummary.dayHolidays.length === 0 && (
-                <p className="text-sm text-[var(--text-muted)]">
-                  {isWeeklyOffDate(inspectedSummary.date, inspectedSummary.weeklyOffDay)
-                    ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
-                    : t('history.noLogForDay')}
-                </p>
+                <div className="rounded-card glossy-subcard p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                      <CalendarDays className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                      <span>{getWeekdayShort(inspectedSummary.date, language)}</span>
+                      <span className="text-[var(--text-muted)]">·</span>
+                      <span
+                        className={
+                          inspectedSummary.isWeeklyOff
+                            ? 'text-[#0E7490] dark:text-[#67E8F9]'
+                            : 'text-[var(--text-secondary)]'
+                        }
+                      >
+                        {inspectedSummary.isWeeklyOff
+                          ? t('history.weeklyOffTag')
+                          : t('history.workdayTag')}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      {inspectedSummary.hasVersionedCompensation
+                        ? t('history.effectiveRateBadge')
+                        : t('history.currentRateBadge')}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    {inspectedSummary.isWeeklyOff
+                      ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
+                      : t('history.noLogForDay')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {t('history.dailyBaseRateLabel')}
+                      </p>
+                      <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
+                        {formatCurrencyBDT(
+                          inspectedSummary.isWeeklyOff
+                            ? (inspectedSummary.effectiveBasicWage + inspectedSummary.effectiveDayDa) / 30
+                            : inspectedSummary.effectiveGrossSalary / 26,
+                          language,
+                          2
+                        )}
+                      </p>
+                    </div>
+                    <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {t('history.otRateUsedLabel')}
+                      </p>
+                      <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
+                        {formatCurrencyBDT(inspectedSummary.effectiveHourlyOtRate, language, 2)}
+                        <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                          {t('history.perHourShort')}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
               )
             ) : (
               <div className="rounded-card glossy-subcard p-4 space-y-3">
-                <div className="flex flex-wrap items-center gap-3 text-sm">
-                  {inspectedSummary.att ? (
-                    <span className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
-                      <span
-                        className={`h-2.5 w-2.5 rounded-full ${getStatusDotClass(
-                          inspectedSummary.att,
-                          inspectedSummary.ot
-                        )}`}
-                        aria-hidden="true"
-                      />
-                      {isGeneralDutyRecord(inspectedSummary.att)
-                        ? t('fridayDuty.generalDutyShort')
-                        : t(`attendance.${inspectedSummary.att.status}`)}
-                    </span>
-                  ) : (
-                    isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, inspectedSummary.weeklyOffDay) && (
-                      <span className="inline-flex items-center gap-2 font-bold text-[#C85A00] dark:text-[#FFA754]">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#FF8A24]" aria-hidden="true" />
-                        {t('fridayDuty.overtimeDutyShort')}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                    {inspectedSummary.att ? (
+                      <span className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full ${getStatusDotClass(
+                            inspectedSummary.att,
+                            inspectedSummary.ot
+                          )}`}
+                          aria-hidden="true"
+                        />
+                        {isGeneralDutyRecord(inspectedSummary.att)
+                          ? t('fridayDuty.generalDutyShort')
+                          : t(`attendance.${inspectedSummary.att.status}`)}
                       </span>
-                    )
-                  )}
-                  {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
-                    <span className="inline-flex items-center gap-1 font-bold text-accent-neon tabular-nums">
-                      <Clock className="w-4 h-4" aria-hidden="true" />
-                      {t('history.otBadge', {
-                        hours: formatNumberLocalized(
-                          inspectedSummary.ot.hours,
-                          language,
-                          Number.isInteger(inspectedSummary.ot.hours * 10) ? 1 : 2
-                        ),
-                      })}
-                    </span>
-                  )}
+                    ) : (
+                      isOvertimeOnlyDutyRecord(inspectedSummary.ot, inspectedSummary.att, inspectedSummary.weeklyOffDay) && (
+                        <span className="inline-flex items-center gap-2 font-bold text-[#C85A00] dark:text-[#FFA754]">
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#FF8A24]" aria-hidden="true" />
+                          {t('fridayDuty.overtimeDutyShort')}
+                        </span>
+                      )
+                    )}
+                    {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
+                      <span className="inline-flex items-center gap-1 font-bold text-accent-neon tabular-nums">
+                        <Clock className="w-4 h-4" aria-hidden="true" />
+                        {t('history.otBadge', {
+                          hours: formatNumberLocalized(
+                            inspectedSummary.ot.hours,
+                            language,
+                            Number.isInteger(inspectedSummary.ot.hours * 10) ? 1 : 2
+                          ),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                    {getWeekdayShort(inspectedSummary.date, language)} ·{' '}
+                    {inspectedSummary.isWeeklyOff
+                      ? t('history.weeklyOffTag')
+                      : t('history.workdayTag')}
+                  </span>
                 </div>
 
                 {/* General Duty Linked Holiday Details */}
@@ -2361,19 +2433,103 @@ export const HistoryPage: React.FC = () => {
                 {(inspectedSummary.ot?.snack_bill || inspectedSummary.ot?.night_bill) && (
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
                     {inspectedSummary.ot.snack_bill && (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
                         <Coffee className="w-3.5 h-3.5 text-accent-neon" aria-hidden="true" />
-                        {t('overtimePage.snackBadge')}
+                        <span>
+                          {t('history.snackBillShareLabel')} (
+                          {formatCurrencyBDT(
+                            inspectedSummary.otBreakdown && inspectedSummary.otBreakdown.snackAllowance > 0
+                              ? inspectedSummary.otBreakdown.snackAllowance
+                              : inspectedSummary.effectiveSnackRate,
+                            language,
+                            0
+                          )}
+                          )
+                        </span>
                       </span>
                     )}
                     {inspectedSummary.ot.night_bill && (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 font-medium tabular-nums">
                         <Moon className="w-3.5 h-3.5 text-[#FF8A24]" aria-hidden="true" />
-                        {t('overtimePage.nightBadge')}
+                        <span>
+                          {t('history.nightBillShareLabel')} (
+                          {formatCurrencyBDT(
+                            inspectedSummary.otBreakdown && inspectedSummary.otBreakdown.nightAllowance > 0
+                              ? inspectedSummary.otBreakdown.nightAllowance
+                              : inspectedSummary.effectiveNightRate,
+                            language,
+                            0
+                          )}
+                          )
+                        </span>
                       </span>
                     )}
                   </div>
                 )}
+
+                {/* Compact Day Rate & Metadata Grid */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {t('history.otRateUsedLabel')}
+                    </p>
+                    <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
+                      {formatCurrencyBDT(inspectedSummary.effectiveHourlyOtRate, language, 2)}
+                      <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                        {t('history.perHourShort')}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {t('history.dailyBaseRateLabel')}
+                    </p>
+                    <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
+                      {inspectedSummary.breakdown.formulaType === 'friday_or_holiday'
+                        ? formatCurrencyBDT(
+                            (inspectedSummary.effectiveBasicWage + inspectedSummary.effectiveDayDa) / 30,
+                            language,
+                            2
+                          )
+                        : formatCurrencyBDT(inspectedSummary.effectiveGrossSalary / 26, language, 2)}
+                    </p>
+                  </div>
+                  {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
+                    <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {t('history.entryMethodLabel')}
+                      </p>
+                      <p className="font-semibold text-[var(--text-primary)] mt-0.5">
+                        {inspectedSummary.ot.overtime_entry_method === 'time_range'
+                          ? t('history.entryMethodTimeRange')
+                          : t('history.entryMethodHours')}
+                      </p>
+                    </div>
+                  )}
+                  <div
+                    className={`rounded-control bg-[var(--bg-surface)] px-3 py-2 ${
+                      inspectedSummary.ot && inspectedSummary.ot.hours > 0 ? '' : 'col-span-2'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-[var(--text-muted)] truncate">
+                        {t('history.wageGradeSnapshotLabel')}
+                      </p>
+                      <span className="text-[10px] font-semibold text-accent-neon shrink-0">
+                        {inspectedSummary.otBreakdown?.rateProvenance === 'snapshot_verified'
+                          ? t('history.rateSnapshotBadge')
+                          : inspectedSummary.hasVersionedCompensation
+                            ? t('history.effectiveRateBadge')
+                            : t('history.currentRateBadge')}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                      {language === 'bn'
+                        ? activeGrade.grade_name_bn || activeGrade.grade_name
+                        : activeGrade.grade_name}
+                    </p>
+                  </div>
+                </div>
 
                 {(() => {
                   const prov = classifyFestivalHolidayDutyProvenance({
@@ -2435,46 +2591,125 @@ export const HistoryPage: React.FC = () => {
                     <p className="text-xs text-[var(--text-muted)]">{inspectedSummary.att.note}</p>
                   )}
 
-                <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5 text-xs">
-                  {inspectedSummary.breakdown.formulaType !== 'absent' && (
-                    <>
-                      <div className="flex items-center justify-between text-[var(--text-secondary)] tabular-nums">
-                        <span>
-                          {t('history.baseShareLabel')}
-                          {inspectedSummary.breakdown.formulaType === 'friday_or_holiday'
-                            ? ' (Basic ÷ 30)'
-                            : ''}
-                        </span>
-                        <span className="font-semibold text-[var(--text-primary)]">
-                          {formatCurrencyBDT(
-                            inspectedSummary.breakdown.baseWageComponent,
-                            language,
-                            2
+                {(() => {
+                  const otB = inspectedSummary.otBreakdown;
+                  const pureOtAmount = otB?.pureOtPay ?? 0;
+                  const snackAmount = otB?.snackAllowance ?? 0;
+                  const nightAmount = otB?.nightAllowance ?? 0;
+                  const isLegacyUnknownCombined =
+                    otB?.storedAmountProvenance === 'unknown_legacy' &&
+                    Boolean(inspectedSummary.ot?.snack_bill || inspectedSummary.ot?.night_bill);
+                  const formulaHint =
+                    inspectedSummary.breakdown.formulaType === 'friday_or_holiday'
+                      ? t('history.formulaBasicDiv30')
+                      : inspectedSummary.breakdown.formulaType === 'present'
+                        ? t('history.formulaGrossDiv26')
+                        : inspectedSummary.breakdown.formulaType === 'holiday_adjustment'
+                          ? t('history.formulaHolidayAdj')
+                          : inspectedSummary.breakdown.formulaType === 'overtime_only' ||
+                              inspectedSummary.breakdown.formulaType === 'weekday_ot_only'
+                            ? t('history.formulaOtOnly')
+                            : null;
+                  const otHoursDisplay = otB?.payableHours ?? 0;
+                  const otRateDisplay = otB?.appliedHourlyOtRate ?? otB?.hourlyOtRate ?? 0;
+
+                  return (
+                    <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2 text-xs">
+                      {inspectedSummary.breakdown.formulaType !== 'absent' ? (
+                        <>
+                          <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                            <span>
+                              {t('history.baseShareLabel')}
+                              {formulaHint ? (
+                                <span className="ml-1.5 text-[11px] text-[var(--text-muted)]">
+                                  ({formulaHint})
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {formatCurrencyBDT(
+                                inspectedSummary.breakdown.baseWageComponent,
+                                language,
+                                2
+                              )}
+                            </span>
+                          </div>
+                          {inspectedSummary.breakdown.formulaType === 'overtime_only' && (
+                            <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFA754]">
+                              {t('fridayDuty.otOnlyZeroBaseNote')}
+                            </p>
                           )}
-                        </span>
-                      </div>
-                      {inspectedSummary.breakdown.formulaType === 'overtime_only' && (
-                        <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFA754]">
-                          {t('fridayDuty.otOnlyZeroBaseNote')}
-                        </p>
+
+                          <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                            <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                              <span>{t('history.otShareLabel')}</span>
+                              {otHoursDisplay > 0 && otRateDisplay > 0 && (
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  (
+                                  {formatNumberLocalized(
+                                    otHoursDisplay,
+                                    language,
+                                    Number.isInteger(otHoursDisplay * 10) ? 1 : 2
+                                  )}
+                                  h × {formatCurrencyBDT(otRateDisplay, language, 2)})
+                                </span>
+                              )}
+                            </span>
+                            <span className="font-bold text-accent-neon">
+                              {formatCurrencyBDT(pureOtAmount, language, 2)}
+                            </span>
+                          </div>
+
+                          {snackAmount > 0 && (
+                            <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Coffee className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                                <span>{t('history.snackBillShareLabel')}</span>
+                              </span>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {formatCurrencyBDT(snackAmount, language, 2)}
+                              </span>
+                            </div>
+                          )}
+
+                          {nightAmount > 0 && (
+                            <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Moon className="w-3.5 h-3.5 text-[#FF8A24] shrink-0" aria-hidden="true" />
+                                <span>{t('history.nightBillShareLabel')}</span>
+                              </span>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {formatCurrencyBDT(nightAmount, language, 2)}
+                              </span>
+                            </div>
+                          )}
+
+                          {isLegacyUnknownCombined && (
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {t('history.legacyBillsCombinedNote')}
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex items-center justify-between text-[var(--text-muted)]">
+                          <span>{t('history.formulaAbsent')}</span>
+                          <span className="font-semibold tabular-nums">
+                            {formatCurrencyBDT(0, language, 2)}
+                          </span>
+                        </div>
                       )}
-                      <div className="flex items-center justify-between text-[var(--text-secondary)] tabular-nums">
-                        <span>{t('history.otShareLabel')}</span>
-                        <span className="font-bold text-accent-neon">
-                          {formatCurrencyBDT(inspectedSummary.breakdown.otComponent, language, 2)}
+
+                      <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between">
+                        <span className="text-xs font-bold text-[var(--text-primary)]">
+                          {t('history.earnedLabel')}
+                        </span>
+                        <span className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
+                          {formatCurrencyBDT(inspectedSummary.breakdown.total, language, 2)}
                         </span>
                       </div>
-                    </>
-                  )}
-                  <div className="pt-1.5 border-t border-[var(--border-subtle)] flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--text-muted)]">
-                      {t('history.earnedLabel')}
-                    </span>
-                    <span className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
-                      {formatCurrencyBDT(inspectedSummary.breakdown.total, language, 2)}
-                    </span>
-                  </div>
-                </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
