@@ -134,7 +134,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">{title}</h2>
+                    <h2 className="text-lg font-bold text-[var(--text-primary)] truncate">{title}</h2>
                     {titleExtra && (
                       <span
                         className="shrink-0 flex items-center"
@@ -151,7 +151,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-colors"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

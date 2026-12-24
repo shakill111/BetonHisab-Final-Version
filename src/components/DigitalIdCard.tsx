@@ -212,7 +212,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       {/* Top Row: Verified / Demo Badge & Share ID */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         {isDemo ? (
-          <div className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/55 bg-[#FF8A24]/20 px-2.5 py-1 text-[11px] font-extrabold text-[#FFB36B]">
+          <div className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/55 bg-[#FF8A24]/20 px-2.5 py-1 text-[11px] font-bold text-[#FFB36B]">
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('demo.idBadge')}</span>
           </div>
@@ -231,7 +231,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-control border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-extrabold text-white backdrop-blur-xs hover:bg-white/20 active:scale-95 transition-transform"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-control border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-bold text-white backdrop-blur-xs hover:bg-white/20 active:scale-[0.98] transition-transform"
         >
           <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t('profile.shareIdBtn')}</span>
@@ -241,7 +241,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       {/* Middle Row: Photo + Identity */}
       <div className="relative z-10 mt-4 flex items-center gap-3.5">
         <div className="relative shrink-0">
-          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-card border-2 border-[#B8FF35] bg-[#141A16] text-xl font-extrabold text-white shadow-inner">
+          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-card border-2 border-[#B8FF35] bg-[#141A16] text-xl font-bold text-white shadow-inner">
             {hasSafePhoto ? (
               <img
                 src={profile.photo_url}
@@ -266,7 +266,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
                 aria-label="Update ID photo"
-                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-control border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
+                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-control border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -276,11 +276,11 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-lg font-extrabold leading-snug text-white">
+            <h2 className="truncate text-lg font-bold leading-snug text-white">
               {profile.full_name || 'RMG Worker'}
             </h2>
             {profile.blood_group && (
-              <span className="inline-flex items-center gap-1 rounded-control border border-[#FF4545]/45 bg-[#FF4545]/18 px-1.5 py-0.5 text-[10px] font-extrabold text-[#FF9B9B] shrink-0">
+              <span className="inline-flex items-center gap-1 rounded-control border border-[#FF4545]/45 bg-[#FF4545]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#FF9B9B] shrink-0">
                 <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
                 <span>{profile.blood_group}</span>
               </span>
@@ -292,7 +292,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
               <>
                 <span
                   data-testid="betonhisab-public-id"
-                  className="font-extrabold tracking-wide text-white tabular-nums"
+                  className="font-bold tracking-wide text-white tabular-nums"
                 >
                   {formattedPublicId}
                 </span>
@@ -300,7 +300,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                   type="button"
                   onClick={handleCopyPublicId}
                   aria-label={t('profile.publicIdCopyAria')}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-control bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-95 transition-all"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-control bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-[0.98] transition-all"
                 >
                   {copiedPublicId ? (
                     <Check className="h-3 w-3 text-[#B8FF35]" aria-hidden="true" />

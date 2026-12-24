@@ -739,7 +739,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   <span>{t('profile.verifiedWorker')}</span>
                 </div>
 
-                <span className="text-[11px] font-extrabold text-white/75 tabular-nums">
+                <span className="text-[11px] font-bold text-white/75 tabular-nums">
                   {t('settlement.stepFinalBadge')}
                 </span>
               </div>
@@ -771,7 +771,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                     {renderEyeButton('name', t('settlement.cardName'))}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1 text-xs font-extrabold text-[#B8FF35] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1 text-xs font-bold text-[#B8FF35] tabular-nums">
                     <span
                       data-field-value="role"
                       className={hiddenFields.role ? 'tracking-widest text-white/45' : ''}
@@ -835,7 +835,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <div>
                 <div className="mb-2.5 flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
-                  <p className="text-xs sm:text-[13px] font-extrabold tracking-wide text-white/95">
+                  <p className="text-xs sm:text-[13px] font-bold tracking-wide text-white/95">
                     {t('settlement.cardLifetimeSection')}
                   </p>
                 </div>
@@ -884,7 +884,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Scale className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
-                    <span className="text-xs sm:text-[13px] font-extrabold text-white/95 truncate">
+                    <span className="text-xs sm:text-[13px] font-bold text-white/95 truncate">
                       {activeLawRegimeLabel}
                     </span>
                   </div>
@@ -932,7 +932,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                           className={`shrink-0 ${
                             row.primary
                               ? 'text-[15px] sm:text-base font-black'
-                              : 'text-xs sm:text-[13px] font-extrabold'
+                              : 'text-xs sm:text-[13px] font-bold'
                           } ${hiddenFields.breakdown ? 'tracking-widest text-white/45' : ''}`}
                           style={hiddenFields.breakdown ? undefined : { color: row.valueHex }}
                         >
@@ -951,7 +951,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs sm:text-[13px] font-extrabold text-white/95">
+                  <span className="text-xs sm:text-[13px] font-bold text-white/95">
                     {t('settlement.resultHeading')}
                   </span>
                   {renderEyeButton('netSettlement', t('settlement.resultHeading'))}
@@ -976,7 +976,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   <span className="text-white/35" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-[#B8FF35] font-extrabold">{displayTenure}</span>
+                  <span className="text-[#B8FF35] font-bold">{displayTenure}</span>
                 </div>
               </div>
 
@@ -1130,7 +1130,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <button
             type="button"
             onClick={() => setIsShareSheetOpen(true)}
-            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
           >
             <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('settlement.shareCardBtn')}</span>
@@ -1173,12 +1173,12 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={handleSaveFromShareSheet}
-                className="min-h-[46px] cursor-pointer liquid-neon-btn px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-[46px] cursor-pointer liquid-neon-btn px-3 py-2.5 text-[13px] sm:text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isExporting ? (
-                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-[17px] h-[17px] shrink-0 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Download className="w-[17px] h-[17px] shrink-0" aria-hidden="true" />
                 )}
                 <span>{t('settlement.saveImage4kBtn')}</span>
               </button>
@@ -1187,12 +1187,12 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isSharingNative}
                 onClick={handleNativeShareImage}
-                className="min-h-[46px] cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-95 transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-[46px] cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-[13px] sm:text-sm font-bold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-[0.98] transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isSharingNative ? (
-                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-[17px] h-[17px] shrink-0 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Share2 className="w-[17px] h-[17px] shrink-0" aria-hidden="true" />
                 )}
                 <span>{t('settlement.shareImageNativeBtn')}</span>
               </button>
@@ -1202,9 +1202,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCopySummary(hiddenFields)}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[13px] font-bold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
-                <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.copySummaryBtn')}</span>
               </button>
 
@@ -1214,9 +1214,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   setIsShareSheetOpen(false);
                   window.setTimeout(() => onPrint(), 150);
                 }}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[13px] font-bold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
-                <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.printBtn')}</span>
               </button>
             </div>

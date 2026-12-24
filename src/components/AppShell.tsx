@@ -287,7 +287,7 @@ export const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label={t('nav.closeMenu')}
-                className="min-h-[34px] min-w-[34px] -mr-1 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="min-h-[34px] min-w-[34px] -mr-1 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-[0.98] transition-transform shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -763,7 +763,7 @@ export const AppShell: React.FC = () => {
                 onClick={() => setSidebarOpen(true)}
                 aria-label={t('nav.openMenu')}
                 aria-expanded={sidebarOpen}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-transform shrink-0"
+                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-transform shrink-0"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -814,7 +814,7 @@ export const AppShell: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control active:scale-95 transition-colors ${
+                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control active:scale-[0.98] transition-colors ${
                         isActive
                           ? 'text-[#B8FF35] dark:text-[#090D0A]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -927,7 +927,7 @@ export const AppShell: React.FC = () => {
               overlayHistory?.prepareRouteExit();
               setContactSheetOpen(false);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 liquid-neon-btn px-4 py-3 text-sm font-bold"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span>{t('profile.helplinesLink')}</span>
@@ -948,7 +948,7 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="min-h-[48px] rounded-control glossy-subcard px-4 text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform"
+            className="min-h-[48px] rounded-control glossy-subcard px-4 text-sm font-bold text-[var(--text-primary)] active:scale-[0.98] transition-transform"
           >
             {t('common.cancel')}
           </button>
@@ -960,7 +960,7 @@ export const AppShell: React.FC = () => {
               await signOut();
               navigate('/login', { replace: true });
             }}
-            className="min-h-[48px] liquid-red-btn px-4 text-sm font-extrabold"
+            className="min-h-[48px] liquid-red-btn px-4 text-sm font-bold"
           >
             {t('profile.confirmLogoutBtn')}
           </button>
@@ -988,7 +988,7 @@ export const AppShell: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setShareSheetOpen(false)}
-              className="min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
+              className="min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>WhatsApp</span>
@@ -1001,7 +1001,7 @@ export const AppShell: React.FC = () => {
                 if (ok) toast.success(t('nav.linkCopiedToast'));
                 setShareSheetOpen(false);
               }}
-              className="min-h-[46px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="min-h-[46px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
             >
               <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('nav.copyLinkBtn')}</span>

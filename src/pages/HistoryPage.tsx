@@ -929,7 +929,7 @@ export const HistoryPage: React.FC = () => {
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
               {t('history.title')}
             </h1>
             <InfoHintButton
@@ -945,7 +945,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-bold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -953,7 +953,7 @@ export const HistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditorForDate(today, 'daily_log')}
-            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-bold flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.addLogBtn')}</span>
@@ -1026,7 +1026,7 @@ export const HistoryPage: React.FC = () => {
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p
-                  className={`text-xs sm:text-[13px] font-extrabold ${
+                  className={`text-xs sm:text-[13px] font-bold ${
                     holdingTarget !== null && !isAllPastUnlocked
                       ? 'text-accent-neon'
                       : hasAnyUnlock
@@ -1071,7 +1071,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
+                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-all"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1184,14 +1184,14 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(-1)}
             aria-label="Previous month"
-            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center justify-center gap-2 min-w-0">
             <h2
               data-testid="calendar-month-heading"
-              className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate"
+              className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate"
             >
               {formatMonthYearLocalized(monthYear, language)}
             </h2>
@@ -1203,7 +1203,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`min-h-[32px] px-2.5 rounded-control border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+              className={`min-h-[32px] px-2.5 rounded-control border text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all ${
                 monthYear !== todayMonth
                   ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -1217,7 +1217,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(1)}
             aria-label="Next month"
-            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform shrink-0"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -1226,13 +1226,13 @@ export const HistoryPage: React.FC = () => {
         <div className="mt-3 grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-subtle)] text-center">
           <div>
             <p className="text-xs font-bold text-[var(--text-muted)]">{t('attendance.summaryPresent')}</p>
-            <p className="text-lg font-extrabold text-accent-neon tabular-nums">
+            <p className="text-lg font-bold text-accent-neon tabular-nums">
               {formatNumberLocalized(payroll.presentDays, language)}
             </p>
           </div>
           <div>
             <p className="text-xs font-bold text-[var(--text-muted)]">{t('history.monthOtHours')}</p>
-            <p className="text-lg font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums">
+            <p className="text-lg font-bold text-[#C85A00] dark:text-[#FF8A24] tabular-nums">
               {formatNumberLocalized(
                 payroll.totalOtHours,
                 language,
@@ -1245,7 +1245,7 @@ export const HistoryPage: React.FC = () => {
           </div>
           <div>
             <p className="text-xs font-bold text-[var(--text-muted)]">{t('history.monthEarned')}</p>
-            <p className="text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
+            <p className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
               {formatCurrencyBDT(payroll.netSalary, language)}
             </p>
           </div>
@@ -1458,7 +1458,7 @@ export const HistoryPage: React.FC = () => {
                     ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
                     : `Inspect daily log for ${isoDate}`
                 }
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
                     : isToday && todayPulse
@@ -1533,7 +1533,7 @@ export const HistoryPage: React.FC = () => {
                   </span>
                 )}
 
-                <span className="relative z-10 text-[13px] sm:text-base font-extrabold tracking-tight tabular-nums leading-none">
+                <span className="relative z-10 text-[13px] sm:text-base font-bold tracking-tight tabular-nums leading-none">
                   {language === 'bn' ? toBengaliDigits(dayNum) : dayNum}
                 </span>
 
@@ -1556,7 +1556,7 @@ export const HistoryPage: React.FC = () => {
                     <span>{language === 'bn' ? toBengaliDigits(ot.hours) : ot.hours}h</span>
                   </span>
                 ) : linkedAltHoliday && !att ? (
-                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase leading-none opacity-85">
+                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-bold uppercase leading-none opacity-85">
                     {linkedAltHoliday.status === 'scheduled'
                       ? language === 'bn'
                         ? 'ছুটি*'
@@ -1577,7 +1577,7 @@ export const HistoryPage: React.FC = () => {
                   dayClass === 'unpaid_leave' ||
                   dayClass === 'custom_leave'
                 ) ? (
-                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-extrabold uppercase leading-none opacity-90">
+                  <span className="relative z-10 mt-0.5 text-[8px] sm:text-[9px] font-bold uppercase leading-none opacity-90">
                     {dayClass === 'government_holiday'
                       ? 'GH'
                       : dayClass === 'festival_holiday'
@@ -1678,7 +1678,7 @@ export const HistoryPage: React.FC = () => {
         <section className="space-y-3 xl:col-span-7">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
               <CalendarDays className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               <span>{t('history.recentFeedTitle')}</span>
             </h2>
@@ -1744,7 +1744,7 @@ export const HistoryPage: React.FC = () => {
                           }`}
                           aria-hidden="true"
                         />
-                        <p className="text-sm sm:text-base font-extrabold text-white truncate">
+                        <p className="text-sm sm:text-base font-bold text-white truncate">
                           {formatMonthYearLocalized(group.monthYear, language)}
                         </p>
                       </div>
@@ -1803,7 +1803,7 @@ export const HistoryPage: React.FC = () => {
                           {t('history.earnedLabel')}
                         </p>
                         <p
-                          className={`text-base sm:text-lg font-extrabold tabular-nums ${
+                          className={`text-base sm:text-lg font-bold tabular-nums ${
                             isCurrentMonth ? 'text-[#B8FF35]' : 'text-[#FF6B6B]'
                           }`}
                         >
@@ -1967,9 +1967,9 @@ export const HistoryPage: React.FC = () => {
                                       <span
                                         className={`inline-flex items-center gap-1 font-bold tabular-nums ${
                                           logIntenseFire
-                                            ? 'ot-fire-intense rounded-chip border px-2 py-0.5 text-[11px] font-extrabold'
+                                            ? 'ot-fire-intense rounded-chip border px-2 py-0.5 text-[11px] font-bold'
                                             : logFire
-                                              ? 'ot-fire-5 rounded-chip border px-2 py-0.5 text-[11px] font-extrabold'
+                                              ? 'ot-fire-5 rounded-chip border px-2 py-0.5 text-[11px] font-bold'
                                               : 'text-accent-neon'
                                         }`}
                                       >
@@ -2064,7 +2064,7 @@ export const HistoryPage: React.FC = () => {
                                   <p className="text-[11px] font-medium text-[var(--text-muted)]">
                                     {t('history.earnedLabel')}
                                   </p>
-                                  <p className="text-base font-extrabold text-[var(--text-primary)] tabular-nums">
+                                  <p className="text-base font-bold text-[var(--text-primary)] tabular-nums">
                                     {formatCurrencyBDT(item.breakdown.total, language, 2)}
                                   </p>
                                 </div>
@@ -2123,11 +2123,11 @@ export const HistoryPage: React.FC = () => {
             {inspectedSummary.linkedWork && (
               <div className="rounded-card border border-[#A855F7]/35 bg-[#A855F7]/10 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                     <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC]" aria-hidden="true" />
                     <span>{t('fridayDuty.altHolidayCardTitle')}</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#E9D5FF] text-[10px] font-extrabold">
+                  <span className="px-2 py-0.5 rounded-full bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#E9D5FF] text-[10px] font-bold">
                     {inspectedSummary.linkedWork.status === 'scheduled'
                       ? t('fridayDuty.statusScheduled')
                       : inspectedSummary.linkedWork.status === 'taken'
@@ -2157,7 +2157,7 @@ export const HistoryPage: React.FC = () => {
                       const workDate = inspectedSummary.linkedWork!.workDate;
                       setInspectedDate(workDate);
                     }}
-                    className="min-h-[38px] px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                    className="min-h-[38px] px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-bold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -2178,7 +2178,7 @@ export const HistoryPage: React.FC = () => {
                     className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-4 py-2.5 space-y-1 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-[var(--text-primary)]">
+                      <span className="font-bold text-[var(--text-primary)]">
                         {language === 'bn' ? h.name_bn || h.name_en : h.name_en || h.name_bn}
                       </span>
                       <span className="text-[10px] font-bold text-[#B45309] dark:text-[#FCD34D]">
@@ -2204,7 +2204,7 @@ export const HistoryPage: React.FC = () => {
                   <span className="font-bold">{t('fridayDuty.approvedLeaveTitle')}</span>
                   <Link
                     to="/leaves"
-                    className="text-[11px] font-extrabold underline hover:opacity-80"
+                    className="text-[11px] font-bold underline hover:opacity-80"
                   >
                     {t('leaves.openLeaveManager')}
                   </Link>
@@ -2278,7 +2278,7 @@ export const HistoryPage: React.FC = () => {
                           {formatDateLocalized(inspectedSummary.linkedHoliday.holidayDate, language)}
                         </span>
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#7DD3FC] text-[10px] font-extrabold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#7DD3FC] text-[10px] font-bold">
                         {inspectedSummary.linkedHoliday.status === 'scheduled'
                           ? t('fridayDuty.statusScheduled')
                           : inspectedSummary.linkedHoliday.status === 'taken'
@@ -2396,7 +2396,7 @@ export const HistoryPage: React.FC = () => {
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <p className="font-extrabold text-[var(--text-primary)]">
+                            <p className="font-bold text-[var(--text-primary)]">
                               {t('festivalDuty.legacyBonusDistinctTitle')}
                             </p>
                             <p className="text-[var(--text-secondary)] mt-0.5">
@@ -2416,7 +2416,7 @@ export const HistoryPage: React.FC = () => {
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <p className="font-extrabold text-[var(--text-primary)]">
+                            <p className="font-bold text-[var(--text-primary)]">
                               {t('festivalDuty.unverifiedPayoutTitle')}
                             </p>
                             <p className="text-[var(--text-secondary)] mt-0.5">
@@ -2470,7 +2470,7 @@ export const HistoryPage: React.FC = () => {
                     <span className="text-xs font-semibold text-[var(--text-muted)]">
                       {t('history.earnedLabel')}
                     </span>
-                    <span className="text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
+                    <span className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
                       {formatCurrencyBDT(inspectedSummary.breakdown.total, language, 2)}
                     </span>
                   </div>
@@ -2485,7 +2485,7 @@ export const HistoryPage: React.FC = () => {
                 setInspectedDate(null);
                 openEditorForDate(target);
               }}
-              className="w-full min-h-[50px] liquid-neon-btn text-sm font-extrabold"
+              className="w-full min-h-[50px] liquid-neon-btn text-sm font-bold"
             >
               {inspectedSummary.att || inspectedSummary.ot
                 ? t('history.editDayLog')
