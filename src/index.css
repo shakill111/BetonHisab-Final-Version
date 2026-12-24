@@ -22,23 +22,23 @@
   --radius-chip: 6px;
 
   /* Centralized Button Scale Tokens — edit here to update all buttons app-wide */
-  --btn-h-lg: 54px;
-  --btn-h-md: 46px;
-  --btn-h-sm: 40px;
-  --btn-h-xs: 34px;
+  --btn-h-lg: 50px;
+  --btn-h-md: 44px;
+  --btn-h-sm: 38px;
+  --btn-h-xs: 32px;
 
-  --btn-text-lg: 1rem;
-  --btn-text-md: 0.9375rem;
-  --btn-text-sm: 0.875rem;
-  --btn-text-xs: 0.78125rem;
+  --btn-text-lg: 0.9375rem;
+  --btn-text-md: 0.875rem;
+  --btn-text-sm: 0.8125rem;
+  --btn-text-xs: 0.75rem;
 
-  --btn-weight: 800;
-  --btn-weight-sm: 700;
+  --btn-weight: 700;
+  --btn-weight-sm: 600;
 
-  --btn-icon-lg: 21px;
-  --btn-icon-md: 18px;
-  --btn-icon-sm: 16px;
-  --btn-icon-xs: 14px;
+  --btn-icon-lg: 19px;
+  --btn-icon-md: 17px;
+  --btn-icon-sm: 15px;
+  --btn-icon-xs: 13px;
 }
 
 :root {
@@ -310,7 +310,7 @@
 .btn-lg > svg {
   width: var(--btn-icon-lg);
   height: var(--btn-icon-lg);
-  stroke-width: 2.35;
+  stroke-width: 2.15;
 }
 
 .btn-md {
@@ -324,7 +324,7 @@
 .btn-md > svg {
   width: var(--btn-icon-md);
   height: var(--btn-icon-md);
-  stroke-width: 2.25;
+  stroke-width: 2.1;
 }
 
 .btn-sm {
@@ -337,7 +337,7 @@
 .btn-sm > svg {
   width: var(--btn-icon-sm);
   height: var(--btn-icon-sm);
-  stroke-width: 2.2;
+  stroke-width: 2;
 }
 
 .btn-xs {
@@ -350,7 +350,7 @@
 .btn-xs > svg {
   width: var(--btn-icon-xs);
   height: var(--btn-icon-xs);
-  stroke-width: 2.15;
+  stroke-width: 2;
 }
 
 @layer components {

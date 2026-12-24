@@ -845,7 +845,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13.5px] sm:text-sm font-extrabold truncate text-[var(--text-primary)]">
+                        <span className="text-[13px] sm:text-[13.5px] font-bold truncate text-[var(--text-primary)]">
                           {t('calculator.snackShortLabel')}
                         </span>
                       </span>
@@ -893,7 +893,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13.5px] sm:text-sm font-extrabold truncate text-[var(--text-primary)]">
+                        <span className="text-[13px] sm:text-[13.5px] font-bold truncate text-[var(--text-primary)]">
                           {t('calculator.nightShortLabel')}
                         </span>
                       </span>

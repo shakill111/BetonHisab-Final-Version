@@ -160,7 +160,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
               </span>
               <span
                 className={`truncate text-sm ${
-                  active ? 'font-extrabold text-[var(--text-primary)]' : 'font-bold'
+                  active ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'
                 }`}
               >
                 {t(labelKey)}
