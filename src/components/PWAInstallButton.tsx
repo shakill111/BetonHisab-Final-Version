@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="w-full min-h-[46px] flex items-center justify-center gap-2 liquid-neon-btn px-4 py-2.5 text-sm font-extrabold"
+        className="w-full min-h-[46px] flex items-center justify-center gap-2 liquid-neon-btn px-4 py-2.5 text-sm font-bold"
       >
         <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="whitespace-nowrap">{t('profile.installApp')}</span>
@@ -57,7 +57,7 @@ export const PWAInstallButton: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-sm rounded-card glossy-card p-6"
             >
-              <h3 className="text-lg font-extrabold text-[var(--text-primary)]">{t('common.installIosTitle')}</h3>
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">{t('common.installIosTitle')}</h3>
               <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">
                 {t('common.installIosStep1')}
                 <br />
@@ -66,7 +66,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[46px] app-btn-dark py-2.5 text-sm font-extrabold"
+                className="mt-5 w-full min-h-[46px] app-btn-dark py-2.5 text-sm font-bold"
               >
                 {t('common.close')}
               </button>

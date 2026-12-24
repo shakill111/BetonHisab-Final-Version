@@ -159,8 +159,8 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
                 <Icon className="h-[19px] w-[19px]" />
               </span>
               <span
-                className={`truncate text-xs sm:text-[13px] ${
-                  active ? 'font-extrabold text-[var(--text-primary)]' : 'font-bold'
+                className={`truncate text-[13px] sm:text-sm ${
+                  active ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'
                 }`}
               >
                 {t(labelKey)}

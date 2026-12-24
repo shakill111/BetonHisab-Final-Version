@@ -202,7 +202,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[13px] sm:text-sm font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{t('salary.backToMonths')}</span>
@@ -221,7 +221,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleDownloadPdf}
             disabled={downloadingPdf}
-            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
+            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-bold inline-flex items-center gap-2 disabled:opacity-60"
           >
             {downloadingPdf ? (
               <>
@@ -895,7 +895,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
         <section className="rounded-card glossy-card p-5 space-y-4">
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+              <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
                 {t('salary.adjustmentsTitle')}
               </h2>
               <InfoHintButton
@@ -973,7 +973,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               />
               <span>{t('salary.includeEid')}</span>
             </span>
-            <span className="text-xs font-extrabold text-accent-neon tabular-nums">
+            <span className="text-xs font-bold text-accent-neon tabular-nums">
               +{formatCurrencyBDT(festivalBonusPreview, language)}
             </span>
           </label>
@@ -982,7 +982,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleLockClick}
             disabled={savingSlip}
-            className="w-full min-h-[50px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[50px] liquid-neon-btn px-4 py-3 text-[15px] font-bold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('salary.generatePayslipBtn')}</span>

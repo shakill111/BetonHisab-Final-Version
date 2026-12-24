@@ -492,7 +492,7 @@ export const CalculatorPage: React.FC = () => {
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
                 {t('calculator.title')}
               </h1>
               <InfoHintButton
@@ -506,7 +506,7 @@ export const CalculatorPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-extrabold text-[#B8FF35] shrink-0">
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-bold text-[#B8FF35] shrink-0">
           <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('calculator.ruleBadge')}</span>
         </span>
@@ -527,7 +527,7 @@ export const CalculatorPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => handleSelectMode(item)}
-              className={`relative min-h-[44px] rounded-control px-3 py-2 text-[13px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${
+              className={`relative min-h-[44px] rounded-control px-3 py-2 text-[13px] sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 ${
                 active
                   ? 'text-[#B8FF35] dark:text-[#090D0A]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -567,8 +567,8 @@ export const CalculatorPage: React.FC = () => {
               <span
                 className={
                   isDraftWageScheduleId(scheduleId)
-                    ? 'shrink-0 rounded-control border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 tabular-nums'
-                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B8FF35] tabular-nums'
+                    ? 'shrink-0 rounded-control border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 tabular-nums'
+                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-bold text-[#B8FF35] tabular-nums'
                 }
               >
                 {isDraftWageScheduleId(scheduleId)
@@ -636,7 +636,7 @@ export const CalculatorPage: React.FC = () => {
                 min="0"
                 value={basicWageInput}
                 onChange={(e) => setBasicWageInput(e.target.value)}
-                className="app-input font-extrabold tabular-nums"
+                className="app-input font-bold tabular-nums"
               />
             </div>
           </div>
@@ -655,7 +655,7 @@ export const CalculatorPage: React.FC = () => {
                     ariaLabel={t('calculator.otFormulaInfoTitle')}
                   />
                 </div>
-                <p className="text-base font-extrabold text-accent-neon tabular-nums">
+                <p className="text-base font-bold text-accent-neon tabular-nums">
                   {formatCurrencyBDT(effectiveHourlyOtRate, language, 2)}/{t('attendance.hoursSuffix')}
                 </p>
               </div>
@@ -688,14 +688,14 @@ export const CalculatorPage: React.FC = () => {
                 aria-label={t('calculator.otRateLabel')}
                 value={customOtInput}
                 onChange={(e) => setCustomOtInput(e.target.value)}
-                className="app-input font-extrabold tabular-nums"
+                className="app-input font-bold tabular-nums"
               />
             ) : (
               <p className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 ({formatCurrencyBDT(numericBasicWage + dearnessAllowance, language)} ÷{' '}
                 {formatNumberLocalized(RMG_MONTHLY_OT_DIVISOR, language)}) ×{' '}
                 {formatNumberLocalized(2, language)} · {t('calculator.grossSalaryLabel')}:{' '}
-                <span className="font-extrabold text-[var(--text-primary)]">
+                <span className="font-bold text-[var(--text-primary)]">
                   {formatCurrencyBDT(numericGrossSalary, language)}
                 </span>
               </p>
@@ -756,7 +756,7 @@ export const CalculatorPage: React.FC = () => {
                     {t('calculator.otHoursLabel')}
                   </label>
                   <span
-                    className={`inline-flex items-center gap-1 text-xs font-extrabold tabular-nums ${
+                    className={`inline-flex items-center gap-1 text-xs font-bold tabular-nums ${
                       dailySummary.hours >= 5
                         ? 'text-[#C85A00] dark:text-[#FF9E44]'
                         : 'text-accent-neon'
@@ -809,7 +809,7 @@ export const CalculatorPage: React.FC = () => {
                   max="16"
                   value={dailyOtHours}
                   onChange={(e) => handleDailyHoursChange(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
 
                 {/* Duty window readout synced with Daily Log */}
@@ -845,14 +845,14 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[11.5px] sm:text-xs font-semibold truncate text-[var(--text-primary)]">
+                        <span className="text-[13px] sm:text-sm font-bold truncate text-[var(--text-primary)]">
                           {t('calculator.snackShortLabel')}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-accent-neon tabular-nums">
+                      <span className="flex items-center gap-1 text-xs font-semibold text-accent-neon tabular-nums">
                         <span>{formatCurrencyBDT(snackRate, language)}</span>
                         {dailySummary.isAutoSnack && (
-                          <span className="px-1 py-[1px] rounded bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9px] font-bold leading-none">
+                          <span className="px-1 py-[1px] rounded-chip bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9.5px] font-bold leading-none uppercase">
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
@@ -893,14 +893,14 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[11.5px] sm:text-xs font-extrabold truncate text-[var(--text-primary)]">
+                        <span className="text-[13px] sm:text-sm font-bold truncate text-[var(--text-primary)]">
                           {t('calculator.nightShortLabel')}
                         </span>
                       </span>
-                      <span className="flex items-center gap-1 text-[10.5px] sm:text-[11px] font-bold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
+                      <span className="flex items-center gap-1 text-xs font-semibold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
                         <span>{formatCurrencyBDT(nightRate, language)}</span>
                         {dailySummary.isAutoNight && (
-                          <span className="px-1 py-[1px] rounded bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[9px] font-extrabold leading-none uppercase">
+                          <span className="px-1 py-[1px] rounded-chip bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[9.5px] font-bold leading-none uppercase">
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
@@ -936,7 +936,7 @@ export const CalculatorPage: React.FC = () => {
                   max="31"
                   value={workDaysInput}
                   onChange={(e) => setWorkDaysInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -961,7 +961,7 @@ export const CalculatorPage: React.FC = () => {
                   max="31"
                   value={absentDaysInput}
                   onChange={(e) => setAbsentDaysInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -979,7 +979,7 @@ export const CalculatorPage: React.FC = () => {
                   step="0.5"
                   value={monthlyOtInput}
                   onChange={(e) => setMonthlyOtInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1004,7 +1004,7 @@ export const CalculatorPage: React.FC = () => {
                   max="10"
                   value={fridayDaysInput}
                   onChange={(e) => setFridayDaysInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1024,7 +1024,7 @@ export const CalculatorPage: React.FC = () => {
                   max="31"
                   value={snackCountInput}
                   onChange={(e) => setSnackCountInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1044,7 +1044,7 @@ export const CalculatorPage: React.FC = () => {
                   max="31"
                   value={nightCountInput}
                   onChange={(e) => setNightCountInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1061,7 +1061,7 @@ export const CalculatorPage: React.FC = () => {
                   min="0"
                   value={extraBonusInput}
                   onChange={(e) => setExtraBonusInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1078,7 +1078,7 @@ export const CalculatorPage: React.FC = () => {
                   min="0"
                   value={advanceInput}
                   onChange={(e) => setAdvanceInput(e.target.value)}
-                  className="app-input font-extrabold tabular-nums"
+                  className="app-input font-bold tabular-nums"
                 />
               </div>
 
@@ -1087,7 +1087,7 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={includeFestivalBonus}
                   onClick={() => setIncludeFestivalBonus((prev) => !prev)}
-                  className={`col-span-2 min-h-[44px] rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold transition-colors active:scale-[0.99] ${
+                  className={`col-span-2 min-h-[44px] rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 text-[13px] font-semibold transition-colors active:scale-[0.99] ${
                     includeFestivalBonus
                       ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
@@ -1159,7 +1159,7 @@ export const CalculatorPage: React.FC = () => {
               <div className="relative z-10 space-y-2 border-t border-white/15 pt-3 text-xs sm:text-[13px] tabular-nums">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-white/75">{t('calculator.dailyOtEarned')}</span>
-                  <span className="font-extrabold text-[#B8FF35]">
+                  <span className="font-bold text-[#B8FF35]">
                     {formatCurrencyBDT(dailySummary.otPay, language, 2)}
                   </span>
                 </div>
@@ -1199,7 +1199,7 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 disabled={savingToday || !dailyValidation.valid}
                 onClick={handleSaveToday}
-                className="relative z-10 w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
+                className="relative z-10 w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('calculator.saveTodayBtn')}</span>
@@ -1213,7 +1213,7 @@ export const CalculatorPage: React.FC = () => {
                 </p>
                 {monthlyPreview.valid && monthlyPreview.summary ? (
                   <>
-                    <p className="mt-1.5 text-3xl font-extrabold text-white tabular-nums">
+                    <p className="mt-1.5 text-3xl font-bold text-white tabular-nums">
                       {formatCurrencyBDT(monthlyPreview.summary.netSalary, language, 0)}
                     </p>
                     <p className="mt-1 text-[11px] font-medium text-white/75 leading-relaxed">
@@ -1225,7 +1225,7 @@ export const CalculatorPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <p className="mt-1.5 text-3xl font-extrabold text-white/60 tabular-nums">—</p>
+                    <p className="mt-1.5 text-3xl font-bold text-white/60 tabular-nums">—</p>
                     <p className="mt-1 text-[11px] font-semibold text-[#FF9B9B] leading-relaxed">
                       {monthlyValidationMessages[0] ?? t('calculator.validation.invalidNumber')}
                     </p>
@@ -1249,7 +1249,7 @@ export const CalculatorPage: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-white/75">{t('calculator.monthlyOtPay')}</span>
-                    <span className="font-extrabold text-[#B8FF35]">
+                    <span className="font-bold text-[#B8FF35]">
                       {formatCurrencyBDT(monthlyPreview.summary.otPay, language, 0)}
                     </span>
                   </div>
@@ -1292,7 +1292,7 @@ export const CalculatorPage: React.FC = () => {
                   {monthlyPreview.summary.totalDeductions > 0 && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-white/75">{t('calculator.monthlyDeductions')}</span>
-                      <span className="font-extrabold text-[#FF7B7B]">
+                      <span className="font-bold text-[#FF7B7B]">
                         -{formatCurrencyBDT(monthlyPreview.summary.totalDeductions, language, 0)}
                       </span>
                     </div>
@@ -1302,7 +1302,7 @@ export const CalculatorPage: React.FC = () => {
 
               <Link
                 to="/payslip"
-                className="relative z-10 w-full min-h-[48px] rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 px-4 py-3 text-sm font-extrabold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                className="relative z-10 w-full min-h-[48px] rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 px-4 py-3 text-sm font-bold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
               >
                 <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('reports.openPaySlipBtn')}</span>
@@ -1321,7 +1321,7 @@ export const CalculatorPage: React.FC = () => {
           <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
-          <span className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+          <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
             {t('settlement.openFromCalcBtn')}
           </span>
         </span>
