@@ -458,7 +458,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             <div className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-0.5">
-                <p className="font-bold text-[#FF4545]">
+                <p className="font-extrabold text-[#FF4545]">
                   {t('festivalComp.loadFailedTitle')}
                 </p>
                 <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -470,7 +470,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={retrying}
               onClick={handleRetryLoad}
-              className="btn-xs px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="min-h-[34px] px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{t('festivalComp.retryLoadBtn')}</span>
@@ -503,7 +503,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                     key={d}
                     type="button"
                     onClick={() => setFestivalDate(d)}
-                    className={`btn-xs px-2.5 rounded-control tabular-nums border transition-all ${
+                    className={`min-h-[34px] px-2.5 rounded-control text-[11px] font-bold tabular-nums border transition-all ${
                       festivalDate === d
                         ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -534,7 +534,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             <span className="font-semibold text-[var(--text-muted)]">
               {t('festivalComp.precedingMonthLabel')}
             </span>
-            <span className="font-bold text-[var(--text-primary)] tabular-nums">
+            <span className="font-extrabold text-[var(--text-primary)] tabular-nums">
               {precedingMonthYear
                 ? formatMonthYearLocalized(precedingMonthYear, language)
                 : '—'}
@@ -550,7 +550,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           >
             <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="font-bold text-[#FF4545]">
+              <p className="font-extrabold text-[#FF4545]">
                 {t('festivalComp.attendanceConflictTitle')}
               </p>
               <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -568,7 +568,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           >
             <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+              <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
                 {t('festivalComp.prevSlipConflictTitle')}
               </p>
               <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -585,7 +585,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {/* Section 119(1) Statutory Wage Inputs */}
         <div className="rounded-card glossy-card p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-[var(--text-primary)]">
+            <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
               {t('festivalComp.statutorySectionTitle')}
             </h3>
             <InfoHintButton
@@ -642,7 +642,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t('festivalComp.daLabel')}
               </span>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(daStatus))}
               </span>
@@ -654,7 +654,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleDaStatusChange(option)}
                   aria-pressed={daStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     daStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -700,7 +700,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t('festivalComp.adhocLabel')}
               </span>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(adhocStatus))}
               </span>
@@ -712,7 +712,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleAdhocStatusChange(option)}
                   aria-pressed={adhocStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     adhocStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -763,7 +763,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 </span>
               </div>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-chip border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
               >
                 {t(getFoodGrainBadgeKey(foodGrainStatus))}
               </span>
@@ -779,7 +779,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleFoodGrainStatusChange(option)}
                   aria-pressed={foodGrainStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`min-h-[34px] px-2 rounded-control text-[10px] font-bold border transition-all ${
                     foodGrainStatus === option
                       ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -850,7 +850,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {/* Separate Manual / Company-Confirmed Amount */}
         <div className="rounded-card glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
           <div>
-            <h3 className="text-xs font-bold text-[var(--text-primary)]">
+            <h3 className="text-xs font-extrabold text-[var(--text-primary)]">
               {t('festivalComp.manualSectionTitle')}
             </h3>
             <p className="text-[10px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
@@ -896,7 +896,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {/* Transparent Live Calculation Preview */}
         <div className="rounded-card glossy-hero p-4 space-y-2.5 text-white">
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-white inline-flex items-center gap-1.5">
+            <span className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
               {hasAttendanceConflict ? (
                 <AlertTriangle className="w-4 h-4 text-[#FF4545]" aria-hidden="true" />
               ) : previewBreakdown.status === 'verified_statutory' ? (
@@ -906,7 +906,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               )}
               {t('festivalComp.previewTitle')}
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#B8FF35]">
+            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/10 text-[#B8FF35]">
               {hasAttendanceConflict
                 ? t('festivalComp.statusConflictNeedsReview')
                 : previewBreakdown.status === 'verified_statutory'
@@ -945,7 +945,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             <span className="font-bold text-white border-t border-white/15 pt-1">
               {t('festivalComp.previewNumeratorTotal')}
             </span>
-            <span className="text-right font-bold text-white border-t border-white/15 pt-1 tabular-nums">
+            <span className="text-right font-extrabold text-white border-t border-white/15 pt-1 tabular-nums">
               {previewBreakdown.numeratorTotal !== null
                 ? fmtMoney(previewBreakdown.numeratorTotal)
                 : '—'}
@@ -965,12 +965,12 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-            <span className="text-xs font-bold text-white">
+            <span className="text-xs font-extrabold text-white">
               {previewBreakdown.status === 'manual_company_confirmed'
                 ? t('festivalComp.previewManualConfirmedLabel')
                 : t('festivalComp.previewTwoDayTotalLabel')}
             </span>
-            <span className="text-lg font-bold text-[#B8FF35] tabular-nums">
+            <span className="text-lg font-extrabold text-[#B8FF35] tabular-nums">
               {fmtMoney(hasAttendanceConflict ? 0 : previewBreakdown.confirmedAmount)}
             </span>
           </div>
@@ -997,7 +997,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={saving}
               onClick={handleDelete}
-              className="btn-md px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-[0.98] transition-all"
+              className="min-h-[48px] px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-95 transition-all"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               <span>{t('festivalComp.deleteBtn')}</span>
@@ -1006,7 +1006,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           <button
             type="submit"
             disabled={saving}
-            className="btn-md flex-1 liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {saving ? t('festivalComp.savingBtn') : t('festivalComp.saveBtn')}
           </button>

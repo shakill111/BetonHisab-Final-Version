@@ -164,7 +164,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
       aria-selected={isSelected}
       aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
       onClick={onSelect}
-      className={`group relative flex flex-col items-center rounded-control py-1 px-0.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
+      className={`group relative flex flex-col items-center rounded-control py-1 px-0.5 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
         isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
       }`}
     >

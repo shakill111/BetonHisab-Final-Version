@@ -34,7 +34,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
       <section className="rounded-card glossy-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-extrabold ${
               isVerifiedGazette
                 ? 'border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
                 : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
@@ -82,7 +82,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {t('infoHub.sourceLabel')}
           </p>
-          <p className="mt-0.5 text-xs sm:text-[13px] font-bold text-[var(--text-primary)]">
+          <p className="mt-0.5 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)]">
             {sourceText}
           </p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -91,7 +91,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-2.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-muted)]">
+          <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-[var(--text-muted)]">
             <History className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
             <span>{t('infoHub.revisionHistoryLabel')}</span>
           </p>
@@ -116,7 +116,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] leading-snug">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {t('infoHub.wageBoardTitle')} ({meta.year})
                   </h2>
                   <InfoHintButton
@@ -130,7 +130,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="rounded-control border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-bold text-[#C85A00] dark:text-[#FFA754] shrink-0">
+            <span className="rounded-control border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-extrabold text-[#C85A00] dark:text-[#FFA754] shrink-0">
               {t('infoHub.estimatedSplitBadge')}
             </span>
           </div>
@@ -163,7 +163,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-right font-bold whitespace-nowrap bg-[#141A16] text-[#B8FF35]"
+                  className="px-4 py-3 text-right font-extrabold whitespace-nowrap bg-[#141A16] text-[#B8FF35]"
                 >
                   {t('infoHub.wageColumns.totalGross')}
                 </th>
@@ -205,7 +205,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                     <td className="px-3.5 py-3 text-right text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.food, language)}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-accent-neon tabular-nums whitespace-nowrap bg-[#75E900]/8 dark:bg-[#B8FF35]/8">
+                    <td className="px-4 py-3 text-right font-extrabold text-accent-neon tabular-nums whitespace-nowrap bg-[#75E900]/8 dark:bg-[#B8FF35]/8">
                       {formatCurrencyBDT(row.totalGross, language)}
                     </td>
                   </tr>

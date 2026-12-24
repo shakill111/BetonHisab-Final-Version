@@ -1213,7 +1213,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
                     </span>
                     {isWeeklyOff && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/14 text-[#0369A1] dark:text-[#38BDF8] border border-[#38BDF8]/25 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/14 text-[#0369A1] dark:text-[#38BDF8] border border-[#38BDF8]/25 text-[10px] font-extrabold">
                         {t('fridayDuty.weeklyOffBadge')}
                       </span>
                     )}
@@ -1227,7 +1227,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       </span>
                     )}
                   </div>
-                  <h2 className="text-lg font-bold text-[var(--text-primary)] truncate">
+                  <h2 className="text-lg font-extrabold text-[var(--text-primary)] truncate">
                     {t('dailyLog.title')}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
@@ -1239,7 +1239,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onClose}
                   aria-label={t('common.close')}
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-colors"
+                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1285,7 +1285,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       <div className="rounded-card border border-[#A855F7]/35 bg-[#A855F7]/10 px-3.5 py-2.5 flex items-start gap-2.5">
                         <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC] shrink-0 mt-0.5" />
                         <div className="min-w-0 text-xs">
-                          <p className="font-bold text-[var(--text-primary)]">
+                          <p className="font-extrabold text-[var(--text-primary)]">
                             {t('fridayDuty.altHolidayCardTitle')} ·{' '}
                             <span className="text-[#9333EA] dark:text-[#C084FC]">
                               {linkedFromGeneralDuty.status === 'scheduled'
@@ -1308,14 +1308,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                     {showFridayClassificationMenu && (
                       <div className="rounded-card border border-[#38BDF8]/25 bg-[#38BDF8]/8 px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                          <p className="text-xs font-extrabold text-[var(--text-primary)]">
                             {t('fridayDuty.classificationTitle')}
                           </p>
                           {entrySource !== 'calendar' && (
                             <button
                               type="button"
                               onClick={() => setFridayMenuExpanded(false)}
-                              className="inline-flex items-center gap-1 rounded-control border border-[#38BDF8]/30 bg-[var(--bg-surface)]/80 px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#38BDF8]/12 active:scale-[0.98] transition-all shrink-0"
+                              className="inline-flex items-center gap-1 rounded-control border border-[#38BDF8]/30 bg-[var(--bg-surface)]/80 px-2.5 py-1 text-[11px] font-extrabold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#38BDF8]/12 active:scale-95 transition-all shrink-0"
                             >
                               <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                               <span>{t('fridayDuty.backToAllDutyOptions')}</span>
@@ -1355,7 +1355,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 </span>
                                 <div className="min-w-0">
                                   <span
-                                    className={`block text-[15px] sm:text-base font-bold truncate ${
+                                    className={`block text-[15px] sm:text-base font-extrabold truncate ${
                                       isSelected ? choice.selectedLabelClass : 'text-[var(--text-primary)]'
                                     }`}
                                   >
@@ -1400,7 +1400,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   aria-hidden="true"
                                 />
                                 <div className="min-w-0 text-[11px] leading-relaxed">
-                                  <p className="font-bold text-[var(--text-primary)]">
+                                  <p className="font-extrabold text-[var(--text-primary)]">
                                     {t('festivalDuty.unverifiedPayoutTitle')}
                                   </p>
                                   <p className="text-[var(--text-secondary)] mt-0.5">
@@ -1445,7 +1445,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <div className="min-w-0 space-y-1">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span
-                                        className={`text-[15px] sm:text-base font-bold truncate ${
+                                        className={`text-[15px] sm:text-base font-extrabold truncate ${
                                           isWeeklyOff
                                             ? 'text-[var(--text-primary)]'
                                             : 'text-[var(--text-muted)]'
@@ -1454,7 +1454,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                         {t('fridayDuty.weeklyOffEntryTitle')}
                                       </span>
                                       {isWeeklyOff && (
-                                        <span className="px-2 py-0.5 rounded-full bg-[#090D0A] dark:bg-[#B8FF35]/20 border border-[#B8FF35]/35 dark:border-[#B8FF35]/40 text-[#B8FF35] text-[10px] font-bold leading-tight">
+                                        <span className="px-2 py-0.5 rounded-full bg-[#090D0A] dark:bg-[#B8FF35]/20 border border-[#B8FF35]/35 dark:border-[#B8FF35]/40 text-[#B8FF35] text-[10px] font-extrabold leading-tight">
                                           {t('fridayDuty.weeklyOffEntryActiveBadge')}
                                         </span>
                                       )}
@@ -1464,7 +1464,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                         {t('fridayDuty.weeklyOffEntryDescActive')}
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/14 px-2 py-0.5 text-[11px] font-bold text-[#B84E00] dark:text-[#FFA754] leading-tight">
+                                      <span className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/14 px-2 py-0.5 text-[11px] font-extrabold text-[#B84E00] dark:text-[#FFA754] leading-tight">
                                         <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                         <span>{t('fridayDuty.weeklyOffEntryDisabledHint')}</span>
                                       </span>
@@ -1498,7 +1498,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         <button
                           type="button"
                           onClick={handleDeleteDayLog}
-                          className={`btn-md w-full rounded-control border px-3.5 py-2.5 flex items-center justify-center gap-2 active:scale-[0.985] transition-all ${
+                          className={`w-full min-h-[44px] rounded-control border px-3.5 py-2.5 text-xs font-extrabold flex items-center justify-center gap-2 active:scale-[0.98] transition-all ${
                             confirmClearArmed
                               ? 'border-[#FF4545] bg-[#FF4545]/15 text-[#DC2626] dark:text-[#FF7B7B]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-muted)] hover:text-[#DC2626] dark:hover:text-[#FF7B7B]'
@@ -1533,7 +1533,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                           allowStep2PushRef.current = true;
                           setStep(1);
                         }}
-                        className="btn-xs px-3 rounded-control text-accent-neon hover:bg-[#B8FF35]/15 active:scale-[0.98] transition-transform inline-flex items-center gap-1 shrink-0"
+                        className="min-h-[36px] px-3 rounded-control text-[13px] font-extrabold text-accent-neon hover:bg-[#B8FF35]/15 active:scale-95 transition-transform inline-flex items-center gap-1 shrink-0"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t('dailyLog.backToAttendance')}</span>
@@ -1546,14 +1546,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <label
                             htmlFor="alt-holiday-date"
-                            className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5"
+                            className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5"
                           >
                             <Link2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
                             <span>{t('fridayDuty.altHolidayLabel')}</span>
                           </label>
                           {altHolidayStatusPreview && altHolidayDate !== date && (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                                 altHolidayStatusPreview === 'scheduled'
                                   ? 'bg-[#A855F7]/15 text-[#7E22CE] dark:text-[#D8B4FE]'
                                   : 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]'
@@ -1741,7 +1741,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleHasOt(true)}
-                                className={`btn-md rounded-control border active:scale-[0.98] transition-all ${
+                                className={`min-h-[46px] rounded-control border text-[15px] font-extrabold active:scale-95 transition-all ${
                                   hasOt
                                     ? 'liquid-neon-btn'
                                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1752,7 +1752,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleHasOt(false)}
-                                className={`btn-md rounded-control border active:scale-[0.98] transition-all ${
+                                className={`min-h-[46px] rounded-control border text-[15px] font-extrabold active:scale-95 transition-all ${
                                   !hasOt
                                     ? 'border-[#090D0A] dark:border-[#B8FF35]/60 bg-[#090D0A] dark:bg-[#18221B] text-[#B8FF35]'
                                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1779,7 +1779,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`min-h-[42px] rounded-control text-[13px] font-extrabold transition-all ${
                                       inputMethod === 'hours'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1790,7 +1790,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`min-h-[42px] rounded-control text-[13px] font-extrabold transition-all ${
                                       inputMethod === 'timeRange'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1804,7 +1804,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`min-h-[40px] rounded-control text-xs font-extrabold transition-all ${
                                       inputMethod === 'hours'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1815,7 +1815,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('endTime')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`min-h-[40px] rounded-control text-xs font-extrabold transition-all ${
                                       inputMethod === 'endTime'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1826,7 +1826,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`min-h-[40px] rounded-control text-xs font-extrabold transition-all ${
                                       inputMethod === 'timeRange'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1852,7 +1852,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           key={preset}
                                           type="button"
                                           onClick={() => handleHoursChange(String(preset))}
-                                          className={`btn-sm w-[calc((100%-1.5rem)/4)] shrink-0 snap-start rounded-control border tabular-nums active:scale-[0.98] transition-colors inline-flex items-center justify-center gap-1 ${
+                                          className={`w-[calc((100%-1.5rem)/4)] shrink-0 snap-start min-h-[42px] rounded-control border text-[13px] font-semibold tabular-nums active:scale-[0.98] transition-colors inline-flex items-center justify-center gap-1 ${
                                             active
                                               ? isHighOt
                                                 ? 'border-[#C2410C] bg-[#EA580C] text-white'
@@ -2096,7 +2096,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         {isAutoSnackActive && (
-                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[10px] font-bold leading-none shrink-0">
+                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[10px] font-extrabold leading-none shrink-0">
                                             {t('dailyLog.autoBadge')}
                                           </span>
                                         )}
@@ -2143,7 +2143,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         {isAutoNightActive && (
-                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[10px] font-bold leading-none shrink-0">
+                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[10px] font-extrabold leading-none shrink-0">
                                             {t('dailyLog.autoBadge')}
                                           </span>
                                         )}
@@ -2205,7 +2205,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <span className="text-xs font-bold text-white/90">
                                     {t('dailyLog.dailyTotalOt')}
                                   </span>
-                                  <span className="text-sm font-bold text-[#B8FF35] tabular-nums">
+                                  <span className="text-sm font-extrabold text-[#B8FF35] tabular-nums">
                                     {formatCurrencyBDT(otCalc.total, language, 2)}
                                   </span>
                                 </div>
@@ -2247,7 +2247,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={handleSave}
-                  className="btn-lg w-full liquid-neon-btn disabled:opacity-50"
+                  className="w-full min-h-[54px] liquid-neon-btn text-[15px] font-extrabold disabled:opacity-50"
                 >
                   {t('dailyLog.saveDailyLog')}
                 </button>

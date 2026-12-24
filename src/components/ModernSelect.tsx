@@ -415,7 +415,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           type="button"
                           disabled={!customDraft.trim() || addingCustom}
                           onClick={() => void submitCustom(customDraft)}
-                          className="btn-xs liquid-neon-btn shrink-0 px-3 py-1.5 whitespace-nowrap disabled:opacity-45 disabled:pointer-events-none"
+                          className="liquid-neon-btn min-h-[34px] shrink-0 px-3 py-1.5 text-xs font-extrabold whitespace-nowrap disabled:opacity-45 disabled:pointer-events-none"
                         >
                           {customAddConfirmLabel}
                         </button>
@@ -430,7 +430,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               20
                             );
                           }}
-                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -473,7 +473,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                 setIsCustomMode(true);
                               }
                             }}
-                            className="btn-xs liquid-neon-btn shrink-0 px-2.5 py-1.5 whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="liquid-neon-btn min-h-[34px] shrink-0 px-2.5 py-1.5 text-[11px] font-extrabold whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" aria-hidden="true" />
                             <span>{customAddLabel}</span>
@@ -532,7 +532,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               </span>
                               {opt.badge && (
                                 <span
-                                  className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums ${
+                                  className={`rounded-chip px-1.5 py-0.5 text-[10px] font-extrabold shrink-0 tabular-nums ${
                                     accent
                                       ? accent.badgeClass
                                       : 'bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'

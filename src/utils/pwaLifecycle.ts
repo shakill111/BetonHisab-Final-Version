@@ -341,7 +341,6 @@ export interface SWLifecycleState {
   isRegistering: boolean;
   registrationFailureDismissed: boolean;
   needRefresh: boolean;
-  updateAvailable: boolean;
   offlineReady: boolean;
   updating: boolean;
   updateFailed: boolean;
@@ -353,7 +352,6 @@ export const INITIAL_SW_LIFECYCLE_STATE: SWLifecycleState = {
   isRegistering: false,
   registrationFailureDismissed: false,
   needRefresh: false,
-  updateAvailable: false,
   offlineReady: false,
   updating: false,
   updateFailed: false,
@@ -411,7 +409,6 @@ export interface SWLifecycleController {
   retryRegistration: () => SWRegistrationActionResult;
   applyUpdate: (force?: boolean) => Promise<boolean>;
   dismissUpdate: () => void;
-  reopenUpdatePrompt: () => void;
   dismissOfflineReady: () => void;
   dismissRegistrationFailure: () => void;
   recoverStaleShell: () => Promise<void>;
@@ -447,7 +444,6 @@ export function createSWLifecycleController(
       registrationFailed: true,
       isRegistering: false,
       registrationFailureDismissed: false,
-      updateAvailable: false,
     });
   };
 
@@ -473,7 +469,7 @@ export function createSWLifecycleController(
         immediate: isRetry,
         onNeedRefresh() {
           if (attemptId !== activeAttemptId) return;
-          setState({ needRefresh: true, updateAvailable: true, updateFailed: false });
+          setState({ needRefresh: true, updateFailed: false });
         },
         onNeedReload() {
           if (attemptId !== activeAttemptId) return;
@@ -567,7 +563,7 @@ export function createSWLifecycleController(
       allowReloadForAttempt = !alreadyReloaded;
       safelyWriteStorage(storage, SW_RELOAD_GUARD_KEY, '1');
       await updateSWFn(!alreadyReloaded);
-      setState({ needRefresh: false, updateAvailable: false, updating: false });
+      setState({ needRefresh: false, updating: false });
       return true;
     } catch {
       allowReloadForAttempt = false;
@@ -578,11 +574,6 @@ export function createSWLifecycleController(
 
   const dismissUpdate = () => {
     setState({ needRefresh: false, updateFailed: false });
-  };
-
-  const reopenUpdatePrompt = () => {
-    if (!state.updateAvailable) return;
-    setState({ needRefresh: true, updateFailed: false });
   };
 
   const dismissOfflineReady = () => {
@@ -611,7 +602,6 @@ export function createSWLifecycleController(
     retryRegistration,
     applyUpdate,
     dismissUpdate,
-    reopenUpdatePrompt,
     dismissOfflineReady,
     dismissRegistrationFailure,
     recoverStaleShell,

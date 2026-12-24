@@ -119,7 +119,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="btn-sm px-3.5 rounded-control text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-[0.98] transition-transform inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-3.5 rounded-control text-[13px] font-extrabold text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('dashboard.markAllRead')}</span>
@@ -207,7 +207,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                               void handleDismiss(item.id);
                             }}
                             aria-label={`${t('dashboard.dismissNotification')}: ${title}`}
-                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                           >
                             <X className="w-4 h-4" aria-hidden="true" />
                           </button>

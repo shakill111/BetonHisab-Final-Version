@@ -407,7 +407,7 @@ export const SalaryPage: React.FC = () => {
     return (
       <div className="space-y-4">
         <div className="px-1">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
             {monthLabelLocalized}
           </h1>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
@@ -421,7 +421,7 @@ export const SalaryPage: React.FC = () => {
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-1">
-            <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
               {t('payslipConflict.bannerTitle', {
                 count: formatNumberLocalized(1, language),
               })}
@@ -437,7 +437,7 @@ export const SalaryPage: React.FC = () => {
         <button
           type="button"
           onClick={handleCloseMonth}
-          className="btn-sm px-4 rounded-control glossy-card text-[var(--text-primary)] inline-flex items-center gap-1.5"
+          className="min-h-[42px] px-4 rounded-control glossy-card text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           <span>{t('common.back')}</span>
@@ -453,7 +453,7 @@ export const SalaryPage: React.FC = () => {
     return (
       <div className="space-y-4">
         <div className="px-1">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
             {monthLabelLocalized}
           </h1>
           <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
@@ -471,7 +471,7 @@ export const SalaryPage: React.FC = () => {
             </div>
             <Link
               to="/history"
-              className="btn-xs px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
+              className="min-h-[36px] px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('salary.logAttendanceLink')}</span>
@@ -488,7 +488,7 @@ export const SalaryPage: React.FC = () => {
             }`}
           >
             <div className="min-w-0 space-y-0.5">
-              <p className="text-xs font-bold text-[var(--text-primary)]">
+              <p className="text-xs font-extrabold text-[var(--text-primary)]">
                 {festivalCompensationLoadStatus === 'load_failed'
                   ? t('festivalComp.loadFailedTitle')
                   : t('festivalComp.salaryBannerTitle')}
@@ -528,7 +528,7 @@ export const SalaryPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-sm px-3 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] shrink-0"
+                  className="min-h-[38px] px-3 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-extrabold shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -539,7 +539,7 @@ export const SalaryPage: React.FC = () => {
                   setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3.5 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="min-h-[38px] px-3.5 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -582,7 +582,7 @@ export const SalaryPage: React.FC = () => {
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
               {t('salary.title')}
             </h1>
             <InfoHintButton
@@ -601,18 +601,18 @@ export const SalaryPage: React.FC = () => {
             type="button"
             onClick={() => setSelectedYear((y) => y - 1)}
             aria-label="Previous year"
-            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="px-1.5 text-xs font-bold text-[var(--text-primary)] tabular-nums">
+          <span className="px-1.5 text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
             {language === 'bn' ? toBengaliDigits(selectedYear) : String(selectedYear)}
           </span>
           <button
             type="button"
             onClick={() => setSelectedYear((y) => y + 1)}
             aria-label="Next year"
-            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -623,13 +623,13 @@ export const SalaryPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/calculator"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
+            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
               {t('salary.openEstimatorBtn')}
             </span>
           </span>
@@ -638,13 +638,13 @@ export const SalaryPage: React.FC = () => {
 
         <Link
           to="/reports"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
               <BarChart3 className="w-4 h-4" aria-hidden="true" />
             </span>
-            <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
+            <span className="text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
               {t('profile.reportsLink')}
             </span>
           </span>
@@ -659,7 +659,7 @@ export const SalaryPage: React.FC = () => {
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
-            <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
               {t('payslipConflict.bannerTitle', {
                 count: formatNumberLocalized(slipRecon.conflictingMonths.length, language),
               })}
@@ -721,7 +721,7 @@ export const SalaryPage: React.FC = () => {
                                 : t('salary.noDataCurrentTitle')}
                         </span>
                       </span>
-                      <h2 className="mt-1 text-lg font-bold text-white">{monthLabel}</h2>
+                      <h2 className="mt-1 text-lg font-extrabold text-white">{monthLabel}</h2>
                       <p className="mt-0.5 text-xs text-white/70 tabular-nums">
                         {row.hasConflict ? (
                           t('payslipConflict.bannerDesc', { months: monthLabel })
@@ -738,15 +738,15 @@ export const SalaryPage: React.FC = () => {
 
                     <div className="text-right shrink-0">
                       {row.hasConflict ? (
-                        <p className="text-base sm:text-lg font-bold text-[#FFB36B]">
+                        <p className="text-base sm:text-lg font-extrabold text-[#FFB36B]">
                           {t('payslipConflict.badge')}
                         </p>
                       ) : hasNet ? (
-                        <p className="text-2xl font-bold text-[#B8FF35] tabular-nums">
+                        <p className="text-2xl font-extrabold text-[#B8FF35] tabular-nums">
                           {formatCurrencyBDT(row.estimatedNet!, language, 2)}
                         </p>
                       ) : (
-                        <p className="text-base sm:text-lg font-bold text-white/75">
+                        <p className="text-base sm:text-lg font-extrabold text-white/75">
                           {t('salary.noDataBadge')}
                         </p>
                       )}
@@ -805,12 +805,12 @@ export const SalaryPage: React.FC = () => {
 
                 <div className="flex items-center gap-2 shrink-0">
                   {row.hasConflict ? (
-                    <span className="text-xs font-bold text-[#C85A00] dark:text-[#FFB36B]">
+                    <span className="text-xs font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
                       {t('payslipConflict.badge')}
                     </span>
                   ) : hasNet ? (
                     <span
-                      className={`text-sm font-bold tabular-nums ${
+                      className={`text-sm font-extrabold tabular-nums ${
                         row.isLocked ? 'text-accent-neon' : 'text-[var(--text-secondary)]'
                       }`}
                     >

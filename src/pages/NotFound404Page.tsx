@@ -13,10 +13,10 @@ export const NotFound404Page: React.FC = () => {
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
           <FileWarning className="h-7 w-7" aria-hidden="true" />
         </div>
-        <p className="text-xs font-bold uppercase tracking-widest text-accent-neon tabular-nums">
+        <p className="text-xs font-extrabold uppercase tracking-widest text-accent-neon tabular-nums">
           404
         </p>
-        <h1 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+        <h1 className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
           {isBn ? 'পৃষ্ঠাটি পাওয়া যায়নি' : 'Page Not Found'}
         </h1>
         <p className="mt-2 text-xs sm:text-[13px] font-medium text-[var(--text-muted)] leading-relaxed">
@@ -26,7 +26,7 @@ export const NotFound404Page: React.FC = () => {
         </p>
         <Link
           to="/"
-          className="btn-md mt-6 inline-flex items-center justify-center gap-2 liquid-neon-btn px-5 py-2.5"
+          className="mt-6 inline-flex min-h-[46px] items-center justify-center gap-2 liquid-neon-btn px-5 py-2.5 text-sm font-extrabold"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{isBn ? 'হোম পেজে ফিরুন' : 'Back to Home'}</span>

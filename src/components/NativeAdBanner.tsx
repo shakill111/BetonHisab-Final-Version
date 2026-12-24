@@ -73,12 +73,12 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
           />
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
+              <p className="text-sm font-extrabold text-[var(--text-primary)] truncate">{headline}</p>
               {activeAd.description && (
                 <p className="text-xs font-medium text-[var(--text-muted)] truncate">{subtitle}</p>
               )}
             </div>
-            <span className="text-[13px] font-bold text-accent-neon shrink-0">
+            <span className="text-[13px] font-extrabold text-accent-neon shrink-0">
               {t('dashboard.adFallbackCta')}
             </span>
           </div>
@@ -89,12 +89,12 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-[var(--text-primary)] truncate">{headline}</p>
+            <p className="text-sm font-extrabold text-[var(--text-primary)] truncate">{headline}</p>
             <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] line-clamp-2 leading-relaxed">
               {subtitle}
             </p>
           </div>
-          <span className="text-[13px] font-bold text-accent-neon shrink-0">
+          <span className="text-[13px] font-extrabold text-accent-neon shrink-0">
             {t('dashboard.adFallbackCta')}
           </span>
         </div>

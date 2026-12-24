@@ -75,10 +75,10 @@ export const InfoHubHelplinesTab: React.FC = () => {
                   <p className="text-xs font-medium text-[var(--text-muted)]">
                     {t(`helplines.categories.${item.category}`, item.category)}
                   </p>
-                  <h2 className="mt-0.5 text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] leading-snug">
+                  <h2 className="mt-0.5 text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {title}
                   </h2>
-                  <p className="mt-1.5 text-xl sm:text-2xl font-bold text-accent-neon tabular-nums">
+                  <p className="mt-1.5 text-xl sm:text-2xl font-extrabold text-accent-neon tabular-nums">
                     {displayNum}
                   </p>
                 </div>
@@ -88,7 +88,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCall(item.number)}
-                  className="btn-md flex-1 liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="flex-1 min-h-[44px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('helplines.callNow')}</span>
@@ -96,7 +96,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="btn-md px-4 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-control glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>

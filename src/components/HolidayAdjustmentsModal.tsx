@@ -74,7 +74,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               <CalendarHeart className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
               <span>{t('holidayComp.progressTitle')}</span>
             </span>
-            <span className="text-xs font-bold text-[#B8FF35] tabular-nums">
+            <span className="text-xs font-extrabold text-[#B8FF35] tabular-nums">
               {t('holidayComp.progressStatus', {
                 completed: formatNumberLocalized(completedHolidayAdjustments, language),
                 target: formatNumberLocalized(targetInput, language),
@@ -118,7 +118,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               type="button"
               onClick={() => setTargetInput((prev) => Math.max(0, prev - 1))}
               aria-label="Decrease target"
-              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/60 active:scale-[0.98] transition-all"
+              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/60 active:scale-95 transition-all"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -131,13 +131,13 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               onChange={(e) =>
                 setTargetInput(Math.max(0, Math.min(30, Math.round(Number(e.target.value) || 0))))
               }
-              className="app-input flex-1 text-center text-lg font-bold tabular-nums"
+              className="app-input flex-1 text-center text-lg font-extrabold tabular-nums"
             />
             <button
               type="button"
               onClick={() => setTargetInput((prev) => Math.min(30, prev + 1))}
               aria-label="Increase target"
-              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/60 active:scale-[0.98] transition-all"
+              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/60 active:scale-95 transition-all"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -145,7 +145,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
 
           <button
             type="submit"
-            className="btn-md w-full liquid-neon-btn px-4 py-3"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {t('holidayComp.saveTargetBtn')}
           </button>
@@ -181,7 +181,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               onClose();
               onLogAdjustment();
             }}
-            className="btn-md w-full rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="w-full min-h-[44px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             {t('holidayComp.logAdjustmentBtn')}
           </button>

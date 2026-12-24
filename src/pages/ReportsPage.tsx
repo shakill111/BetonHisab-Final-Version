@@ -102,7 +102,7 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
   return (
     <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
-        <span className="font-bold text-[var(--text-primary)]">{row.monthFull}</span>
+        <span className="font-extrabold text-[var(--text-primary)]">{row.monthFull}</span>
         <span
           className={`text-[11px] font-bold ${
             row.hasConflict ? 'text-[#C85A00] dark:text-[#FFB36B]' : 'text-[var(--text-muted)]'
@@ -115,14 +115,14 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.netSalary}</span>
-            <span className="font-bold text-[#C85A00] dark:text-[#FFB36B]">—</span>
+            <span className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">—</span>
           </div>
         </div>
       ) : mode === 'earnings' ? (
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.netSalary}</span>
-            <span className="font-bold text-accent-neon">
+            <span className="font-extrabold text-accent-neon">
               {formatCurrencyBDT(row.netSalary, language, 0)}
             </span>
           </div>
@@ -143,7 +143,7 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
         <div className="space-y-1 tabular-nums">
           <div className="flex items-center justify-between gap-3">
             <span className="text-[var(--text-muted)]">{labels.otHours}</span>
-            <span className="font-bold text-accent-neon">
+            <span className="font-extrabold text-accent-neon">
               {formatNumberLocalized(row.otHours, language, 1)} {labels.hoursSuffix}
             </span>
           </div>
@@ -170,8 +170,8 @@ const BreakdownTooltip: React.FC<BreakdownTooltipProps> = ({ active, payload, la
   const item = payload[0].payload;
   return (
     <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs border border-[#75E900]/35 dark:border-[#B8FF35]/30">
-      <p className="font-bold text-[var(--text-primary)]">{item.name}</p>
-      <p className="mt-1 font-bold text-accent-neon tabular-nums">
+      <p className="font-extrabold text-[var(--text-primary)]">{item.name}</p>
+      <p className="mt-1 font-extrabold text-accent-neon tabular-nums">
         {formatCurrencyBDT(item.value, language, 0)} (
         {formatNumberLocalized(item.percentage, language, 1)}%)
       </p>
@@ -323,7 +323,7 @@ export const ReportsPage: React.FC = () => {
       <header className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
               {t('reports.title')}
             </h1>
             <InfoHintButton
@@ -347,11 +347,11 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y - 1);
               }}
               aria-label={t('reports.prevYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-            <span className="px-2.5 text-sm font-bold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+            <span className="px-2.5 text-sm font-extrabold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
               {localizedYear}
             </span>
             <button
@@ -362,7 +362,7 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y + 1);
               }}
               aria-label={t('reports.nextYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -371,7 +371,7 @@ export const ReportsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="btn-md liquid-neon-btn px-4 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[46px] liquid-neon-btn px-4 text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('reports.exportBtn')}</span>
@@ -389,7 +389,7 @@ export const ReportsPage: React.FC = () => {
             aria-hidden="true"
           />
           <div className="min-w-0 space-y-0.5">
-            <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+            <p className="font-extrabold text-[#C85A00] dark:text-[#FFB36B]">
               {t('payslipConflict.bannerTitle', {
                 count: formatNumberLocalized(report.paySlipConflictMonths.length, language),
               })}
@@ -532,7 +532,7 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                 <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 </span>
@@ -544,14 +544,14 @@ export const ReportsPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {peakMonth && (
-                <span className="inline-flex items-center gap-1 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-bold tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-extrabold tabular-nums">
                   <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>
                     {peakMonth.monthShort}: {formatCompactTaka(peakMonth.netSalary, language)}
                   </span>
                 </span>
               )}
-              <span className="rounded-control glossy-subcard px-2.5 py-1 text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
+              <span className="rounded-control glossy-subcard px-2.5 py-1 text-[11px] font-extrabold text-[var(--text-muted)] tabular-nums">
                 {localizedYear}
               </span>
             </div>
@@ -571,13 +571,13 @@ export const ReportsPage: React.FC = () => {
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <Link
                   to="/history"
-                  className="btn-sm px-4 liquid-neon-btn inline-flex items-center justify-center"
+                  className="min-h-[42px] px-4 liquid-neon-btn text-sm font-extrabold inline-flex items-center justify-center"
                 >
                   {t('reports.logFirstEntryBtn')}
                 </Link>
                 <Link
                   to="/payslip"
-                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+                  className="min-h-[42px] px-4 rounded-control glossy-subcard text-[var(--text-primary)] text-sm font-extrabold inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-95 transition-all"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>
@@ -666,7 +666,7 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
                 <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </span>
@@ -677,7 +677,7 @@ export const ReportsPage: React.FC = () => {
               </p>
             </div>
             {peakOtMonth && (
-              <span className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-bold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
+              <span className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-extrabold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
                 {peakOtMonth.monthShort}: {formatNumberLocalized(peakOtMonth.otHours, language, 1)}{' '}
                 {t('attendance.hoursSuffix')}
               </span>
@@ -697,7 +697,7 @@ export const ReportsPage: React.FC = () => {
               </p>
               <Link
                 to="/history"
-                className="btn-sm mt-4 px-4 liquid-neon-btn inline-flex items-center justify-center"
+                className="mt-4 min-h-[42px] px-4 liquid-neon-btn text-sm font-extrabold inline-flex items-center justify-center"
               >
                 {t('reports.logFirstEntryBtn')}
               </Link>
@@ -772,7 +772,7 @@ export const ReportsPage: React.FC = () => {
           className="rounded-card glossy-card p-4 sm:p-5 min-w-0"
         >
           <div className="mb-4">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
               <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
@@ -843,7 +843,7 @@ export const ReportsPage: React.FC = () => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] max-w-[92px] truncate">
                     {activeSlice ? activeSlice.name : localizedYear}
                   </span>
-                  <span className="mt-0.5 text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
+                  <span className="mt-0.5 text-sm sm:text-base font-extrabold text-[var(--text-primary)] tabular-nums">
                     {activeSlice
                       ? `${formatNumberLocalized(activeSlice.percentage, language, 1)}%`
                       : formatCompactTaka(report.totalEarned, language)}
@@ -887,7 +887,7 @@ export const ReportsPage: React.FC = () => {
                           <span className="font-bold text-[var(--text-muted)]">
                             {formatNumberLocalized(slice.percentage, language, 1)}%
                           </span>
-                          <span className="font-bold text-[var(--text-primary)]">
+                          <span className="font-extrabold text-[var(--text-primary)]">
                             {formatCurrencyBDT(slice.value, language, 0)}
                           </span>
                         </div>

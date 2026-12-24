@@ -134,7 +134,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
               <div className="flex items-center gap-3.5 min-w-0">
                 <BrandLogo size={46} />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] leading-snug">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-snug">
                     {t('pwa.installPromptTitle')}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)] leading-relaxed">
@@ -165,7 +165,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="btn-md w-full rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                  className="w-full min-h-[44px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
                 >
                   {t('common.close')}
                 </button>
@@ -175,7 +175,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="btn-md rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                  className="min-h-[46px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   {t('pwa.notNowBtn')}
                 </button>
@@ -184,7 +184,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                   onClick={() => {
                     void handleInstallClick();
                   }}
-                  className="btn-md liquid-neon-btn px-4 inline-flex items-center justify-center gap-2"
+                  className="min-h-[46px] liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2"
                 >
                   <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('pwa.installBtn')}</span>

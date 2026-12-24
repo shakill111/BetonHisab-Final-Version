@@ -434,7 +434,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => switchMode('forgot')}
-                      className="text-xs font-bold text-accent-neon hover:underline"
+                      className="text-xs font-extrabold text-accent-neon hover:underline"
                     >
                       {t('auth.forgotPasswordLink')}
                     </button>
@@ -478,7 +478,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signInBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -663,7 +663,7 @@ export const LoginPage: React.FC = () => {
                         exit={{ opacity: 0, y: -3 }}
                         transition={{ duration: 0.14 }}
                         aria-live="polite"
-                        className={`mt-1.5 flex items-center gap-1 text-[11px] font-bold ${
+                        className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
                           matchState === 'match'
                             ? 'text-accent-neon'
                             : 'text-[#FF4545]'
@@ -687,7 +687,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
                 >
                   <span>{t('auth.signUpBtn')}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -716,7 +716,7 @@ export const LoginPage: React.FC = () => {
                 </button>
 
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                  <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('auth.forgotTitle')}
                   </h2>
                   <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-1">{t('auth.forgotSubtitle')}</p>
@@ -758,7 +758,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5"
+                  className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold"
                 >
                   {t('auth.sendResetBtn')}
                 </button>
@@ -776,7 +776,7 @@ export const LoginPage: React.FC = () => {
                 noValidate
               >
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                  <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
                     {t('auth.recoveryTitle')}
                   </h2>
                   <p className="text-xs sm:text-[13px] font-medium text-[var(--text-muted)] mt-1">
@@ -795,7 +795,7 @@ export const LoginPage: React.FC = () => {
                       setSearchParams({}, { replace: true });
                       switchMode('forgot');
                     }}
-                    className="btn-md w-full liquid-neon-btn px-4 py-2.5"
+                    className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold"
                   >
                     {t('auth.sendResetBtn')}
                   </button>
@@ -898,7 +898,7 @@ export const LoginPage: React.FC = () => {
                       {matchState !== 'idle' && (
                         <p
                           aria-live="polite"
-                          className={`mt-1.5 flex items-center gap-1 text-[11px] font-bold ${
+                          className={`mt-1.5 flex items-center gap-1 text-[11px] font-extrabold ${
                             matchState === 'match' ? 'text-accent-neon' : 'text-[#FF4545]'
                           }`}
                         >
@@ -919,7 +919,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={submitting || !isPasswordRecovery}
-                      className="btn-md w-full liquid-neon-btn px-4 py-2.5 disabled:opacity-60"
+                      className="w-full min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold disabled:opacity-60"
                     >
                       {t('auth.updatePasswordBtn')}
                     </button>
@@ -948,7 +948,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleGoogleAuth}
-                  className="btn-md w-full app-btn-secondary px-4 py-2.5 flex items-center justify-center gap-2.5"
+                  className="w-full min-h-[46px] app-btn-secondary px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2.5"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -975,7 +975,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={handleQuickDemoWorker}
-                  className="btn-md w-full app-btn-dark px-3 py-2 flex items-center justify-center gap-1.5"
+                  className="w-full min-h-[46px] app-btn-dark px-3 py-2 text-[13px] font-extrabold flex items-center justify-center gap-1.5"
                 >
                   <UserCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{t('auth.demoWorkerBtn')}</span>

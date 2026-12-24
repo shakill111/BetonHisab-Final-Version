@@ -29,7 +29,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <button
             type="button"
             onClick={handleBack}
-            className="btn-sm inline-flex items-center gap-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-all"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isBn ? 'ফিরে যান' : 'Back to App'}</span>
@@ -46,7 +46,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               <FileLock2 className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
                 {isBn ? 'গোপনীয়তা নীতি (Privacy Policy)' : 'BetonHisab Privacy Policy'}
               </h1>
               <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">
@@ -58,7 +58,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           </div>
 
           <section className="space-y-2">
-            <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+            <h2 className="flex items-center gap-2 text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
               <ShieldCheck className="h-4 w-4 text-accent-neon" aria-hidden="true" />
               <span>{isBn ? '১. আমরা কী কী তথ্য সংগ্রহ করি' : '1. Information We Collect'}</span>
             </h2>
@@ -70,7 +70,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           </section>
 
           <section className="space-y-2">
-            <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+            <h2 className="flex items-center gap-2 text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
               <Lock className="h-4 w-4 text-accent-neon" aria-hidden="true" />
               <span>
                 {isBn ? '২. ডেটা সুরক্ষা ও ব্যক্তিগত মালিকানা' : '2. Data Security & Strict Ownership'}
@@ -84,7 +84,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
               {isBn ? '৩. স্থানীয় নোটিফিকেশন ও অফলাইন মোড' : '3. Local Reminders & Offline Mode'}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -95,7 +95,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
               {isBn ? '৪. তথ্য মুছে ফেলা ও যোগাযোগ' : '4. Data Deletion & Contact'}
             </h2>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">

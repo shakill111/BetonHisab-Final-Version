@@ -12,7 +12,6 @@ export const PWAUpdateBanner: React.FC = () => {
     isRegistering,
     registrationFailureDismissed,
     needRefresh,
-    updateAvailable,
     offlineReady,
     updateFailed,
     updating,
@@ -38,7 +37,6 @@ export const PWAUpdateBanner: React.FC = () => {
     isRegistering,
     registrationFailureDismissed,
     needRefresh,
-    updateAvailable,
     offlineReady,
     updating,
     updateFailed,
@@ -71,7 +69,7 @@ export const PWAUpdateBanner: React.FC = () => {
           </span>
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-[13px] font-bold leading-snug">
+            <p className="text-xs sm:text-[13px] font-extrabold leading-snug">
               {t('pwa.offlineReadyTitle')}
             </p>
             <p className="mt-0.5 text-[11px] font-medium text-white/75 leading-relaxed">
@@ -108,7 +106,7 @@ export const PWAUpdateBanner: React.FC = () => {
           </span>
 
           <div className="min-w-0 flex-1">
-            <p className="text-xs sm:text-[13px] font-bold leading-snug">
+            <p className="text-xs sm:text-[13px] font-extrabold leading-snug">
               {t('pwa.registrationFailedTitle')}
             </p>
             <p className="mt-0.5 text-[11px] font-medium text-white/75 leading-relaxed">
@@ -122,7 +120,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   retryRegistration();
                 }}
-                className="btn-xs inline-flex items-center gap-1.5 rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-control bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isRegistering ? 'animate-spin' : ''}`}
@@ -136,7 +134,7 @@ export const PWAUpdateBanner: React.FC = () => {
               <button
                 type="button"
                 onClick={dismissRegistrationFailure}
-                className="btn-xs rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 active:scale-[0.98] transition-colors"
+                className="min-h-[36px] rounded-control border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/85 hover:bg-white/10 active:scale-95 transition-colors"
               >
                 {t('pwa.dismissBtn')}
               </button>
@@ -181,7 +179,7 @@ export const PWAUpdateBanner: React.FC = () => {
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="text-xs sm:text-[13px] font-bold leading-snug">
+          <p className="text-xs sm:text-[13px] font-extrabold leading-snug">
             {isUpdateFailed ? t('pwa.updateFailed') : t('pwa.updateAvailableTitle')}
           </p>
           <p className="mt-0.5 text-[11px] font-medium text-white/75 leading-relaxed">
@@ -199,7 +197,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void recoverStaleShell();
                 }}
-                className="btn-xs rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors"
+                className="min-h-[36px] rounded-control bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
               >
                 {t('pwa.recoverShellBtn')}
               </button>
@@ -210,7 +208,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void handleUpdateClick();
                 }}
-                className="btn-xs rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors disabled:opacity-60"
+                className="min-h-[36px] rounded-control bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors disabled:opacity-60"
               >
                 {confirmUnsaved ? t('pwa.updateNowConfirmBtn') : t('pwa.updateNowBtn')}
               </button>
@@ -222,7 +220,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 setConfirmUnsaved(false);
                 dismissUpdate();
               }}
-              className="btn-xs rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 active:scale-[0.98] transition-colors"
+              className="min-h-[36px] rounded-control border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white/85 hover:bg-white/10 active:scale-95 transition-colors"
             >
               {t('pwa.updateLaterBtn')}
             </button>

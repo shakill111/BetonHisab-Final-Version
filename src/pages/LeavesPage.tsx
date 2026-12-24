@@ -1065,7 +1065,7 @@ export const LeavesPage: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-3 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
               {t('leaves.title')}
             </h1>
             <InfoHintButton
@@ -1089,14 +1089,14 @@ export const LeavesPage: React.FC = () => {
               label: language === 'bn' ? toBengaliDigits(String(yr)) : String(yr),
             }))}
             menuMinWidth={112}
-            className="min-w-[100px] min-h-[44px] rounded-card text-sm font-bold tabular-nums"
+            className="min-w-[100px] min-h-[44px] rounded-card text-sm font-extrabold tabular-nums"
           />
 
           {activeTab === 'leaves' && (
             <button
               type="button"
               onClick={openNewLeaveSheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.requestLeave')}</span>
@@ -1106,7 +1106,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewHolidaySheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addHoliday')}</span>
@@ -1116,7 +1116,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewCustomRuleSheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addCustomRule')}</span>
@@ -1146,7 +1146,7 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`btn-sm rounded-control px-2 py-2 flex items-center justify-center gap-1.5 transition-all ${
+              className={`min-h-[42px] rounded-control px-2 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all ${
                 isActive
                   ? 'liquid-neon-btn shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1191,7 +1191,7 @@ export const LeavesPage: React.FC = () => {
                         className={`h-2.5 w-2.5 rounded-full shrink-0 ${theme.cardDotClass}`}
                         aria-hidden="true"
                       />
-                      <p className="text-xs font-bold text-[var(--text-primary)] leading-snug truncate">
+                      <p className="text-xs font-extrabold text-[var(--text-primary)] leading-snug truncate">
                         {getRuleLabel(rule)}
                       </p>
                     </div>
@@ -1219,7 +1219,7 @@ export const LeavesPage: React.FC = () => {
                         {isUnpaid ? t('leaves.usedLabel') : t('leaves.daysRemaining')}
                       </span>
                     </div>
-                    <span className={`text-[10px] font-bold tracking-tight shrink-0 ${theme.cardCodeClass}`}>
+                    <span className={`text-[10px] font-extrabold tracking-tight shrink-0 ${theme.cardCodeClass}`}>
                       {shortCode}
                     </span>
                   </div>
@@ -1345,7 +1345,7 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+                <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
                   {t('leaves.recordsTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
                 </h2>
                 <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
@@ -1363,7 +1363,7 @@ export const LeavesPage: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setStatusFilter(st)}
-                    className={`btn-xs rounded-control border px-2.5 transition-all active:scale-[0.98] ${getStatusFilterButtonClass(
+                    className={`min-h-[32px] rounded-control border px-2.5 text-[11px] font-extrabold transition-all active:scale-95 ${getStatusFilterButtonClass(
                       st,
                       isActive
                     )}`}
@@ -1400,7 +1400,7 @@ export const LeavesPage: React.FC = () => {
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-bold ${getStatusPillClass(
+                              className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-extrabold ${getStatusPillClass(
                                 lv.status
                               )}`}
                             >
@@ -1413,7 +1413,7 @@ export const LeavesPage: React.FC = () => {
                               )}
                               {t(`leaves.status_${lv.status}`)}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-bold">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)] font-extrabold">
                               <span
                                 className={`h-2 w-2 rounded-full shrink-0 ${getLeaveCategoryTheme(lv.leave_type).cardDotClass}`}
                                 aria-hidden="true"
@@ -1427,7 +1427,7 @@ export const LeavesPage: React.FC = () => {
                             )}
                           </div>
 
-                          <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                          <p className="text-sm font-extrabold text-[var(--text-primary)] tabular-nums">
                             {formatDateLocalized(lv.start_date, language)}
                             {lv.end_date !== lv.start_date
                               ? ` – ${formatDateLocalized(lv.end_date, language)}`
@@ -1457,7 +1457,7 @@ export const LeavesPage: React.FC = () => {
                             disabled={busy}
                             onClick={() => openEditLeaveSheet(lv)}
                             aria-label={t('leaves.editLeave')}
-                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98]"
+                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] active:scale-95"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -1468,7 +1468,7 @@ export const LeavesPage: React.FC = () => {
                               onClick={() => handleSoftCancel(lv)}
                               aria-label={t('leaves.softCancelLeave')}
                               title={t('leaves.softCancelLeave')}
-                              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[#C85A00] dark:text-[#FF8A24] hover:bg-[#FF8A24]/12 active:scale-[0.98]"
+                              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[#C85A00] dark:text-[#FF8A24] hover:bg-[#FF8A24]/12 active:scale-95"
                             >
                               <XCircle className="w-4 h-4" />
                             </button>
@@ -1479,7 +1479,7 @@ export const LeavesPage: React.FC = () => {
                             onClick={() => handleHardDeleteLeave(lv)}
                             aria-label={t('leaves.deleteLeave')}
                             title={t('leaves.deleteLeave')}
-                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545] active:scale-[0.98]"
+                            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[#FF4545]/12 hover:text-[#FF4545] active:scale-95"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1497,7 +1497,7 @@ export const LeavesPage: React.FC = () => {
                               disabled={busy}
                               onClick={() => handleStatusChange(lv, st)}
                               aria-pressed={isCurrent}
-                              className={`btn-xs rounded-control border px-2 py-1 transition-all active:scale-[0.98] ${
+                              className={`min-h-[32px] rounded-control border px-2 py-1 text-[11px] font-extrabold transition-all active:scale-95 ${
                                 isCurrent
                                   ? getStatusPillClass(st)
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1523,7 +1523,7 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                   {t('leaves.holidaysTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
                 </h2>
                 <p className="text-xs font-medium text-[var(--text-muted)] mt-0.5">
@@ -1552,14 +1552,14 @@ export const LeavesPage: React.FC = () => {
                           style={{ backgroundColor: getHolidayEventTypeBadgeColor(h.event_type) }}
                           aria-hidden="true"
                         />
-                        <span className="text-xs font-bold text-[var(--text-secondary)]">
+                        <span className="text-xs font-extrabold text-[var(--text-secondary)]">
                           {t(`leaves.holidayType.${h.event_type}`)}
                         </span>
                         <span className="text-[10px] font-bold text-[var(--text-muted)]">
                           · {h.is_paid ? t('leaves.paidLabel') : t('leaves.unpaidLabel')}
                         </span>
                       </div>
-                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                      <p className="text-sm font-extrabold text-[var(--text-primary)]">
                         {language === 'bn' ? h.name_bn || h.name_en : h.name_en || h.name_bn}
                       </p>
                       <p className="text-xs font-bold text-[var(--text-secondary)] tabular-nums">
@@ -1606,7 +1606,7 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                   <Scale className="w-4 h-4 text-[#75E900] dark:text-[#B8FF35]" aria-hidden="true" />
                   {t('festivalComp.panelTitle')}
                 </h2>
@@ -1620,7 +1620,7 @@ export const LeavesPage: React.FC = () => {
                   setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-xs px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="min-h-[36px] px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-extrabold shrink-0 hover:border-[#B8FF35] active:scale-95 transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -1641,7 +1641,7 @@ export const LeavesPage: React.FC = () => {
                 className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <p className="font-bold text-[#FF4545]">
+                  <p className="font-extrabold text-[#FF4545]">
                     {t('festivalComp.loadFailedTitle')}
                   </p>
                   <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -1659,7 +1659,7 @@ export const LeavesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-xs px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] shrink-0"
+                  className="min-h-[34px] px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-extrabold shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -1690,7 +1690,7 @@ export const LeavesPage: React.FC = () => {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                          <p className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums">
                             {formatDateLocalized(rec.date, language)} ·{' '}
                             {language === 'bn'
                               ? rec.festivalEvent.name_bn || rec.festivalEvent.name_en
@@ -1701,7 +1701,7 @@ export const LeavesPage: React.FC = () => {
                           </p>
                         </div>
                         <span
-                          className={`text-xs font-bold tabular-nums shrink-0 ${
+                          className={`text-xs font-extrabold tabular-nums shrink-0 ${
                             isConflict
                               ? 'text-[#FF4545]'
                               : isVerifiedStat || isManual
@@ -1736,7 +1736,7 @@ export const LeavesPage: React.FC = () => {
                               setCompSheetDate(rec.date);
                               setCompSheetOpen(true);
                             }}
-                            className="text-[11px] font-bold text-[#3E9600] dark:text-[#B8FF35] hover:underline"
+                            className="text-[11px] font-extrabold text-[#3E9600] dark:text-[#B8FF35] hover:underline"
                           >
                             {t('festivalComp.reviewBasisLink')}
                           </button>
@@ -1752,7 +1752,7 @@ export const LeavesPage: React.FC = () => {
           {/* Existing Friday General Duty Alternative Holiday Links (Read-only mirror) */}
           <section className="rounded-card glossy-card p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+              <h2 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Link2 className="w-4 h-4 text-[#A855F7]" aria-hidden="true" />
                 {t('leaves.generalDutyAltLinksTitle')}
               </h2>
@@ -1777,7 +1777,7 @@ export const LeavesPage: React.FC = () => {
                       <span className="mx-1.5 text-[#A855F7]">→</span>
                       <span>{formatDateLocalized(lk.holidayDate, language)}</span>
                     </div>
-                    <span className="text-[10px] font-bold text-[#7E22CE] dark:text-[#D8B4FE]">
+                    <span className="text-[10px] font-extrabold text-[#7E22CE] dark:text-[#D8B4FE]">
                       {lk.status === 'scheduled'
                         ? t('fridayDuty.statusScheduled')
                         : lk.status === 'taken'
@@ -1799,13 +1799,13 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                   {t('leaves.elEngineTitle')}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">{t('leaves.elEngineSubtitle')}</p>
               </div>
               <span
-                className={`text-[10px] font-bold ${
+                className={`text-[10px] font-extrabold ${
                   authoritativeEl.calculationStatus === 'verified_statutory'
                     ? 'text-[#047857] dark:text-[#6EE7B7]'
                     : authoritativeEl.calculationStatus === 'explicit_override'
@@ -1848,13 +1848,13 @@ export const LeavesPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
               <div className="rounded-card bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elWorkedDays')}</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-0.5">
+                <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
                   {formatNumberLocalized(authoritativeEl.eligibleWorkedDays, language)}
                 </p>
               </div>
               <div className="rounded-card bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elDivisor')}</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-0.5">
+                <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
                   {authoritativeEl.divisor !== null
                     ? `1:${formatNumberLocalized(authoritativeEl.divisor, language)}`
                     : '—'}
@@ -1862,13 +1862,13 @@ export const LeavesPage: React.FC = () => {
               </div>
               <div className="rounded-card bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elAccrued')}</p>
-                <p className="text-lg font-bold text-accent-neon mt-0.5">
+                <p className="text-lg font-extrabold text-accent-neon mt-0.5">
                   {formatNumberLocalized(authoritativeEl.grossAccruedDays, language)}
                 </p>
               </div>
               <div className="rounded-card bg-[var(--bg-surface-2)] p-3">
                 <p className="text-[var(--text-muted)] font-semibold">{t('leaves.elRemainingCap')}</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-0.5">
+                <p className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
                   {formatNumberLocalized(authoritativeEl.normalRemainingDays, language)} /{' '}
                   {authoritativeEl.normalCapDays !== null
                     ? formatNumberLocalized(authoritativeEl.normalCapDays, language)
@@ -2008,7 +2008,7 @@ export const LeavesPage: React.FC = () => {
 
           {/* Leave & Holiday Policy Settings */}
           <section className="rounded-card glossy-card p-5 space-y-4">
-            <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+            <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
               {t('leaves.policySettingsTitle')}
             </h2>
 
@@ -2129,7 +2129,7 @@ export const LeavesPage: React.FC = () => {
               type="button"
               disabled={busy}
               onClick={handleSavePolicy}
-              className="btn-md px-5 liquid-neon-btn"
+              className="min-h-[44px] px-5 liquid-neon-btn text-sm font-extrabold"
             >
               {t('leaves.savePolicyBtn')}
             </button>
@@ -2138,7 +2138,7 @@ export const LeavesPage: React.FC = () => {
           {/* Year-End Carry-Forward Review & Idempotent Rollover */}
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                 {t('leaves.yearTransitionTitle', {
                   fromYear: language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear),
                   toYear: language === 'bn' ? toBengaliDigits(String(selectedYear + 1)) : String(selectedYear + 1),
@@ -2164,7 +2164,7 @@ export const LeavesPage: React.FC = () => {
                   return (
                     <li key={item.ruleId} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
-                        <p className="font-bold text-[var(--text-primary)]">{displayName}</p>
+                        <p className="font-extrabold text-[var(--text-primary)]">{displayName}</p>
                         <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
                           {t(`leaves.yearTransitionStatus_${item.status}`)}
                           {item.carryForwardDays !== null
@@ -2221,7 +2221,7 @@ export const LeavesPage: React.FC = () => {
                               setBusy(false);
                             }
                           }}
-                          className="btn-xs px-3 liquid-neon-btn shrink-0"
+                          className="min-h-[34px] px-3 liquid-neon-btn text-[11px] font-extrabold shrink-0"
                         >
                           {t('leaves.yearTransitionApplyBtn')}
                         </button>
@@ -2236,7 +2236,7 @@ export const LeavesPage: React.FC = () => {
           {/* Balance Ledger Adjustments */}
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+              <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)]">
                 {t('leaves.ledgerTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
               </h2>
               <button
@@ -2245,7 +2245,7 @@ export const LeavesPage: React.FC = () => {
                   setAdjError('');
                   setAdjSheetOpen(true);
                 }}
-                className="btn-sm px-3 liquid-neon-btn inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 liquid-neon-btn text-xs font-extrabold inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('leaves.addAdjustment')}
@@ -2261,7 +2261,7 @@ export const LeavesPage: React.FC = () => {
                 {yearAdjustments.map((adj) => (
                   <li key={adj.id} className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-[var(--text-primary)]">
+                      <p className="font-extrabold text-[var(--text-primary)]">
                         {t(`leaves.adjType_${adj.adjustment_type}`)} · {t(`leaves.${adj.leave_type}`)}
                       </p>
                       <p className="text-[var(--text-muted)]">
@@ -2269,7 +2269,7 @@ export const LeavesPage: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-bold tabular-nums text-[var(--text-primary)]">
+                      <span className="font-extrabold tabular-nums text-[var(--text-primary)]">
                         {adj.days > 0 ? '+' : ''}
                         {formatNumberLocalized(adj.days, language)}d
                       </span>
@@ -2298,7 +2298,7 @@ export const LeavesPage: React.FC = () => {
 
           {/* Active Leave Rules Table */}
           <section className="rounded-card glossy-card p-5 space-y-3">
-            <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+            <h2 className="text-sm sm:text-base font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               {t('leaves.activeRulesTitle')}
             </h2>
@@ -2308,7 +2308,7 @@ export const LeavesPage: React.FC = () => {
                 return (
                   <li key={r.id} className="py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="font-bold text-[var(--text-primary)]">{getRuleLabel(r)}</p>
+                      <p className="font-extrabold text-[var(--text-primary)]">{getRuleLabel(r)}</p>
                       <p className="text-[var(--text-muted)]">
                         {r.legal_source} ({r.legal_section}) ·{' '}
                         {r.is_paid ? t('leaves.paidLabel') : t('leaves.unpaidLabel')} ·{' '}
@@ -2393,7 +2393,7 @@ export const LeavesPage: React.FC = () => {
                       setLeaveType(rule.leave_type);
                       setCustomCategoryId(rule.leave_type === 'custom' ? rule.id : null);
                     }}
-                    className={`btn-sm px-3 rounded-control border text-left active:scale-[0.98] transition-all ${
+                    className={`min-h-[42px] px-3 rounded-control border text-xs font-extrabold text-left active:scale-95 transition-all ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
@@ -2538,7 +2538,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn px-4 py-3"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {editingLeave ? t('leaves.updateLeaveBtn') : t('leaves.submitRequest')}
           </button>
@@ -2689,7 +2689,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[48px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveHolidayBtn')}
           </button>
@@ -2795,7 +2795,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveAdjustmentBtn')}
           </button>
@@ -2955,7 +2955,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveRuleBtn')}
           </button>

@@ -425,19 +425,19 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
+            className="h-11 w-11 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
           </Link>
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)] truncate leading-tight">
               {t('dashboard.hiName', { name: firstName })}
             </h1>
             <p
               className={`text-xs sm:text-[13px] truncate ${
                 isDemoAccount
-                  ? 'font-bold text-[#B84E00] dark:text-[#FFA754]'
+                  ? 'font-extrabold text-[#B84E00] dark:text-[#FFA754]'
                   : 'font-medium text-[var(--text-muted)]'
               }`}
             >
@@ -451,7 +451,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="relative min-h-[44px] min-w-[44px] rounded-control glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="relative min-h-[44px] min-w-[44px] rounded-control glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {unreadCount > 0 && (
@@ -508,7 +508,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-1 shrink-0">
             <Link
               to="/profile"
-              className="btn-sm inline-flex items-center gap-1 liquid-neon-btn px-3 py-1.5 whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center gap-1 liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
             >
               <span>{t('profile.completeProfileBtn')}</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -634,7 +634,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.totalOtCombinedLabel')}
               </span>
-              <span className="text-[11px] sm:text-xs font-bold text-accent-neon tabular-nums shrink-0">
+              <span className="text-[11px] sm:text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
                 {formatCurrencyBDT(monthOtTotalTaka, language)}
               </span>
             </div>
@@ -693,7 +693,7 @@ export const DashboardPage: React.FC = () => {
                   <div className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
                     <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
-                      <p className="text-[9.5px] sm:text-[10.5px] font-bold">
+                      <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
                         {t('dashboard.bonusMissedTitle')}
                       </p>
                       <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
@@ -715,7 +715,7 @@ export const DashboardPage: React.FC = () => {
                   <div className="rounded-control border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
-                      <p className="text-[9.5px] sm:text-[10.5px] font-bold">
+                      <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
                         {t('dashboard.bonusWillGetTitle')}
                       </p>
                       <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
@@ -733,7 +733,7 @@ export const DashboardPage: React.FC = () => {
                 <div className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#B45309] dark:text-[#FDBA74]">
                   <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0 leading-tight">
-                    <p className="text-[9.5px] sm:text-[10.5px] font-bold">
+                    <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
                       {profile.attendance_bonus > 0
                         ? t('dashboard.bonusProgressTitle')
                         : t('dashboard.zeroAbsentContinuous')}
@@ -1015,7 +1015,7 @@ export const DashboardPage: React.FC = () => {
       {/* 3. Quick Actions — Unified Daily Log Entry + Calculator Shortcut */}
       <section className="space-y-2.5">
         <div className="flex items-center gap-1.5 px-1">
-          <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+          <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
             {t('dashboard.quickActions')}
           </h2>
           <InfoHintButton
@@ -1028,18 +1028,18 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="btn-lg liquid-neon-btn px-3.5 py-2.5 flex items-center justify-center gap-2"
+            className="min-h-[58px] liquid-neon-btn px-3.5 py-3 text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2"
           >
-            <CalendarCheck className="shrink-0" aria-hidden="true" />
+            <CalendarCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="btn-lg rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-2.5 text-white hover:border-[#B8FF35] active:scale-[0.985] transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="min-h-[58px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
-            <Plus className="text-[#B8FF35] shrink-0" aria-hidden="true" />
+            <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
           </button>
         </div>
@@ -1047,32 +1047,32 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-                <Calculator className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
+            <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               </span>
-              <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openCalculator')}
               </span>
             </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
           </Link>
 
           <Link
             to="/settlement"
-            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-                <Scale className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
+            <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               </span>
-              <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openSettlement')}
               </span>
             </span>
-            <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -1092,7 +1092,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>
               </span>
-              <span className="text-xs font-bold text-accent-neon tabular-nums shrink-0">
+              <span className="text-xs font-extrabold text-accent-neon tabular-nums shrink-0">
                 {t('holidayComp.progressStatus', {
                   completed: formatNumberLocalized(completedHolidayAdjustments, language),
                   target: formatNumberLocalized(holidayCompensationTarget, language),
@@ -1127,7 +1127,7 @@ export const DashboardPage: React.FC = () => {
       <section className="rounded-card glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
               <Timer className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               <span>{t('dashboard.recentLogs')}</span>
             </h2>
@@ -1139,7 +1139,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           <Link
             to="/history"
-            className="text-[13px] font-bold text-accent-neon hover:underline whitespace-nowrap"
+            className="text-[13px] font-extrabold text-accent-neon hover:underline whitespace-nowrap"
           >
             {t('dailyLog.viewHistory')}
           </Link>
@@ -1183,7 +1183,7 @@ export const DashboardPage: React.FC = () => {
                     </div>
                   </div>
                   {item.valueLabel && (
-                    <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums shrink-0">
+                    <span className="text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
                       {item.valueLabel}
                     </span>
                   )}

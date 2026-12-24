@@ -384,7 +384,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate">
+            <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] truncate">
               {bn ? 'ব্যক্তিগত কর্মক্ষেত্রের সেটিংস' : 'Personal Workplace Settings'}
             </h2>
             <p className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -397,7 +397,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
         <button
           type="button"
           onClick={openNewVersion}
-          className="btn-sm inline-flex shrink-0 items-center gap-1 liquid-neon-btn px-3 py-1.5 whitespace-nowrap"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1 liquid-neon-btn px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{bn ? 'নতুন নিয়ম' : 'New Rule'}</span>
@@ -407,11 +407,11 @@ export const WorkplaceSettingsSection: React.FC = () => {
       {/* Optional Date of Birth for Sec. 117 Age Classification */}
       <div className="rounded-card bg-[var(--bg-surface-2)] p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold text-[var(--text-primary)]">
+          <p className="text-xs font-extrabold text-[var(--text-primary)]">
             {bn ? 'জন্মতারিখ (অর্জিত ছুটির ধারা ১১৭)' : 'Date of Birth (Sec. 117 Earned Leave)'}
           </p>
           <span
-            className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-bold ${
+            className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-extrabold ${
               ageCheck.classification === 'adult'
                 ? 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]'
                 : ageCheck.classification === 'adolescent'
@@ -444,7 +444,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleSaveDob()}
-            className="btn-sm shrink-0 rounded-control glossy-subcard px-3 text-[var(--text-primary)]"
+            className="min-h-[40px] shrink-0 rounded-control glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
           >
             {bn ? 'সংরক্ষণ' : 'Save'}
           </button>
@@ -471,7 +471,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
             </span>
           </div>
           {activeWorkplaceSettings.shiftDataStatus === 'configured' ? (
-            <p className="font-bold text-[var(--text-primary)] tabular-nums">
+            <p className="font-extrabold text-[var(--text-primary)] tabular-nums">
               {activeWorkplaceSettings.shiftStart}–{activeWorkplaceSettings.shiftEnd} (
               {activeWorkplaceSettings.normalDailyWorkingHours}h, {activeWorkplaceSettings.breakDurationMinutes}m)
             </p>
@@ -496,7 +496,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {provenanceLabel(activeWorkplaceSettings.snackBillProvenance, bn)}
             </span>
           </div>
-          <p className="font-bold text-[var(--text-primary)] tabular-nums">
+          <p className="font-extrabold text-[var(--text-primary)] tabular-nums">
             ৳{activeWorkplaceSettings.snackBillAmount ?? '—'} / ৳
             {activeWorkplaceSettings.nightBillAmount ?? '—'}
           </p>
@@ -518,14 +518,14 @@ export const WorkplaceSettingsSection: React.FC = () => {
       {/* Version History */}
       {workplaceSettingsVersions.length > 0 && (
         <div className="space-y-2 pt-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+          <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
             {bn ? 'তারিখভিত্তিক সংস্করণ ইতিহাস' : 'Effective-Dated History'}
           </p>
           <ul className="divide-y divide-[var(--border-subtle)] text-xs">
             {[...workplaceSettingsVersions].reverse().map((ver) => (
               <li key={ver.id} className="py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold text-[var(--text-primary)] tabular-nums flex items-center gap-1.5">
+                  <p className="font-extrabold text-[var(--text-primary)] tabular-nums flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                     <span>
                       {formatDateLocalized(ver.effective_from, language)}
@@ -791,7 +791,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
           <button
             type="submit"
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-extrabold"
           >
             {bn ? 'নিয়ম সংরক্ষণ করুন' : 'Save Effective Rule'}
           </button>
