@@ -162,6 +162,7 @@ export const HistoryPage: React.FC = () => {
     [initialMonth]: true,
   });
   const [inspectedDate, setInspectedDate] = useState<string | null>(null);
+  const [summaryDetailsOpen, setSummaryDetailsOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetTargetDate, setSheetTargetDate] = useState(today);
   const [sheetSource, setSheetSource] = useState<'calendar' | 'daily_log'>('calendar');
@@ -583,6 +584,10 @@ export const HistoryPage: React.FC = () => {
     },
     [cancelHold, holdingTarget]
   );
+
+  useEffect(() => {
+    setSummaryDetailsOpen(false);
+  }, [inspectedDate]);
 
   // Prevent mobile browser copy / context popup while holding any lock target
   useEffect(() => {
@@ -2241,22 +2246,11 @@ export const HistoryPage: React.FC = () => {
                       <CalendarDays className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                       <span>{getWeekdayShort(inspectedSummary.date, language)}</span>
                       <span className="text-[var(--text-muted)]">·</span>
-                      <span
-                        className={
-                          inspectedSummary.isWeeklyOff
-                            ? 'text-[#0E7490] dark:text-[#67E8F9]'
-                            : 'text-[var(--text-secondary)]'
-                        }
-                      >
+                      <span className="text-[var(--text-secondary)]">
                         {inspectedSummary.isWeeklyOff
                           ? t('history.weeklyOffTag')
                           : t('history.workdayTag')}
                       </span>
-                    </span>
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                      {inspectedSummary.hasVersionedCompensation
-                        ? t('history.effectiveRateBadge')
-                        : t('history.currentRateBadge')}
                     </span>
                   </div>
                   <p className="text-sm text-[var(--text-muted)]">
@@ -2264,32 +2258,62 @@ export const HistoryPage: React.FC = () => {
                       ? `${t('fridayDuty.weeklyOffUnloggedTitle')} · ${t('history.noLogForDay')}`
                       : t('history.noLogForDay')}
                   </p>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {t('history.dailyBaseRateLabel')}
-                      </p>
-                      <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
-                        {formatCurrencyBDT(
-                          inspectedSummary.isWeeklyOff
-                            ? (inspectedSummary.effectiveBasicWage + inspectedSummary.effectiveDayDa) / 30
-                            : inspectedSummary.effectiveGrossSalary / 26,
-                          language,
-                          2
-                        )}
-                      </p>
-                    </div>
-                    <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {t('history.otRateUsedLabel')}
-                      </p>
-                      <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
-                        {formatCurrencyBDT(inspectedSummary.effectiveHourlyOtRate, language, 2)}
-                        <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                          {t('history.perHourShort')}
-                        </span>
-                      </p>
-                    </div>
+                  <div className="border-t border-[var(--border-subtle)] pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSummaryDetailsOpen((prev) => !prev)}
+                      aria-expanded={summaryDetailsOpen}
+                      className="w-full flex items-center justify-between py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                    >
+                      <span>{t('history.rateDetailsToggle')}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
+                          summaryDetailsOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {summaryDetailsOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pt-2 space-y-2 text-xs tabular-nums">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[var(--text-muted)]">
+                                {t('history.dailyBaseRateLabel')}
+                              </span>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {formatCurrencyBDT(
+                                  inspectedSummary.isWeeklyOff
+                                    ? (inspectedSummary.effectiveBasicWage +
+                                        inspectedSummary.effectiveDayDa) /
+                                        30
+                                    : inspectedSummary.effectiveGrossSalary / 26,
+                                  language,
+                                  2
+                                )}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[var(--text-muted)]">
+                                {t('history.otRateUsedLabel')}
+                              </span>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {formatCurrencyBDT(inspectedSummary.effectiveHourlyOtRate, language, 2)}
+                                <span className="text-[11px] font-normal text-[var(--text-muted)]">
+                                  {t('history.perHourShort')}
+                                </span>
+                              </span>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </div>
               )
@@ -2304,78 +2328,42 @@ export const HistoryPage: React.FC = () => {
 
                 const otTheme = (() => {
                   if (isIntenseFireOt) {
-                    return {
-                      text: 'text-[#DC2626] dark:text-[#FF6B6B]',
-                      pill: 'bg-[#DC2626]/12 dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#FF6B6B]',
-                    };
+                    return 'text-[#DC2626] dark:text-[#FF6B6B]';
                   }
                   if (isFireOt) {
-                    return {
-                      text: 'text-[#EA580C] dark:text-[#FB923C]',
-                      pill: 'bg-[#EA580C]/12 dark:bg-[#EA580C]/20 text-[#EA580C] dark:text-[#FB923C]',
-                    };
+                    return 'text-[#EA580C] dark:text-[#FB923C]';
                   }
                   if (dayClass === 'general_duty') {
-                    return {
-                      text: 'text-[#0284C7] dark:text-[#38BDF8]',
-                      pill: 'bg-[#0EA5E9]/12 dark:bg-[#38BDF8]/18 text-[#0284C7] dark:text-[#38BDF8]',
-                    };
+                    return 'text-[#0284C7] dark:text-[#38BDF8]';
                   }
                   if (dayClass === 'overtime_only_duty' || dayClass === 'friday_duty_legacy') {
-                    return {
-                      text: 'text-[#C85A00] dark:text-[#FFA754]',
-                      pill: 'bg-[#FF8A24]/14 dark:bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FFA754]',
-                    };
+                    return 'text-[#C85A00] dark:text-[#FFA754]';
                   }
                   if (dayClass === 'festival_holiday') {
-                    return {
-                      text: 'text-[#B45309] dark:text-[#FCD34D]',
-                      pill: 'bg-[#D97706]/14 dark:bg-[#D97706]/20 text-[#B45309] dark:text-[#FCD34D]',
-                    };
+                    return 'text-[#B45309] dark:text-[#FCD34D]';
                   }
                   if (dayClass === 'factory_declared_holiday') {
-                    return {
-                      text: 'text-[#4338CA] dark:text-[#A5B4FC]',
-                      pill: 'bg-[#4F46E5]/12 dark:bg-[#4F46E5]/20 text-[#4338CA] dark:text-[#A5B4FC]',
-                    };
+                    return 'text-[#4338CA] dark:text-[#A5B4FC]';
                   }
                   if (dayClass === 'compensatory_weekly_holiday') {
-                    return {
-                      text: 'text-[#0E7490] dark:text-[#67E8F9]',
-                      pill: 'bg-[#0891B2]/12 dark:bg-[#0891B2]/20 text-[#0E7490] dark:text-[#67E8F9]',
-                    };
+                    return 'text-[#0E7490] dark:text-[#67E8F9]';
                   }
                   if (dayClass === 'alternative_holiday') {
-                    return {
-                      text: 'text-[#7E22CE] dark:text-[#D8B4FE]',
-                      pill: 'bg-[#A855F7]/12 dark:bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#D8B4FE]',
-                    };
+                    return 'text-[#7E22CE] dark:text-[#D8B4FE]';
                   }
                   if (hasNightBill) {
-                    return {
-                      text: 'text-[#D96500] dark:text-[#FF8A24]',
-                      pill: 'bg-[#FF8A24]/14 dark:bg-[#FF8A24]/20 text-[#D96500] dark:text-[#FF8A24]',
-                    };
+                    return 'text-[#D96500] dark:text-[#FF8A24]';
                   }
-                  return {
-                    text: 'text-accent-neon',
-                    pill: 'bg-[#75E900]/14 dark:bg-[#B8FF35]/14 text-accent-neon',
-                  };
+                  return 'text-accent-neon';
                 })();
 
-                const snackTheme = {
-                  text: 'text-[#B45309] dark:text-[#FBBF24]',
-                  pill: 'bg-[#F59E0B]/12 dark:bg-[#F59E0B]/18 text-[#B45309] dark:text-[#FBBF24]',
-                };
-                const nightTheme = {
-                  text: 'text-[#D96500] dark:text-[#FF8A24]',
-                  pill: 'bg-[#FF8A24]/12 dark:bg-[#FF8A24]/18 text-[#D96500] dark:text-[#FF8A24]',
-                };
+                const snackColor = 'text-[#B45309] dark:text-[#FBBF24]';
+                const nightColor = 'text-[#D96500] dark:text-[#FF8A24]';
 
                 return (
-                  <div className="rounded-card glossy-subcard p-4 space-y-3.5">
+                  <div className="rounded-card glossy-subcard p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <div className="flex flex-wrap items-center gap-2.5 text-sm">
                         {inspectedSummary.att ? (
                           <span className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
                             <span
@@ -2403,7 +2391,7 @@ export const HistoryPage: React.FC = () => {
                         )}
                         {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-bold tabular-nums ${otTheme.pill}`}
+                            className={`inline-flex items-center gap-1 font-bold tabular-nums ${otTheme}`}
                           >
                             {hasFireOt ? (
                               <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2420,7 +2408,7 @@ export const HistoryPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span className="rounded-chip bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                      <span className="text-[11px] font-medium text-[var(--text-muted)]">
                         {getWeekdayShort(inspectedSummary.date, language)} ·{' '}
                         {inspectedSummary.isWeeklyOff
                           ? t('history.weeklyOffTag')
@@ -2524,119 +2512,6 @@ export const HistoryPage: React.FC = () => {
                           </div>
                         );
                       })()}
-
-                    {(inspectedSummary.ot?.snack_bill || inspectedSummary.ot?.night_bill) && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {inspectedSummary.ot.snack_bill && (
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 font-semibold tabular-nums ${snackTheme.pill}`}
-                          >
-                            <Coffee className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>
-                              {t('history.snackBillShareLabel')} (
-                              {formatCurrencyBDT(
-                                inspectedSummary.otBreakdown &&
-                                  inspectedSummary.otBreakdown.snackAllowance > 0
-                                  ? inspectedSummary.otBreakdown.snackAllowance
-                                  : inspectedSummary.effectiveSnackRate,
-                                language,
-                                0
-                              )}
-                              )
-                            </span>
-                          </span>
-                        )}
-                        {inspectedSummary.ot.night_bill && (
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 font-semibold tabular-nums ${nightTheme.pill}`}
-                          >
-                            <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>
-                              {t('history.nightBillShareLabel')} (
-                              {formatCurrencyBDT(
-                                inspectedSummary.otBreakdown &&
-                                  inspectedSummary.otBreakdown.nightAllowance > 0
-                                  ? inspectedSummary.otBreakdown.nightAllowance
-                                  : inspectedSummary.effectiveNightRate,
-                                language,
-                                0
-                              )}
-                              )
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Compact Day Rate & Metadata Grid */}
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
-                        <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('history.otRateUsedLabel')}
-                        </p>
-                        <p className={`font-bold tabular-nums mt-0.5 ${otTheme.text}`}>
-                          {formatCurrencyBDT(inspectedSummary.effectiveHourlyOtRate, language, 2)}
-                          <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                            {t('history.perHourShort')}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
-                        <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('history.dailyBaseRateLabel')}
-                        </p>
-                        <p className="font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
-                          {inspectedSummary.breakdown.formulaType === 'friday_or_holiday'
-                            ? formatCurrencyBDT(
-                                (inspectedSummary.effectiveBasicWage +
-                                  inspectedSummary.effectiveDayDa) /
-                                  30,
-                                language,
-                                2
-                              )
-                            : formatCurrencyBDT(
-                                inspectedSummary.effectiveGrossSalary / 26,
-                                language,
-                                2
-                              )}
-                        </p>
-                      </div>
-                      {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
-                        <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2">
-                          <p className="text-[11px] text-[var(--text-muted)]">
-                            {t('history.entryMethodLabel')}
-                          </p>
-                          <p className="font-semibold text-[var(--text-primary)] mt-0.5">
-                            {inspectedSummary.ot.overtime_entry_method === 'time_range'
-                              ? t('history.entryMethodTimeRange')
-                              : t('history.entryMethodHours')}
-                          </p>
-                        </div>
-                      )}
-                      <div
-                        className={`rounded-control bg-[var(--bg-surface)] px-3 py-2 ${
-                          inspectedSummary.ot && inspectedSummary.ot.hours > 0 ? '' : 'col-span-2'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-[11px] text-[var(--text-muted)] truncate">
-                            {t('history.wageGradeSnapshotLabel')}
-                          </p>
-                          <span className="text-[10px] font-semibold text-accent-neon shrink-0">
-                            {inspectedSummary.otBreakdown?.rateProvenance === 'snapshot_verified'
-                              ? t('history.rateSnapshotBadge')
-                              : inspectedSummary.hasVersionedCompensation
-                                ? t('history.effectiveRateBadge')
-                                : t('history.currentRateBadge')}
-                          </span>
-                        </div>
-                        <p className="font-semibold text-[var(--text-primary)] truncate mt-0.5">
-                          {language === 'bn'
-                            ? activeGrade.grade_name_bn || activeGrade.grade_name
-                            : activeGrade.grade_name}
-                        </p>
-                      </div>
-                    </div>
 
                     {(() => {
                       const prov = classifyFestivalHolidayDutyProvenance({
@@ -2749,13 +2624,19 @@ export const HistoryPage: React.FC = () => {
                                 </p>
                               )}
 
-                              <div className="flex items-center justify-between gap-2 tabular-nums">
+                              <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
                                 <span className="inline-flex flex-wrap items-center gap-x-1.5">
-                                  <span className={`inline-flex items-center gap-1.5 font-semibold ${otTheme.text}`}>
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
                                     {hasFireOt ? (
-                                      <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <Flame
+                                        className={`w-3.5 h-3.5 shrink-0 ${otTheme}`}
+                                        aria-hidden="true"
+                                      />
                                     ) : (
-                                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <Clock
+                                        className={`w-3.5 h-3.5 shrink-0 ${otTheme}`}
+                                        aria-hidden="true"
+                                      />
                                     )}
                                     <span>{t('history.otShareLabel')}</span>
                                   </span>
@@ -2771,30 +2652,36 @@ export const HistoryPage: React.FC = () => {
                                     </span>
                                   )}
                                 </span>
-                                <span className={`font-bold ${otTheme.text}`}>
+                                <span className={`font-bold ${otTheme}`}>
                                   {formatCurrencyBDT(pureOtAmount, language, 2)}
                                 </span>
                               </div>
 
                               {snackAmount > 0 && (
-                                <div className="flex items-center justify-between gap-2 tabular-nums">
-                                  <span className={`inline-flex items-center gap-1.5 font-semibold ${snackTheme.text}`}>
-                                    <Coffee className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
+                                    <Coffee
+                                      className={`w-3.5 h-3.5 shrink-0 ${snackColor}`}
+                                      aria-hidden="true"
+                                    />
                                     <span>{t('history.snackBillShareLabel')}</span>
                                   </span>
-                                  <span className={`font-bold ${snackTheme.text}`}>
+                                  <span className={`font-bold ${snackColor}`}>
                                     {formatCurrencyBDT(snackAmount, language, 2)}
                                   </span>
                                 </div>
                               )}
 
                               {nightAmount > 0 && (
-                                <div className="flex items-center justify-between gap-2 tabular-nums">
-                                  <span className={`inline-flex items-center gap-1.5 font-semibold ${nightTheme.text}`}>
-                                    <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
+                                    <Moon
+                                      className={`w-3.5 h-3.5 shrink-0 ${nightColor}`}
+                                      aria-hidden="true"
+                                    />
                                     <span>{t('history.nightBillShareLabel')}</span>
                                   </span>
-                                  <span className={`font-bold ${nightTheme.text}`}>
+                                  <span className={`font-bold ${nightColor}`}>
                                     {formatCurrencyBDT(nightAmount, language, 2)}
                                   </span>
                                 </div>
@@ -2815,17 +2702,116 @@ export const HistoryPage: React.FC = () => {
                             </div>
                           )}
 
-                          <div className="mt-1 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between">
-                            <span className="text-xs font-bold text-[var(--text-primary)]">
+                          <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[var(--text-muted)]">
                               {t('history.earnedLabel')}
                             </span>
-                            <span className="text-lg font-bold text-[var(--text-primary)] tabular-nums">
+                            <span className="text-lg font-bold text-accent-neon tabular-nums">
                               {formatCurrencyBDT(inspectedSummary.breakdown.total, language, 2)}
                             </span>
                           </div>
                         </div>
                       );
                     })()}
+
+                    {/* Collapsible Rate & Entry Details Dropdown */}
+                    <div className="border-t border-[var(--border-subtle)] pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setSummaryDetailsOpen((prev) => !prev)}
+                        aria-expanded={summaryDetailsOpen}
+                        className="w-full flex items-center justify-between py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                      >
+                        <span>{t('history.rateDetailsToggle')}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
+                            summaryDetailsOpen ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <AnimatePresence initial={false}>
+                        {summaryDetailsOpen && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: 'easeOut' }}
+                            className="overflow-hidden"
+                          >
+                            <div className="pt-1.5 pb-0.5 space-y-2 text-xs tabular-nums">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[var(--text-muted)]">
+                                  {t('history.otRateUsedLabel')}
+                                </span>
+                                <span className="font-semibold text-[var(--text-primary)]">
+                                  {formatCurrencyBDT(
+                                    inspectedSummary.effectiveHourlyOtRate,
+                                    language,
+                                    2
+                                  )}
+                                  <span className="text-[11px] font-normal text-[var(--text-muted)]">
+                                    {t('history.perHourShort')}
+                                  </span>
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[var(--text-muted)]">
+                                  {t('history.dailyBaseRateLabel')}
+                                </span>
+                                <span className="font-semibold text-[var(--text-primary)]">
+                                  {inspectedSummary.breakdown.formulaType === 'friday_or_holiday'
+                                    ? formatCurrencyBDT(
+                                        (inspectedSummary.effectiveBasicWage +
+                                          inspectedSummary.effectiveDayDa) /
+                                          30,
+                                        language,
+                                        2
+                                      )
+                                    : formatCurrencyBDT(
+                                        inspectedSummary.effectiveGrossSalary / 26,
+                                        language,
+                                        2
+                                      )}
+                                </span>
+                              </div>
+                              {inspectedSummary.ot && inspectedSummary.ot.hours > 0 && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-muted)]">
+                                    {t('history.entryMethodLabel')}
+                                  </span>
+                                  <span className="font-semibold text-[var(--text-primary)]">
+                                    {inspectedSummary.ot.overtime_entry_method === 'time_range'
+                                      ? t('history.entryMethodTimeRange')
+                                      : t('history.entryMethodHours')}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[var(--text-muted)]">
+                                  {t('history.wageGradeSnapshotLabel')}
+                                </span>
+                                <span className="font-semibold text-[var(--text-primary)] text-right truncate">
+                                  {language === 'bn'
+                                    ? activeGrade.grade_name_bn || activeGrade.grade_name
+                                    : activeGrade.grade_name}
+                                  <span className="ml-1.5 text-[11px] font-normal text-[var(--text-muted)]">
+                                    (
+                                    {inspectedSummary.otBreakdown?.rateProvenance ===
+                                    'snapshot_verified'
+                                      ? t('history.rateSnapshotBadge')
+                                      : inspectedSummary.hasVersionedCompensation
+                                        ? t('history.effectiveRateBadge')
+                                        : t('history.currentRateBadge')}
+                                    )
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
                 );
               })()
