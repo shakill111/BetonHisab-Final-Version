@@ -1130,7 +1130,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <button
             type="button"
             onClick={() => setIsShareSheetOpen(true)}
-            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+            className="btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
           >
             <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('settlement.shareCardBtn')}</span>
@@ -1173,7 +1173,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={handleSaveFromShareSheet}
-                className="min-h-[46px] cursor-pointer liquid-neon-btn px-3 py-2.5 text-[13px] sm:text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="btn-md cursor-pointer liquid-neon-btn px-3 py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isExporting ? (
                   <Loader2 className="w-[17px] h-[17px] shrink-0 animate-spin" aria-hidden="true" />
@@ -1187,7 +1187,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isSharingNative}
                 onClick={handleNativeShareImage}
-                className="min-h-[46px] cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-[13px] sm:text-sm font-bold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-[0.98] transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="btn-md cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-[0.98] transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isSharingNative ? (
                   <Loader2 className="w-[17px] h-[17px] shrink-0 animate-spin" aria-hidden="true" />
@@ -1202,7 +1202,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCopySummary(hiddenFields)}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[13px] font-bold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                className="btn-sm rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
                 <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.copySummaryBtn')}</span>
@@ -1214,7 +1214,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   setIsShareSheetOpen(false);
                   window.setTimeout(() => onPrint(), 150);
                 }}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[13px] font-bold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                className="btn-sm rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
               >
                 <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.printBtn')}</span>

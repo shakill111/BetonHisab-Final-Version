@@ -527,7 +527,7 @@ export const CalculatorPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => handleSelectMode(item)}
-              className={`relative min-h-[44px] rounded-control px-3 py-2 text-[13px] sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 ${
+              className={`btn-md relative rounded-control px-3 py-2 transition-colors flex items-center justify-center gap-2 ${
                 active
                   ? 'text-[#B8FF35] dark:text-[#090D0A]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -735,7 +735,7 @@ export const CalculatorPage: React.FC = () => {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setDutyType(dt)}
-                        className={`min-h-[42px] rounded-control border px-2 py-2 text-xs sm:text-[13px] font-semibold leading-tight transition-colors active:scale-[0.985] ${
+                        className={`btn-sm rounded-control border px-2 py-2 leading-tight transition-colors active:scale-[0.985] ${
                           selected ? activeClass : idleClass
                         }`}
                       >
@@ -782,7 +782,7 @@ export const CalculatorPage: React.FC = () => {
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => handleDailyHoursChange(String(hr))}
-                        className={`min-h-[40px] rounded-control border text-xs sm:text-[13px] font-semibold tabular-nums transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-0.5 ${
+                        className={`btn-sm rounded-control border tabular-nums transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-0.5 ${
                           isActive
                             ? isHighOt
                               ? 'border-[#C2410C] bg-[#EA580C] text-white'
@@ -827,7 +827,7 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={dailySnackBill}
                   onClick={() => setDailySnackBill((v) => !v)}
-                  className={`min-h-[56px] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
+                  className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailySnackBill
                       ? 'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -845,7 +845,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13px] sm:text-sm font-bold truncate text-[var(--text-primary)]">
+                        <span className="text-[13.5px] sm:text-sm font-extrabold truncate text-[var(--text-primary)]">
                           {t('calculator.snackShortLabel')}
                         </span>
                       </span>
@@ -875,7 +875,7 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={dailyNightBill}
                   onClick={() => setDailyNightBill((v) => !v)}
-                  className={`min-h-[56px] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
+                  className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailyNightBill
                       ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
@@ -893,7 +893,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13px] sm:text-sm font-bold truncate text-[var(--text-primary)]">
+                        <span className="text-[13.5px] sm:text-sm font-extrabold truncate text-[var(--text-primary)]">
                           {t('calculator.nightShortLabel')}
                         </span>
                       </span>
@@ -1087,7 +1087,7 @@ export const CalculatorPage: React.FC = () => {
                   type="button"
                   aria-pressed={includeFestivalBonus}
                   onClick={() => setIncludeFestivalBonus((prev) => !prev)}
-                  className={`col-span-2 min-h-[44px] rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 text-[13px] font-semibold transition-colors active:scale-[0.99] ${
+                  className={`btn-md col-span-2 rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
                     includeFestivalBonus
                       ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
@@ -1199,7 +1199,7 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 disabled={savingToday || !dailyValidation.valid}
                 onClick={handleSaveToday}
-                className="relative z-10 w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                className="btn-md relative z-10 w-full liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('calculator.saveTodayBtn')}</span>
@@ -1302,7 +1302,7 @@ export const CalculatorPage: React.FC = () => {
 
               <Link
                 to="/payslip"
-                className="relative z-10 w-full min-h-[48px] rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 px-4 py-3 text-sm font-bold text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                className="btn-md relative z-10 w-full rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 px-4 py-3 text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
               >
                 <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('reports.openPaySlipBtn')}</span>
@@ -1315,7 +1315,7 @@ export const CalculatorPage: React.FC = () => {
       {/* Shortcut to Final Settlement & Gratuity Calculator */}
       <Link
         to="/settlement"
-        className="w-full min-h-[52px] rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+        className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
