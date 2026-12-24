@@ -1892,7 +1892,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="flex flex-col justify-between min-w-0">
+            <div className="flex flex-col justify-end min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                 <label
                   htmlFor="edit-blood-group"
@@ -1912,7 +1912,7 @@ export const ProfilePage: React.FC = () => {
               />
             </div>
 
-            <div className="flex flex-col justify-between min-w-0">
+            <div className="flex flex-col justify-end min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                 <label
                   htmlFor="edit-height"
@@ -1935,7 +1935,7 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between min-w-0">
+            <div className="flex flex-col justify-end min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                 <label
                   htmlFor="edit-weight"
@@ -1997,11 +1997,11 @@ export const ProfilePage: React.FC = () => {
               {t('profile.emergencyHeading')}
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
+              <div className="flex flex-col justify-end">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <label
                     htmlFor="edit-emergency-name"
-                    className="text-xs font-bold text-[var(--text-secondary)]"
+                    className="text-xs font-bold leading-snug text-[var(--text-secondary)]"
                   >
                     {t('profile.emergencyNameLabel')}
                   </label>
@@ -2018,11 +2018,11 @@ export const ProfilePage: React.FC = () => {
                   {emergencyName.trim().length > 0 && <FilledCheckBadge />}
                 </div>
               </div>
-              <div>
+              <div className="flex flex-col justify-end">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <label
                     htmlFor="edit-emergency-phone"
-                    className="text-xs font-bold text-[var(--text-secondary)]"
+                    className="text-xs font-bold leading-snug text-[var(--text-secondary)]"
                   >
                     {t('profile.emergencyPhoneLabel')}
                   </label>
@@ -2047,12 +2047,12 @@ export const ProfilePage: React.FC = () => {
                   />
                   {emergencyPhone.trim().length > 0 && <FilledCheckBadge />}
                 </div>
-                {personalErrors.emergency_contact_phone && (
-                  <p className="mt-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                    {t('profile.errEmergencyPhoneInvalid')}
-                  </p>
-                )}
               </div>
+              {personalErrors.emergency_contact_phone && (
+                <p className="sm:col-span-2 -mt-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                  {t('profile.errEmergencyPhoneInvalid')}
+                </p>
+              )}
             </div>
           </div>
 
@@ -2148,10 +2148,10 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="edit-factory"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.factory')}
               </label>
@@ -2176,10 +2176,10 @@ export const ProfilePage: React.FC = () => {
               />
             </div>
 
-            <div>
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="edit-branch"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.branch')}
               </label>
@@ -2395,11 +2395,11 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col justify-between">
+            <div className="flex flex-col justify-end">
               <div className="flex items-center gap-1.5 mb-1">
                 <label
                   htmlFor="edit-base-salary"
-                  className="text-xs font-bold text-[var(--text-secondary)]"
+                  className="text-xs font-bold leading-snug text-[var(--text-secondary)]"
                 >
                   {formIsUnverifiedEmployeeContract
                     ? t('onboarding.contractGrossSalaryLabel')
@@ -2427,18 +2427,13 @@ export const ProfilePage: React.FC = () => {
                 />
                 {baseSalary.trim() !== '' && <FilledCheckBadge />}
               </div>
-              {jobErrors.base_salary && (
-                <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
-                  {t('profile.errBaseSalaryInvalid')}
-                </p>
-              )}
             </div>
 
-            <div className="flex flex-col justify-between">
+            <div className="flex flex-col justify-end">
               <div className="flex items-center gap-1.5 mb-1">
                 <label
                   htmlFor="edit-custom-ot"
-                  className="text-xs font-bold text-[var(--text-secondary)]"
+                  className="text-xs font-bold leading-snug text-[var(--text-secondary)]"
                 >
                   {t('profile.customOtField')}
                 </label>
@@ -2479,12 +2474,21 @@ export const ProfilePage: React.FC = () => {
                 />
                 {customOtRate.trim() !== '' && <FilledCheckBadge />}
               </div>
-              {jobErrors.custom_ot_rate && (
-                <p className="mt-1 text-[10.5px] font-semibold text-red-600 dark:text-red-400">
-                  {t('profile.errOtRateInvalid')}
-                </p>
-              )}
             </div>
+            {(jobErrors.base_salary || jobErrors.custom_ot_rate) && (
+              <div className="col-span-2 -mt-1.5 space-y-1">
+                {jobErrors.base_salary && (
+                  <p className="text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                    {t('profile.errBaseSalaryInvalid')}
+                  </p>
+                )}
+                {jobErrors.custom_ot_rate && (
+                  <p className="text-[10.5px] font-semibold text-red-600 dark:text-red-400">
+                    {t('profile.errOtRateInvalid')}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div>
@@ -2525,11 +2529,11 @@ export const ProfilePage: React.FC = () => {
               <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                 {t('onboarding.contractCompensationNotice')}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-y-1">
+                <div className="flex flex-col gap-1 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1">
                   <label
                     htmlFor="edit-contract-basic"
-                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                    className="block text-xs font-bold leading-snug text-[var(--text-secondary)] sm:self-end"
                   >
                     {t('profile.contractBasicWageField')}
                   </label>
@@ -2545,15 +2549,15 @@ export const ProfilePage: React.FC = () => {
                     />
                     {contractBasicWage.trim() !== '' && <FilledCheckBadge />}
                   </div>
-                  <p className="mt-1 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                  <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
                     {t('profile.contractBasicWageHint')}
                   </p>
                 </div>
 
-                <div className="flex flex-col justify-between">
+                <div className="flex flex-col gap-1 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1">
                   <label
                     htmlFor="edit-festival-bonus"
-                    className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                    className="block text-xs font-bold leading-snug text-[var(--text-secondary)] sm:self-end"
                   >
                     {t('profile.contractFestivalBonusField')}
                   </label>
@@ -2569,7 +2573,7 @@ export const ProfilePage: React.FC = () => {
                     />
                     {festivalBonus.trim() !== '' && <FilledCheckBadge />}
                   </div>
-                  <p className="mt-1 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                  <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
                     {t('profile.contractFestivalBonusHint')}
                   </p>
                 </div>
@@ -2578,11 +2582,11 @@ export const ProfilePage: React.FC = () => {
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col justify-between">
+            <div className="flex flex-col justify-end">
               <div className="flex items-center gap-1.5 mb-1">
                 <label
                   htmlFor="edit-att-bonus"
-                  className="text-xs font-bold text-[var(--text-secondary)]"
+                  className="text-xs font-bold leading-snug text-[var(--text-secondary)]"
                 >
                   {t('profile.attendanceBonusLabel')}
                 </label>
@@ -2605,10 +2609,10 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between">
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="edit-target-bonus"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1"
               >
                 {t('profile.targetBonusField')}
               </label>
@@ -2644,10 +2648,10 @@ export const ProfilePage: React.FC = () => {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="edit-snack-rate"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.snackBillRateLabel')}
                 </label>
@@ -2663,10 +2667,10 @@ export const ProfilePage: React.FC = () => {
                   {snackBillRate.trim() !== '' && <FilledCheckBadge />}
                 </div>
               </div>
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="edit-night-rate"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1"
                 >
                   {t('profile.nightBillRateLabel')}
                 </label>

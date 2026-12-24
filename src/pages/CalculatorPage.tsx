@@ -922,10 +922,10 @@ export const CalculatorPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-workdays"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.workDaysLabel')}
                 </label>
@@ -940,11 +940,11 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <div className="flex items-center gap-1.5 mb-1">
                   <label
                     htmlFor="calc-absentdays"
-                    className="text-xs font-bold text-[var(--text-secondary)]"
+                    className="text-xs font-bold text-[var(--text-secondary)] leading-snug"
                   >
                     {t('calculator.absentDaysLabel')}
                   </label>
@@ -965,10 +965,10 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-monthly-ot"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.totalMonthlyOtLabel')}
                 </label>
@@ -983,11 +983,11 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <div className="flex items-center gap-1.5 mb-1">
                   <label
                     htmlFor="calc-friday-days"
-                    className="text-xs font-bold text-[var(--text-secondary)]"
+                    className="text-xs font-bold text-[var(--text-secondary)] leading-snug"
                   >
                     {t('calculator.fridayDaysLabel')}
                   </label>
@@ -1008,10 +1008,10 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-snack-count"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.snackCountLabel', {
                     rate: formatCurrencyBDT(snackRate, language),
@@ -1028,10 +1028,10 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-night-count"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.nightCountLabel', {
                     rate: formatCurrencyBDT(nightRate, language),
@@ -1048,10 +1048,10 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-extra-bonus"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.extraBonusLabel')}
                 </label>
@@ -1065,10 +1065,10 @@ export const CalculatorPage: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="calc-advance"
-                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1"
+                  className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                 >
                   {t('calculator.advanceLabel')}
                 </label>

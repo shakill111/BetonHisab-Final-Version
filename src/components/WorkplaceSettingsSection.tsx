@@ -439,7 +439,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
             value={dobInput}
             max={todayIso}
             onChange={(e) => setDobInput(e.target.value)}
-            className="app-input flex-1 min-w-0 text-xs tabular-nums dark:[color-scheme:dark]"
+            className="app-input flex-1 min-w-0 tabular-nums dark:[color-scheme:dark]"
           />
           <button
             type="button"
@@ -578,8 +578,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
       >
         <form onSubmit={handleSaveVersion} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'কার্যকর শুরু' : 'Effective From'}
               </label>
               <input
@@ -590,8 +590,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums dark:[color-scheme:dark]"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'কার্যকর শেষ (ঐচ্ছিক)' : 'Effective To (optional)'}
               </label>
               <input
@@ -604,8 +604,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'শিফট শুরু' : 'Shift Start'}
               </label>
               <input
@@ -615,8 +615,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums dark:[color-scheme:dark]"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'শিফট শেষ' : 'Shift End'}
               </label>
               <input
@@ -629,8 +629,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'দৈনিক ঘণ্টা' : 'Daily Hours'}
               </label>
               <input
@@ -644,8 +644,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'বিরতি (মিনিট)' : 'Break (min)'}
               </label>
               <input
@@ -658,8 +658,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div className="min-w-0">
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'বিরতির ধরন' : 'Break Pay'}
               </label>
               <ModernSelect
@@ -672,7 +672,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                   { value: 'unpaid', label: bn ? 'অবৈতনিক' : 'Unpaid' },
                 ]}
                 menuMinWidth={130}
-                className="w-full min-w-0 text-xs"
+                className="w-full min-w-0"
               />
             </div>
           </div>
@@ -687,13 +687,13 @@ export const WorkplaceSettingsSection: React.FC = () => {
               onChange={(v) => setWeeklyOffDay(Number(v))}
               options={weekdayOptions}
               menuMinWidth={180}
-              className="w-full text-xs sm:text-sm"
+              className="w-full"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাস্তা বিল (৳)' : 'Snack Bill (৳)'}
               </label>
               <input
@@ -704,8 +704,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাইট বিল (৳)' : 'Night Bill (৳)'}
               </label>
               <input
@@ -719,8 +719,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাস্তা বিলের শর্ত' : 'Snack Trigger'}
               </label>
               <input
@@ -728,11 +728,11 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 value={snackCondition}
                 onChange={(e) => setSnackCondition(e.target.value)}
                 placeholder={bn ? 'যেমন: রাত ৮টার পর' : 'e.g. after 8 PM'}
-                className="app-input text-xs"
+                className="app-input"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাইট বিলের শর্ত' : 'Night Trigger'}
               </label>
               <input
@@ -740,14 +740,14 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 value={nightCondition}
                 onChange={(e) => setNightCondition(e.target.value)}
                 placeholder={bn ? 'যেমন: রাত ১০টার পর' : 'e.g. after 10 PM'}
-                className="app-input text-xs"
+                className="app-input"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)]">
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'অন্তর্বর্তীকালীন ভাতা (৳)' : 'Ad-hoc Allowance (৳)'}
               </label>
               <input
@@ -758,15 +758,15 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'ভাতার বিবরণ' : 'Allowance Label'}
               </label>
               <input
                 type="text"
                 value={adhocLabel}
                 onChange={(e) => setAdhocLabel(e.target.value)}
-                className="app-input text-xs"
+                className="app-input"
               />
             </div>
           </div>
@@ -779,7 +779,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               type="text"
               value={sourceNote}
               onChange={(e) => setSourceNote(e.target.value)}
-              className="app-input text-xs"
+              className="app-input"
             />
           </div>
 

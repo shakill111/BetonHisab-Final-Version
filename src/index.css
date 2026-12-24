@@ -39,6 +39,10 @@
   --btn-icon-md: 17px;
   --btn-icon-sm: 15px;
   --btn-icon-xs: 13px;
+
+  /* Centralized Input Scale Tokens — edit here to update all inputs app-wide */
+  --input-h: 44px;
+  --input-text: 0.875rem;
 }
 
 :root {
@@ -357,15 +361,22 @@
 @layer components {
   .app-input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--input-h);
     border-radius: var(--radius-control);
     border: 1px solid var(--border-subtle);
     background-color: var(--bg-surface-2);
     color: var(--text-primary);
-    padding: 0.575rem 0.875rem;
-    font-size: 0.875rem;
+    padding: 0.5rem 0.875rem;
+    font-size: var(--input-text);
+    line-height: 1.25;
     outline: none;
     transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+  }
+
+  input.app-input,
+  select.app-input,
+  button.app-input {
+    height: var(--input-h);
   }
 
   .app-input::placeholder {

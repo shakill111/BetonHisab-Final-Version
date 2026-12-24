@@ -913,10 +913,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="manual-target-bonus"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.manualTargetBonusInput')}
               </label>
@@ -929,10 +929,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 className="app-input font-semibold tabular-nums"
               />
             </div>
-            <div>
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="advance-deduction"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.advanceInput')}
               </label>
@@ -945,10 +945,10 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
                 className="app-input font-semibold tabular-nums"
               />
             </div>
-            <div>
+            <div className="flex flex-col justify-end">
               <label
                 htmlFor="other-deduction"
-                className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5"
+                className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5"
               >
                 {t('salary.otherDeductionInput')}
               </label>

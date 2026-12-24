@@ -599,8 +599,8 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label htmlFor="fci-full-wages" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="flex flex-col justify-end gap-1">
+              <label htmlFor="fci-full-wages" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.fullTimeWagesLabel')}
               </label>
               <input
@@ -612,12 +612,12 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
                 value={fullTimeWages}
                 onChange={(e) => setFullTimeWages(e.target.value)}
-                className="app-input w-full text-sm font-bold tabular-nums"
+                className="app-input w-full font-bold tabular-nums"
               />
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="fci-days" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="flex flex-col justify-end gap-1">
+              <label htmlFor="fci-days" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.actualWorkedDaysLabel')}
               </label>
               <input
@@ -630,7 +630,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 placeholder={t('festivalComp.actualWorkedDaysPlaceholder')}
                 value={actualWorkedDays}
                 onChange={(e) => setActualWorkedDays(e.target.value)}
-                className="app-input w-full text-sm font-bold tabular-nums"
+                className="app-input w-full font-bold tabular-nums"
               />
             </div>
           </div>
@@ -842,7 +842,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               placeholder={t('festivalComp.sourceNotePlaceholder')}
               value={sourceNote}
               onChange={(e) => setSourceNote(e.target.value)}
-              className="app-input w-full text-xs font-medium"
+              className="app-input w-full font-medium"
             />
           </div>
         </div>
@@ -859,8 +859,8 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="space-y-1">
-              <label htmlFor="fci-manual-amount" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="flex flex-col justify-end gap-1">
+              <label htmlFor="fci-manual-amount" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.manualAmountLabel')}
               </label>
               <input
@@ -872,12 +872,12 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 placeholder={t('festivalComp.enterOptionalAmountPlaceholder')}
                 value={manualAmount}
                 onChange={(e) => setManualAmount(e.target.value)}
-                className="app-input w-full text-sm font-bold tabular-nums"
+                className="app-input w-full font-bold tabular-nums"
               />
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="fci-manual-note" className="text-[11px] font-bold text-[var(--text-secondary)]">
+            <div className="flex flex-col justify-end gap-1">
+              <label htmlFor="fci-manual-note" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.manualNoteLabel')}
               </label>
               <input
@@ -887,7 +887,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 placeholder={t('festivalComp.manualNotePlaceholder')}
                 value={manualNote}
                 onChange={(e) => setManualNote(e.target.value)}
-                className="app-input w-full text-xs font-medium"
+                className="app-input w-full font-medium"
               />
             </div>
           </div>

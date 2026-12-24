@@ -2031,7 +2031,7 @@ export const LeavesPage: React.FC = () => {
                     label: t(`leaves.est_${est}`),
                   }))}
                   menuMinWidth={220}
-                  className="w-full min-w-0 text-xs sm:text-sm"
+                  className="w-full min-w-0"
                 />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
@@ -2047,7 +2047,7 @@ export const LeavesPage: React.FC = () => {
                     label: weekdayName(d),
                   }))}
                   menuMinWidth={168}
-                  className="w-full min-w-0 text-xs sm:text-sm"
+                  className="w-full min-w-0"
                 />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
@@ -2060,7 +2060,7 @@ export const LeavesPage: React.FC = () => {
                   max={60}
                   value={policyDivisor}
                   onChange={(e) => setPolicyDivisor(e.target.value)}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
+                  className="app-input w-full min-w-0 tabular-nums"
                 />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
@@ -2073,7 +2073,7 @@ export const LeavesPage: React.FC = () => {
                   max={366}
                   value={policyCap}
                   onChange={(e) => setPolicyCap(e.target.value)}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
+                  className="app-input w-full min-w-0 tabular-nums"
                 />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
@@ -2086,7 +2086,7 @@ export const LeavesPage: React.FC = () => {
                   max={366}
                   value={policyMaternityDays}
                   onChange={(e) => setPolicyMaternityDays(e.target.value)}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
+                  className="app-input w-full min-w-0 tabular-nums"
                 />
               </div>
               <div className="min-w-0 flex flex-col justify-end">
@@ -2099,7 +2099,7 @@ export const LeavesPage: React.FC = () => {
                   max={60}
                   value={policyFestivalDays}
                   onChange={(e) => setPolicyFestivalDays(e.target.value)}
-                  className="app-input w-full min-w-0 text-xs sm:text-sm tabular-nums"
+                  className="app-input w-full min-w-0 tabular-nums"
                 />
               </div>
             </div>
@@ -2420,8 +2420,8 @@ export const LeavesPage: React.FC = () => {
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="leave-start" className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+            <div className="flex flex-col justify-end">
+              <label htmlFor="leave-start" className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.startDate')}
               </label>
               <input
@@ -2432,8 +2432,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums dark:[color-scheme:dark]"
               />
             </div>
-            <div>
-              <label htmlFor="leave-end" className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+            <div className="flex flex-col justify-end">
+              <label htmlFor="leave-end" className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.endDate')}
               </label>
               <input
@@ -2447,8 +2447,8 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.dayPortionLabel')}
               </label>
               <ModernSelect
@@ -2462,11 +2462,11 @@ export const LeavesPage: React.FC = () => {
                   { value: 'second_half', label: t('leaves.portion_second_half') },
                 ]}
                 menuMinWidth={180}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
                 {t('leaves.statusLabel')}
               </label>
               <ModernSelect
@@ -2478,7 +2478,7 @@ export const LeavesPage: React.FC = () => {
                   label: t(`leaves.status_${st}`),
                 }))}
                 menuMinWidth={180}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
           </div>
@@ -2555,8 +2555,8 @@ export const LeavesPage: React.FC = () => {
       >
         <form onSubmit={handleSaveHoliday} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayDateLabel')}
               </label>
               <input
@@ -2566,8 +2566,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums dark:[color-scheme:dark]"
               />
             </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayTypeLabel')}
               </label>
               <ModernSelect
@@ -2579,14 +2579,14 @@ export const LeavesPage: React.FC = () => {
                   label: t(`leaves.holidayType.${ht}`),
                 }))}
                 menuMinWidth={220}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameEn')}
               </label>
               <input
@@ -2596,8 +2596,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameBn')}
               </label>
               <input
@@ -2627,8 +2627,8 @@ export const LeavesPage: React.FC = () => {
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.sourceRefLabel')}
               </label>
               <input
@@ -2638,8 +2638,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input"
               />
             </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.statusLabel')}
               </label>
               <ModernSelect
@@ -2653,7 +2653,7 @@ export const LeavesPage: React.FC = () => {
                   { value: 'cancelled', label: t('leaves.holidayStatus_cancelled') },
                 ]}
                 menuMinWidth={170}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
           </div>
@@ -2706,8 +2706,8 @@ export const LeavesPage: React.FC = () => {
       >
         <form onSubmit={handleAddAdjustment} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.categoryLabel')}
               </label>
               <ModernSelect
@@ -2727,11 +2727,11 @@ export const LeavesPage: React.FC = () => {
                   label: getRuleLabel(r),
                 }))}
                 menuMinWidth={210}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.adjustmentTypeLabel')}
               </label>
               <ModernSelect
@@ -2743,14 +2743,14 @@ export const LeavesPage: React.FC = () => {
                   label: t(`leaves.adjType_${at}`),
                 }))}
                 menuMinWidth={210}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.daysLabel')}
               </label>
               <input
@@ -2761,8 +2761,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.effectiveDateLabel')}
               </label>
               <input
@@ -2812,8 +2812,8 @@ export const LeavesPage: React.FC = () => {
       >
         <form onSubmit={handleSaveRule} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameEn')}
               </label>
               <input
@@ -2823,8 +2823,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameBn')}
               </label>
               <input
@@ -2837,8 +2837,8 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="min-w-0 flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.accrualMethodLabel')}
               </label>
               <ModernSelect
@@ -2850,11 +2850,11 @@ export const LeavesPage: React.FC = () => {
                   label: t(`leaves.accrual_${m}`),
                 }))}
                 menuMinWidth={210}
-                className="w-full min-w-0 text-xs sm:text-sm"
+                className="w-full min-w-0"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.entitlementDaysLabel')}
               </label>
               <input
@@ -2869,8 +2869,8 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.accrualRateLabel')}
               </label>
               <input
@@ -2881,8 +2881,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.minMonthsLabel')}
               </label>
               <input
@@ -2893,8 +2893,8 @@ export const LeavesPage: React.FC = () => {
                 className="app-input tabular-nums"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
+            <div className="flex flex-col justify-end">
+              <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.maxCapShortLabel')}
               </label>
               <input

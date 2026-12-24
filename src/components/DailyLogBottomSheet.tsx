@@ -1662,7 +1662,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             value={holidayReason}
                             onChange={(e) => setHolidayReason(e.target.value)}
                             placeholder={t('fridayDuty.holidayReasonPlaceholder')}
-                            className="app-input min-h-[42px] py-2 text-xs"
+                            className="app-input"
                           />
                         </div>
 
@@ -1927,10 +1927,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               ) : (
                                 <div className="space-y-2.5">
                                   <div className="grid grid-cols-3 gap-2">
-                                    <div>
+                                    <div className="flex flex-col justify-end">
                                       <label
                                         htmlFor="ot-range-start"
-                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                                       >
                                         {t('fridayDuty.startTimeLabel')}
                                       </label>
@@ -1945,13 +1945,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                             breakMinutesInput
                                           )
                                         }
-                                        className="app-input min-h-[42px] px-2.5 text-sm font-bold tabular-nums dark:[color-scheme:dark]"
+                                        className="app-input px-2.5 font-bold tabular-nums dark:[color-scheme:dark]"
                                       />
                                     </div>
-                                    <div>
+                                    <div className="flex flex-col justify-end">
                                       <label
                                         htmlFor="ot-range-end"
-                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                                       >
                                         {t('fridayDuty.endTimeLabel')}
                                       </label>
@@ -1966,13 +1966,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                             breakMinutesInput
                                           )
                                         }
-                                        className="app-input min-h-[42px] px-2.5 text-sm font-bold tabular-nums dark:[color-scheme:dark]"
+                                        className="app-input px-2.5 font-bold tabular-nums dark:[color-scheme:dark]"
                                       />
                                     </div>
-                                    <div>
+                                    <div className="flex flex-col justify-end">
                                       <label
                                         htmlFor="ot-range-break"
-                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
+                                        className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                                       >
                                         {t('fridayDuty.breakMinutesLabel')}
                                       </label>
@@ -1990,7 +1990,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                             e.target.value
                                           )
                                         }
-                                        className="app-input min-h-[42px] px-2.5 text-sm font-bold tabular-nums"
+                                        className="app-input px-2.5 font-bold tabular-nums"
                                       />
                                     </div>
                                   </div>
@@ -2229,7 +2229,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               value={note}
                               onChange={(e) => setNote(e.target.value)}
                               placeholder={t('dailyLog.shiftNotePlaceholder')}
-                              className="app-input min-h-[42px] py-2 text-xs"
+                              className="app-input"
                             />
                           </div>
                         )}

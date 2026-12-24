@@ -1884,7 +1884,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-basic"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -1904,7 +1904,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-gross"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -1924,7 +1924,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between gap-1.5">
+              <div className="flex flex-col justify-end gap-1.5">
                 <label
                   htmlFor="settlement-dearness"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-snug"
@@ -1949,7 +1949,7 @@ export const FinalSettlementPage: React.FC = () => {
                   onChange={(e) =>
                     setDearnessAllowanceStatus(e.target.value as SettlementWageComponentStatus)
                   }
-                  className="app-input text-[11px] font-bold py-1.5"
+                  className="app-input font-bold"
                 >
                   {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
                     <option key={s} value={s}>
@@ -1959,7 +1959,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex flex-col justify-between gap-1.5">
+              <div className="flex flex-col justify-end gap-1.5">
                 <label
                   htmlFor="settlement-adhoc"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] leading-snug"
@@ -1984,7 +1984,7 @@ export const FinalSettlementPage: React.FC = () => {
                   onChange={(e) =>
                     setAdhocInterimWageStatus(e.target.value as SettlementWageComponentStatus)
                   }
-                  className="app-input text-[11px] font-bold py-1.5"
+                  className="app-input font-bold"
                 >
                   {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
                     <option key={s} value={s}>
@@ -2007,7 +2007,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </p>
               )}
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end col-span-2 sm:col-span-1">
                 <label
                   htmlFor="settlement-contractual-benefit"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -2133,10 +2133,10 @@ export const FinalSettlementPage: React.FC = () => {
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div>
+                      <div className="flex flex-col justify-end">
                         <label
                           htmlFor="settlement-sec119-wages"
-                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                         >
                           {t('settlement.sec119Inputs.fullTimeWagesLabel')}
                         </label>
@@ -2149,10 +2149,10 @@ export const FinalSettlementPage: React.FC = () => {
                           className="app-input font-bold tabular-nums"
                         />
                       </div>
-                      <div>
+                      <div className="flex flex-col justify-end">
                         <label
                           htmlFor="settlement-sec119-days"
-                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                         >
                           {t('settlement.sec119Inputs.workedDaysLabel')}
                         </label>
@@ -2166,10 +2166,10 @@ export const FinalSettlementPage: React.FC = () => {
                           className="app-input font-bold tabular-nums"
                         />
                       </div>
-                      <div>
+                      <div className="flex flex-col justify-end">
                         <label
                           htmlFor="settlement-sec119-da"
-                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                         >
                           {t('settlement.sec119Inputs.daStatusLabel')}
                         </label>
@@ -2179,7 +2179,7 @@ export const FinalSettlementPage: React.FC = () => {
                           onChange={(e) =>
                             setSec119DaStatus(e.target.value as FestivalWageComponentStatus)
                           }
-                          className="app-input font-bold text-[11px]"
+                          className="app-input font-bold"
                         >
                           {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
                             <option key={s} value={s}>
@@ -2188,10 +2188,10 @@ export const FinalSettlementPage: React.FC = () => {
                           ))}
                         </select>
                       </div>
-                      <div>
+                      <div className="flex flex-col justify-end">
                         <label
                           htmlFor="settlement-sec119-adhoc"
-                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                         >
                           {t('settlement.sec119Inputs.adhocStatusLabel')}
                         </label>
@@ -2201,7 +2201,7 @@ export const FinalSettlementPage: React.FC = () => {
                           onChange={(e) =>
                             setSec119AdhocStatus(e.target.value as FestivalWageComponentStatus)
                           }
-                          className="app-input font-bold text-[11px]"
+                          className="app-input font-bold"
                         >
                           {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
                             <option key={s} value={s}>
@@ -2210,10 +2210,10 @@ export const FinalSettlementPage: React.FC = () => {
                           ))}
                         </select>
                       </div>
-                      <div>
+                      <div className="flex flex-col justify-end">
                         <label
                           htmlFor="settlement-sec119-food"
-                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                          className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                         >
                           {t('settlement.sec119Inputs.foodGrainStatusLabel')}
                         </label>
@@ -2223,7 +2223,7 @@ export const FinalSettlementPage: React.FC = () => {
                           onChange={(e) =>
                             setSec119FoodGrainStatus(e.target.value as FestivalFoodGrainStatus)
                           }
-                          className="app-input font-bold text-[11px]"
+                          className="app-input font-bold"
                         >
                           {(['unknown', 'not_applicable', 'applicable'] as const).map((s) => (
                             <option key={s} value={s}>
@@ -2233,10 +2233,10 @@ export const FinalSettlementPage: React.FC = () => {
                         </select>
                       </div>
                       {sec119FoodGrainStatus === 'applicable' && (
-                        <div>
+                        <div className="flex flex-col justify-end">
                           <label
                             htmlFor="settlement-sec119-food-amt"
-                            className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1"
+                            className="block text-[10.5px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
                           >
                             {t('settlement.sec119Inputs.foodGrainAmountLabel')}
                           </label>
@@ -2906,7 +2906,7 @@ export const FinalSettlementPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex flex-col justify-between">
+                <div className="flex flex-col justify-end">
                   <label
                     htmlFor="settlement-worked-days-total"
                     className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -2927,7 +2927,7 @@ export const FinalSettlementPage: React.FC = () => {
                     className="app-input font-bold tabular-nums"
                   />
                 </div>
-                <div className="flex flex-col justify-between">
+                <div className="flex flex-col justify-end">
                   <label
                     htmlFor="settlement-taken-leave-days"
                     className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3045,7 +3045,7 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-earned-leave"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3070,16 +3070,9 @@ export const FinalSettlementPage: React.FC = () => {
                   }}
                   className="app-input font-bold tabular-nums disabled:opacity-60 disabled:cursor-not-allowed"
                 />
-                {!isStatutoryElEligible && (
-                  <p className="mt-1 text-[10px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug">
-                    {!isJoinDateValid
-                      ? t('settlement.earnedLeaveLockedMissingJoinHint')
-                      : t('settlement.earnedLeaveLockedUnder1YearHint')}
-                  </p>
-                )}
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-pending-days"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3101,7 +3094,18 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              {!isStatutoryElEligible && (
+                <p
+                  role="note"
+                  className="col-span-2 -mt-1.5 text-[10.5px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                >
+                  {!isJoinDateValid
+                    ? t('settlement.earnedLeaveLockedMissingJoinHint')
+                    : t('settlement.earnedLeaveLockedUnder1YearHint')}
+                </p>
+              )}
+
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-pending-ot"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3124,7 +3128,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-pending-bonus"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3144,7 +3148,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-festival-bonus"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3164,7 +3168,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-provident-fund"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3184,7 +3188,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-advance"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
@@ -3204,7 +3208,7 @@ export const FinalSettlementPage: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-col justify-between">
+              <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-other-deduction"
                   className="block text-[11px] sm:text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug"
