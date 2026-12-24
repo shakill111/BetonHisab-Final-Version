@@ -404,7 +404,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="worker@factory.bd"
                       className={`app-input pr-10 ${
                         attemptedSubmit && !emailIsValid
-                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          ? '!border-[#FF4545]'
                           : ''
                       }`}
                     />
@@ -454,7 +454,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="••••••"
                       className={`app-input pr-12 ${
                         attemptedSubmit && password.trim().length < 6
-                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          ? '!border-[#FF4545]'
                           : ''
                       }`}
                     />
@@ -520,7 +520,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="worker@factory.bd"
                       className={`app-input pr-10 ${
                         attemptedSubmit && !emailIsValid
-                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          ? '!border-[#FF4545]'
                           : ''
                       }`}
                     />
@@ -582,7 +582,7 @@ export const LoginPage: React.FC = () => {
                       placeholder="••••••"
                       className={`app-input pr-12 ${
                         attemptedSubmit && password.trim().length < 6
-                          ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                          ? '!border-[#FF4545]'
                           : ''
                       }`}
                     />
@@ -626,9 +626,9 @@ export const LoginPage: React.FC = () => {
                       placeholder="••••••"
                       className={`app-input ${matchState !== 'idle' ? 'pr-20' : 'pr-12'} ${
                         matchState === 'match'
-                          ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                          ? '!border-[#75E900] dark:!border-[#B8FF35]'
                           : matchState === 'mismatch' || (attemptedSubmit && !confirmPassword)
-                            ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                            ? '!border-[#FF4545]'
                             : ''
                       }`}
                     />
@@ -743,7 +743,7 @@ export const LoginPage: React.FC = () => {
                     placeholder="worker@factory.bd"
                     className={`app-input ${
                       attemptedSubmit && !emailIsValid
-                        ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                        ? '!border-[#FF4545]'
                         : ''
                     }`}
                   />
@@ -824,7 +824,7 @@ export const LoginPage: React.FC = () => {
                           placeholder="••••••"
                           className={`app-input pr-12 ${
                             attemptedSubmit && password.length < 6
-                              ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                              ? '!border-[#FF4545]'
                               : ''
                           }`}
                         />
@@ -868,9 +868,9 @@ export const LoginPage: React.FC = () => {
                           placeholder="••••••"
                           className={`app-input ${matchState !== 'idle' ? 'pr-20' : 'pr-12'} ${
                             matchState === 'match'
-                              ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                              ? '!border-[#75E900] dark:!border-[#B8FF35]'
                               : matchState === 'mismatch' || (attemptedSubmit && !confirmPassword)
-                                ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                                ? '!border-[#FF4545]'
                                 : ''
                           }`}
                         />

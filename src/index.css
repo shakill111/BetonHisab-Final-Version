@@ -297,12 +297,12 @@
   .app-input:focus {
     border-color: #67C500;
     background-color: var(--bg-surface);
-    box-shadow: 0 0 0 2px rgba(117, 233, 0, 0.18);
+    box-shadow: none;
   }
 
   .dark .app-input:focus {
     border-color: #B8FF35;
-    box-shadow: 0 0 0 2px rgba(184, 255, 53, 0.2);
+    box-shadow: none;
   }
 }
 
@@ -544,7 +544,7 @@
 
 .admin-theme .admin-input:focus {
   border-color: var(--admin-red);
-  box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.2);
+  box-shadow: none;
 }
 
 .admin-theme .admin-input:disabled {

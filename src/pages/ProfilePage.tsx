@@ -2771,9 +2771,9 @@ export const ProfilePage: React.FC = () => {
                 required
                 className={`app-input ${emailMatchState !== 'idle' ? 'pr-10' : ''} ${
                   emailMatchState === 'match'
-                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                    ? '!border-[#75E900] dark:!border-[#B8FF35]'
                     : emailMatchState === 'mismatch'
-                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                      ? '!border-[#FF4545]'
                       : ''
                 }`}
               />
@@ -2960,9 +2960,9 @@ export const ProfilePage: React.FC = () => {
                 required
                 className={`app-input ${passwordMatchState !== 'idle' ? 'pr-10' : ''} ${
                   passwordMatchState === 'match'
-                    ? '!border-[#75E900] dark:!border-[#B8FF35] ring-2 ring-[#75E900]/20 dark:ring-[#B8FF35]/20'
+                    ? '!border-[#75E900] dark:!border-[#B8FF35]'
                     : passwordMatchState === 'mismatch'
-                      ? '!border-[#FF4545] ring-2 ring-[#FF4545]/20'
+                      ? '!border-[#FF4545]'
                       : ''
                 }`}
               />

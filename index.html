@@ -51,6 +51,7 @@
     </script>
     <style>
       .bh-boot-splash {
+        min-height: 100vh;
         min-height: 100dvh;
         display: flex;
         flex-direction: column;
@@ -63,75 +64,42 @@
       }
       html.dark .bh-boot-splash {
         background-color: #090D0A;
-        color: #FFFFFF;
+        color: #F4F7F4;
       }
       .bh-boot-stage {
         position: relative;
-        width: 112px;
-        height: 112px;
+        width: 96px;
+        height: 96px;
         display: flex;
         align-items: center;
         justify-content: center;
       }
-      .bh-boot-glow {
-        position: absolute;
-        inset: 16px;
-        border-radius: 9999px;
-        background: rgba(184, 255, 53, 0.24);
-        filter: blur(20px);
-      }
-      html.dark .bh-boot-glow {
-        background: rgba(184, 255, 53, 0.28);
-      }
-      .bh-boot-ring-1 {
+      .bh-boot-ring {
         position: absolute;
         inset: 4px;
         border-radius: 9999px;
-        border: 2.5px solid transparent;
-        border-top-color: #75E900;
-        border-right-color: rgba(184, 255, 53, 0.75);
+        border: 2px solid #E1E8D9;
+        border-top-color: #67C500;
         animation: bhBootOrbit 1.15s linear infinite;
         will-change: transform;
       }
-      html.dark .bh-boot-ring-1 {
+      html.dark .bh-boot-ring {
+        border-color: #232C25;
         border-top-color: #B8FF35;
-        border-right-color: rgba(184, 255, 53, 0.65);
-      }
-      .bh-boot-ring-2 {
-        position: absolute;
-        inset: 12px;
-        border-radius: 9999px;
-        border: 1.5px solid transparent;
-        border-bottom-color: rgba(117, 233, 0, 0.55);
-        border-left-color: rgba(184, 255, 53, 0.4);
-        animation: bhBootOrbit 2.2s linear infinite reverse;
-        will-change: transform;
-      }
-      html.dark .bh-boot-ring-2 {
-        border-bottom-color: rgba(184, 255, 53, 0.45);
-        border-left-color: rgba(184, 255, 53, 0.25);
-      }
-      .bh-boot-logo-wrap {
-        position: relative;
-        z-index: 1;
-        animation: bhBootBreathe 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-        will-change: transform;
       }
       .bh-boot-logo {
-        width: 64px;
-        height: 64px;
+        position: relative;
+        z-index: 1;
+        width: 54px;
+        height: 54px;
         display: block;
         object-fit: contain;
-        filter: drop-shadow(0 2px 6px rgba(11, 13, 14, 0.38));
-      }
-      html.dark .bh-boot-logo {
-        filter: drop-shadow(0 0 14px rgba(57, 255, 20, 0.45));
       }
       .bh-boot-wordmark {
         margin-top: 16px;
         font-size: 20px;
         line-height: 28px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: -0.025em;
       }
       .bh-boot-accent {
@@ -142,40 +110,46 @@
       }
       .bh-boot-track {
         margin-top: 12px;
-        width: 128px;
-        height: 3px;
+        width: 112px;
+        height: 2px;
         overflow: hidden;
         border-radius: 9999px;
         background-color: #E1E8D9;
       }
       html.dark .bh-boot-track {
-        background-color: #28312A;
+        background-color: #232C25;
       }
       .bh-boot-beam {
         height: 100%;
-        width: 56px;
+        width: 48px;
         border-radius: 9999px;
-        background: linear-gradient(90deg, transparent, #75E900, transparent);
+        background-color: #67C500;
         animation: bhBootShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         will-change: transform;
       }
       html.dark .bh-boot-beam {
-        background: linear-gradient(90deg, transparent, #B8FF35, transparent);
+        background-color: #B8FF35;
+      }
+      .bh-boot-status {
+        margin: 10px 0 0;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: #5C675E;
+      }
+      html.dark .bh-boot-status {
+        color: #879188;
       }
       @keyframes bhBootOrbit {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
-      }
-      @keyframes bhBootBreathe {
-        0%, 100% { transform: translate3d(0, 1px, 0) scale(0.97); }
-        50% { transform: translate3d(0, -3px, 0) scale(1.04); }
       }
       @keyframes bhBootShimmer {
         0% { transform: translate3d(-120%, 0, 0); }
         100% { transform: translate3d(260%, 0, 0); }
       }
       @media (prefers-reduced-motion: reduce) {
-        .bh-boot-ring-1, .bh-boot-ring-2, .bh-boot-logo-wrap, .bh-boot-beam {
+        .bh-boot-ring, .bh-boot-beam {
           animation: none !important;
         }
       }
@@ -185,12 +159,8 @@
     <div id="root">
       <div class="bh-boot-splash" role="status" aria-busy="true" aria-label="Loading BetonHisab">
         <div class="bh-boot-stage">
-          <span class="bh-boot-glow" aria-hidden="true"></span>
-          <span class="bh-boot-ring-1" aria-hidden="true"></span>
-          <span class="bh-boot-ring-2" aria-hidden="true"></span>
-          <div class="bh-boot-logo-wrap">
-            <img class="bh-boot-logo" src="/brand-logo.png" alt="BetonHisab logo" width="64" height="64" decoding="async" />
-          </div>
+          <span class="bh-boot-ring" aria-hidden="true"></span>
+          <img class="bh-boot-logo" src="/brand-logo.png" alt="BetonHisab logo" width="54" height="54" decoding="async" />
         </div>
         <div class="bh-boot-wordmark">
           <span>Beton</span><span class="bh-boot-accent">Hisab</span>
@@ -198,6 +168,7 @@
         <div class="bh-boot-track" aria-hidden="true">
           <div class="bh-boot-beam"></div>
         </div>
+        <p class="bh-boot-status">Verifying secure session...</p>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

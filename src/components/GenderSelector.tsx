@@ -127,7 +127,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
       role="radiogroup"
       aria-label={ariaLabel ?? t('profile.genderLabel')}
       className={`grid grid-cols-2 gap-2.5 rounded-card transition-all ${
-        hasError ? 'ring-2 ring-[#FF4545]/35 p-0.5' : ''
+        hasError ? 'ring-1 ring-[#FF4545]/60 p-0.5' : ''
       }`}
     >
       {GENDER_OPTIONS.map(({ id, labelKey, Icon }) => {
