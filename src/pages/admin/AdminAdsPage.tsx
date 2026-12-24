@@ -11,6 +11,7 @@ import {
   AdminPageHeader,
   AdminToggle,
 } from '../../components/admin/AdminUI';
+import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import {
   deleteAdAdmin,
@@ -246,11 +247,18 @@ export const AdminAdsPage: React.FC = () => {
         <form onSubmit={handleSaveAd} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <input className="admin-input" placeholder={isBn ? 'শিরোনাম' : 'Title'} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
           <input className="admin-input" placeholder="Target URL (/info or https://...)" value={form.target_url} onChange={(e) => setForm((p) => ({ ...p, target_url: e.target.value }))} />
-          <select className="admin-input" value={form.placement} onChange={(e) => setForm((p) => ({ ...p, placement: e.target.value }))}>
-            <option value="dashboard">Dashboard slot</option>
-            <option value="history">History slot</option>
-            <option value="payslip">PaySlip slot</option>
-          </select>
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'বিজ্ঞাপন অবস্থান' : 'Ad placement'}
+            value={form.placement}
+            onChange={(val) => setForm((p) => ({ ...p, placement: val }))}
+            options={[
+              { value: 'dashboard', label: 'Dashboard slot' },
+              { value: 'history', label: 'History slot' },
+              { value: 'payslip', label: 'PaySlip slot' },
+            ]}
+            menuMinWidth={180}
+          />
           <input className="admin-input" placeholder="Image URL (optional, https://...)" value={form.image_url} onChange={(e) => setForm((p) => ({ ...p, image_url: e.target.value }))} />
           <input className="admin-input lg:col-span-2" placeholder={isBn ? 'সংক্ষিপ্ত বিবরণ' : 'Description'} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
           <div className="md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">

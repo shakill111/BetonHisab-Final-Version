@@ -119,7 +119,7 @@ function getStatusPillClass(status: LeaveStatus): string {
   switch (status) {
     case 'approved':
     case 'taken':
-      return 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18';
+      return 'app-btn-selected';
     case 'partially_taken':
       return 'border-[#0EA5E9]/55 bg-[#0EA5E9]/15 text-[#0369A1] dark:text-[#7DD3FC]';
     case 'pending':
@@ -143,7 +143,7 @@ function getStatusFilterButtonClass(
   }
   switch (status) {
     case 'all':
-      return 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-sm';
+      return 'app-btn-selected shadow-sm';
     case 'draft':
       return 'border-[#475569] bg-[#475569] text-white dark:border-[#94A3B8] dark:bg-[#64748B] dark:text-white shadow-sm';
     case 'pending':

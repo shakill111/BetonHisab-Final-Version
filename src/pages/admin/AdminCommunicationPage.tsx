@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ModernSelect } from '../../components/ModernSelect';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -296,13 +297,20 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={notifForm.title_bn} onChange={(e) => setNotifForm((p) => ({ ...p, title_bn: e.target.value }))} />
               <textarea rows={2} className="admin-input resize-none" placeholder="Message (English)" value={notifForm.message} onChange={(e) => setNotifForm((p) => ({ ...p, message: e.target.value }))} />
               <textarea rows={2} className="admin-input resize-none" placeholder="বার্তা (বাংলা)" value={notifForm.message_bn} onChange={(e) => setNotifForm((p) => ({ ...p, message_bn: e.target.value }))} />
-              <select className="admin-input" value={notifForm.type} onChange={(e) => setNotifForm((p) => ({ ...p, type: e.target.value as AppNotification['type'] }))}>
-                <option value="general">General Announcement</option>
-                <option value="holiday">Holiday / Maintenance</option>
-                <option value="salary">Salary Update</option>
-                <option value="ot">Overtime Update</option>
-                <option value="attendance">Attendance Notice</option>
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ঘোষণার ধরন' : 'Notification type'}
+                value={notifForm.type}
+                onChange={(val) => setNotifForm((p) => ({ ...p, type: val as AppNotification['type'] }))}
+                options={[
+                  { value: 'general', label: 'General Announcement' },
+                  { value: 'holiday', label: 'Holiday / Maintenance' },
+                  { value: 'salary', label: 'Salary Update' },
+                  { value: 'ot', label: 'Overtime Update' },
+                  { value: 'attendance', label: 'Attendance Notice' },
+                ]}
+                menuMinWidth={210}
+              />
               <div className="flex items-center gap-2 justify-end">
                 <button
                   type="button"
@@ -378,20 +386,34 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           >
             <form onSubmit={handleSaveContent} className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <input className="admin-input font-mono" placeholder="slug (e.g. privacy-policy)" value={contentForm.slug} onChange={(e) => setContentForm((p) => ({ ...p, slug: e.target.value }))} />
-              <select className="admin-input" value={contentForm.content_type} onChange={(e) => setContentForm((p) => ({ ...p, content_type: e.target.value as ContentItemType }))}>
-                <option value="notice">Notice</option>
-                <option value="policy">Privacy Policy</option>
-                <option value="terms">Terms</option>
-                <option value="faq">FAQ</option>
-                <option value="help">Help</option>
-                <option value="info_hub">Info Hub</option>
-                <option value="guide">Guide</option>
-              </select>
-              <select className="admin-input" value={contentForm.status} onChange={(e) => setContentForm((p) => ({ ...p, status: e.target.value as ContentItemStatus }))}>
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'কনটেন্ট ধরন' : 'Content type'}
+                value={contentForm.content_type}
+                onChange={(val) => setContentForm((p) => ({ ...p, content_type: val as ContentItemType }))}
+                options={[
+                  { value: 'notice', label: 'Notice' },
+                  { value: 'policy', label: 'Privacy Policy' },
+                  { value: 'terms', label: 'Terms' },
+                  { value: 'faq', label: 'FAQ' },
+                  { value: 'help', label: 'Help' },
+                  { value: 'info_hub', label: 'Info Hub' },
+                  { value: 'guide', label: 'Guide' },
+                ]}
+                menuMinWidth={190}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'স্ট্যাটাস' : 'Status'}
+                value={contentForm.status}
+                onChange={(val) => setContentForm((p) => ({ ...p, status: val as ContentItemStatus }))}
+                options={[
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'published', label: 'Published' },
+                  { value: 'archived', label: 'Archived' },
+                ]}
+                menuMinWidth={170}
+              />
               <input className="admin-input md:col-span-2" placeholder="Title (EN)" value={contentForm.title_en} onChange={(e) => setContentForm((p) => ({ ...p, title_en: e.target.value }))} />
               <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={contentForm.title_bn} onChange={(e) => setContentForm((p) => ({ ...p, title_bn: e.target.value }))} />
               <textarea rows={3} className="admin-input md:col-span-3 resize-y" placeholder="Body content (English)" value={contentForm.body_en} onChange={(e) => setContentForm((p) => ({ ...p, body_en: e.target.value }))} />
@@ -478,13 +500,17 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               <input className="admin-input" placeholder="Title (EN)" value={helplineForm.title} onChange={(e) => setHelplineForm((p) => ({ ...p, title: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={helplineForm.title_bn} onChange={(e) => setHelplineForm((p) => ({ ...p, title_bn: e.target.value }))} />
               <input className="admin-input font-mono" placeholder="Phone number" value={helplineForm.number} onChange={(e) => setHelplineForm((p) => ({ ...p, number: e.target.value }))} />
-              <select className="admin-input" value={helplineForm.category} onChange={(e) => setHelplineForm((p) => ({ ...p, category: e.target.value }))}>
-                {HELPLINE_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {isBn ? c.labelBn : c.labelEn}
-                  </option>
-                ))}
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'হেল্পলাইন বিভাগ' : 'Helpline category'}
+                value={helplineForm.category}
+                onChange={(val) => setHelplineForm((p) => ({ ...p, category: val }))}
+                options={HELPLINE_CATEGORIES.map((c) => ({
+                  value: c.value,
+                  label: isBn ? c.labelBn : c.labelEn,
+                }))}
+                menuMinWidth={190}
+              />
               <div className="flex gap-2">
                 {helplineForm.id && (
                   <button type="button" onClick={resetHelplineForm} className="admin-secondary-btn px-3 py-2">

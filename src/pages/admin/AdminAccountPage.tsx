@@ -23,6 +23,7 @@ import {
   AdminPageHeader,
   AdminTabs,
 } from '../../components/admin/AdminUI';
+import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useApp } from '../../context/AppContext';
 import { ADMIN_ROLES, getAdminRoleLabel } from '../../services/adminAuthHelpers';
@@ -247,11 +248,17 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             </p>
             <form onSubmit={handleAssignRole} className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <input type="email" className="admin-input" placeholder={isBn ? 'নিবন্ধিত ইমেইল' : 'Registered user email'} value={assignEmail} onChange={(e) => setAssignEmail(e.target.value)} />
-              <select className="admin-input" value={assignRole} onChange={(e) => setAssignRole(e.target.value as AdminRole)}>
-                {ADMIN_ROLES.map((r) => (
-                  <option key={r} value={r}>{getAdminRoleLabel(r, isBn)}</option>
-                ))}
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'রোল নির্বাচন' : 'Assign role'}
+                value={assignRole}
+                onChange={(val) => setAssignRole(val as AdminRole)}
+                options={ADMIN_ROLES.map((r) => ({
+                  value: r,
+                  label: getAdminRoleLabel(r, isBn),
+                }))}
+                menuMinWidth={190}
+              />
               <input className="admin-input" placeholder={isBn ? 'নোট / কারণ' : 'Note / reason'} value={assignNote} onChange={(e) => setAssignNote(e.target.value)} />
               <button type="submit" disabled={busy || !assignEmail.trim()} className="admin-primary-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2">
                 <UserPlus className="h-3.5 w-3.5" />
@@ -288,18 +295,19 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                     </div>
                     {r.user_id !== userId ? (
                       <div className="flex items-center gap-2 shrink-0">
-                        <select
+                        <ModernSelect
+                          variant="admin"
                           disabled={busy}
+                          ariaLabel={isBn ? 'রোল পরিবর্তন' : 'Change role'}
                           value={r.admin_role}
-                          onChange={(e) => void handleInlineRoleChange(r, e.target.value as AdminRole)}
-                          className="admin-input h-8 py-1 text-xs w-40"
-                        >
-                          {ADMIN_ROLES.map((roleOpt) => (
-                            <option key={roleOpt} value={roleOpt}>
-                              {getAdminRoleLabel(roleOpt, isBn)}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => void handleInlineRoleChange(r, val as AdminRole)}
+                          options={ADMIN_ROLES.map((roleOpt) => ({
+                            value: roleOpt,
+                            label: getAdminRoleLabel(roleOpt, isBn),
+                          }))}
+                          className="w-40 min-h-[32px] py-1 text-xs"
+                          menuMinWidth={190}
+                        />
                         <button
                           type="button"
                           disabled={busy}

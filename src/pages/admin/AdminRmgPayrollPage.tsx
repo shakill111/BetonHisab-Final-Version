@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ModernSelect } from '../../components/ModernSelect';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -413,11 +414,14 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             <form onSubmit={handleSaveCompany} className="grid grid-cols-1 md:grid-cols-5 gap-3">
               <input className="admin-input" placeholder={isBn ? 'কারখানার নাম' : 'Company name'} value={companyForm.name} onChange={(e) => setCompanyForm((p) => ({ ...p, name: e.target.value }))} />
               <input className="admin-input md:col-span-2" placeholder={isBn ? 'শাখাসমূহ (কমা দিয়ে)' : 'Branches (comma separated)'} value={companyForm.branches} onChange={(e) => setCompanyForm((p) => ({ ...p, branches: e.target.value }))} />
-              <select className="admin-input" value={companyForm.min_wage_grade} onChange={(e) => setCompanyForm((p) => ({ ...p, min_wage_grade: e.target.value }))}>
-                {GRADE_OPTIONS.map((g) => (
-                  <option key={g} value={g}>{g}</option>
-                ))}
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ন্যূনতম মজুরি গ্রেড' : 'Minimum wage grade'}
+                value={companyForm.min_wage_grade}
+                onChange={(val) => setCompanyForm((p) => ({ ...p, min_wage_grade: val }))}
+                options={GRADE_OPTIONS.map((g) => ({ value: g, label: g }))}
+                menuMinWidth={160}
+              />
               <div className="flex gap-2">
                 {companyForm.id && (
                   <button type="button" onClick={resetCompanyForm} className="admin-secondary-btn px-3 py-2">
@@ -484,15 +488,30 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               <input className="admin-input font-mono" placeholder="code (e.g. helper)" value={desForm.designation_code} onChange={(e) => setDesForm((p) => ({ ...p, designation_code: e.target.value }))} />
               <input className="admin-input" placeholder="Label (EN)" value={desForm.label_en} onChange={(e) => setDesForm((p) => ({ ...p, label_en: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={desForm.label_bn} onChange={(e) => setDesForm((p) => ({ ...p, label_bn: e.target.value }))} />
-              <select className="admin-input" value={desForm.default_grade_id} onChange={(e) => setDesForm((p) => ({ ...p, default_grade_id: e.target.value }))}>
-                {GRADE_ID_OPTIONS.map((gid) => (
-                  <option key={gid} value={gid}>{gid.replace('-', ' ').toUpperCase()}</option>
-                ))}
-              </select>
-              <select className="admin-input" value={desForm.employment_category} onChange={(e) => setDesForm((p) => ({ ...p, employment_category: e.target.value as 'worker' | 'employee' }))}>
-                <option value="worker">{isBn ? 'শ্রমিক (Worker)' : 'Worker'}</option>
-                <option value="employee">{isBn ? 'কর্মচারী (Employee)' : 'Employee'}</option>
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ডিফল্ট গ্রেড' : 'Default grade'}
+                value={desForm.default_grade_id}
+                onChange={(val) => setDesForm((p) => ({ ...p, default_grade_id: val }))}
+                options={GRADE_ID_OPTIONS.map((gid) => ({
+                  value: gid,
+                  label: gid.replace('-', ' ').toUpperCase(),
+                }))}
+                menuMinWidth={160}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'কর্মসংস্থানের ধরন' : 'Employment category'}
+                value={desForm.employment_category}
+                onChange={(val) =>
+                  setDesForm((p) => ({ ...p, employment_category: val as 'worker' | 'employee' }))
+                }
+                options={[
+                  { value: 'worker', label: isBn ? 'শ্রমিক (Worker)' : 'Worker' },
+                  { value: 'employee', label: isBn ? 'কর্মচারী (Employee)' : 'Employee' },
+                ]}
+                menuMinWidth={170}
+              />
               <input className="admin-input" placeholder="Category (EN, e.g. Sewing)" value={desForm.category_en} onChange={(e) => setDesForm((p) => ({ ...p, category_en: e.target.value }))} />
               <input className="admin-input" placeholder="বিভাগ (বাংলা)" value={desForm.category_bn} onChange={(e) => setDesForm((p) => ({ ...p, category_bn: e.target.value }))} />
               <div className="flex gap-2">
@@ -746,12 +765,21 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               <input type="date" className="admin-input" value={holForm.holiday_date} onChange={(e) => setHolForm((p) => ({ ...p, holiday_date: e.target.value }))} />
               <input className="admin-input" placeholder="Holiday Name (EN)" value={holForm.name_en} onChange={(e) => setHolForm((p) => ({ ...p, name_en: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={holForm.name_bn} onChange={(e) => setHolForm((p) => ({ ...p, name_bn: e.target.value }))} />
-              <select className="admin-input" value={holForm.holiday_type} onChange={(e) => setHolForm((p) => ({ ...p, holiday_type: e.target.value as PlatformHolidayType }))}>
-                <option value="government_holiday">Government</option>
-                <option value="festival_holiday">Festival</option>
-                <option value="factory_declared_holiday">Factory</option>
-                <option value="alternative_holiday">Alternative</option>
-              </select>
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ছুটির ধরন' : 'Holiday type'}
+                value={holForm.holiday_type}
+                onChange={(val) =>
+                  setHolForm((p) => ({ ...p, holiday_type: val as PlatformHolidayType }))
+                }
+                options={[
+                  { value: 'government_holiday', label: 'Government' },
+                  { value: 'festival_holiday', label: 'Festival' },
+                  { value: 'factory_declared_holiday', label: 'Factory' },
+                  { value: 'alternative_holiday', label: 'Alternative' },
+                ]}
+                menuMinWidth={170}
+              />
               <input className="admin-input" placeholder="Source Ref (e.g. Gazette 2026)" value={holForm.source_ref} onChange={(e) => setHolForm((p) => ({ ...p, source_ref: e.target.value }))} />
               <div className="flex items-center justify-between gap-2">
                 <label className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
@@ -779,16 +807,18 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             iconAccent="blue"
             right={
               holidayYears.length > 0 ? (
-                <select
-                  className="admin-input h-8 text-xs py-1 w-28"
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'বছর ফিল্টার' : 'Filter by year'}
+                  className="w-28 min-h-[32px] py-1 text-xs"
                   value={holidayYearFilter}
-                  onChange={(e) => setHolidayYearFilter(e.target.value)}
-                >
-                  <option value="all">{isBn ? 'সব বছর' : 'All years'}</option>
-                  {holidayYears.map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setHolidayYearFilter(val)}
+                  options={[
+                    { value: 'all', label: isBn ? 'সব বছর' : 'All years' },
+                    ...holidayYears.map((y) => ({ value: y, label: y })),
+                  ]}
+                  menuMinWidth={130}
+                />
               ) : undefined
             }
           >

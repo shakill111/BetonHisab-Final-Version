@@ -9,6 +9,7 @@ import {
   AdminLoadingRows,
   AdminPageHeader,
 } from '../../components/admin/AdminUI';
+import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import {
   addTicketNote,
@@ -138,31 +139,39 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={errorMsg} />}
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <select
-          className="admin-input sm:w-48"
+        <ModernSelect
+          variant="admin"
+          ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by category'}
+          className="sm:w-48"
           value={category}
-          onChange={(e) => setCategory(e.target.value as CategoryFilter)}
-        >
-          <option value="all">{isBn ? 'সব বিভাগ' : 'All Categories'}</option>
-          <option value="support">{isBn ? 'সাপোর্ট' : 'Support'}</option>
-          <option value="feedback">{isBn ? 'ফিডব্যাক' : 'Feedback'}</option>
-          <option value="bug_report">{isBn ? 'বাগ রিপোর্ট' : 'Bug Reports'}</option>
-          <option value="feature_request">{isBn ? 'ফিচার অনুরোধ' : 'Feature Requests'}</option>
-          <option value="contact">{isBn ? 'যোগাযোগ' : 'Contact'}</option>
-        </select>
-        <select
-          className="admin-input sm:w-44"
+          onChange={(val) => setCategory(val as CategoryFilter)}
+          options={[
+            { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Categories' },
+            { value: 'support', label: isBn ? 'সাপোর্ট' : 'Support' },
+            { value: 'feedback', label: isBn ? 'ফিডব্যাক' : 'Feedback' },
+            { value: 'bug_report', label: isBn ? 'বাগ রিপোর্ট' : 'Bug Reports' },
+            { value: 'feature_request', label: isBn ? 'ফিচার অনুরোধ' : 'Feature Requests' },
+            { value: 'contact', label: isBn ? 'যোগাযোগ' : 'Contact' },
+          ]}
+          menuMinWidth={190}
+        />
+        <ModernSelect
+          variant="admin"
+          ariaLabel={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Filter by status'}
+          className="sm:w-44"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="all">{isBn ? 'সব স্ট্যাটাস' : 'All Statuses'}</option>
-          <option value="new">New</option>
-          <option value="open">Open</option>
-          <option value="in_progress">In Progress</option>
-          <option value="waiting">Waiting</option>
-          <option value="resolved">Resolved</option>
-          <option value="closed">Closed</option>
-        </select>
+          onChange={(val) => setStatusFilter(val)}
+          options={[
+            { value: 'all', label: isBn ? 'সব স্ট্যাটাস' : 'All Statuses' },
+            { value: 'new', label: 'New' },
+            { value: 'open', label: 'Open' },
+            { value: 'in_progress', label: 'In Progress' },
+            { value: 'waiting', label: 'Waiting' },
+            { value: 'resolved', label: 'Resolved' },
+            { value: 'closed', label: 'Closed' },
+          ]}
+          menuMinWidth={170}
+        />
       </div>
 
       <AdminCard
@@ -240,20 +249,34 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             {can('manage_support') && (
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2.5">
-                  <select className="admin-input" value={nextStatus} onChange={(e) => setNextStatus(e.target.value as SupportTicketStatus)}>
-                    <option value="new">New</option>
-                    <option value="open">Open</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="waiting">Waiting</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
-                  </select>
-                  <select className="admin-input" value={nextPriority} onChange={(e) => setNextPriority(e.target.value as SupportTicketPriority)}>
-                    <option value="low">Low</option>
-                    <option value="normal">Normal</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'টিকেট স্ট্যাটাস' : 'Ticket status'}
+                    value={nextStatus}
+                    onChange={(val) => setNextStatus(val as SupportTicketStatus)}
+                    options={[
+                      { value: 'new', label: 'New' },
+                      { value: 'open', label: 'Open' },
+                      { value: 'in_progress', label: 'In Progress' },
+                      { value: 'waiting', label: 'Waiting' },
+                      { value: 'resolved', label: 'Resolved' },
+                      { value: 'closed', label: 'Closed' },
+                    ]}
+                    menuMinWidth={160}
+                  />
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'গুরুত্ব' : 'Ticket priority'}
+                    value={nextPriority}
+                    onChange={(val) => setNextPriority(val as SupportTicketPriority)}
+                    options={[
+                      { value: 'low', label: 'Low' },
+                      { value: 'normal', label: 'Normal' },
+                      { value: 'high', label: 'High' },
+                      { value: 'urgent', label: 'Urgent' },
+                    ]}
+                    menuMinWidth={140}
+                  />
                 </div>
                 <textarea
                   rows={3}

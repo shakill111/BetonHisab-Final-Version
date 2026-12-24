@@ -30,6 +30,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/BrandLogo';
 import { InfoHintButton } from '../components/InfoHintButton';
+import { ModernSelect } from '../components/ModernSelect';
 import { SettlementResultCard } from '../components/SettlementResultCard';
 import { SmartDateInput } from '../components/SmartDateInput';
 import { useApp } from '../context/AppContext';
@@ -1533,7 +1534,7 @@ export const FinalSettlementPage: React.FC = () => {
                       aria-pressed={selected}
                       className={`btn-md rounded-control border px-2.5 py-2 text-left transition-all active:scale-[0.98] ${
                         selected
-                          ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                          ? 'app-btn-selected shadow-xs'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                       }`}
                     >
@@ -1573,7 +1574,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={selected}
                         className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
                           selected
-                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1626,7 +1627,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={selected}
                         className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
                           selected
-                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1660,7 +1661,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={selected}
                         className={`btn-sm rounded-control border px-2.5 py-1.5 leading-tight transition-all active:scale-[0.98] ${
                           selected
-                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1690,7 +1691,7 @@ export const FinalSettlementPage: React.FC = () => {
                             aria-pressed={selected}
                             className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
                               selected
-                                ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                                ? 'app-btn-selected shadow-xs'
                                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                             }`}
                           >
@@ -1767,7 +1768,7 @@ export const FinalSettlementPage: React.FC = () => {
                     onClick={() => setNoticeServedOrGiven(true)}
                     className={`btn-sm rounded-control border px-3 transition-all active:scale-[0.98] ${
                       noticeServedOrGiven
-                        ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                        ? 'app-btn-selected shadow-xs'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}
                   >
@@ -1778,7 +1779,7 @@ export const FinalSettlementPage: React.FC = () => {
                     onClick={() => setNoticeServedOrGiven(false)}
                     className={`btn-sm rounded-control border px-3 transition-all active:scale-[0.98] ${
                       !noticeServedOrGiven
-                        ? 'border-[#FF8A24]/65 bg-[#FF8A24]/16 text-[#C85A00] dark:text-[#FF8A24]'
+                        ? 'app-btn-selected-orange shadow-xs'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}
                   >
@@ -1942,21 +1943,19 @@ export const FinalSettlementPage: React.FC = () => {
                   }}
                   className="app-input font-bold tabular-nums"
                 />
-                <select
+                <ModernSelect
                   id="settlement-dearness-status"
-                  aria-label={`${t('settlement.dearnessAllowanceLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
+                  ariaLabel={`${t('settlement.dearnessAllowanceLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
                   value={dearnessAllowanceStatus}
-                  onChange={(e) =>
-                    setDearnessAllowanceStatus(e.target.value as SettlementWageComponentStatus)
+                  onChange={(val) =>
+                    setDearnessAllowanceStatus(val as SettlementWageComponentStatus)
                   }
-                  className="app-input font-bold"
-                >
-                  {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
-                    <option key={s} value={s}>
-                      {t(`settlement.wageComponentStatuses.${s}`)}
-                    </option>
-                  ))}
-                </select>
+                  options={(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => ({
+                    value: s,
+                    label: t(`settlement.wageComponentStatuses.${s}`),
+                  }))}
+                  menuMinWidth={190}
+                />
               </div>
 
               <div className="flex flex-col justify-end gap-1.5">
@@ -1977,21 +1976,19 @@ export const FinalSettlementPage: React.FC = () => {
                   }}
                   className="app-input font-bold tabular-nums"
                 />
-                <select
+                <ModernSelect
                   id="settlement-adhoc-status"
-                  aria-label={`${t('settlement.adhocInterimWageLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
+                  ariaLabel={`${t('settlement.adhocInterimWageLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
                   value={adhocInterimWageStatus}
-                  onChange={(e) =>
-                    setAdhocInterimWageStatus(e.target.value as SettlementWageComponentStatus)
+                  onChange={(val) =>
+                    setAdhocInterimWageStatus(val as SettlementWageComponentStatus)
                   }
-                  className="app-input font-bold"
-                >
-                  {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
-                    <option key={s} value={s}>
-                      {t(`settlement.wageComponentStatuses.${s}`)}
-                    </option>
-                  ))}
-                </select>
+                  options={(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => ({
+                    value: s,
+                    label: t(`settlement.wageComponentStatuses.${s}`),
+                  }))}
+                  menuMinWidth={190}
+                />
               </div>
 
               {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
@@ -2065,7 +2062,7 @@ export const FinalSettlementPage: React.FC = () => {
                       aria-pressed={active}
                       className={`btn-md rounded-control border px-3 py-2 text-left sm:text-center transition-all active:scale-[0.98] ${
                         active
-                          ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
+                          ? 'app-btn-selected shadow-xs'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -2113,7 +2110,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={active}
                         className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
                           active
-                            ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -2173,20 +2170,21 @@ export const FinalSettlementPage: React.FC = () => {
                         >
                           {t('settlement.sec119Inputs.daStatusLabel')}
                         </label>
-                        <select
+                        <ModernSelect
                           id="settlement-sec119-da"
+                          ariaLabel={t('settlement.sec119Inputs.daStatusLabel')}
                           value={sec119DaStatus}
-                          onChange={(e) =>
-                            setSec119DaStatus(e.target.value as FestivalWageComponentStatus)
+                          onChange={(val) =>
+                            setSec119DaStatus(val as FestivalWageComponentStatus)
                           }
-                          className="app-input font-bold"
-                        >
-                          {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
-                            <option key={s} value={s}>
-                              {t(`settlement.sec119Inputs.componentStatuses.${s}`)}
-                            </option>
-                          ))}
-                        </select>
+                          options={(['unknown', 'confirmed_zero', 'amount_entered'] as const).map(
+                            (s) => ({
+                              value: s,
+                              label: t(`settlement.sec119Inputs.componentStatuses.${s}`),
+                            })
+                          )}
+                          menuMinWidth={190}
+                        />
                       </div>
                       <div className="flex flex-col justify-end">
                         <label
@@ -2195,20 +2193,21 @@ export const FinalSettlementPage: React.FC = () => {
                         >
                           {t('settlement.sec119Inputs.adhocStatusLabel')}
                         </label>
-                        <select
+                        <ModernSelect
                           id="settlement-sec119-adhoc"
+                          ariaLabel={t('settlement.sec119Inputs.adhocStatusLabel')}
                           value={sec119AdhocStatus}
-                          onChange={(e) =>
-                            setSec119AdhocStatus(e.target.value as FestivalWageComponentStatus)
+                          onChange={(val) =>
+                            setSec119AdhocStatus(val as FestivalWageComponentStatus)
                           }
-                          className="app-input font-bold"
-                        >
-                          {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((s) => (
-                            <option key={s} value={s}>
-                              {t(`settlement.sec119Inputs.componentStatuses.${s}`)}
-                            </option>
-                          ))}
-                        </select>
+                          options={(['unknown', 'confirmed_zero', 'amount_entered'] as const).map(
+                            (s) => ({
+                              value: s,
+                              label: t(`settlement.sec119Inputs.componentStatuses.${s}`),
+                            })
+                          )}
+                          menuMinWidth={190}
+                        />
                       </div>
                       <div className="flex flex-col justify-end">
                         <label
@@ -2217,20 +2216,21 @@ export const FinalSettlementPage: React.FC = () => {
                         >
                           {t('settlement.sec119Inputs.foodGrainStatusLabel')}
                         </label>
-                        <select
+                        <ModernSelect
                           id="settlement-sec119-food"
+                          ariaLabel={t('settlement.sec119Inputs.foodGrainStatusLabel')}
                           value={sec119FoodGrainStatus}
-                          onChange={(e) =>
-                            setSec119FoodGrainStatus(e.target.value as FestivalFoodGrainStatus)
+                          onChange={(val) =>
+                            setSec119FoodGrainStatus(val as FestivalFoodGrainStatus)
                           }
-                          className="app-input font-bold"
-                        >
-                          {(['unknown', 'not_applicable', 'applicable'] as const).map((s) => (
-                            <option key={s} value={s}>
-                              {t(`settlement.sec119Inputs.foodGrainStatuses.${s}`)}
-                            </option>
-                          ))}
-                        </select>
+                          options={(['unknown', 'not_applicable', 'applicable'] as const).map(
+                            (s) => ({
+                              value: s,
+                              label: t(`settlement.sec119Inputs.foodGrainStatuses.${s}`),
+                            })
+                          )}
+                          menuMinWidth={190}
+                        />
                       </div>
                       {sec119FoodGrainStatus === 'applicable' && (
                         <div className="flex flex-col justify-end">
@@ -2292,7 +2292,7 @@ export const FinalSettlementPage: React.FC = () => {
                           aria-pressed={active}
                           className={`btn-sm rounded-control border px-2.5 py-1.5 transition-all active:scale-[0.98] ${
                             active
-                              ? 'border-[#B8FF35]/45 bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/65 dark:bg-[#B8FF35]/18'
+                              ? 'app-btn-selected shadow-xs'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                           }`}
                         >
@@ -2369,7 +2369,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleFillFromUnpaidReconciliation}
-                  className="btn-xs inline-flex items-center gap-1.5 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:border-[#75E900]/40 dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[#B8FF35] active:scale-[0.98] transition-transform"
+                  className="btn-xs app-btn-dark inline-flex items-center gap-1.5 px-2.5 py-1"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('settlement.fillMonthLogBtn')}</span>
@@ -2592,10 +2592,10 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => handleSelectEarnedLeaveSource(mode)}
                         aria-pressed={isActiveSource}
-                        className={`btn-sm rounded-control px-2 py-1.5 leading-tight text-center flex items-center justify-center transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight text-center flex items-center justify-center transition-all active:scale-[0.98] ${
                           isActiveSource
-                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] shadow-xs'
-                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
+                            ? 'app-btn-selected shadow-xs'
+                            : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {t(labelKey)}
@@ -2849,7 +2849,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={selected}
                         className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-all active:scale-[0.98] ${
                           selected
-                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -2894,7 +2894,7 @@ export const FinalSettlementPage: React.FC = () => {
                         aria-pressed={selected}
                         className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-all active:scale-[0.98] ${
                           selected
-                            ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border-transparent shadow-xs'
+                            ? 'app-btn-selected shadow-xs'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -3544,7 +3544,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => goToStep(4)}
-                  className="btn-md w-full rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/14 hover:bg-[#B8FF35]/22 px-4 py-2.5 text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
                 >
                   <Calculator className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('settlement.goToCalculateBtn')}</span>

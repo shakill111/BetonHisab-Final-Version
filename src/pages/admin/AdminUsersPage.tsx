@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ModernSelect } from '../../components/ModernSelect';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -314,15 +315,19 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             className="admin-input pl-8"
           />
         </div>
-        <select
+        <ModernSelect
+          variant="admin"
+          ariaLabel={isBn ? 'সাজানোর ক্রম' : 'Sort users'}
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as 'created_at' | 'email' | 'updated_at')}
-          className="admin-input sm:w-44"
-        >
-          <option value="created_at">{isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first'}</option>
-          <option value="updated_at">{isBn ? 'সর্বশেষ আপডেট' : 'Recently updated'}</option>
-          <option value="email">{isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)'}</option>
-        </select>
+          onChange={(val) => setSortBy(val as 'created_at' | 'email' | 'updated_at')}
+          options={[
+            { value: 'created_at', label: isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first' },
+            { value: 'updated_at', label: isBn ? 'সর্বশেষ আপডেট' : 'Recently updated' },
+            { value: 'email', label: isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)' },
+          ]}
+          className="sm:w-44"
+          menuMinWidth={190}
+        />
       </div>
 
       {/* Users Table */}

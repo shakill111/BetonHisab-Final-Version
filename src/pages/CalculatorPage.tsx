@@ -1302,7 +1302,7 @@ export const CalculatorPage: React.FC = () => {
 
               <Link
                 to="/payslip"
-                className="btn-md relative z-10 w-full rounded-control border border-[#B8FF35]/45 bg-[#B8FF35]/18 hover:bg-[#B8FF35]/28 px-4 py-3 text-[#B8FF35] flex items-center justify-center gap-2 transition-colors"
+                className="btn-md relative z-10 w-full liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2"
               >
                 <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('reports.openPaySlipBtn')}</span>

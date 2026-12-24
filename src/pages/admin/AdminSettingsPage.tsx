@@ -22,6 +22,7 @@ import {
   AdminTabs,
   AdminToggle,
 } from '../../components/admin/AdminUI';
+import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import {
   fetchAppSettings,
@@ -246,10 +247,17 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <input className="admin-input" value={String(draft.contact_phone ?? '')} onChange={(e) => updateField('contact_phone', e.target.value)} placeholder="+880..." />
                 </Field>
                 <Field label={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}>
-                  <select className="admin-input" value={String(draft.default_language ?? 'bn')} onChange={(e) => updateField('default_language', e.target.value)}>
-                    <option value="bn">বাংলা (bn)</option>
-                    <option value="en">English (en)</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}
+                    value={String(draft.default_language ?? 'bn')}
+                    onChange={(val) => updateField('default_language', val)}
+                    options={[
+                      { value: 'bn', label: 'বাংলা (bn)' },
+                      { value: 'en', label: 'English (en)' },
+                    ]}
+                    menuMinWidth={180}
+                  />
                 </Field>
                 <Field label={isBn ? 'টাইমজোন' : 'Timezone'}>
                   <input className="admin-input" value={String(draft.timezone ?? 'Asia/Dhaka')} onChange={(e) => updateField('timezone', e.target.value)} />
@@ -258,25 +266,46 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <input className="admin-input" value={String(draft.default_currency ?? 'BDT')} onChange={(e) => updateField('default_currency', e.target.value)} />
                 </Field>
                 <Field label={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}>
-                  <select className="admin-input" value={String(draft.date_format ?? 'YYYY-MM-DD')} onChange={(e) => updateField('date_format', e.target.value)}>
-                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                    <option value="DD MMM YYYY">DD MMM YYYY</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}
+                    value={String(draft.date_format ?? 'YYYY-MM-DD')}
+                    onChange={(val) => updateField('date_format', val)}
+                    options={[
+                      { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
+                      { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
+                      { value: 'DD MMM YYYY', label: 'DD MMM YYYY' },
+                    ]}
+                    menuMinWidth={180}
+                  />
                 </Field>
                 <Field label={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}>
-                  <select className="admin-input" value={String(draft.number_format ?? 'en-BD')} onChange={(e) => updateField('number_format', e.target.value)}>
-                    <option value="en-BD">Bangladesh (en-BD)</option>
-                    <option value="bn-BD">বাংলা (bn-BD)</option>
-                    <option value="en-US">International (en-US)</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}
+                    value={String(draft.number_format ?? 'en-BD')}
+                    onChange={(val) => updateField('number_format', val)}
+                    options={[
+                      { value: 'en-BD', label: 'Bangladesh (en-BD)' },
+                      { value: 'bn-BD', label: 'বাংলা (bn-BD)' },
+                      { value: 'en-US', label: 'International (en-US)' },
+                    ]}
+                    menuMinWidth={200}
+                  />
                 </Field>
                 <Field label={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}>
-                  <select className="admin-input" value={String(draft.app_status ?? 'operational')} onChange={(e) => updateField('app_status', e.target.value)}>
-                    <option value="operational">{isBn ? 'সচল (Operational)' : 'Operational'}</option>
-                    <option value="degraded">{isBn ? 'ধীরগতি (Degraded)' : 'Degraded'}</option>
-                    <option value="maintenance">{isBn ? 'রক্ষণাবেক্ষণ (Maintenance)' : 'Maintenance'}</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}
+                    value={String(draft.app_status ?? 'operational')}
+                    onChange={(val) => updateField('app_status', val)}
+                    options={[
+                      { value: 'operational', label: isBn ? 'সচল (Operational)' : 'Operational' },
+                      { value: 'degraded', label: isBn ? 'ধীরগতি (Degraded)' : 'Degraded' },
+                      { value: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ (Maintenance)' : 'Maintenance' },
+                    ]}
+                    menuMinWidth={200}
+                  />
                 </Field>
                 <div className="md:col-span-2">
                   <Field label={isBn ? 'অ্যাপ বিবরণ' : 'Description'}>
@@ -345,11 +374,18 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
                 </div>
                 <Field label={isBn ? 'নিবন্ধন সীমা মোড' : 'Restriction Mode'}>
-                  <select className="admin-input" value={String(draft.restriction_mode ?? 'open')} onChange={(e) => updateField('restriction_mode', e.target.value)}>
-                    <option value="open">{isBn ? 'উন্মুক্ত (Open)' : 'Open'}</option>
-                    <option value="invite_only">{isBn ? 'শুধু আমন্ত্রণ (Invite Only)' : 'Invite Only'}</option>
-                    <option value="closed">{isBn ? 'বন্ধ (Closed)' : 'Closed'}</option>
-                  </select>
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'নিবন্ধন সীমা মোড' : 'Restriction Mode'}
+                    value={String(draft.restriction_mode ?? 'open')}
+                    onChange={(val) => updateField('restriction_mode', val)}
+                    options={[
+                      { value: 'open', label: isBn ? 'উন্মুক্ত (Open)' : 'Open' },
+                      { value: 'invite_only', label: isBn ? 'শুধু আমন্ত্রণ (Invite Only)' : 'Invite Only' },
+                      { value: 'closed', label: isBn ? 'বন্ধ (Closed)' : 'Closed' },
+                    ]}
+                    menuMinWidth={200}
+                  />
                 </Field>
                 <div className="hidden md:block" />
                 <Field label={isBn ? 'নিবন্ধন নোটিশ (EN)' : 'Registration Notice (EN)'}>

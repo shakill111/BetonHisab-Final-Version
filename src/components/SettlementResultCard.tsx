@@ -1187,7 +1187,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isSharingNative}
                 onClick={handleNativeShareImage}
-                className="btn-md cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-[0.98] transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="btn-md app-btn-dark cursor-pointer px-3 py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isSharingNative ? (
                   <Loader2 className="w-[17px] h-[17px] shrink-0 animate-spin" aria-hidden="true" />

@@ -656,7 +656,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   aria-pressed={daStatus === option}
                   className={`btn-xs px-2 rounded-control border transition-all ${
                     daStatus === option
-                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      ? 'app-btn-selected shadow-xs'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -714,7 +714,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   aria-pressed={adhocStatus === option}
                   className={`btn-xs px-2 rounded-control border transition-all ${
                     adhocStatus === option
-                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      ? 'app-btn-selected shadow-xs'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -781,7 +781,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   aria-pressed={foodGrainStatus === option}
                   className={`btn-xs px-2 rounded-control border transition-all ${
                     foodGrainStatus === option
-                      ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                      ? 'app-btn-selected shadow-xs'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >

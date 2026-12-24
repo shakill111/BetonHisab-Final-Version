@@ -303,6 +303,30 @@
   transform: scale(0.985);
 }
 
+.app-btn-selected {
+  background-color: #090D0A;
+  color: #B8FF35;
+  border-color: #090D0A;
+}
+
+.dark .app-btn-selected {
+  background-color: #B8FF35;
+  color: #090D0A;
+  border-color: #B8FF35;
+}
+
+.app-btn-selected-orange {
+  background-color: #FF8A24;
+  color: #090D0A;
+  border-color: #E37412;
+}
+
+.dark .app-btn-selected-orange {
+  background-color: #FF8A24;
+  color: #090D0A;
+  border-color: #FF8A24;
+}
+
 /* Unified Button Category Primitives (unlayered so tokens stay consistent app-wide) */
 .btn-lg {
   min-height: var(--btn-h-lg);
