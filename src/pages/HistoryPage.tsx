@@ -50,7 +50,10 @@ import {
   isOvertimeOnlyDutyRecord,
   isWeeklyOffDate,
 } from '../utils/fridayDutyEngine';
-import { buildMonthlyGroupedHistory } from '../utils/historyGrouping';
+import {
+  buildMonthlyGroupedHistory,
+  resolveHistoricalGradeForDate,
+} from '../utils/historyGrouping';
 import {
   DEFAULT_NIGHT_BILL_BDT,
   DEFAULT_SNACK_BILL_BDT,
@@ -78,6 +81,7 @@ import {
 } from '../utils/leaveHolidayEngine';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
 
@@ -352,16 +356,33 @@ export const HistoryPage: React.FC = () => {
             defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
           })
         : { snackRate, nightRate };
+    const inspectedComp =
+      workplaceSettingsVersions.length > 0
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: inspectedDate,
+            userId: activeUserId,
+            profileFallback: profile,
+            gradeFallback: activeGrade,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
     const otBreakdown = ot
       ? resolveOvertimeEntryBreakdown({
           entry: ot,
-          hourlyOtRate: payroll.hourlyOtRate,
-          snackRate: inspectedRates.snackRate,
-          nightRate: inspectedRates.nightRate,
+          hourlyOtRate: inspectedComp?.hourlyOtRate ?? payroll.hourlyOtRate,
+          snackRate: inspectedComp?.snackRate ?? inspectedRates.snackRate,
+          nightRate: inspectedComp?.nightRate ?? inspectedRates.nightRate,
           mode: 'auto',
           hasGrade: !activeGrade.is_contractual_unverified,
         })
       : undefined;
+    const effectiveDayGrade = resolveHistoricalGradeForDate(activeGrade, inspectedComp);
+    const effectiveDayDa =
+      inspectedComp && inspectedComp.hasVersionedCompensation
+        ? inspectedComp.dearnessAllowance
+        : profile.dearness_allowance;
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
       date: inspectedDate,
@@ -370,8 +391,8 @@ export const HistoryPage: React.FC = () => {
       overtimeDutyType: ot?.duty_type,
       weeklyOffDay: inspectedWeeklyOffDay,
       isHolidayAdjustment: att?.is_holiday_adjustment ?? false,
-      grade: activeGrade,
-      dearnessAllowance: profile.dearness_allowance,
+      grade: effectiveDayGrade,
+      dearnessAllowance: effectiveDayDa,
       otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
     const linkedHoliday = altHolidayLinks.byWorkDate.get(inspectedDate) ?? null;
@@ -404,6 +425,7 @@ export const HistoryPage: React.FC = () => {
     };
   }, [
     activeGrade,
+    activeUserId,
     altHolidayLinks,
     approvedLeaveDates,
     deduplicatedAttendanceByDate,
@@ -414,7 +436,7 @@ export const HistoryPage: React.FC = () => {
     leavesByDate,
     nightRate,
     payroll.hourlyOtRate,
-    profile.dearness_allowance,
+    profile,
     snackRate,
     workplaceSettingsVersions,
   ]);

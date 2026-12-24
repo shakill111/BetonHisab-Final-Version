@@ -40,6 +40,7 @@ import {
 } from '../utils/calculations';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
 import {
@@ -204,11 +205,23 @@ export const DashboardPage: React.FC = () => {
         holidayEvents: scopedHolidayEvents,
         weeklyOffDay: entryWeeklyOffDay,
       });
+      const entryComp =
+        workplaceSettingsVersions.length > 0
+          ? resolveCompensationForDate({
+              versions: workplaceSettingsVersions,
+              referenceDate: ot.date,
+              userId: activeUserId,
+              profileFallback: profile,
+              gradeFallback: activeGrade,
+              defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+              defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+            })
+          : null;
       const otResolved = resolveOvertimeEntryBreakdown({
         entry: ot,
-        hourlyOtRate: payroll.hourlyOtRate,
-        snackRate: entryRates.snackRate,
-        nightRate: entryRates.nightRate,
+        hourlyOtRate: entryComp?.hourlyOtRate ?? payroll.hourlyOtRate,
+        snackRate: entryComp?.snackRate ?? entryRates.snackRate,
+        nightRate: entryComp?.nightRate ?? entryRates.nightRate,
         mode: 'auto',
         hasGrade: !activeGrade.is_contractual_unverified,
       });
@@ -264,7 +277,7 @@ export const DashboardPage: React.FC = () => {
       })
       .slice(0, 3);
   }, [
-    activeGrade.is_contractual_unverified,
+    activeGrade,
     activeUserId,
     attendance,
     holidayEvents,
@@ -273,6 +286,7 @@ export const DashboardPage: React.FC = () => {
     nightRate,
     overtime,
     payroll.hourlyOtRate,
+    profile,
     snackRate,
     t,
     today,

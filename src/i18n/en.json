@@ -1722,5 +1722,49 @@
       "conflicting_preceding_month_payslip": "Duplicate conflicting pay slips in the preceding month block statutory verification.",
       "negative_or_invalid_manual_amount": "Manual/company-confirmed amount must be a valid non-negative number."
     }
+  },
+  "admin": {
+    "navGroup": {
+      "overview": "Overview",
+      "users": "Users & Accounts",
+      "application": "Application",
+      "rmg": "RMG & Payroll",
+      "communication": "Communication",
+      "monetization": "Monetization",
+      "support": "Support & Feedback",
+      "system": "System & Security",
+      "admin": "Admin Account"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "allUsers": "All Users",
+      "activeUsers": "Active Users",
+      "suspendedUsers": "Suspended Users",
+      "generalSettings": "General Settings",
+      "branding": "Branding",
+      "featureControls": "Feature Controls",
+      "registration": "Registration",
+      "maintenance": "Maintenance Mode",
+      "companies": "Companies",
+      "designations": "Designations",
+      "grades": "Wage Grades",
+      "workRules": "Work & OT Rules",
+      "holidays": "Holiday Calendar",
+      "notifications": "Notifications",
+      "content": "Content CMS",
+      "helplines": "Helplines",
+      "ads": "Ad Manager",
+      "supportTickets": "Support Tickets",
+      "feedback": "Feedback",
+      "bugReports": "Bug Reports",
+      "systemHealth": "System Health",
+      "databaseStatus": "Database Status",
+      "security": "Security Overview",
+      "auditLogs": "Audit Logs",
+      "adminProfile": "Admin Profile",
+      "adminAccess": "Admin Access & Roles",
+      "passwordSecurity": "Password & Sessions",
+      "logout": "Sign Out"
+    }
   }
 }

@@ -5,8 +5,10 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } from 'react-hot-toast';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
+import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
+import { AdminShell } from './components/admin/AdminShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
@@ -16,6 +18,7 @@ import {
   ProtectedRoute,
 } from './components/ProtectedRoute';
 import { AuthLoadingScreen } from './components/AuthLoadingScreen';
+import { AdminAuthProvider } from './context/AdminAuthContext';
 import { UserProvider } from './context/AuthContext';
 import { OverlayHistoryProvider } from './context/OverlayHistoryContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -94,6 +97,52 @@ const ReportsPage = lazy(() =>
 const SalaryPage = lazy(() =>
   import('./pages/SalaryPage').then((m) => ({ default: m.SalaryPage }))
 );
+
+const AdminDashboardPage = lazy(() =>
+  import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
+);
+const AdminRmgPayrollPage = lazy(() =>
+  import('./pages/admin/AdminRmgPayrollPage').then((m) => ({ default: m.AdminRmgPayrollPage }))
+);
+const AdminCommunicationPage = lazy(() =>
+  import('./pages/admin/AdminCommunicationPage').then((m) => ({ default: m.AdminCommunicationPage }))
+);
+const AdminAdsPage = lazy(() =>
+  import('./pages/admin/AdminAdsPage').then((m) => ({ default: m.AdminAdsPage }))
+);
+const AdminSupportPage = lazy(() =>
+  import('./pages/admin/AdminSupportPage').then((m) => ({ default: m.AdminSupportPage }))
+);
+const AdminSystemPage = lazy(() =>
+  import('./pages/admin/AdminSystemPage').then((m) => ({ default: m.AdminSystemPage }))
+);
+const AdminAccountPage = lazy(() =>
+  import('./pages/admin/AdminAccountPage').then((m) => ({ default: m.AdminAccountPage }))
+);
+
+function AdminLoadingFallback() {
+  return (
+    <div className="admin-theme min-h-[60vh] flex items-center justify-center px-4">
+      <div className="h-9 w-9 rounded-full border-2 border-[#FF303B]/25 border-t-[#FF303B] animate-spin" />
+    </div>
+  );
+}
+
+function AdminRouteProvider() {
+  return (
+    <AdminAuthProvider>
+      <Suspense fallback={<AdminLoadingFallback />}>
+        <Outlet />
+      </Suspense>
+    </AdminAuthProvider>
+  );
+}
 
 function ToastLimitController() {
   const { toasts, pausedAt } = useToasterStore(TOAST_OPTIONS);
@@ -244,6 +293,74 @@ export default function App() {
                           <Route path="/settlement" element={<FinalSettlementPage />} />
                           <Route path="/info" element={<InfoHubPage />} />
                           <Route path="/helplines" element={<Navigate to="/info" replace />} />
+                        </Route>
+                      </Route>
+                    </Route>
+
+                    {/* Integrated Super Admin Panel — strictly outside worker OnboardingRoute */}
+                    <Route element={<AdminRouteProvider />}>
+                      <Route element={<AdminProtectedRoute />}>
+                        <Route element={<AdminShell />}>
+                          <Route path="/admin" element={<AdminDashboardPage />} />
+
+                          <Route element={<AdminProtectedRoute requiredPermission="view_users" />}>
+                            <Route path="/admin/users" element={<AdminUsersPage defaultFilter="all" />} />
+                            <Route path="/admin/users/active" element={<AdminUsersPage defaultFilter="active" />} />
+                            <Route path="/admin/users/suspended" element={<AdminUsersPage defaultFilter="banned" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_settings" />}>
+                            <Route path="/admin/settings" element={<AdminSettingsPage initialTab="general" />} />
+                            <Route path="/admin/settings/branding" element={<AdminSettingsPage initialTab="branding" />} />
+                            <Route path="/admin/settings/features" element={<AdminSettingsPage initialTab="features" />} />
+                            <Route path="/admin/settings/registration" element={<AdminSettingsPage initialTab="registration" />} />
+                            <Route path="/admin/settings/maintenance" element={<AdminSettingsPage initialTab="maintenance" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_reference_data" />}>
+                            <Route path="/admin/rmg/companies" element={<AdminRmgPayrollPage initialTab="companies" />} />
+                            <Route path="/admin/rmg/designations" element={<AdminRmgPayrollPage initialTab="designations" />} />
+                            <Route path="/admin/rmg/grades" element={<AdminRmgPayrollPage initialTab="grades" />} />
+                            <Route path="/admin/rmg/policies" element={<AdminRmgPayrollPage initialTab="policies" />} />
+                            <Route path="/admin/rmg/holidays" element={<AdminRmgPayrollPage initialTab="holidays" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_notifications" />}>
+                            <Route path="/admin/notifications" element={<AdminCommunicationPage mode="notifications" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_content" />}>
+                            <Route path="/admin/content" element={<AdminCommunicationPage mode="content" />} />
+                            <Route path="/admin/helplines" element={<AdminCommunicationPage mode="helplines" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_ads" />}>
+                            <Route path="/admin/ads" element={<AdminAdsPage />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="view_support" />}>
+                            <Route path="/admin/support" element={<AdminSupportPage defaultCategory="all" />} />
+                            <Route path="/admin/support/feedback" element={<AdminSupportPage defaultCategory="feedback" />} />
+                            <Route path="/admin/support/bugs" element={<AdminSupportPage defaultCategory="bug_report" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="view_system_health" />}>
+                            <Route path="/admin/system/health" element={<AdminSystemPage initialTab="health" />} />
+                            <Route path="/admin/system/database" element={<AdminSystemPage initialTab="database" />} />
+                            <Route path="/admin/system/security" element={<AdminSystemPage initialTab="security" />} />
+                          </Route>
+
+                          <Route element={<AdminProtectedRoute requiredPermission="view_audit_logs" />}>
+                            <Route path="/admin/system/audit" element={<AdminSystemPage initialTab="audit" />} />
+                          </Route>
+
+                          <Route path="/admin/account/profile" element={<AdminAccountPage initialTab="profile" />} />
+                          <Route element={<AdminProtectedRoute requiredPermission="manage_admin_roles" />}>
+                            <Route path="/admin/account/access" element={<AdminAccountPage initialTab="access" />} />
+                          </Route>
+                          <Route path="/admin/account/security" element={<AdminAccountPage initialTab="security" />} />
+
+                          <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
                         </Route>
                       </Route>
                     </Route>

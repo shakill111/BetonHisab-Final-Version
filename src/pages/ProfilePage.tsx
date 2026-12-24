@@ -735,7 +735,12 @@ export const ProfilePage: React.FC = () => {
         return;
       }
       if (!result.ok) {
-        toast.error(t('profile.saveFailedCloudError'));
+        if (
+          result.errorMessage !== 'effective_date_overlap_blocked' &&
+          result.errorMessage !== 'protected_same_day_blocked'
+        ) {
+          toast.error(t('profile.saveFailedCloudError'));
+        }
         return;
       }
 

@@ -814,3 +814,119 @@ test('Test P: Repeated identical saves are idempotent, referenced version deleti
   assert.deepEqual(impact.lockedPaySlipMonths, ['2026-05']);
   assert.deepEqual(impact.affectedOvertimeDates, ['2026-06-10']);
 });
+
+// ============================================================================
+// TEST Q: Unlocked past month, history daily earnings, and settlement monthly OT
+//         preserve historical grade/salary/DA/OT rates after a later increase
+// ============================================================================
+test('Test Q: Unlocked past month, History daily earnings, and Settlement monthly OT keep historical rates after a raise', () => {
+  const gradeLow = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-4') ?? OFFICIAL_2023_GRADES[0];
+  const gradeHigh = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-1') ?? OFFICIAL_2023_GRADES[0];
+
+  const prevProfile = makeProfile({
+    grade_id: gradeLow.id,
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    dearness_allowance: 200,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const nextProfile = makeProfile({
+    grade_id: gradeHigh.id,
+    base_salary: 17000,
+    custom_ot_rate: 130,
+    dearness_allowance: 500,
+    snack_bill_rate: 60,
+    night_bill_rate: 150,
+    attendance_bonus: 1200,
+  });
+
+  const change = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: gradeLow,
+    nextGrade: gradeHigh,
+    effectiveFrom: '2026-06-01',
+    earliestHistoricalDate: '2026-05-01',
+  });
+
+  const attendance: AttendanceRecord[] = [
+    { id: 'q-a1', user_id: 'user-a', date: '2026-05-10', status: 'present', note: '', is_holiday_adjustment: false },
+    { id: 'q-a2', user_id: 'user-a', date: '2026-05-12', status: 'absent', note: '', is_holiday_adjustment: false },
+    { id: 'q-a3', user_id: 'user-a', date: '2026-06-02', status: 'present', note: '', is_holiday_adjustment: false },
+  ];
+  // Legacy/un-snapshotted OT rows with no applied_hourly_ot_rate to verify version fallback
+  const overtime: OvertimeRecord[] = [
+    { id: 'q-o1', user_id: 'user-a', date: '2026-05-10', hours: 10, snack_bill: false, night_bill: true, calculated_amount: 0 },
+    { id: 'q-o2', user_id: 'user-a', date: '2026-06-02', hours: 1, snack_bill: false, night_bill: true, calculated_amount: 0 },
+  ];
+
+  // 1) Unlocked past month (May 2026) evaluated under NEW profile/grade keeps old rate, grade, basic, DA, bonus
+  const mayCalc = calculateMonthSalary('user-a', 5, 2026, {
+    profile: nextProfile,
+    grade: gradeHigh,
+    attendance,
+    overtime,
+    workplaceSettingsVersions: change.versions,
+  });
+  assert.equal(mayCalc.baseSalary, 15000);
+  assert.equal(mayCalc.basicWage, gradeLow.basic_wage);
+  assert.equal(mayCalc.dearnessAllowance, 200);
+  assert.equal(mayCalc.hourlyOtRate, 100);
+  assert.equal(mayCalc.otAmount, 1000);
+  assert.equal(mayCalc.nightAllowance, 100);
+  assert.equal(mayCalc.absenceDeduction, Math.round((gradeLow.basic_wage / 30) * 100) / 100);
+
+  // 2) History grouping daily earning for May 10 uses old gradeLow daily gross + old OT/night rates
+  const history = buildMonthlyGroupedHistory({
+    attendance,
+    overtime,
+    grade: gradeHigh,
+    dearnessAllowance: nextProfile.dearness_allowance,
+    hourlyOtRate: 130,
+    snackRate: 60,
+    nightRate: 150,
+    workplaceSettingsVersions: change.versions,
+    profile: nextProfile,
+    userId: 'user-a',
+  });
+  const mayGroup = history.find((g) => g.monthYear === '2026-05');
+  const juneGroup = history.find((g) => g.monthYear === '2026-06');
+  assert.ok(mayGroup && juneGroup);
+  const may10 = mayGroup.logs.find((l) => l.date === '2026-05-10');
+  const june2 = juneGroup.logs.find((l) => l.date === '2026-06-02');
+  assert.ok(may10 && june2);
+  const oldGross = gradeLow.basic_wage + gradeLow.house_rent + gradeLow.medical + gradeLow.conveyance + gradeLow.food;
+  const newGross = gradeHigh.basic_wage + gradeHigh.house_rent + gradeHigh.medical + gradeHigh.conveyance + gradeHigh.food;
+  assert.equal(may10.breakdown.baseWageComponent, Math.round((oldGross / 26) * 100) / 100);
+  assert.equal(may10.otBreakdown?.pureOtPay, 1000);
+  assert.equal(may10.otBreakdown?.nightAllowance, 100);
+  assert.equal(june2.breakdown.baseWageComponent, Math.round((newGross / 26) * 100) / 100);
+  assert.equal(june2.otBreakdown?.pureOtPay, 130);
+  assert.equal(june2.otBreakdown?.nightAllowance, 150);
+
+  // 3) Settlement monthly breakdown matches lifetime OT stats (10h@100 + 1h@130 = 1130, night 100+150=250)
+  const settlement = reconcileAppDataForSettlement({
+    userId: 'user-a',
+    joinDate: '2026-01-01',
+    separationDate: '2026-06-30',
+    profile: nextProfile,
+    grade: gradeHigh,
+    attendance,
+    overtime,
+    leaves: [],
+    paySlips: [],
+    workplaceSettingsVersions: change.versions,
+  });
+  assert.equal(settlement.lifetimeStats.totalOtHours, 11);
+  assert.equal(settlement.lifetimeStats.totalOtAndBillPay, 1380); // (1000+100) + (130+150)
+  const maySettlement = settlement.unpaid.unpaidMonths.find((r) => r.monthYear === '2026-05');
+  const juneSettlement = settlement.unpaid.unpaidMonths.find((r) => r.monthYear === '2026-06');
+  assert.ok(maySettlement && juneSettlement);
+  assert.equal(maySettlement.otAmount, 1000);
+  assert.equal(juneSettlement.otAmount, 130);
+});
+

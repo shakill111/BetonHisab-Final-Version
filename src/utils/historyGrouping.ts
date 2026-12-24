@@ -28,10 +28,45 @@ import {
   roundCurrency,
 } from './salaryCore';
 import {
+  type ResolvedDateCompensation,
   resolveAllowanceRatesForDate,
   resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from './workplaceSettingsResolver';
+
+export function resolveHistoricalGradeForDate<
+  T extends Pick<WageGrade, 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food'> &
+    Partial<Pick<WageGrade, 'unallocated_gross'>>,
+>(fallbackGrade: T, entryComp: ResolvedDateCompensation | null): T {
+  if (
+    !entryComp ||
+    !entryComp.hasVersionedCompensation ||
+    entryComp.basicWage === null
+  ) {
+    return fallbackGrade;
+  }
+  const basic = entryComp.basicWage;
+  const houseRent = entryComp.houseRent ?? 0;
+  const medical = entryComp.medical ?? 0;
+  const conveyance = entryComp.conveyance ?? 0;
+  const food = entryComp.food ?? 0;
+  const componentSum = roundCurrency(basic + houseRent + medical + conveyance + food);
+  const isContractual =
+    entryComp.activeVersion?.compensation.wage_basis === 'contractual';
+  const nextUnallocated =
+    isContractual && entryComp.baseSalary !== null
+      ? roundCurrency(Math.max(0, entryComp.baseSalary - componentSum))
+      : fallbackGrade.unallocated_gross;
+  return {
+    ...fallbackGrade,
+    basic_wage: basic,
+    house_rent: houseRent,
+    medical,
+    conveyance,
+    food,
+    ...(nextUnallocated !== undefined ? { unallocated_gross: nextUnallocated } : {}),
+  };
+}
 
 export interface UnifiedDayLog {
   date: string;
@@ -156,6 +191,11 @@ export function buildMonthlyGroupedHistory(params: {
       holidayEvents,
       weeklyOffDay: dateWeeklyOffDay,
     });
+    const effectiveDayGrade = resolveHistoricalGradeForDate(grade, entryComp);
+    const effectiveDayDa =
+      entryComp && entryComp.hasVersionedCompensation
+        ? entryComp.dearnessAllowance
+        : dearnessAllowance;
     const breakdown = calculateDailyEarningBreakdown({
       status: att?.status,
       date,
@@ -164,8 +204,8 @@ export function buildMonthlyGroupedHistory(params: {
       alternativeHolidayDate: att?.alternative_holiday_date,
       overtimeDutyType: ot?.duty_type,
       weeklyOffDay: dateWeeklyOffDay,
-      grade,
-      dearnessAllowance,
+      grade: effectiveDayGrade,
+      dearnessAllowance: effectiveDayDa,
       otEarned: otBreakdown?.finalRecognizedOtAmount ?? 0,
     });
 

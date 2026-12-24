@@ -1,0 +1,363 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Save, RotateCcw } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
+import {
+  AdminCard,
+  AdminErrorBanner,
+  AdminLoadingRows,
+  AdminPageHeader,
+  AdminToggle,
+} from '../../components/admin/AdminUI';
+import { useAdminAuth } from '../../context/AdminAuthContext';
+import {
+  fetchAppSettings,
+  fetchFeatureFlags,
+  saveAppSetting,
+  updateFeatureFlag,
+} from '../../services/adminService';
+import type { AppFeatureFlag, AppSettingKey, AppSettingRecord } from '../../types/admin';
+
+type SettingsTab = 'general' | 'branding' | 'features' | 'registration' | 'maintenance';
+
+export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ initialTab = 'general' }) => {
+  const { i18n } = useTranslation();
+  const isBn = i18n.language === 'bn';
+  const { email: adminEmail, adminRole } = useAdminAuth();
+
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [settingsMap, setSettingsMap] = useState<Record<string, AppSettingRecord>>({});
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
+  const [dirty, setDirty] = useState(false);
+  const [flags, setFlags] = useState<AppFeatureFlag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    const [sRes, fRes] = await Promise.all([fetchAppSettings(), fetchFeatureFlags()]);
+    if (sRes.ok && sRes.data) {
+      const nextMap: Record<string, AppSettingRecord> = {};
+      for (const row of sRes.data) nextMap[row.setting_key] = row;
+      setSettingsMap(nextMap);
+    } else if (sRes.errorCode === 'MIGRATION_REQUIRED') {
+      setErrorMsg(isBn ? 'অ্যাপ সেটিংস ও ফিচার ফ্ল্যাগ চালু করতে মাইগ্রেশন ০১৮ প্রয়োগ করুন।' : 'Apply Migration 018 in Supabase to persist application settings and feature flags.');
+    } else {
+      setErrorMsg(sRes.message ?? 'Failed to load settings.');
+    }
+    if (fRes.ok && fRes.data) setFlags(fRes.data);
+    setLoading(false);
+  }, [isBn]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    if (tab === 'features') return;
+    setDraft({ ...(settingsMap[tab]?.value ?? {}) });
+    setDirty(false);
+  }, [settingsMap, tab]);
+
+  const updateField = (key: string, value: unknown) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+    setDirty(true);
+  };
+
+  const handleSave = async () => {
+    if (tab === 'features') return;
+    const settingKey = tab as AppSettingKey;
+    setSaving(true);
+    const res = await saveAppSetting({
+      settingKey,
+      value: draft,
+      isPublic: true,
+      previousValue: settingsMap[settingKey]?.value ?? null,
+      adminEmail: adminEmail ?? '',
+      adminRole: adminRole ?? '',
+    });
+    setSaving(false);
+    if (res.ok && res.data) {
+      setSettingsMap((prev) => ({ ...prev, [settingKey]: res.data! }));
+      setDirty(false);
+      toast.success(isBn ? 'সেটিংস সংরক্ষিত হয়েছে' : 'Settings saved successfully.');
+    } else {
+      toast.error(res.message ?? 'Failed to save settings.');
+    }
+  };
+
+  const handleToggleFlag = async (flag: AppFeatureFlag, next: boolean) => {
+    const res = await updateFeatureFlag({
+      featureKey: flag.feature_key,
+      isEnabled: next,
+      adminEmail: adminEmail ?? '',
+      adminRole: adminRole ?? '',
+    });
+    if (res.ok && res.data) {
+      setFlags((prev) => prev.map((f) => (f.feature_key === flag.feature_key ? res.data! : f)));
+      toast.success(isBn ? 'ফিচার স্ট্যাটাস আপডেট হয়েছে' : `${flag.label_en} updated.`);
+    } else {
+      toast.error(res.message ?? 'Could not update feature flag.');
+    }
+  };
+
+  const lastUpdated = tab !== 'features' ? settingsMap[tab]?.updated_at : undefined;
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        title={isBn ? 'অ্যাপ্লিকেশন সেটিংস' : 'Application Settings'}
+        description={
+          isBn
+            ? 'সাধারণ কনফিগারেশন, ব্র্যান্ডিং, ফিচার কন্ট্রোল, নিবন্ধন ও রক্ষণাবেক্ষণ মোড।'
+            : 'Centralized platform configuration saved directly to public.app_settings and public.app_feature_flags.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#2C313B] bg-[#15181D] px-4 py-2 text-sm font-semibold text-white hover:border-[#FF303B]/50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
+          </button>
+        }
+      />
+
+      {errorMsg && (
+        <AdminErrorBanner
+          variant="warning"
+          title={isBn ? 'ডাটাবেস কনফিগারেশন প্রয়োজন' : 'Setup Required'}
+          message={errorMsg}
+        />
+      )}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#101216] border border-[#242830] w-fit">
+        {([
+          { id: 'general', label: isBn ? 'সাধারণ' : 'General' },
+          { id: 'branding', label: isBn ? 'ব্র্যান্ডিং' : 'Branding' },
+          { id: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features' },
+          { id: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration' },
+          { id: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance' },
+        ] as const).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              tab === item.id ? 'bg-[#FF303B] text-white' : 'text-[#A7ADB7] hover:text-white'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <AdminCard>
+          <AdminLoadingRows rows={5} />
+        </AdminCard>
+      ) : tab === 'features' ? (
+        <AdminCard
+          title={isBn ? 'ফিচার ফ্ল্যাগস' : 'Feature Controls'}
+          subtitle={
+            isBn
+              ? 'কোনো ফিচার বন্ধ করলেও পুরনো ডেটা মুছে যাবে না বা হিসাব নষ্ট হবে না।'
+              : 'Disabling a feature never deletes historical records or corrupts calculations.'
+          }
+        >
+          <div className="divide-y divide-[#242830]">
+            {flags.map((flag) => (
+              <div key={flag.feature_key} className="py-3.5 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-white">
+                    {isBn && flag.label_bn ? flag.label_bn : flag.label_en}
+                  </p>
+                  <p className="text-xs text-[#A7ADB7] mt-0.5">
+                    {isBn && flag.description_bn ? flag.description_bn : flag.description_en}
+                  </p>
+                </div>
+                <AdminToggle
+                  checked={flag.is_enabled}
+                  onChange={(next) => void handleToggleFlag(flag, next)}
+                  label={flag.label_en}
+                />
+              </div>
+            ))}
+          </div>
+        </AdminCard>
+      ) : (
+        <AdminCard
+          title={tab.charAt(0).toUpperCase() + tab.slice(1) + ' Settings'}
+          subtitle={
+            lastUpdated
+              ? `${isBn ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${new Date(lastUpdated).toLocaleString()}`
+              : undefined
+          }
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {tab === 'general' && (
+              <>
+                <Field label={isBn ? 'অ্যাপের নাম' : 'Application Name'}>
+                  <input className="admin-input" value={String(draft.app_name ?? '')} onChange={(e) => updateField('app_name', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'সাপোর্ট ইমেইল' : 'Support Email'}>
+                  <input type="email" className="admin-input" value={String(draft.support_email ?? '')} onChange={(e) => updateField('support_email', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}>
+                  <select className="admin-input" value={String(draft.default_language ?? 'bn')} onChange={(e) => updateField('default_language', e.target.value)}>
+                    <option value="bn">বাংলা (bn)</option>
+                    <option value="en">English (en)</option>
+                  </select>
+                </Field>
+                <Field label={isBn ? 'টাইমজোন' : 'Timezone'}>
+                  <input className="admin-input" value={String(draft.timezone ?? 'Asia/Dhaka')} onChange={(e) => updateField('timezone', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'কারেন্সি' : 'Default Currency'}>
+                  <input className="admin-input" value={String(draft.default_currency ?? 'BDT')} onChange={(e) => updateField('default_currency', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}>
+                  <select className="admin-input" value={String(draft.app_status ?? 'operational')} onChange={(e) => updateField('app_status', e.target.value)}>
+                    <option value="operational">Operational</option>
+                    <option value="degraded">Degraded</option>
+                    <option value="maintenance">Maintenance</option>
+                  </select>
+                </Field>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'অ্যাপ বিবরণ' : 'Description'}>
+                    <textarea rows={2} className="admin-input resize-none" value={String(draft.description ?? '')} onChange={(e) => updateField('description', e.target.value)} />
+                  </Field>
+                </div>
+              </>
+            )}
+
+            {tab === 'branding' && (
+              <>
+                <Field label={isBn ? 'ব্র্যান্ড নাম' : 'Brand Wordmark'}>
+                  <input className="admin-input" value={String(draft.brand_text ?? '')} onChange={(e) => updateField('brand_text', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'ফুটার টেক্সট' : 'Footer Text'}>
+                  <input className="admin-input" value={String(draft.footer_text ?? '')} onChange={(e) => updateField('footer_text', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'লোগো URL' : 'Logo URL'}>
+                  <input className="admin-input" value={String(draft.logo_url ?? '')} onChange={(e) => updateField('logo_url', e.target.value)} placeholder="https://..." />
+                </Field>
+                <Field label={isBn ? 'প্রাইমারি অ্যাপ রঙ' : 'Worker App Accent'}>
+                  <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'লগইন ঘোষণা (EN)' : 'Login Announcement (EN)'}>
+                  <input className="admin-input" value={String(draft.login_announcement_en ?? '')} onChange={(e) => updateField('login_announcement_en', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'লগইন ঘোষণা (BN)' : 'Login Announcement (BN)'}>
+                  <input className="admin-input" value={String(draft.login_announcement_bn ?? '')} onChange={(e) => updateField('login_announcement_bn', e.target.value)} />
+                </Field>
+              </>
+            )}
+
+            {tab === 'registration' && (
+              <>
+                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#242830] bg-[#101216] p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-white">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
+                    <p className="text-xs text-[#A7ADB7]">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                  </div>
+                  <AdminToggle checked={Boolean(draft.signup_enabled)} onChange={(v) => updateField('signup_enabled', v)} />
+                </div>
+                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#242830] bg-[#101216] p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-white">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
+                    <p className="text-xs text-[#A7ADB7]">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                  </div>
+                  <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
+                </div>
+                <Field label={isBn ? 'নিবন্ধন নোটিশ (EN)' : 'Registration Notice (EN)'}>
+                  <input className="admin-input" value={String(draft.notice_en ?? '')} onChange={(e) => updateField('notice_en', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'নিবন্ধন নোটিশ (BN)' : 'Registration Notice (BN)'}>
+                  <input className="admin-input" value={String(draft.notice_bn ?? '')} onChange={(e) => updateField('notice_bn', e.target.value)} />
+                </Field>
+              </>
+            )}
+
+            {tab === 'maintenance' && (
+              <>
+                <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-[#FF303B]/35 bg-[#FF303B]/10 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-white">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
+                    <p className="text-xs text-[#FCA5A5]">
+                      {isBn
+                        ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
+                        : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
+                    </p>
+                  </div>
+                  <AdminToggle checked={Boolean(draft.enabled)} onChange={(v) => updateField('enabled', v)} />
+                </div>
+                <Field label={isBn ? 'শুরুর সময়' : 'Scheduled Start'}>
+                  <input type="datetime-local" className="admin-input" value={String(draft.start_at ?? '')} onChange={(e) => updateField('start_at', e.target.value)} />
+                </Field>
+                <Field label={isBn ? 'শেষের সময়' : 'Scheduled End'}>
+                  <input type="datetime-local" className="admin-input" value={String(draft.end_at ?? '')} onChange={(e) => updateField('end_at', e.target.value)} />
+                </Field>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'বার্তা (English)' : 'Maintenance Message (EN)'}>
+                    <textarea rows={2} className="admin-input resize-none" value={String(draft.message_en ?? '')} onChange={(e) => updateField('message_en', e.target.value)} />
+                  </Field>
+                </div>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'বার্তা (বাংলা)' : 'Maintenance Message (BN)'}>
+                    <textarea rows={2} className="admin-input resize-none" value={String(draft.message_bn ?? '')} onChange={(e) => updateField('message_bn', e.target.value)} />
+                  </Field>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-[#242830] flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#A7ADB7]">
+              {dirty
+                ? isBn ? 'অসংরক্ষিত পরিবর্তন রয়েছে' : 'You have unsaved changes.'
+                : isBn ? 'সব পরিবর্তন সংরক্ষিত' : 'All changes saved.'}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!dirty || saving}
+                onClick={() => {
+                  setDraft({ ...(settingsMap[tab]?.value ?? {}) });
+                  setDirty(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2C313B] bg-[#101216] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{isBn ? 'বাতিল' : 'Cancel'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!dirty || saving}
+                onClick={() => void handleSave()}
+                className="admin-primary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'সংরক্ষণ করুন' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </div>
+        </AdminCard>
+      )}
+    </div>
+  );
+};
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="space-y-1.5">
+    <label className="block text-xs font-medium text-[#A7ADB7]">{label}</label>
+    {children}
+  </div>
+);

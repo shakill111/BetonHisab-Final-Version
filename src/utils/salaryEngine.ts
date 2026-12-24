@@ -293,8 +293,12 @@ export function calculateMonthSalary(
     : toFiniteNumberOrNull(profile.dearness_allowance);
   const rawSnackBillRate = toFiniteNumberOrNull(profile.snack_bill_rate);
   const rawNightBillRate = toFiniteNumberOrNull(profile.night_bill_rate);
-  const rawCustomOtRate = toFiniteNumberOrNull(profile.custom_ot_rate);
-  const rawContractBasicWage = toFiniteNumberOrNull(profile.contract_basic_wage);
+  const rawCustomOtRate = hasCompleteMonthVersion
+    ? monthRefComp.customOtRate
+    : toFiniteNumberOrNull(profile.custom_ot_rate);
+  const rawContractBasicWage = hasCompleteMonthVersion
+    ? monthRefComp.contractBasicWage
+    : toFiniteNumberOrNull(profile.contract_basic_wage);
 
   if (
     manualTargetBonus < 0 ||
@@ -309,7 +313,11 @@ export function calculateMonthSalary(
     warnings.push('negative_input_clamped');
   }
 
-  let resolvedScheduleId: WageScheduleId | undefined = wageScheduleId;
+  let resolvedScheduleId: WageScheduleId | undefined =
+    wageScheduleId ??
+    (hasCompleteMonthVersion && monthRefComp.wageScheduleId
+      ? monthRefComp.wageScheduleId
+      : undefined);
   if (!providedGrade || wageScheduleId !== undefined) {
     const scheduleRes = resolveScheduleForCalculation({
       periodDate: `${monthYear}-01`,
@@ -330,9 +338,45 @@ export function calculateMonthSalary(
   }
 
   const isEmployeeCategory = profile.employment_category === 'employee';
+  const versionedMonthGrade: SalaryEngineDataSources['grade'] | undefined =
+    hasCompleteMonthVersion &&
+    monthRefComp.basicWage !== null
+      ? {
+          basic_wage: monthRefComp.basicWage,
+          house_rent: monthRefComp.houseRent ?? 0,
+          medical: monthRefComp.medical ?? 0,
+          conveyance: monthRefComp.conveyance ?? 0,
+          food: monthRefComp.food ?? 0,
+          is_contractual_unverified:
+            monthRefComp.activeVersion?.compensation.wage_basis === 'contractual'
+              ? true
+              : providedGrade?.is_contractual_unverified,
+          ...(monthRefComp.activeVersion?.compensation.wage_basis === 'contractual' &&
+          monthRefComp.baseSalary !== null
+            ? {
+                unallocated_gross: roundCurrency(
+                  Math.max(
+                    0,
+                    monthRefComp.baseSalary -
+                      (monthRefComp.basicWage +
+                        (monthRefComp.houseRent ?? 0) +
+                        (monthRefComp.medical ?? 0) +
+                        (monthRefComp.conveyance ?? 0) +
+                        (monthRefComp.food ?? 0))
+                  )
+                ),
+              }
+            : providedGrade?.unallocated_gross !== undefined
+              ? { unallocated_gross: providedGrade.unallocated_gross }
+              : {}),
+        }
+      : providedGrade;
   const effectiveGrade = resolveEffectiveWageGrade({
-    grade: providedGrade,
-    gradeId: profile.grade_id,
+    grade: versionedMonthGrade,
+    gradeId:
+      hasCompleteMonthVersion && monthRefComp.gradeId
+        ? monthRefComp.gradeId
+        : profile.grade_id,
     baseSalary: rawBaseSalary !== null && rawBaseSalary > 0 ? rawBaseSalary : 0,
     wageScheduleId: resolvedScheduleId,
     customOtRate: rawCustomOtRate,
@@ -344,8 +388,8 @@ export function calculateMonthSalary(
       ? roundCurrency(rawBaseSalary)
       : effectiveGrade
         ? calculateGrossFromGrade(effectiveGrade)
-        : providedGrade
-          ? calculateGrossFromGrade(providedGrade)
+        : versionedMonthGrade
+          ? calculateGrossFromGrade(versionedMonthGrade)
           : 0;
 
   const dearnessAllowance = roundCurrency(toNonNegativeFinite(rawDearnessAllowance));
@@ -365,11 +409,12 @@ export function calculateMonthSalary(
     medical = roundCurrency(toNonNegativeFinite(effectiveGrade.medical));
     conveyance = roundCurrency(toNonNegativeFinite(effectiveGrade.conveyance));
     food = roundCurrency(toNonNegativeFinite(effectiveGrade.food));
-    hourlyOtRate = calculateHourlyOtRate(
-      basicWage,
-      rawCustomOtRate,
-      dearnessAllowance
-    );
+    hourlyOtRate =
+      !hasExplicitCustomOt &&
+      hasCompleteMonthVersion &&
+      monthRefComp.hourlyOtRate !== null
+        ? roundCurrency(monthRefComp.hourlyOtRate)
+        : calculateHourlyOtRate(basicWage, rawCustomOtRate, dearnessAllowance);
   } else if (isEmployeeCategory) {
     // Employee without a verified statutory Schedule "Kha" grade:
     // NEVER invent a 54% Basic Wage, Worker Schedule "Ka" splits, or statutory OT from assumed Basic.
@@ -397,6 +442,8 @@ export function calculateMonthSalary(
     // A zero rate here means "not configured / unknown", NOT proof of legal non-entitlement.
     if (hasExplicitCustomOt) {
       hourlyOtRate = roundCurrency(rawCustomOtRate as number);
+    } else if (hasCompleteMonthVersion && monthRefComp.hourlyOtRate !== null) {
+      hourlyOtRate = roundCurrency(monthRefComp.hourlyOtRate);
     } else {
       hourlyOtRate = 0;
       if (!warnings.includes('employee_ot_requires_contract_info')) {
@@ -412,11 +459,12 @@ export function calculateMonthSalary(
     if (baseSalary > 0) {
       warnings.push('missing_grade_estimated_basic');
     }
-    hourlyOtRate = calculateHourlyOtRate(
-      basicWage,
-      rawCustomOtRate,
-      dearnessAllowance
-    );
+    hourlyOtRate =
+      !hasExplicitCustomOt &&
+      hasCompleteMonthVersion &&
+      monthRefComp.hourlyOtRate !== null
+        ? roundCurrency(monthRefComp.hourlyOtRate)
+        : calculateHourlyOtRate(basicWage, rawCustomOtRate, dearnessAllowance);
   }
   const profileSnackRate =
     rawSnackBillRate !== null && rawSnackBillRate >= 0

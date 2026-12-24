@@ -1153,7 +1153,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return;
         }
 
-        const resolvedRole: UserRole = 'worker';
+        let resolvedRole: UserRole = userRes.data?.role === 'admin' ? 'admin' : 'worker';
+        if (resolvedRole !== 'admin') {
+          const { data: adminCtx } = await sb.rpc('get_my_admin_context');
+          if (adminCtx && typeof adminCtx === 'object' && (adminCtx as { is_admin?: boolean }).is_admin === true) {
+            resolvedRole = 'admin';
+          }
+        }
 
         const [
           adRes,
@@ -1757,7 +1763,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const [{ data: userRow, error: userErr }, { data: prof, error: profErr }] =
           await Promise.all([
-            supabase.from('users').select('is_banned, public_id').eq('id', uid).maybeSingle(),
+            supabase.from('users').select('role, is_banned, public_id').eq('id', uid).maybeSingle(),
             supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
           ]);
 
@@ -1802,6 +1808,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
         lastHydratedUidRef.current = null;
 
+        let resolvedSignInRole: UserRole =
+          (userRow as { role?: string } | null)?.role === 'admin' ? 'admin' : 'worker';
+        if (resolvedSignInRole !== 'admin') {
+          try {
+            const { data: adminCtx } = await supabase.rpc('get_my_admin_context');
+            if (
+              adminCtx &&
+              typeof adminCtx === 'object' &&
+              (adminCtx as { is_admin?: boolean }).is_admin === true
+            ) {
+              resolvedSignInRole = 'admin';
+            }
+          } catch {
+            // Migration 018 RPC optional fallback
+          }
+        }
+
         setState((prev) => {
           const isSameUser = isSupabaseSameUser(prev.user?.id, prev.profile?.id, uid);
           const baseState = isSameUser ? prev : buildCleanSignedOutState(prev);
@@ -1829,7 +1852,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             user: {
               id: uid,
               email: cleanEmail,
-              role: 'worker',
+              role: resolvedSignInRole,
               language_pref: language,
               ...(signInPublicId ? { public_id: signInPublicId } : {}),
             },
@@ -1837,7 +1860,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             profile: storedDob ? { ...nextProfile, date_of_birth: storedDob } : nextProfile,
           };
         });
-        return { hasProfile, role: 'worker' };
+        return { hasProfile, role: resolvedSignInRole };
       }
 
       const prevUid = stateRef.current.user?.id;
@@ -2533,6 +2556,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isDobOnlyPatch =
         hasDobPatch && Object.keys(patch).every((key) => key === 'date_of_birth');
 
+      const prevGrade = curState.grades.find((g) => g.id === prevProfile.grade_id) ?? null;
+      const shouldCreateCompVersion =
+        !isDobOnlyPatch && hasCompensationProfileChanged(prevProfile, nextProfileSnapshot);
+      const prevVersionsSnapshot = workplaceSettingsRef.current;
+      let compResult: ReturnType<typeof createCompensationVersionFromProfileChange> | null = null;
+      if (shouldCreateCompVersion && resolvedUid) {
+        const historicalDates = [
+          ...curState.attendance
+            .filter((a) => matchesScopedUser(a.user_id, resolvedUid))
+            .map((a) => a.date),
+          ...curState.overtime
+            .filter((o) => matchesScopedUser(o.user_id, resolvedUid))
+            .map((o) => o.date),
+        ].filter(Boolean);
+        historicalDates.sort();
+        const scopedOtForComp = curState.overtime.filter((o) =>
+          matchesScopedUser(o.user_id, resolvedUid)
+        );
+        const scopedSlipsForComp = curState.paySlips.filter((s) =>
+          matchesScopedUser(s.user_id, resolvedUid)
+        );
+        compResult = createCompensationVersionFromProfileChange({
+          existing: prevVersionsSnapshot,
+          userId: resolvedUid,
+          prevProfile,
+          nextProfile: nextProfileSnapshot,
+          prevGrade,
+          nextGrade: nextGrade ?? prevGrade,
+          effectiveFrom: getTodayIsoDate(),
+          earliestHistoricalDate: historicalDates[0] ?? null,
+          defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
+          overtimeRecords: scopedOtForComp,
+          paySlips: scopedSlipsForComp,
+        });
+        if (compResult.effectiveDateOverlapBlocked || compResult.protectedSameDayBlocked) {
+          const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
+          const months = (compResult.blockedLockedPaySlipMonths ?? []).join(', ');
+          toast.error(
+            compResult.protectedSameDayBlocked
+              ? isBn
+                ? 'আজকের তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে আজকের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। নতুন পরিবর্তনটি পরবর্তী কার্যকর তারিখ থেকে সেট করুন।'
+                : 'Cannot overwrite today’s compensation rule because saved overtime or a locked pay slip protects it. Set the new rate using a later effective date in Workplace Settings.'
+              : isBn
+                ? months
+                  ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
+                  : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
+                : months
+                  ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
+                  : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
+          );
+          return {
+            ok: false,
+            status: 'cloud_failed',
+            dbSynced: false,
+            savedLocally: false,
+            errorMessage: compResult.protectedSameDayBlocked
+              ? 'protected_same_day_blocked'
+              : 'effective_date_overlap_blocked',
+          };
+        }
+      }
+
       profileMutationSeqRef.current += 1;
       if (!isDobOnlyPatch) {
         pendingProfileSyncUidRef.current = resolvedUid;
@@ -2553,52 +2638,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return nextState;
       });
 
-      const prevGrade = curState.grades.find((g) => g.id === prevProfile.grade_id) ?? null;
-      const shouldCreateCompVersion =
-        !isDobOnlyPatch && hasCompensationProfileChanged(prevProfile, nextProfileSnapshot);
-      if (shouldCreateCompVersion && resolvedUid) {
-        const historicalDates = [
-          ...curState.attendance
-            .filter((a) => matchesScopedUser(a.user_id, resolvedUid))
-            .map((a) => a.date),
-          ...curState.overtime
-            .filter((o) => matchesScopedUser(o.user_id, resolvedUid))
-            .map((o) => o.date),
-        ].filter(Boolean);
-        historicalDates.sort();
-        const scopedOtForComp = curState.overtime.filter((o) =>
-          matchesScopedUser(o.user_id, resolvedUid)
-        );
-        const scopedSlipsForComp = curState.paySlips.filter((s) =>
-          matchesScopedUser(s.user_id, resolvedUid)
-        );
-        const prevVersionsSnapshot = workplaceSettingsRef.current;
-        const compResult = createCompensationVersionFromProfileChange({
-          existing: prevVersionsSnapshot,
-          userId: resolvedUid,
-          prevProfile,
-          nextProfile: nextProfileSnapshot,
-          prevGrade,
-          nextGrade: nextGrade ?? prevGrade,
-          effectiveFrom: getTodayIsoDate(),
-          earliestHistoricalDate: historicalDates[0] ?? null,
-          defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
-          overtimeRecords: scopedOtForComp,
-          paySlips: scopedSlipsForComp,
-        });
-        if (compResult.effectiveDateOverlapBlocked) {
-          const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
-          const months = (compResult.blockedLockedPaySlipMonths ?? []).join(', ');
-          toast.error(
-            isBn
-              ? months
-                ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
-                : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
-              : months
-                ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
-                : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
-          );
-        } else if (compResult.protectedBaselineSkipped || compResult.protectedSameDayBlocked) {
+      if (compResult && resolvedUid) {
+        if (compResult.protectedBaselineSkipped) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
           toast(
             isBn

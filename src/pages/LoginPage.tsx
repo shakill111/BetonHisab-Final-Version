@@ -20,6 +20,7 @@ import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useApp } from '../context/AppContext';
+import { recordAdminAuditLog } from '../services/adminService';
 import type { Gender } from '../types/rmg';
 import {
   getPasswordMatchState,
@@ -91,6 +92,9 @@ export const LoginPage: React.FC = () => {
   const recoveryConfirmRef = useRef<HTMLInputElement | null>(null);
 
   if (user && !isPasswordRecovery) {
+    if (user.role === 'admin') {
+      return <Navigate to="/admin" replace />;
+    }
     if (!hasCompletedProfile) {
       return <Navigate to="/onboarding" replace />;
     }
@@ -137,8 +141,19 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       const result = await signIn({ email: trimmed, password });
-      toast.success(t('auth.loginSuccess'));
-      navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
+      if (result.role === 'admin') {
+        void recordAdminAuditLog({
+          action: 'admin_login',
+          targetTable: 'auth.sessions',
+          targetId: trimmed,
+          adminEmail: trimmed,
+        });
+        toast.success(t('auth.loginSuccess'));
+        navigate('/admin', { replace: true });
+      } else {
+        toast.success(t('auth.loginSuccess'));
+        navigate(result.hasProfile ? '/' : '/onboarding', { replace: true });
+      }
     } catch (err) {
       const rawMsg = err instanceof Error ? err.message : '';
       const lower = rawMsg.toLowerCase();

@@ -1722,5 +1722,49 @@
       "conflicting_preceding_month_payslip": "আগের মাসে ডুপ্লিকেট পে-স্লিপ অসংগতির কারণে বিধিবদ্ধ যাচাইকরণ বন্ধ আছে।",
       "negative_or_invalid_manual_amount": "ম্যানুয়াল/কোম্পানি-নিশ্চিত পরিমাণ অবশ্যই বৈধ ও অঋণাত্মক সংখ্যা হতে হবে।"
     }
+  },
+  "admin": {
+    "navGroup": {
+      "overview": "সারসংক্ষেপ",
+      "users": "ব্যবহারকারী ও অ্যাকাউন্ট",
+      "application": "অ্যাপ্লিকেশন",
+      "rmg": "আরএমজি ও মজুরি",
+      "communication": "যোগাযোগ ও কনটেন্ট",
+      "monetization": "বিজ্ঞাপন ব্যবস্থাপনা",
+      "support": "সাপোর্ট ও মতামত",
+      "system": "সিস্টেম ও নিরাপত্তা",
+      "admin": "অ্যাডমিন অ্যাকাউন্ট"
+    },
+    "nav": {
+      "dashboard": "ড্যাশবোর্ড",
+      "allUsers": "সকল ব্যবহারকারী",
+      "activeUsers": "সক্রিয় ব্যবহারকারী",
+      "suspendedUsers": "স্থগিত ব্যবহারকারী",
+      "generalSettings": "সাধারণ সেটিংস",
+      "branding": "ব্র্যান্ডিং",
+      "featureControls": "ফিচার কন্ট্রোল",
+      "registration": "রেজিস্ট্রেশন",
+      "maintenance": "মেইনটেন্যান্স মোড",
+      "companies": "কোম্পানি ও কারখানা",
+      "designations": "পদবি তালিকা",
+      "grades": "মজুরি গ্রেড",
+      "workRules": "কাজ ও ওটি নিয়ম",
+      "holidays": "ছুটির ক্যালেন্ডার",
+      "notifications": "নোটিফিকেশন",
+      "content": "কনটেন্ট CMS",
+      "helplines": "হেল্পলাইন",
+      "ads": "অ্যাড ম্যানেজার",
+      "supportTickets": "সাপোর্ট টিকেট",
+      "feedback": "মতামত",
+      "bugReports": "বাগ রিপোর্ট",
+      "systemHealth": "সিস্টেম হেলথ",
+      "databaseStatus": "ডাটাবেস স্ট্যাটাস",
+      "security": "নিরাপত্তা",
+      "auditLogs": "অডিট লগ",
+      "adminProfile": "অ্যাডমিন প্রোফাইল",
+      "adminAccess": "অ্যাডমিন অ্যাক্সেস ও রোল",
+      "passwordSecurity": "পাসওয়ার্ড ও সেশন",
+      "logout": "লগআউট"
+    }
   }
 }

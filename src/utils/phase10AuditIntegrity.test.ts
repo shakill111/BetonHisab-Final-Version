@@ -341,28 +341,28 @@ test('Phase 10 (5): Deployment config, env template, and source tree contain no 
   }
 });
 
-test('Phase 10 (6): Full SQL migration replay produces 75 clean policies across 19 tables with zero anon is_admin() exposure', () => {
+test('Phase 10 (6): Full SQL migration replay produces 113 clean policies across 30 tables with zero anon is_admin() exposure', () => {
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
   assert.equal(
     migrationFiles.length,
-    16,
-    'Expected exact 16 migrations (001-005, 007-017 including effective-dated compensation migration)'
+    17,
+    'Expected exact 17 migrations (001-005, 007-018 including Super Admin platform migration)'
   );
-  assert.equal(activePolicies.size, 75, `Expected 75 final active RLS policies, got ${activePolicies.size}`);
+  assert.equal(activePolicies.size, 113, `Expected 113 final active RLS policies, got ${activePolicies.size}`);
 
   const tables = new Set<string>();
   for (const policy of activePolicies.values()) {
     tables.add(policy.table);
     const expr = `${policy.usingExpr} ${policy.withCheckExpr}`;
-    const callsIsAdmin = /\bis_admin\s*\(/i.test(expr);
+    const callsIsAdmin = /\b(?:is_admin|has_admin_role|is_super_admin)\s*\(/i.test(expr);
     const appliesToAnonOrPublic = policy.roles.includes('anon') || policy.roles.includes('public');
 
-    // Never allow anon/public policies to call revoked is_admin()
+    // Never allow anon/public policies to call revoked admin helper functions
     if (callsIsAdmin) {
       assert.equal(
         appliesToAnonOrPublic,
         false,
-        `Policy "${policy.name}" on ${policy.table} calls is_admin() without restricting TO authenticated (roles=${policy.roles.join(',')})`
+        `Policy "${policy.name}" on ${policy.table} calls admin helper without restricting TO authenticated (roles=${policy.roles.join(',')})`
       );
       assert.ok(
         policy.roles.every((r) => r === 'authenticated' || r === 'service_role'),
@@ -407,6 +407,17 @@ test('Phase 10 (6): Full SQL migration replay produces 75 clean policies across 
     'public.leave_policy_settings',
     'public.festival_compensation_inputs',
     'public.workplace_settings_versions',
+    'public.admin_roles',
+    'public.admin_audit_logs',
+    'public.app_settings',
+    'public.app_feature_flags',
+    'public.content_items',
+    'public.support_tickets',
+    'public.support_ticket_notes',
+    'public.admin_user_notes',
+    'public.platform_holidays',
+    'public.platform_designations',
+    'public.system_error_logs',
     'storage.objects',
   ];
   assert.equal(tables.size, expectedTables.length, `Expected ${expectedTables.length} tables with policies, got ${tables.size}`);
@@ -439,8 +450,27 @@ test('Phase 10 (6): Full SQL migration replay produces 75 clean policies across 
     assert.ok(/auth\.uid\(\)\s*=\s*user_id/i.test(`${fp.usingExpr} ${fp.withCheckExpr}`));
   }
 
+  // Admin audit logs must remain strictly append-only (no UPDATE/DELETE policies)
+  const auditPolicies = [...activePolicies.values()].filter(
+    (p) => p.table === 'public.admin_audit_logs'
+  );
+  assert.equal(auditPolicies.length, 2, 'Expected 2 policies (SELECT + INSERT) on admin_audit_logs');
+  for (const ap of auditPolicies) {
+    assert.ok(ap.command === 'SELECT' || ap.command === 'INSERT', `Unexpected mutable policy ${ap.command} on admin_audit_logs`);
+    assert.deepEqual(ap.roles, ['authenticated']);
+  }
+
   // All SECURITY DEFINER functions must lock search_path = public
-  for (const fnName of ['handle_new_auth_user', 'is_admin', 'prevent_user_privilege_escalation']) {
+  for (const fnName of [
+    'handle_new_auth_user',
+    'is_admin',
+    'has_admin_role',
+    'is_super_admin',
+    'get_my_admin_context',
+    'admin_get_platform_stats',
+    'admin_set_user_status',
+    'prevent_user_privilege_escalation',
+  ]) {
     const fnRe = new RegExp(
       `create\\s+or\\s+replace\\s+function\\s+public\\.${fnName}\\b[\\s\\S]*?security\\s+definer[\\s\\S]*?set\\s+search_path\\s*=\\s*public`,
       'i'
@@ -448,8 +478,8 @@ test('Phase 10 (6): Full SQL migration replay produces 75 clean policies across 
     assert.ok(fnRe.test(combinedExecutableSql), `SECURITY DEFINER function public.${fnName} must set search_path = public`);
   }
 
-  // Migrations 010-015 must contain zero destructive DDL/DML
-  for (const file of migrationFiles.filter((f) => /_01[0-5]_/.test(f))) {
+  // Migrations 010-015 and 018 must contain zero destructive DDL/DML
+  for (const file of migrationFiles.filter((f) => /_01[0-58]_/.test(f))) {
     const exec = stripSqlComments(readMigration(file));
     assert.equal(/\bdrop\s+table\b/i.test(exec), false, `Unexpected DROP TABLE in ${file}`);
     assert.equal(/\btruncate\b/i.test(exec), false, `Unexpected TRUNCATE in ${file}`);
@@ -1192,7 +1222,7 @@ test('Phase 10 (14): Public ID validator, collision-retry/non-reuse model, demo 
 test('Phase 10 (15): AppContext never writes public_id from client and DigitalIdCard renders honest ID states', () => {
   const appCtx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
   assert.ok(appCtx.includes("select('role, is_banned, language_pref, public_id')"));
-  assert.ok(appCtx.includes("select('is_banned, public_id')"));
+  assert.ok(appCtx.includes("select('role, is_banned, public_id')"));
   assert.ok(appCtx.includes("select('public_id')"));
 
   // Confirm zero client write payloads to users contain public_id

@@ -1,4 +1,4 @@
-export type UserRole = 'worker';
+export type UserRole = 'worker' | 'admin';
 export type LanguagePref = 'bn' | 'en';
 export type AttendanceStatus = 'present' | 'absent' | 'friday_duty' | 'holiday_duty';
 export type CoreLeaveType = 'casual' | 'sick' | 'annual' | 'maternity';
