@@ -24,6 +24,7 @@ import {
   Menu,
   MessageCircle,
   PhoneCall,
+  RefreshCw,
   Scale,
   Share2,
   Smartphone,
@@ -37,6 +38,7 @@ import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { usePWAUpdate } from '../hooks/usePWAUpdate';
 import { formatNumberLocalized } from '../utils/dateHelpers';
 import { BottomSheet } from './BottomSheet';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
@@ -104,6 +106,15 @@ export const AppShell: React.FC = () => {
     signOut,
   } = useApp();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const {
+    updateAvailable,
+    updating,
+    updateFailed,
+    hasUnsavedWork,
+    applyUpdate,
+    reopenUpdatePrompt,
+    recoverStaleShell,
+  } = usePWAUpdate();
   const overlayHistory = useOverlayHistory();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -607,6 +618,38 @@ export const AppShell: React.FC = () => {
                   <span>{t('nav.shareApp')}</span>
                 </button>
               </div>
+
+              {updateAvailable && (
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() => {
+                    if (updateFailed) {
+                      void recoverStaleShell();
+                      return;
+                    }
+                    if (hasUnsavedWork) {
+                      setSidebarOpen(false);
+                      reopenUpdatePrompt();
+                      return;
+                    }
+                    void applyUpdate(false);
+                  }}
+                  className="btn-sm w-full liquid-neon-btn px-3 py-1.5 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 shrink-0 ${updating ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {updating
+                      ? t('pwa.sidebarUpdating')
+                      : updateFailed
+                        ? t('pwa.recoverShellBtn')
+                        : t('pwa.sidebarUpdateAvailable')}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </section>
