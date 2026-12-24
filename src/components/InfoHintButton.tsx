@@ -187,12 +187,12 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                   zIndex: 150,
                   willChange: 'transform, opacity',
                 }}
-                className="rounded-2xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[var(--bg-surface)] p-3.5 shadow-[0_18px_42px_-12px_rgba(0,0,0,0.55)]"
+                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-lg"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Info className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
-                    <p className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                    <p className="text-xs font-bold text-[var(--text-primary)] truncate">
                       {title}
                     </p>
                   </div>

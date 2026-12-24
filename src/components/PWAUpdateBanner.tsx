@@ -58,7 +58,7 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#B8FF35]/30 bg-[#090D0A]/96 px-4 py-3 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
@@ -95,7 +95,7 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F59E0B]/40 bg-[#090D0A]/96 px-4 py-3 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F59E0B]/40 bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
@@ -120,7 +120,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   retryRegistration();
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#B8FF35] px-3.5 text-xs font-extrabold text-[#090D0A] hover:brightness-105 active:scale-95 transition-transform disabled:opacity-60 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isRegistering ? 'animate-spin' : ''}`}
@@ -160,7 +160,7 @@ export const PWAUpdateBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#B8FF35]/35 bg-[#090D0A]/96 px-4 py-3 text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-md"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
     >
       <div className="flex items-start gap-3">
         <span
@@ -197,7 +197,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void recoverStaleShell();
                 }}
-                className="min-h-[36px] rounded-xl bg-[#B8FF35] px-3.5 text-xs font-extrabold text-[#090D0A] hover:brightness-105 active:scale-95 transition-transform"
+                className="min-h-[36px] rounded-xl bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
               >
                 {t('pwa.recoverShellBtn')}
               </button>
@@ -208,7 +208,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void handleUpdateClick();
                 }}
-                className="min-h-[36px] rounded-xl bg-[#B8FF35] px-3.5 text-xs font-extrabold text-[#090D0A] hover:brightness-105 active:scale-95 transition-transform disabled:opacity-60"
+                className="min-h-[36px] rounded-xl bg-[#B8FF35] px-3.5 text-xs font-bold text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors disabled:opacity-60"
               >
                 {confirmUnsaved ? t('pwa.updateNowConfirmBtn') : t('pwa.updateNowBtn')}
               </button>

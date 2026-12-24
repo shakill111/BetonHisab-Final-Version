@@ -671,7 +671,7 @@ export const AppShell: React.FC = () => {
                 exit={{ x: '-100%', pointerEvents: 'none' }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 style={{ willChange: 'transform' }}
-                className="relative z-10 h-full w-[min(86vw,328px)] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+                className="relative z-10 h-full w-[min(86vw,328px)] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] shadow-xl p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
               >
                 {renderSidebarContent(true)}
               </motion.aside>

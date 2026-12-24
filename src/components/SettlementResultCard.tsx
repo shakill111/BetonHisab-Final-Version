@@ -947,11 +947,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
             {/* 3. LOWER-FOCAL PANEL: Balanced Net Final Settlement Summary */}
             <div
-              className="relative z-20 rounded-2xl border border-[#39FF14]/35 p-4 space-y-3"
-              style={{
-                background:
-                  'linear-gradient(135deg, rgba(57, 255, 20, 0.10) 0%, rgba(15, 22, 16, 0.90) 55%, rgba(11, 13, 14, 0.96) 100%)',
-              }}
+              className="relative z-20 rounded-2xl border border-[#2C3E30] bg-[#101612] p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -1248,11 +1244,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             overflow: 'hidden',
             width: '1080px',
             backgroundColor: '#0B0D0E',
-            backgroundImage:
-              'radial-gradient(circle at 92% 6%, rgba(57, 255, 20, 0.08) 0%, rgba(11, 13, 14, 0) 44%), linear-gradient(175deg, #0D100F 0%, #0B0D0E 65%, #070908 100%)',
             color: '#FFFFFF',
             borderRadius: '28px',
-            border: '1.5px solid rgba(255, 255, 255, 0.12)',
+            border: '1.5px solid #263329',
             fontFamily: '"Plus Jakarta Sans", "Hind Siliguri", Arial, sans-serif',
             letterSpacing: '0.01em',
           }}
@@ -1284,11 +1278,9 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 position: 'relative',
                 overflow: 'hidden',
                 borderRadius: '26px',
-                border: '1.5px solid rgba(184, 255, 53, 0.34)',
+                border: '1.5px solid #2C3E30',
                 padding: '30px 34px',
-                backgroundColor: 'rgba(18, 28, 20, 0.56)',
-                backgroundImage:
-                  'radial-gradient(120% 100% at 92% 6%, rgba(184, 255, 53, 0.18) 0%, rgba(117, 233, 0, 0.04) 38%, rgba(9, 13, 10, 0) 68%), linear-gradient(160deg, rgba(22, 31, 24, 0.58) 0%, rgba(9, 13, 10, 0.54) 58%, rgba(12, 18, 14, 0.58) 100%)',
+                backgroundColor: '#121914',
               }}
             >
               {/* Profile Card Top Badge Row */}
@@ -1735,9 +1727,8 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 zIndex: 2,
                 marginTop: '28px',
                 borderRadius: '22px',
-                border: '1.5px solid rgba(57, 255, 20, 0.36)',
-                backgroundImage:
-                  'linear-gradient(135deg, rgba(57, 255, 20, 0.10) 0%, rgba(15, 22, 16, 0.90) 56%, rgba(11, 13, 14, 0.96) 100%)',
+                border: '1.5px solid #2C3E30',
+                backgroundColor: '#101612',
                 padding: '26px 30px',
               }}
             >

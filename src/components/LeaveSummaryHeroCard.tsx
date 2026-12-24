@@ -99,8 +99,8 @@ interface AnimatedLeaveDialProps {
 }
 
 /**
- * Individual 250° watch dial whose gradient arc, luminous tip dot, and centered
- * numeric counter animate in synchronized lockstep on mount/reload.
+ * Individual 250° open-arc watch dial with a solid crisp progress arc,
+ * clean tip dot, and synchronized numeric counter.
  */
 const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
   item,
@@ -153,7 +153,6 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
   const valueStr = isMaskedUnverified ? '—' : formatLeaveMetric(currentDisplayVal, language);
   const finalValueStr = isMaskedUnverified ? '—' : formatLeaveMetric(targetValue, language);
   const isWideNum = finalValueStr.length >= 3;
-  const gradId = `bh-dial-${item.rule.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const tipAngle = ARC_START_DEG + currentRatio * ARC_SWEEP_DEG;
   const tipPt = polarToCartesian(DIAL_CENTER, DIAL_CENTER, DIAL_RADIUS, tipAngle);
   const dashOffset = 100 * (1 - currentRatio);
@@ -165,24 +164,24 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
       aria-selected={isSelected}
       aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
       onClick={onSelect}
-      className={`group relative flex flex-col items-center rounded-2xl py-1 px-0.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
+      className={`group relative flex flex-col items-center rounded-xl py-1 px-0.5 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
         isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
       }`}
     >
-      {/* Soft radial spotlight behind ONLY the active dial (no hard rectangular box) */}
+      {/* Clean subtle flat surface behind ONLY the active dial */}
       {isSelected && (
         <motion.span
           layoutId="leave-dial-spotlight"
-          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className={`pointer-events-none absolute inset-0 rounded-2xl ${item.theme.spotlightClass}`}
+          transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+          className={`pointer-events-none absolute inset-0 rounded-xl ${item.theme.spotlightClass}`}
           aria-hidden="true"
         />
       )}
 
-      {/* Open-Arc Watch Complication */}
+      {/* Open-Arc Watch Dial (crisp flat geometry, zero glow) */}
       <div
-        className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] transition-transform duration-200 ${
-          isSelected ? `scale-[1.06] ${item.theme.glowFilter}` : 'opacity-85 group-hover:opacity-100'
+        className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] transition-opacity duration-150 ${
+          isSelected ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
         }`}
       >
         <svg
@@ -190,23 +189,6 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
           viewBox={`0 0 ${DIAL_SIZE} ${DIAL_SIZE}`}
           aria-hidden="true"
         >
-          <defs>
-            <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor={item.theme.gradFrom} />
-              <stop offset="100%" stopColor={item.theme.gradTo} />
-            </linearGradient>
-          </defs>
-
-          {/* Outer hairline segmented tick rail */}
-          <path
-            d={DIAL_ARC_PATH}
-            pathLength={100}
-            fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth={0.9}
-            strokeDasharray="1 5"
-          />
-
           {/* Main background track */}
           <path
             d={DIAL_ARC_PATH}
@@ -217,24 +199,24 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
             strokeLinecap="round"
           />
 
-          {/* Synchronized animated gradient arc */}
+          {/* Solid crisp progress arc */}
           <path
             d={DIAL_ARC_PATH}
             pathLength={100}
             fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth={isSelected ? DIAL_STROKE + 0.5 : DIAL_STROKE}
+            stroke={item.theme.gradTo}
+            strokeWidth={DIAL_STROKE}
             strokeLinecap="round"
             strokeDasharray={100}
             strokeDashoffset={dashOffset}
           />
 
-          {/* Glowing live tip pip traveling along the arc edge */}
-          {currentRatio > 0.015 && (
+          {/* Clean tip dot */}
+          {currentRatio > 0.02 && (
             <circle
               cx={tipPt.x}
               cy={tipPt.y}
-              r={isSelected ? 2.4 : 1.7}
+              r={isSelected ? 2 : 1.5}
               fill={item.theme.tipHex}
             />
           )}
@@ -242,7 +224,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
         {/* Centered primary metric ticking up in lockstep with the arc */}
         <span
-          className={`absolute inset-0 flex items-center justify-center pb-1.5 font-black tabular-nums leading-none transition-colors ${
+          className={`absolute inset-0 flex items-center justify-center pb-1.5 font-bold tabular-nums leading-none transition-colors ${
             isSelected ? 'text-white' : 'text-white/90'
           } ${isWideNum ? 'text-[10.5px] sm:text-[12px]' : 'text-[13px] sm:text-[15px]'}`}
         >
@@ -251,7 +233,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
         {/* Category micro-code nestled right in the open mouth of the dial */}
         <span
-          className={`absolute bottom-[1px] sm:bottom-[2px] left-1/2 -translate-x-1/2 text-[8px] sm:text-[8.5px] font-extrabold tracking-tight leading-none whitespace-nowrap ${
+          className={`absolute bottom-[1px] sm:bottom-[2px] left-1/2 -translate-x-1/2 text-[8px] sm:text-[8.5px] font-bold tracking-tight leading-none whitespace-nowrap ${
             isSelected ? item.theme.textClass : 'text-white/60 group-hover:text-white/85'
           }`}
         >
@@ -491,21 +473,21 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <span className="text-[10.5px] sm:text-[11px] font-bold text-white/70 tabular-nums whitespace-nowrap">
+          <span className="text-[10.5px] sm:text-[11px] font-medium text-white/70 tabular-nums whitespace-nowrap">
             {t('dashboard.leaveTotalRemaining')}:{' '}
-            <strong className="text-[#B8FF35] font-black">
+            <strong className="text-[#B8FF35] font-bold">
               {formatLeaveMetric(totalPaidRemaining, language)}
             </strong>{' '}
             {t('dashboard.leaveDaysUnit')}
             {hasAnyUnverifiedPaid && (
-              <span className="ml-1 text-[9.5px] text-[#FCD34D] font-bold hidden sm:inline">
+              <span className="ml-1 text-[9.5px] text-[#FCD34D] font-semibold hidden sm:inline">
                 ({t('dashboard.leavePartialTotalNote')})
               </span>
             )}
           </span>
           <Link
             to="/leaves"
-            className="text-[11px] sm:text-xs font-extrabold text-[#B8FF35] hover:text-[#D5FF80] inline-flex items-center gap-0.5 transition-colors whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-semibold text-[#B8FF35] hover:text-[#D5FF80] inline-flex items-center gap-0.5 transition-colors whitespace-nowrap"
           >
             <span>{t('dashboard.manageLeavesBtn')}</span>
             <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -540,9 +522,9 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                   tabIndex={-1}
                   onClick={() => setSelectedRuleId(seg.rule.id)}
                   style={{ flexGrow: widthPct, flexBasis: 0 }}
-                  className={`relative h-full rounded-full overflow-hidden transition-all duration-300 ${seg.theme.barClass} ${
+                  className={`relative h-full rounded-full overflow-hidden transition-opacity duration-200 ${seg.theme.barClass} ${
                     isSelected
-                      ? 'opacity-100 brightness-110'
+                      ? 'opacity-100'
                       : 'opacity-45 hover:opacity-80'
                   }`}
                 />
@@ -594,10 +576,10 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                 className={`w-1 h-4 rounded-full shrink-0 ${activeItem.theme.accentBarClass}`}
                 aria-hidden="true"
               />
-              <span className="text-xs font-extrabold text-white truncate">
+              <span className="text-xs font-bold text-white truncate">
                 {getShortLabel(activeItem.rule)}
               </span>
-              <span className={`text-[10px] font-extrabold shrink-0 ${activeItem.theme.textClass}`}>
+              <span className={`text-[10px] font-bold shrink-0 ${activeItem.theme.textClass}`}>
                 {getCodeLabel(activeItem.rule)}
               </span>
               <span className="text-white/30 text-xs" aria-hidden="true">·</span>
@@ -646,7 +628,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
                     </span>
                   )}
                   {activeItem.hasUnverifiedCalculation && (
-                    <span className="ml-1.5 text-[#FCD34D] font-extrabold">
+                    <span className="ml-1.5 text-[#FCD34D] font-semibold">
                       ·{' '}
                       {activeItem.workedDaysSource === 'duplicate_month_conflict'
                         ? t('dashboard.leaveStatusDuplicateConflict')
@@ -666,7 +648,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
 
           <Link
             to="/leaves"
-            className={`text-[10.5px] sm:text-[11px] font-extrabold shrink-0 whitespace-nowrap transition-opacity hover:opacity-80 ${activeItem.theme.textClass}`}
+            className={`text-[10.5px] sm:text-[11px] font-semibold shrink-0 whitespace-nowrap transition-opacity hover:opacity-80 ${activeItem.theme.textClass}`}
           >
             {t('dashboard.leaveDetailsLink')}
           </Link>

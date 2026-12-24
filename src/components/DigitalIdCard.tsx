@@ -266,7 +266,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
                 aria-label="Update ID photo"
-                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-xl border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] shadow-[0_4px_12px_rgba(184,255,53,0.45)] hover:brightness-105 active:scale-95 transition-transform"
+                className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[#090D0A] bg-[#B8FF35] text-[#090D0A] hover:bg-[#C3FF52] active:scale-95 transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

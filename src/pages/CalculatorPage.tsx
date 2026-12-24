@@ -910,7 +910,7 @@ export const CalculatorPage: React.FC = () => {
                   <span
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
                       dailyNightBill
-                        ? 'bg-[#FF8A24] text-[#090D0A] shadow-[0_2px_8px_rgba(255,138,36,0.45)]'
+                        ? 'bg-[#FF8A24] text-[#090D0A] border border-[#E37412]'
                         : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"

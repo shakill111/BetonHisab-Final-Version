@@ -1193,7 +1193,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="relative z-10 w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.68)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
+            className="relative z-10 w-full max-w-md max-h-[92dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl pb-[env(safe-area-inset-bottom)] overflow-hidden"
           >
             {/* Top Drag Handle + Header */}
             <div
@@ -1342,7 +1342,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               className={`w-full min-h-[64px] rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all ${
                                 isSelected
                                   ? `border-[1.5px] ${choice.selectedCardClass}`
-                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_2px_10px_-4px_rgba(9,13,10,0.06)] dark:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.45)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
+                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
                               }`}
                             >
                               <div className="flex items-center gap-3.5 min-w-0">

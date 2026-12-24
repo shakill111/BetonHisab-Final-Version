@@ -1205,8 +1205,8 @@ export const HistoryPage: React.FC = () => {
               title={formatDateLocalized(today, language)}
               className={`min-h-[32px] px-2.5 rounded-xl border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
                 monthYear !== todayMonth
-                  ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#75E900]/60 shadow-[0_4px_12px_rgba(117,233,0,0.28)]'
-                  : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#75E900]/45'
+                  ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
+                  : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

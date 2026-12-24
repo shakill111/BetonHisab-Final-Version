@@ -391,7 +391,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                   zIndex: 140,
                   willChange: 'transform, opacity',
                 }}
-                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.58)] overflow-hidden"
+                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-lg overflow-hidden"
               >
                 {searchable && (
                   <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">

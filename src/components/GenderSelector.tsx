@@ -169,7 +169,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
 
             {active ? (
               <span
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A] shadow-[0_2px_8px_rgba(117,233,0,0.45)]"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
                 aria-hidden="true"
               >
                 <Check className="h-3 w-3 stroke-[3]" />

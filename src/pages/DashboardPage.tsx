@@ -490,14 +490,14 @@ export const DashboardPage: React.FC = () => {
       {!profile.worker_id?.trim() && !profilePromptDismissed && (
         <section
           aria-label={t('profile.incompleteBannerTitle')}
-          className="rounded-2xl border border-[#75E900]/40 dark:border-[#B8FF35]/35 bg-[#B8FF35]/10 px-4 py-3 flex items-center justify-between gap-2.5"
+          className="rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5"
         >
           <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="h-9 w-9 rounded-xl bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-lg bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-extrabold text-[var(--text-primary)] truncate">
+              <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                 {t('profile.incompleteBannerTitle')}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)] truncate">
@@ -508,7 +508,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-1 shrink-0">
             <Link
               to="/profile"
-              className="min-h-[42px] inline-flex items-center gap-1 rounded-xl liquid-neon-btn px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center gap-1 rounded-xl liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
             >
               <span>{t('profile.completeProfileBtn')}</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -542,7 +542,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.thisMonthOt')}
               </span>
-              <span className="h-7 w-7 rounded-lg bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -552,15 +552,15 @@ export const DashboardPage: React.FC = () => {
                 <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(payroll.totalOtHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
+                <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
 
-              {/* Clean right-aligned lines with distinct bold color-coded category badges */}
+              {/* Clean right-aligned breakdown with cohesive tonal category tags */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]">
+                  <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -570,7 +570,7 @@ export const DashboardPage: React.FC = () => {
                         {formatCompactMetric(payroll.totalOtHours, 1)}=
                       </>
                     )}
-                    <span className="font-extrabold text-[var(--text-primary)]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {formatCurrencyBDT(payroll.otAmount, language)}
                     </span>
                   </span>
@@ -578,7 +578,7 @@ export const DashboardPage: React.FC = () => {
 
                 {payroll.snackBillCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]">
+                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -590,7 +590,7 @@ export const DashboardPage: React.FC = () => {
                       ) : (
                         <>×{formatNumberLocalized(payroll.snackBillCount, language)}=</>
                       )}
-                      <span className="font-extrabold text-[var(--text-primary)]">
+                      <span className="font-bold text-[var(--text-primary)]">
                         {formatCurrencyBDT(monthSnackPay, language)}
                       </span>
                     </span>
@@ -599,7 +599,7 @@ export const DashboardPage: React.FC = () => {
 
                 {payroll.nightBillCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/20 text-[#B84E00] dark:text-[#FFA754]">
+                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]">
                       {t('dashboard.nightTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -611,7 +611,7 @@ export const DashboardPage: React.FC = () => {
                       ) : (
                         <>×{formatNumberLocalized(payroll.nightBillCount, language)}=</>
                       )}
-                      <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
+                      <span className="font-bold text-[#B84E00] dark:text-[#FFB703]">
                         {formatCurrencyBDT(monthNightPay, language)}
                       </span>
                     </span>
@@ -665,17 +665,17 @@ export const DashboardPage: React.FC = () => {
                 {t('dashboard.attendanceCard')}
               </span>
               <span
-                className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
+                className={`h-7 w-7 rounded-lg border flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
-                    ? 'bg-[#E5484D]/12 text-[#C62828] dark:text-[#FF7B7B]'
-                    : 'bg-[#090D0A] text-[#B8FF35] border border-[#263329]'
+                    ? 'bg-[#E5484D] text-white border-[#CC363C]'
+                    : 'bg-[#16A34A] text-white border-[#15803D]'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
 
-            <p className="mt-2 text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
+            <p className="mt-2 text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums leading-none tracking-tight">
               {t('dashboard.daysOutOf26', {
                 present: formatNumberLocalized(presentDays, language),
               })}
@@ -772,20 +772,20 @@ export const DashboardPage: React.FC = () => {
                     ? t('dashboard.lockedSlipCard')
                     : t('dashboard.estSalaryCard')}
               </span>
-              <span className="h-7 w-7 rounded-lg bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#FF8A24] text-[#090D0A] border border-[#E37412] flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
 
             {currentMonthSlipState.isConflict ? (
               <div className="mt-2">
-                <p className="text-[20px] sm:text-[25px] font-black text-[#C81E1E] dark:text-[#FF7B7B] tabular-nums leading-none tracking-tight">
+                <p className="text-[20px] sm:text-[24px] font-bold text-[#C81E1E] dark:text-[#FF7B7B] tabular-nums leading-none tracking-tight">
                   —
                 </p>
               </div>
             ) : (
               <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-                <p className="text-[20px] sm:text-[25px] font-black text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
+                <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums leading-none tracking-tight shrink-0">
                   {formatCurrencyBDT(
                     lockedCardMetrics ? lockedCardMetrics.netSalary : payroll.netSalary,
                     language
@@ -794,10 +794,10 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#FF8A24]/18 text-[#A84700] dark:text-[#FFA754]">
+                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]">
                       {t('dashboard.salaryBasePart')}
                     </span>
-                    <span className="font-extrabold text-[var(--text-primary)]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {formatCurrencyBDT(
                         lockedCardMetrics ? lockedCardMetrics.baseSalary : payroll.grossBaseSalary,
                         language
@@ -806,10 +806,10 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/16 dark:text-[#B8FF35]">
+                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
                       {t('dashboard.salaryOtBillsPart')}
                     </span>
-                    <span className="font-extrabold text-[var(--text-primary)]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       +{formatCurrencyBDT(
                         lockedCardMetrics ? lockedCardMetrics.otCombined : monthOtTotalTaka,
                         language
@@ -824,16 +824,16 @@ export const DashboardPage: React.FC = () => {
                     return (
                       <div className="flex items-center gap-1 whitespace-nowrap">
                         <span
-                          className={`rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
+                          className={`rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight ${
                             adj < 0
-                              ? 'bg-[#FF4545]/16 text-[#C81E1E] dark:text-[#FF7B7B]'
-                              : 'bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]'
+                              ? 'bg-[#E5484D]/14 text-[#C62828] dark:text-[#FF7B7B]'
+                              : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
                           }`}
                         >
                           {t('dashboard.salaryBonusPart')}
                         </span>
                         <span
-                          className={`font-extrabold ${
+                          className={`font-bold ${
                             adj < 0
                               ? 'text-[#D91E18] dark:text-[#FF7B7B]'
                               : 'text-[var(--text-primary)]'
@@ -881,12 +881,12 @@ export const DashboardPage: React.FC = () => {
           </p>
         </motion.button>
 
-        {/* Card 4: Deep Subcard — Lifetime OT */}
+        {/* Card 4: Lifetime OT */}
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-2xl glossy-subcard p-3 sm:p-3.5 text-left transition-all hover:border-[#75E900]/40"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -906,7 +906,7 @@ export const DashboardPage: React.FC = () => {
                 <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[var(--text-secondary)]">
+                <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
@@ -914,7 +914,7 @@ export const DashboardPage: React.FC = () => {
               {/* Clean right-aligned lines matching Card 1 badges */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]">
+                  <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -924,7 +924,7 @@ export const DashboardPage: React.FC = () => {
                         {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}=
                       </>
                     )}
-                    <span className="font-extrabold text-[var(--text-primary)]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {formatCurrencyBDT(lifetimeOtSummary.otPayOnly, language)}
                     </span>
                   </span>
@@ -932,7 +932,7 @@ export const DashboardPage: React.FC = () => {
 
                 {lifetimeOtSummary.snackCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight bg-[#090D0A]/12 dark:bg-white/16 text-[#090D0A] dark:text-[#E8EFE9]">
+                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -944,7 +944,7 @@ export const DashboardPage: React.FC = () => {
                       ) : (
                         <>×{formatNumberLocalized(lifetimeOtSummary.snackCount, language)}=</>
                       )}
-                      <span className="font-extrabold text-[var(--text-primary)]">
+                      <span className="font-bold text-[var(--text-primary)]">
                         {formatCurrencyBDT(lifetimeOtSummary.snackPay, language)}
                       </span>
                     </span>
@@ -953,10 +953,10 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="flex items-center gap-1 whitespace-nowrap">
                   <span
-                    className={`inline-flex items-center gap-0.5 rounded px-1 py-[1.5px] text-[7.5px] sm:text-[8.5px] font-extrabold tracking-tight ${
+                    className={`inline-flex items-center gap-0.5 rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight ${
                       lifetimeOtSummary.nightCount > 0
-                        ? 'bg-[#FF8A24]/22 text-[#B84E00] dark:text-[#FFB703]'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        ? 'bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]'
+                        : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
                     }`}
                   >
                     <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
@@ -977,12 +977,12 @@ export const DashboardPage: React.FC = () => {
                         ) : (
                           <>×{formatNumberLocalized(lifetimeOtSummary.nightCount, language)}=</>
                         )}
-                        <span className="font-extrabold text-[#B84E00] dark:text-[#FFB703]">
+                        <span className="font-bold text-[#B84E00] dark:text-[#FFB703]">
                           {formatCurrencyBDT(lifetimeOtSummary.nightPay, language)}
                         </span>
                       </>
                     ) : (
-                      <span className="font-extrabold text-[var(--text-muted)]">
+                      <span className="font-bold text-[var(--text-muted)]">
                         {formatCurrencyBDT(0, language)}
                       </span>
                     )}
@@ -994,10 +994,10 @@ export const DashboardPage: React.FC = () => {
 
           <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full space-y-0.5">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
+              <span className="text-[8.5px] sm:text-[10px] font-semibold tracking-tight text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.totalOtCombinedLabel')}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-[var(--text-primary)] tabular-nums shrink-0">
+              <span className="text-[11px] sm:text-xs font-bold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatCurrencyBDT(lifetimeOtSummary.totalCombinedPay, language)}
               </span>
             </div>
