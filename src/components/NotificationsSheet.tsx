@@ -119,7 +119,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="min-h-[38px] px-3.5 rounded-control text-[13px] font-bold text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-[0.98] transition-transform inline-flex items-center gap-1.5 shrink-0"
+              className="btn-sm px-3.5 rounded-control text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-[0.98] transition-transform inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('dashboard.markAllRead')}</span>

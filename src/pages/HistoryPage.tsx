@@ -945,7 +945,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-bold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -953,7 +953,7 @@ export const HistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditorForDate(today, 'daily_log')}
-            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-bold flex items-center gap-1.5"
+            className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.addLogBtn')}</span>
@@ -1071,7 +1071,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-xs font-bold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-all"
+                className="btn-sm hold-unlock-target w-full sm:w-auto px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-all"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1203,7 +1203,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`min-h-[32px] px-2.5 rounded-control border text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all ${
+              className={`btn-xs px-2.5 rounded-control border inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all ${
                 monthYear !== todayMonth
                   ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -2157,7 +2157,7 @@ export const HistoryPage: React.FC = () => {
                       const workDate = inspectedSummary.linkedWork!.workDate;
                       setInspectedDate(workDate);
                     }}
-                    className="min-h-[38px] px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-bold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                    className="btn-sm px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -2485,7 +2485,7 @@ export const HistoryPage: React.FC = () => {
                 setInspectedDate(null);
                 openEditorForDate(target);
               }}
-              className="w-full min-h-[50px] liquid-neon-btn text-sm font-bold"
+              className="btn-lg w-full liquid-neon-btn"
             >
               {inspectedSummary.att || inspectedSummary.ot
                 ? t('history.editDayLog')

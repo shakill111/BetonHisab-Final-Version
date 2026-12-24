@@ -508,7 +508,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-1 shrink-0">
             <Link
               to="/profile"
-              className="min-h-[42px] inline-flex items-center gap-1 liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
+              className="btn-sm inline-flex items-center gap-1 liquid-neon-btn px-3 py-1.5 whitespace-nowrap"
             >
               <span>{t('profile.completeProfileBtn')}</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1028,18 +1028,18 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="min-h-[52px] liquid-neon-btn px-3.5 py-2.5 text-[15px] sm:text-base font-bold tracking-[-0.01em] flex items-center justify-center gap-2"
+            className="btn-lg liquid-neon-btn px-3.5 py-2.5 flex items-center justify-center gap-2"
           >
-            <CalendarCheck className="w-5 h-5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+            <CalendarCheck className="shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[52px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-2.5 text-[15px] sm:text-base font-bold tracking-[-0.01em] text-white hover:border-[#B8FF35] active:scale-[0.985] transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="btn-lg rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-2.5 text-white hover:border-[#B8FF35] active:scale-[0.985] transition-all flex items-center justify-center gap-2 shadow-sm"
           >
-            <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            <Plus className="text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
           </button>
         </div>
@@ -1047,13 +1047,13 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[54px] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-                <Calculator className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
+                <Calculator className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
               </span>
-              <span className="text-[13px] sm:text-sm font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[13.5px] sm:text-sm font-extrabold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openCalculator')}
               </span>
             </span>
@@ -1062,13 +1062,13 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[54px] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
-                <Scale className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
+                <Scale className="w-[19px] h-[19px]" strokeWidth={2.25} aria-hidden="true" />
               </span>
-              <span className="text-[13px] sm:text-sm font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
+              <span className="text-[13.5px] sm:text-sm font-extrabold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
                 {t('dashboard.openSettlement')}
               </span>
             </span>

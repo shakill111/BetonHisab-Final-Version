@@ -397,7 +397,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
         <button
           type="button"
           onClick={openNewVersion}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-1 liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
+          className="btn-sm inline-flex shrink-0 items-center gap-1 liquid-neon-btn px-3 py-1.5 whitespace-nowrap"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{bn ? 'নতুন নিয়ম' : 'New Rule'}</span>
@@ -444,7 +444,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleSaveDob()}
-            className="min-h-[40px] shrink-0 rounded-control glossy-subcard px-3 text-xs font-bold text-[var(--text-primary)]"
+            className="btn-sm shrink-0 rounded-control glossy-subcard px-3 text-[var(--text-primary)]"
           >
             {bn ? 'সংরক্ষণ' : 'Save'}
           </button>
@@ -791,7 +791,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full min-h-[46px] liquid-neon-btn text-sm font-bold"
+            className="btn-md w-full liquid-neon-btn"
           >
             {bn ? 'নিয়ম সংরক্ষণ করুন' : 'Save Effective Rule'}
           </button>
