@@ -34,8 +34,8 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
   if (!isSupabaseConfigured) {
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-[var(--admin-radius-card)] border border-[#232329] bg-[#141418] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
+        <div className="w-full max-w-md rounded-xl border border-[#232329] bg-[#141418] p-6 text-center space-y-4">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="text-lg font-semibold text-[#F4F4F5]">
@@ -98,15 +98,15 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
 
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-[var(--admin-radius-card)] border border-[#2A2A32] bg-[#141418] p-6 text-center space-y-5">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
+        <div className="w-full max-w-md rounded-xl border border-[#2A2A32] bg-[#141418] p-6 text-center space-y-5">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
             <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-2">
             <h1 className="text-lg font-semibold text-[#F4F4F5]">{title}</h1>
             <p className="text-[13px] text-[#A1A1AA] leading-relaxed">{desc}</p>
             {authError && (
-              <p className="text-xs text-[#F27E82] border border-[#E5484D]/25 bg-[#E5484D]/[0.07] rounded-[var(--admin-radius-control)] px-3 py-2 text-left">
+              <p className="text-xs text-[#F27E82] border border-[#E5484D]/25 bg-[#E5484D]/[0.07] rounded-md px-3 py-2 text-left">
                 {authError}
               </p>
             )}

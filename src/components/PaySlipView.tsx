@@ -202,7 +202,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-[13px] sm:text-sm font-extrabold text-[var(--text-primary)] inline-flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{t('salary.backToMonths')}</span>
@@ -240,7 +240,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
       {/* Printable Pay Slip Document (inline hex styles for crisp html2canvas PDF rendering) */}
       <div
-        className="rounded-card overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
+        className="rounded-2xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.06)]"
         style={{ backgroundColor: '#ffffff', border: '1px solid #CBD5C0' }}
       >
         <div
@@ -887,12 +887,12 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
 
       {/* Controls Card (Manual Bonus / Deductions + Generate & Lock Action) */}
       {data.isLocked ? (
-        <div className="rounded-card border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-bold text-[var(--text-primary)]">
+        <div className="rounded-2xl border border-[#75E900]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/10 p-4 flex items-center gap-3 text-xs font-bold text-[var(--text-primary)]">
           <Lock className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
           <span>{t('salary.lockedNotice')}</span>
         </div>
       ) : (
-        <section className="rounded-card glossy-card p-5 space-y-4">
+        <section className="rounded-2xl glossy-card p-5 space-y-4">
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)]">
@@ -963,7 +963,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-control glossy-subcard px-3.5 py-2.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 rounded-2xl glossy-subcard px-3.5 py-2.5 cursor-pointer">
             <span className="flex items-center gap-2.5 text-xs font-bold text-[var(--text-primary)]">
               <input
                 type="checkbox"

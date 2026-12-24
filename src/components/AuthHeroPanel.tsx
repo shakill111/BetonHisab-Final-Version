@@ -7,7 +7,7 @@ const HeroCenterpieceIllustration: React.FC<{ reduced: boolean }> = ({ reduced }
 
   return (
     <div
-      className="relative my-5 rounded-card border border-[#232F26] bg-[#0B100C] p-4 sm:p-5 overflow-hidden"
+      className="relative my-5 rounded-[12px] border border-[#232F26] bg-[#0B100C] p-4 sm:p-5 overflow-hidden"
       aria-hidden="true"
     >
       {/* Subtle crisp architectural ledger grid lines (flat, zero glow) */}
@@ -413,11 +413,11 @@ export const AuthHeroPanel: React.FC = () => {
   return (
     <section
       aria-label={t('auth.welcomeTitle')}
-      className="rounded-card glossy-hero p-5 sm:p-7 flex flex-col justify-between mb-5 lg:mb-0"
+      className="rounded-[var(--radius-card)] glossy-hero p-5 sm:p-7 flex flex-col justify-between mb-5 lg:mb-0"
     >
       {/* Top headline copy */}
       <div className="relative z-10">
-        <div className="inline-flex items-center gap-2 rounded-chip border border-[#263329] bg-[#141D17] px-2.5 py-1">
+        <div className="inline-flex items-center gap-2 rounded-[6px] border border-[#263329] bg-[#141D17] px-2.5 py-1">
           <span className="h-1.5 w-1.5 rounded-full bg-[#B8FF35]" aria-hidden="true" />
           <span className="text-[11px] font-semibold tracking-wide text-[#C9F47A]">
             {t('appTagline')}
@@ -446,7 +446,7 @@ export const AuthHeroPanel: React.FC = () => {
             className="flex items-start gap-3"
           >
             <div
-              className={`shrink-0 h-9 w-9 rounded-control border flex items-center justify-center ${item.iconBg}`}
+              className={`shrink-0 h-9 w-9 rounded-[var(--radius-control)] border flex items-center justify-center ${item.iconBg}`}
             >
               {item.icon}
             </div>

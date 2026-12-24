@@ -325,7 +325,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             </div>
 
             {showPreview && (notifForm.title || notifForm.title_bn) && (
-              <div className="mt-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
+              <div className="mt-4 rounded-lg border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
                 <p className="text-[11px] font-medium text-[#F27E82] uppercase tracking-wide">
                   {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type}
                 </p>
@@ -359,7 +359,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                       type="button"
                       aria-label={isBn ? 'ঘোষণা মুছুন' : 'Delete notification'}
                       onClick={() => setDeleteTarget({ kind: 'notification', id: n.id, label: n.title })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors shrink-0"
+                      className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -456,7 +456,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'কনটেন্ট মুছুন' : 'Delete content'}
                         onClick={() => setDeleteTarget({ kind: 'content', id: item.id, label: item.title_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -514,7 +514,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                   <div key={h.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${catMeta.tone}`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border ${catMeta.tone}`}
                         aria-hidden="true"
                       >
                         <CatIcon className="h-4 w-4" />
@@ -545,7 +545,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'হেল্পলাইন মুছুন' : 'Delete helpline'}
                         onClick={() => setDeleteTarget({ kind: 'helpline', id: h.id, label: h.title })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-md p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

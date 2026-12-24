@@ -504,7 +504,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             ? t('settlement.showFieldAria', { label })
             : t('settlement.hideFieldAria', { label })
         }
-        className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-control transition-colors active:scale-90 ${
+        className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors active:scale-90 ${
           isHidden
             ? 'bg-[#FF8A24]/20 text-[#FFB36B] hover:bg-[#FF8A24]/30'
             : 'text-white/45 hover:bg-white/10 hover:text-[#39FF14]'
@@ -731,10 +731,10 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           />
           <div className="relative p-5 space-y-5">
             {/* 1. TOP SECTION: Dedicated Worker Profile Card */}
-            <div className="relative overflow-hidden rounded-card border border-[#2A382D] bg-[#101612] p-4">
+            <div className="relative overflow-hidden rounded-xl border border-[#2A382D] bg-[#101612] p-4">
               {/* Profile Card Top Row */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-control border border-[#B8FF35]/40 bg-[#B8FF35]/15 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8FF35]/40 bg-[#B8FF35]/15 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('profile.verifiedWorker')}</span>
                 </div>
@@ -746,7 +746,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
               {/* Profile Card Middle Row: Squircle Avatar + Bold Larger Name & Identity */}
               <div className="relative z-20 mt-3.5 flex items-center gap-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-[#B8FF35] bg-[#141A16] text-2xl font-black text-white shadow-inner">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#B8FF35] bg-[#141A16] text-2xl font-black text-white shadow-inner">
                   {profile.photo_url && !hiddenFields.name ? (
                     <img
                       src={profile.photo_url}
@@ -891,7 +891,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   {renderEyeButton('breakdown', activeLawRegimeLabel)}
                 </div>
 
-                <div className="overflow-hidden rounded-card border border-white/10 bg-white/[0.025] divide-y divide-white/[0.07] tabular-nums">
+                <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025] divide-y divide-white/[0.07] tabular-nums">
                   {breakdownRows.map((row, idx) => {
                     const iconColorClass =
                       row.iconId === 'ot'
@@ -947,7 +947,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
             {/* 3. LOWER-FOCAL PANEL: Balanced Net Final Settlement Summary */}
             <div
-              className="relative z-20 rounded-card border border-[#2C3E30] bg-[#101612] p-4 space-y-3"
+              className="relative z-20 rounded-2xl border border-[#2C3E30] bg-[#101612] p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -956,7 +956,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   </span>
                   {renderEyeButton('netSettlement', t('settlement.resultHeading'))}
                 </div>
-                <span className="rounded-control border border-white/12 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-bold text-white/70 tabular-nums">
+                <span className="rounded-lg border border-white/12 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-bold text-white/70 tabular-nums">
                   {result.legalSectionRef}
                 </span>
               </div>
@@ -999,7 +999,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {result.hasExcessDeduction && (
                 <p
                   role="alert"
-                  className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
+                  className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
                 >
                   {t('settlement.excessDeductionWarning', {
                     excess: maskCardValue(
@@ -1017,7 +1017,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {result.hasPendingDeathRetirementBenefit && (
                 <p
                   data-field-value="breakdown"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
                 >
                   {maskCardValue(
                     result.deathRetirementBenefitWarning ===
@@ -1035,7 +1035,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
                 <p
                   data-field-value="breakdown"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                  className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
                 >
                   {maskCardValue(
                     result.wageBasisWarnings.some((w) => w.includes('contradicts') || w.includes('amount_missing'))
@@ -1047,7 +1047,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               )}
 
               {result.isFutureProjection && (
-                <p className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed">
+                <p className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed">
                   {t('settlement.futureProjectionNote')}
                 </p>
               )}
@@ -1095,7 +1095,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             </div>
 
             <div className="shrink-0 flex flex-col items-center gap-1">
-              <div className="rounded-control bg-white p-1 shadow-sm">
+              <div className="rounded-lg bg-white p-1 shadow-sm">
                 <svg
                   role="img"
                   aria-label={t('settlement.qrAlt')}
@@ -1147,7 +1147,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         historyId="settlement-share-card"
       >
         <div className="space-y-4">
-          <div className="rounded-card border border-[var(--border-subtle)] bg-[#0B0D0E] p-2.5 overflow-hidden">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[#0B0D0E] p-2.5 overflow-hidden">
             {isGeneratingPreview && !sharePreviewUrl ? (
               <div className="py-16 flex flex-col items-center justify-center gap-3 text-center">
                 <div className="relative flex h-14 w-14 items-center justify-center">
@@ -1162,7 +1162,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <img
                 src={sharePreviewUrl}
                 alt={t('settlement.shareSheetTitle')}
-                className="w-full max-h-[52vh] object-contain rounded-control mx-auto"
+                className="w-full max-h-[52vh] object-contain rounded-xl mx-auto"
               />
             ) : null}
           </div>
@@ -1187,7 +1187,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isSharingNative}
                 onClick={handleNativeShareImage}
-                className="min-h-[46px] cursor-pointer rounded-control border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-95 transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-[46px] cursor-pointer rounded-2xl border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/14 px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 hover:border-[#B8FF35] active:scale-95 transition-all disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isSharingNative ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -1202,7 +1202,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCopySummary(hiddenFields)}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
               >
                 <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.copySummaryBtn')}</span>
@@ -1214,7 +1214,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   setIsShareSheetOpen(false);
                   window.setTimeout(() => onPrint(), 150);
                 }}
-                className="min-h-[42px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                className="min-h-[42px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.printBtn')}</span>

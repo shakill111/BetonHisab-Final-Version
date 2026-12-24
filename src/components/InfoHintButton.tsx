@@ -187,7 +187,7 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                   zIndex: 150,
                   willChange: 'transform, opacity',
                 }}
-                className="rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-lg"
+                className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-lg"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -200,7 +200,7 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
                     type="button"
                     onClick={() => setOpen(false)}
                     aria-label="Close hint"
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

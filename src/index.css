@@ -15,11 +15,6 @@
   --color-vivid-red: #FF4545;
   --color-muted-ink: #879188;
   --color-border-obsidian: #28312A;
-
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-sheet: 16px;
-  --radius-chip: 6px;
 }
 
 :root {
@@ -36,6 +31,10 @@
   --card-shadow: 0 1px 2px rgba(9, 13, 10, 0.04);
   --hero-shadow: 0 8px 24px -12px rgba(9, 13, 10, 0.28);
   --neon-glow: none;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-sheet: 16px;
+  --radius-chip: 6px;
 }
 
 .dark {
@@ -510,8 +509,8 @@
   --admin-warning: #E5A000;
   --admin-error: #E5484D;
   --admin-info: #5E9EF5;
-  --admin-radius-control: var(--radius-control);
-  --admin-radius-card: var(--radius-card);
+  --admin-radius-control: 8px;
+  --admin-radius-card: 10px;
 
   background-color: var(--admin-bg);
   color: var(--admin-text);

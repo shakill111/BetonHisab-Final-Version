@@ -119,7 +119,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              className="min-h-[38px] px-3.5 rounded-control text-[13px] font-extrabold text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[38px] px-3.5 rounded-2xl text-[13px] font-extrabold text-[#B8FF35] bg-[#090D0A] dark:bg-[#B8FF35]/14 border border-[#B8FF35]/30 hover:border-[#B8FF35] active:scale-95 transition-transform inline-flex items-center gap-1.5 shrink-0"
             >
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('dashboard.markAllRead')}</span>
@@ -129,7 +129,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {notifications.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>
@@ -169,7 +169,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                       touchAction: isDesktop ? 'auto' : 'pan-y',
                       willChange: 'transform, opacity',
                     }}
-                    className={`${isDesktop ? '' : 'cursor-grab active:cursor-grabbing '}rounded-card border p-3.5 transition-colors ${
+                    className={`${isDesktop ? '' : 'cursor-grab active:cursor-grabbing '}rounded-2xl border p-3.5 transition-colors ${
                       item.is_read
                         ? 'glossy-card'
                         : item.type === 'holiday'
@@ -179,7 +179,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                   >
                     <div className="flex items-start gap-3">
                       <span
-                        className={`mt-0.5 h-9 w-9 rounded-control flex items-center justify-center shrink-0 ${badgeClass}`}
+                        className={`mt-0.5 h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${badgeClass}`}
                       >
                         <Icon className="w-4 h-4" aria-hidden="true" />
                       </span>
@@ -207,7 +207,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                               void handleDismiss(item.id);
                             }}
                             aria-label={`${t('dashboard.dismissNotification')}: ${title}`}
-                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                            className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                           >
                             <X className="w-4 h-4" aria-hidden="true" />
                           </button>

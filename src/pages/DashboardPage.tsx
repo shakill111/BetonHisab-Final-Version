@@ -425,7 +425,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
+            className="h-11 w-11 rounded-2xl bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
@@ -451,7 +451,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="relative min-h-[44px] min-w-[44px] rounded-control glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="relative min-h-[44px] min-w-[44px] rounded-2xl glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {unreadCount > 0 && (
@@ -490,10 +490,10 @@ export const DashboardPage: React.FC = () => {
       {!profile.worker_id?.trim() && !profilePromptDismissed && (
         <section
           aria-label={t('profile.incompleteBannerTitle')}
-          className="rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5"
+          className="rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5"
         >
           <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="h-9 w-9 rounded-control bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-lg bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -517,7 +517,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               onClick={() => setProfilePromptDismissed(true)}
               aria-label={t('common.close')}
-              className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-control text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+              className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -535,14 +535,14 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.thisMonthOt')}
               </span>
-              <span className="h-7 w-7 rounded-control bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -653,7 +653,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className={`h-full flex flex-col justify-between rounded-card p-3.5 text-left transition-colors ${
+          className={`h-full flex flex-col justify-between rounded-2xl p-3.5 text-left transition-colors ${
             payroll.absentDays > 0
               ? 'border border-[#E5484D]/45 bg-[var(--bg-surface)] hover:border-[#E5484D]'
               : 'glossy-card hover:border-[var(--border-strong)]'
@@ -665,7 +665,7 @@ export const DashboardPage: React.FC = () => {
                 {t('dashboard.attendanceCard')}
               </span>
               <span
-                className={`h-7 w-7 rounded-control border flex items-center justify-center shrink-0 ${
+                className={`h-7 w-7 rounded-lg border flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
                     ? 'bg-[#E5484D] text-white border-[#CC363C]'
                     : 'bg-[#16A34A] text-white border-[#15803D]'
@@ -690,7 +690,7 @@ export const DashboardPage: React.FC = () => {
               });
               if (bannerState === 'missed') {
                 return (
-                  <div className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
+                  <div className="rounded-xl border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
                     <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
                       <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
@@ -712,7 +712,7 @@ export const DashboardPage: React.FC = () => {
               }
               if (bannerState === 'eligible') {
                 return (
-                  <div className="rounded-control border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
+                  <div className="rounded-xl border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
                       <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
@@ -730,7 +730,7 @@ export const DashboardPage: React.FC = () => {
                 );
               }
               return (
-                <div className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#B45309] dark:text-[#FDBA74]">
+                <div className="rounded-xl border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#B45309] dark:text-[#FDBA74]">
                   <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0 leading-tight">
                     <p className="text-[9.5px] sm:text-[10.5px] font-extrabold">
@@ -761,7 +761,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
-          className="h-full flex flex-col justify-between rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -772,7 +772,7 @@ export const DashboardPage: React.FC = () => {
                     ? t('dashboard.lockedSlipCard')
                     : t('dashboard.estSalaryCard')}
               </span>
-              <span className="h-7 w-7 rounded-control bg-[#FF8A24] text-[#090D0A] border border-[#E37412] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg bg-[#FF8A24] text-[#090D0A] border border-[#E37412] flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -886,14 +886,14 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
+          className="h-full flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.lifetimeOt')}
               </span>
-              <span className="h-7 w-7 rounded-chip ot-fire-badge text-white flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-lg ot-fire-badge text-white flex items-center justify-center shrink-0">
                 <Flame
                   className="w-3.5 h-3.5"
                   aria-hidden="true"
@@ -1037,7 +1037,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="min-h-[58px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="min-h-[58px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-3 text-sm sm:text-[15px] font-extrabold text-white hover:border-[#B8FF35] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
           >
             <Plus className="w-5 h-5 text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
@@ -1047,10 +1047,10 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
             <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               </span>
               <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1062,10 +1062,10 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[54px] rounded-control glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+            className="min-h-[54px] rounded-2xl glossy-card px-2.5 sm:px-3.5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
           >
             <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                 <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
               </span>
               <span className="text-[11.5px] sm:text-[13px] font-extrabold leading-[1.2] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1083,11 +1083,11 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-card glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-2xl glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
-                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>
@@ -1124,7 +1124,7 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* 4. Recent Activity Feed (Last 3 Logs) */}
-      <section className="rounded-card glossy-card p-5">
+      <section className="rounded-2xl glossy-card p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5">
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
@@ -1168,7 +1168,7 @@ export const DashboardPage: React.FC = () => {
                       hasOt: item.type === 'ot' ? true : undefined,
                     })
                   }
-                  className="w-full min-h-[52px] py-2.5 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] rounded-control transition-colors"
+                  className="w-full min-h-[52px] py-2.5 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] rounded-xl transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span

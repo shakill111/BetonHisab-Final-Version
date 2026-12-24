@@ -22,7 +22,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       <div
         role="group"
         aria-label={t('profile.themeHeading')}
-        className="grid grid-cols-3 gap-1.5 rounded-card p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]"
       >
         {options.map((opt) => {
           const Icon = opt.icon;
@@ -33,7 +33,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
               type="button"
               onClick={() => setThemeMode(opt.id)}
               aria-pressed={active}
-              className={`min-h-[42px] rounded-control px-2.5 text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap active:scale-95 ${
+              className={`min-h-[42px] rounded-xl px-2.5 text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition-all whitespace-nowrap active:scale-95 ${
                 active
                   ? 'liquid-neon-btn'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -57,7 +57,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       onClick={toggleTheme}
       aria-label={resolvedTheme === 'dark' ? t('profile.themeLight') : t('profile.themeDark')}
       title={resolvedTheme === 'dark' ? t('profile.themeLight') : t('profile.themeDark')}
-      className="min-h-[40px] min-w-[40px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50 flex items-center justify-center active:scale-95 transition-all shrink-0 shadow-xs"
+      className="min-h-[40px] min-w-[40px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50 flex items-center justify-center active:scale-95 transition-all shrink-0 shadow-xs"
     >
       {resolvedTheme === 'dark' ? (
         <Sun className="w-4 h-4 text-[#B8FF35]" aria-hidden="true" />

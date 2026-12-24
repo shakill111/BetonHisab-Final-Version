@@ -164,7 +164,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
       aria-selected={isSelected}
       aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
       onClick={onSelect}
-      className={`group relative flex flex-col items-center rounded-control py-1 px-0.5 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
+      className={`group relative flex flex-col items-center rounded-xl py-1 px-0.5 transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
         isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
       }`}
     >
@@ -173,7 +173,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
         <motion.span
           layoutId="leave-dial-spotlight"
           transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-          className={`pointer-events-none absolute inset-0 rounded-control ${item.theme.spotlightClass}`}
+          className={`pointer-events-none absolute inset-0 rounded-xl ${item.theme.spotlightClass}`}
           aria-hidden="true"
         />
       )}
@@ -455,7 +455,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
 
   return (
     <section
-      className="rounded-card glossy-hero text-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-2.5"
+      className="rounded-2xl glossy-hero text-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-2.5"
       aria-label={t('dashboard.leaveOverviewTitle')}
     >
       {/* 1. Ultra-Clean Header with Headline Remaining Total */}

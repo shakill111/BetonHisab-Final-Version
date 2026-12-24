@@ -58,7 +58,7 @@ import type { AppNotification } from '../../types/rmg';
 const TOOLTIP_STYLE: React.CSSProperties = {
   backgroundColor: '#141418',
   border: '1px solid #2C2C35',
-  borderRadius: 'var(--admin-radius-control)',
+  borderRadius: '8px',
   color: '#F4F4F5',
   fontSize: '12px',
   padding: '8px 10px',
@@ -310,14 +310,14 @@ export const AdminDashboardPage: React.FC = () => {
                 </ResponsiveContainer>
               </div>
               <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-[var(--admin-radius-control)] bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
+                <div className="rounded-lg bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
                   <p className="text-[#A1A1AA] flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#5DC491]" aria-hidden="true" />
                     <span>{isBn ? 'সক্রিয়' : 'Active'}</span>
                   </p>
                   <p className="mt-0.5 text-base font-semibold text-[#5DC491] tabular-nums">{stats.active_users}</p>
                 </div>
-                <div className="rounded-[var(--admin-radius-control)] bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
+                <div className="rounded-lg bg-[#0F0F12] border border-[#232329] px-3 py-2.5">
                   <p className="text-[#A1A1AA] flex items-center gap-1.5">
                     <ShieldBan className="h-3.5 w-3.5 text-[#F27E82]" aria-hidden="true" />
                     <span>{isBn ? 'স্থগিত' : 'Suspended'}</span>
@@ -427,7 +427,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <Link
                   key={tk.id}
                   to="/admin/support"
-                  className="py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[#1A1A20]/50 -mx-2 px-2 rounded-[var(--admin-radius-control)] transition-colors"
+                  className="py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[#1A1A20]/50 -mx-2 px-2 rounded-md transition-colors"
                 >
                   <div className="min-w-0">
                     <p className="font-medium text-[#F4F4F5] truncate">{tk.subject}</p>

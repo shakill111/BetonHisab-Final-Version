@@ -189,7 +189,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 key={tk.id}
                 type="button"
                 onClick={() => void openTicket(tk)}
-                className="w-full py-3 text-left flex items-center justify-between gap-4 hover:bg-[#1A1A20]/55 -mx-2 px-2 rounded-[var(--admin-radius-control)] transition-colors"
+                className="w-full py-3 text-left flex items-center justify-between gap-4 hover:bg-[#1A1A20]/55 -mx-2 px-2 rounded-md transition-colors"
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{tk.subject}</p>
@@ -221,7 +221,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 type="button"
                 onClick={() => setActiveTicket(null)}
                 aria-label="Close ticket"
-                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+                className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -232,7 +232,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 <MessageSquare className="h-3 w-3" aria-hidden="true" />
                 <span>{isBn ? 'ব্যবহারকারীর বার্তা' : 'User Message'}</span>
               </p>
-              <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-[var(--admin-radius-control)] p-3.5">
+              <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-lg p-3.5">
                 {activeTicket.message}
               </p>
             </div>
@@ -303,7 +303,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               ) : (
                 <div className="space-y-2">
                   {notes.map((n) => (
-                    <div key={n.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 text-xs">
+                    <div key={n.id} className="rounded-lg border border-[#232329] bg-[#141418] p-3 text-xs">
                       <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
                       <p className="text-[#71717A] mt-1">{n.admin_email} · {new Date(n.created_at).toLocaleString()}</p>
                     </div>
