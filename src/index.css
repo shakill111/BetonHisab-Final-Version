@@ -510,8 +510,8 @@
   --admin-warning: #E5A000;
   --admin-error: #E5484D;
   --admin-info: #5E9EF5;
-  --admin-radius-control: 8px;
-  --admin-radius-card: 10px;
+  --admin-radius-control: var(--radius-control);
+  --admin-radius-card: var(--radius-card);
 
   background-color: var(--admin-bg);
   color: var(--admin-text);
