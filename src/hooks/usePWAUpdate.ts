@@ -70,10 +70,6 @@ export function usePWAUpdate() {
     swController.dismissUpdate();
   }, []);
 
-  const reopenUpdatePrompt = useCallback(() => {
-    swController.reopenUpdatePrompt();
-  }, []);
-
   const dismissOfflineReady = useCallback(() => {
     swController.dismissOfflineReady();
   }, []);
@@ -97,7 +93,6 @@ export function usePWAUpdate() {
     applyUpdate,
     retryRegistration,
     dismissUpdate,
-    reopenUpdatePrompt,
     dismissOfflineReady,
     dismissRegistrationFailure,
     recoverStaleShell,

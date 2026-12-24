@@ -88,7 +88,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCall(item.number)}
-                  className="btn-md flex-1 liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="flex-1 min-h-[44px] liquid-neon-btn px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('helplines.callNow')}</span>
@@ -96,7 +96,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="btn-md px-4 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-control glossy-subcard text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>

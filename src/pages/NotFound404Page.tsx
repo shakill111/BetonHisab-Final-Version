@@ -26,7 +26,7 @@ export const NotFound404Page: React.FC = () => {
         </p>
         <Link
           to="/"
-          className="btn-md mt-6 inline-flex items-center justify-center gap-2 liquid-neon-btn px-5 py-2.5"
+          className="mt-6 inline-flex min-h-[46px] items-center justify-center gap-2 liquid-neon-btn px-5 py-2.5 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{isBn ? 'হোম পেজে ফিরুন' : 'Back to Home'}</span>

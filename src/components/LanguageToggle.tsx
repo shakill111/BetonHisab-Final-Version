@@ -21,7 +21,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant }) => {
       type="button"
       onClick={toggleLanguage}
       aria-label={language === 'bn' ? 'Switch language to English' : 'ভাষা বাংলায় পরিবর্তন করুন'}
-      className={`btn-sm px-3 rounded-control border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs ${
+      className={`min-h-[40px] px-3 rounded-control border text-[13px] sm:text-sm font-bold flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs ${
         forceDark
           ? 'border-[#28312A] bg-[#141A16] text-white hover:border-[#B8FF35]/50'
           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50'

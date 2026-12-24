@@ -437,7 +437,7 @@ export const SalaryPage: React.FC = () => {
         <button
           type="button"
           onClick={handleCloseMonth}
-          className="btn-sm px-4 rounded-control glossy-card text-[var(--text-primary)] inline-flex items-center gap-1.5"
+          className="min-h-[42px] px-4 rounded-control glossy-card text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5"
         >
           <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           <span>{t('common.back')}</span>
@@ -471,7 +471,7 @@ export const SalaryPage: React.FC = () => {
             </div>
             <Link
               to="/history"
-              className="btn-xs px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
+              className="min-h-[36px] px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('salary.logAttendanceLink')}</span>
@@ -528,7 +528,7 @@ export const SalaryPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-sm px-3 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] shrink-0"
+                  className="min-h-[38px] px-3 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] text-xs font-bold shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -539,7 +539,7 @@ export const SalaryPage: React.FC = () => {
                   setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3.5 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="min-h-[38px] px-3.5 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-bold shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -623,7 +623,7 @@ export const SalaryPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/calculator"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
@@ -638,7 +638,7 @@ export const SalaryPage: React.FC = () => {
 
         <Link
           to="/reports"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="w-full min-h-[48px] rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">

@@ -24,7 +24,6 @@ import {
   Menu,
   MessageCircle,
   PhoneCall,
-  RefreshCw,
   Scale,
   Share2,
   Smartphone,
@@ -38,7 +37,6 @@ import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { usePWAUpdate } from '../hooks/usePWAUpdate';
 import { formatNumberLocalized } from '../utils/dateHelpers';
 import { BottomSheet } from './BottomSheet';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
@@ -106,15 +104,6 @@ export const AppShell: React.FC = () => {
     signOut,
   } = useApp();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const {
-    updateAvailable,
-    updating,
-    updateFailed,
-    hasUnsavedWork,
-    applyUpdate,
-    reopenUpdatePrompt,
-    recoverStaleShell,
-  } = usePWAUpdate();
   const overlayHistory = useOverlayHistory();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -324,10 +313,10 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[var(--btn-h-sm)] flex items-center gap-3 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                        : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                        : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                     }`
                   }
                 >
@@ -371,10 +360,10 @@ export const AppShell: React.FC = () => {
                     setSidebarOpen(false);
                   }}
                   className={({ isActive }) =>
-                    `min-h-[var(--btn-h-sm)] flex items-center gap-3 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors whitespace-nowrap ${
+                    `min-h-[42px] flex items-center gap-3 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                        : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                        : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                     }`
                   }
                 >
@@ -399,7 +388,7 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setHolidayModalOpen(true);
               }}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <CalendarHeart className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -431,7 +420,7 @@ export const AppShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleCreateRealAccount()}
-                className="btn-sm w-full mb-1 flex items-center justify-between gap-2 liquid-neon-btn px-3 py-2"
+                className="w-full min-h-[40px] mb-1 flex items-center justify-between gap-2 liquid-neon-btn px-3 py-2 text-[13px] font-semibold tracking-tight"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -443,7 +432,7 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <KeyRound className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -458,7 +447,7 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
                 setContactSheetOpen(true);
               }}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <Headphones className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -481,10 +470,10 @@ export const AppShell: React.FC = () => {
                 setSidebarOpen(false);
               }}
               className={({ isActive }) =>
-                `w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors ${
+                `w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] tracking-tight transition-colors ${
                   isActive
-                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                    : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-semibold'
+                    : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                 }`
               }
             >
@@ -512,7 +501,7 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               onClick={handleLoginOrSwitch}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+              className="w-full min-h-[42px] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
             >
               <span className="flex items-center gap-3 min-w-0">
                 <LogIn className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -550,7 +539,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
-                  className={`btn-xs rounded-control transition-colors ${
+                  className={`min-h-[36px] rounded-control text-[13px] transition-colors ${
                     language === 'bn'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)]'
                       : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -561,7 +550,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`btn-xs rounded-control transition-colors ${
+                  className={`min-h-[36px] rounded-control text-[13px] transition-colors ${
                     language === 'en'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)]'
                       : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -580,7 +569,7 @@ export const AppShell: React.FC = () => {
                   setSidebarOpen(false);
                   setRemindersSheetOpen(true);
                 }}
-                className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
+                className="w-full min-h-[40px] flex items-center justify-between gap-2 rounded-control px-2 py-2 text-[14px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Bell className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
@@ -599,7 +588,7 @@ export const AppShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleInstallClick}
-                    className="btn-sm flex-1 min-w-0 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#232C25] dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-white hover:border-[#B8FF35]/60 active:scale-[0.985] transition-colors"
+                    className="flex-1 min-w-0 min-h-[38px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#232C25] dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-white hover:border-[#B8FF35]/60 active:scale-[0.985] transition-colors"
                   >
                     <Download className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('nav.installApp')}</span>
@@ -612,44 +601,12 @@ export const AppShell: React.FC = () => {
                     void handleShareApp();
                   }}
                   aria-label={t('nav.shareApp')}
-                  className="btn-sm shrink-0 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[var(--text-primary)] active:scale-[0.985] transition-colors"
+                  className="shrink-0 min-h-[38px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] active:scale-[0.985] transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('nav.shareApp')}</span>
                 </button>
               </div>
-
-              {updateAvailable && (
-                <button
-                  type="button"
-                  disabled={updating}
-                  onClick={() => {
-                    if (updateFailed) {
-                      void recoverStaleShell();
-                      return;
-                    }
-                    if (hasUnsavedWork) {
-                      setSidebarOpen(false);
-                      reopenUpdatePrompt();
-                      return;
-                    }
-                    void applyUpdate(false);
-                  }}
-                  className="btn-sm w-full liquid-neon-btn px-3 py-1.5 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <RefreshCw
-                    className={`w-3.5 h-3.5 shrink-0 ${updating ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">
-                    {updating
-                      ? t('pwa.sidebarUpdating')
-                      : updateFailed
-                        ? t('pwa.recoverShellBtn')
-                        : t('pwa.sidebarUpdateAvailable')}
-                  </span>
-                </button>
-              )}
             </div>
           </div>
         </section>
@@ -664,7 +621,7 @@ export const AppShell: React.FC = () => {
               setSidebarOpen(false);
               setLogoutSheetOpen(true);
             }}
-            className="btn-sm w-full rounded-control border border-[#E5484D]/35 bg-[#E5484D]/[0.08] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[42px] rounded-control border border-[#E5484D]/35 bg-[#E5484D]/[0.08] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('auth.signOut')}</span>
@@ -787,7 +744,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInstallGuideOpen(false)}
-                  className="btn-md w-full liquid-neon-btn"
+                  className="w-full min-h-[44px] liquid-neon-btn text-sm font-bold"
                 >
                   {t('common.close')}
                 </button>
@@ -970,7 +927,7 @@ export const AppShell: React.FC = () => {
               overlayHistory?.prepareRouteExit();
               setContactSheetOpen(false);
             }}
-            className="btn-md flex w-full items-center justify-center gap-2 liquid-neon-btn px-4 py-3"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 liquid-neon-btn px-4 py-3 text-sm font-bold"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span>{t('profile.helplinesLink')}</span>
@@ -991,7 +948,7 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="btn-md rounded-control glossy-subcard px-4 text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+            className="min-h-[48px] rounded-control glossy-subcard px-4 text-sm font-bold text-[var(--text-primary)] active:scale-[0.98] transition-transform"
           >
             {t('common.cancel')}
           </button>
@@ -1003,7 +960,7 @@ export const AppShell: React.FC = () => {
               await signOut();
               navigate('/login', { replace: true });
             }}
-            className="btn-md liquid-red-btn px-4"
+            className="min-h-[48px] liquid-red-btn px-4 text-sm font-bold"
           >
             {t('profile.confirmLogoutBtn')}
           </button>
@@ -1031,7 +988,7 @@ export const AppShell: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setShareSheetOpen(false)}
-              className="btn-md liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
+              className="min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>WhatsApp</span>
@@ -1044,7 +1001,7 @@ export const AppShell: React.FC = () => {
                 if (ok) toast.success(t('nav.linkCopiedToast'));
                 setShareSheetOpen(false);
               }}
-              className="btn-md rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              className="min-h-[46px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
             >
               <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('nav.copyLinkBtn')}</span>

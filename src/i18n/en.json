@@ -1136,8 +1136,6 @@
     "updateAvailableTitle": "App Update Available",
     "updateAvailableDesc": "A newer version of BetonHisab is ready. Reload when convenient to apply it.",
     "updateNowBtn": "Update Now",
-    "sidebarUpdateAvailable": "New update available",
-    "sidebarUpdating": "Updating...",
     "updateNowConfirmBtn": "Reload Anyway",
     "updateLaterBtn": "Later",
     "updateUnsavedWarning": "Finish saving your current entry before updating so you don't lose unsaved input.",

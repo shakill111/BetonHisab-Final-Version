@@ -1096,7 +1096,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewLeaveSheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-bold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.requestLeave')}</span>
@@ -1106,7 +1106,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewHolidaySheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-bold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addHoliday')}</span>
@@ -1116,7 +1116,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewCustomRuleSheet}
-              className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-bold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addCustomRule')}</span>
@@ -1146,7 +1146,7 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`btn-sm rounded-control px-2 py-2 flex items-center justify-center gap-1.5 transition-all ${
+              className={`min-h-[42px] rounded-control px-2 py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
                 isActive
                   ? 'liquid-neon-btn shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1363,7 +1363,7 @@ export const LeavesPage: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setStatusFilter(st)}
-                    className={`btn-xs rounded-control border px-2.5 transition-all active:scale-[0.98] ${getStatusFilterButtonClass(
+                    className={`min-h-[32px] rounded-control border px-2.5 text-[11px] font-bold transition-all active:scale-[0.98] ${getStatusFilterButtonClass(
                       st,
                       isActive
                     )}`}
@@ -1497,7 +1497,7 @@ export const LeavesPage: React.FC = () => {
                               disabled={busy}
                               onClick={() => handleStatusChange(lv, st)}
                               aria-pressed={isCurrent}
-                              className={`btn-xs rounded-control border px-2 py-1 transition-all active:scale-[0.98] ${
+                              className={`min-h-[32px] rounded-control border px-2 py-1 text-[11px] font-bold transition-all active:scale-[0.98] ${
                                 isCurrent
                                   ? getStatusPillClass(st)
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1620,7 +1620,7 @@ export const LeavesPage: React.FC = () => {
                   setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-xs px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="min-h-[36px] px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 text-xs font-bold shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -1659,7 +1659,7 @@ export const LeavesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-xs px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] shrink-0"
+                  className="min-h-[34px] px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] text-[11px] font-bold shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -2129,7 +2129,7 @@ export const LeavesPage: React.FC = () => {
               type="button"
               disabled={busy}
               onClick={handleSavePolicy}
-              className="btn-md px-5 liquid-neon-btn"
+              className="min-h-[44px] px-5 liquid-neon-btn text-sm font-bold"
             >
               {t('leaves.savePolicyBtn')}
             </button>
@@ -2221,7 +2221,7 @@ export const LeavesPage: React.FC = () => {
                               setBusy(false);
                             }
                           }}
-                          className="btn-xs px-3 liquid-neon-btn shrink-0"
+                          className="min-h-[34px] px-3 liquid-neon-btn text-[11px] font-bold shrink-0"
                         >
                           {t('leaves.yearTransitionApplyBtn')}
                         </button>
@@ -2245,7 +2245,7 @@ export const LeavesPage: React.FC = () => {
                   setAdjError('');
                   setAdjSheetOpen(true);
                 }}
-                className="btn-sm px-3 liquid-neon-btn inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 liquid-neon-btn text-xs font-bold inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('leaves.addAdjustment')}
@@ -2393,7 +2393,7 @@ export const LeavesPage: React.FC = () => {
                       setLeaveType(rule.leave_type);
                       setCustomCategoryId(rule.leave_type === 'custom' ? rule.id : null);
                     }}
-                    className={`btn-sm px-3 rounded-control border text-left active:scale-[0.98] transition-all ${
+                    className={`min-h-[42px] px-3 rounded-control border text-xs font-bold text-left active:scale-[0.98] transition-all ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
@@ -2538,7 +2538,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn px-4 py-3"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-[15px] font-bold"
           >
             {editingLeave ? t('leaves.updateLeaveBtn') : t('leaves.submitRequest')}
           </button>
@@ -2689,7 +2689,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[48px] liquid-neon-btn text-sm font-bold"
           >
             {t('leaves.saveHolidayBtn')}
           </button>
@@ -2795,7 +2795,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-bold"
           >
             {t('leaves.saveAdjustmentBtn')}
           </button>
@@ -2955,7 +2955,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-bold"
           >
             {t('leaves.saveRuleBtn')}
           </button>

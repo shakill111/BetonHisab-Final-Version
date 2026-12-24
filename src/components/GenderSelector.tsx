@@ -140,7 +140,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-[var(--btn-h-lg)] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
+            className={`min-h-[52px] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
               active
                 ? 'border-[1.5px] border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
                 : hasError
@@ -159,7 +159,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
                 <Icon className="h-[19px] w-[19px]" />
               </span>
               <span
-                className={`truncate text-sm ${
+                className={`truncate text-[13px] sm:text-sm ${
                   active ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'
                 }`}
               >

@@ -1442,7 +1442,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="btn-md px-4 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] active:scale-[0.98] transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[48px] px-4 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-bold text-[var(--text-primary)] active:scale-[0.98] transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -1454,7 +1454,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleNext}
-                className="btn-md flex-1 liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <span>{t('onboarding.nextBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1464,7 +1464,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleFinish}
-                className="btn-md flex-1 liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.finishBtn')}</span>
@@ -1478,7 +1478,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleBackToLogin}
-                className="btn-md inline-flex items-center gap-1.5 rounded-control px-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-control px-2.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backToLoginBtn')}</span>
@@ -1488,7 +1488,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleSkip}
-                className="btn-md inline-flex items-center gap-1.5 rounded-control px-3 text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-control px-3 text-[13px] font-bold text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-[0.98] transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <span>{t('onboarding.skipBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
