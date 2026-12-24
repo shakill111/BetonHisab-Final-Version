@@ -184,7 +184,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                   onClick={() => {
                     void handleInstallClick();
                   }}
-                  className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2"
+                  className="min-h-[46px] liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2"
                 >
                   <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{t('pwa.installBtn')}</span>

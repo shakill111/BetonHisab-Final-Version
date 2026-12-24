@@ -31,6 +31,10 @@
   --card-shadow: 0 1px 2px rgba(9, 13, 10, 0.04);
   --hero-shadow: 0 8px 24px -12px rgba(9, 13, 10, 0.28);
   --neon-glow: none;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-sheet: 16px;
+  --radius-chip: 6px;
 }
 
 .dark {
@@ -170,6 +174,7 @@
 }
 
 .liquid-neon-btn {
+  border-radius: var(--radius-control);
   background-color: #7CE600;
   color: #090D0A;
   border: 1px solid #67C500;
@@ -195,6 +200,7 @@
 }
 
 .liquid-orange-btn {
+  border-radius: var(--radius-control);
   background-color: #FF8A24;
   color: #090D0A;
   border: 1px solid #E37412;
@@ -210,6 +216,7 @@
 }
 
 .liquid-red-btn {
+  border-radius: var(--radius-control);
   background-color: #E5484D;
   color: #FFFFFF;
   border: 1px solid #CC363C;
@@ -224,11 +231,55 @@
   transform: scale(0.985);
 }
 
+.app-control {
+  border-radius: var(--radius-control);
+}
+
+.app-btn-secondary {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-2);
+  color: var(--text-primary);
+  transition: border-color 120ms ease, background-color 120ms ease, transform 60ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.app-btn-secondary:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+.app-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.app-btn-dark {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1px solid #28312A;
+  background-color: #090D0A;
+  color: #B8FF35;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 60ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark .app-btn-dark {
+  background-color: var(--bg-surface-2);
+  border-color: rgba(184, 255, 53, 0.36);
+}
+
+.app-btn-dark:hover:not(:disabled) {
+  border-color: #B8FF35;
+}
+
+.app-btn-dark:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
 @layer components {
   .app-input {
     width: 100%;
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     border: 1px solid var(--border-subtle);
     background-color: var(--bg-surface-2);
     color: var(--text-primary);
@@ -458,6 +509,8 @@
   --admin-warning: #E5A000;
   --admin-error: #E5484D;
   --admin-info: #5E9EF5;
+  --admin-radius-control: 8px;
+  --admin-radius-card: 10px;
 
   background-color: var(--admin-bg);
   color: var(--admin-text);
@@ -467,7 +520,7 @@
 .admin-theme .admin-input {
   width: 100%;
   min-height: 38px;
-  border-radius: 7px;
+  border-radius: var(--admin-radius-control);
   border: 1px solid var(--admin-border);
   background-color: var(--admin-bg-secondary);
   color: var(--admin-text);
@@ -501,14 +554,14 @@
 .admin-theme .admin-card {
   background-color: var(--admin-card);
   border: 1px solid var(--admin-border);
-  border-radius: 10px;
+  border-radius: var(--admin-radius-card);
 }
 
 .admin-theme .admin-primary-btn {
   background-color: var(--admin-red);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 7px;
+  border-radius: var(--admin-radius-control);
   transition: background-color 140ms ease, transform 100ms ease;
 }
 
@@ -529,7 +582,7 @@
   background-color: var(--admin-card);
   color: var(--admin-text);
   border: 1px solid var(--admin-border);
-  border-radius: 7px;
+  border-radius: var(--admin-radius-control);
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 

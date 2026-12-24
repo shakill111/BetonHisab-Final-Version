@@ -953,7 +953,7 @@ export const HistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditorForDate(today, 'daily_log')}
-            className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5"
+            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.addLogBtn')}</span>
@@ -2485,7 +2485,7 @@ export const HistoryPage: React.FC = () => {
                 setInspectedDate(null);
                 openEditorForDate(target);
               }}
-              className="w-full min-h-[50px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+              className="w-full min-h-[50px] liquid-neon-btn text-sm font-extrabold"
             >
               {inspectedSummary.att || inspectedSummary.ot
                 ? t('history.editDayLog')

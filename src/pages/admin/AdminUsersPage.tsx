@@ -1,16 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Briefcase,
+  Building2,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Download,
+  Hash,
   KeyRound,
+  Languages,
   MessageSquarePlus,
   RefreshCw,
   Search,
   Send,
+  Shield,
   ShieldBan,
   ShieldCheck,
+  UserCheck,
   Users,
+  UserX,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -231,6 +239,16 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
               ? isBn ? 'স্থগিত ব্যবহারকারী' : 'Suspended Users'
               : isBn ? 'সকল ব্যবহারকারী' : 'User Management'
         }
+        icon={
+          filter === 'active' ? (
+            <UserCheck className="h-4.5 w-4.5" />
+          ) : filter === 'banned' ? (
+            <UserX className="h-4.5 w-4.5" />
+          ) : (
+            <Users className="h-4.5 w-4.5" />
+          )
+        }
+        iconAccent={filter === 'active' ? 'green' : filter === 'banned' ? 'red' : 'blue'}
         description={
           isBn
             ? 'শুধুমাত্র অ্যাকাউন্ট মেটাডেটা দেখানো হয়। ব্যক্তিগত বেতন, হাজিরা ও পে-স্লিপ রেকর্ড গোপনীয় থাকে।'
@@ -270,9 +288,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
       <AdminTabs
         items={[
-          { key: 'all', label: isBn ? 'সব' : 'All' },
-          { key: 'active', label: isBn ? 'সক্রিয়' : 'Active' },
-          { key: 'banned', label: isBn ? 'স্থগিত' : 'Suspended' },
+          { key: 'all', label: isBn ? 'সব' : 'All', icon: <Users className="h-3.5 w-3.5" /> },
+          { key: 'active', label: isBn ? 'সক্রিয়' : 'Active', icon: <UserCheck className="h-3.5 w-3.5" /> },
+          { key: 'banned', label: isBn ? 'স্থগিত' : 'Suspended', icon: <UserX className="h-3.5 w-3.5" /> },
         ]}
         activeKey={filter}
         onChange={(k) => {
@@ -308,7 +326,11 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
       </div>
 
       {/* Users Table */}
-      <AdminCard>
+      <AdminCard
+        title={isBn ? 'নিবন্ধিত অ্যাকাউন্ট তালিকা' : 'Registered Accounts Directory'}
+        icon={<Users className="h-3.5 w-3.5" />}
+        iconAccent="blue"
+      >
         {loading ? (
           <AdminLoadingRows rows={6} />
         ) : users.length === 0 ? (
@@ -451,29 +473,51 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  <Hash className="h-3 w-3" aria-hidden="true" />
+                  <span>{isBn ? 'পাবলিক আইডি' : 'Public ID'}</span>
+                </p>
                 <p className="mt-1 font-mono font-medium text-[#F4F4F5] tabular-nums">{selected.public_id || '—'}</p>
               </div>
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'স্ট্যাটাস' : 'Status'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  {selected.is_banned ? (
+                    <ShieldBan className="h-3 w-3 text-[#F27E82]" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="h-3 w-3 text-[#5DC491]" aria-hidden="true" />
+                  )}
+                  <span>{isBn ? 'স্ট্যাটাস' : 'Status'}</span>
+                </p>
                 <p className={`mt-1 font-medium ${selected.is_banned ? 'text-[#F27E82]' : 'text-[#5DC491]'}`}>
                   {selected.is_banned ? (isBn ? 'স্থগিত' : 'Suspended') : isBn ? 'সক্রিয়' : 'Active'}
                 </p>
               </div>
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'পদবি' : 'Designation'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  <Briefcase className="h-3 w-3" aria-hidden="true" />
+                  <span>{isBn ? 'পদবি' : 'Designation'}</span>
+                </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.designation || '—'}</p>
               </div>
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'শাখা' : 'Branch'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  <Building2 className="h-3 w-3" aria-hidden="true" />
+                  <span>{isBn ? 'শাখা' : 'Branch'}</span>
+                </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.branch || '—'}</p>
               </div>
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'ভাষা' : 'Language'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  <Languages className="h-3 w-3" aria-hidden="true" />
+                  <span>{isBn ? 'ভাষা' : 'Language'}</span>
+                </p>
                 <p className="mt-1 font-medium text-[#F4F4F5]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
               </div>
               <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A]">{isBn ? 'রোল' : 'Role'}</p>
+                <p className="text-[#71717A] flex items-center gap-1.5">
+                  <Shield className="h-3 w-3" aria-hidden="true" />
+                  <span>{isBn ? 'রোল' : 'Role'}</span>
+                </p>
                 <p className="mt-1 font-medium text-[#F4F4F5]">
                   {selected.admin_role ? getAdminRoleLabel(selected.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
                 </p>
@@ -586,7 +630,10 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             {/* User Audit Events */}
             {userAudit.length > 0 && (
               <div className="space-y-2 border-t border-[#232329] pt-4">
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</h3>
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
+                  <ClipboardList className="h-3.5 w-3.5 text-[#E5484D]" />
+                  <span>{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</span>
+                </h3>
                 <div className="space-y-2">
                   {userAudit.map((ev) => (
                     <div key={ev.id} className="rounded-lg border border-[#232329] bg-[#141418] p-2.5 text-xs">

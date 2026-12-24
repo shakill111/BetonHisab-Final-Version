@@ -1221,7 +1221,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={openJobEditSheet}
-            className="min-h-[42px] shrink-0 rounded-2xl liquid-neon-btn px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
+            className="min-h-[42px] shrink-0 liquid-neon-btn px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
           >
             {t('profile.completeProfileBtn')}
           </button>
@@ -1706,7 +1706,7 @@ export const ProfilePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleCreateRealAccount()}
-                    className="min-h-[42px] rounded-2xl liquid-neon-btn px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                    className="min-h-[42px] liquid-neon-btn px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
                   >
                     <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('auth.signupTab')}</span>
@@ -2059,7 +2059,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isSavingPersonal}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {isSavingPersonal ? t('profile.savingBtn') : t('profile.saveProfile')}
           </button>
@@ -2692,7 +2692,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isSavingJob}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {isSavingJob ? t('profile.savingBtn') : t('profile.saveProfile')}
           </button>
@@ -2845,7 +2845,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingEmail}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {t('profile.changeEmailBtn')}
           </button>
@@ -3005,7 +3005,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingPassword}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
           </button>
@@ -3109,7 +3109,7 @@ export const ProfilePage: React.FC = () => {
               setLogoutSheetOpen(false);
               await handleSwitchAccount();
             }}
-            className="min-h-[48px] rounded-2xl liquid-red-btn px-4 text-sm font-extrabold"
+            className="min-h-[48px] liquid-red-btn px-4 text-sm font-extrabold"
           >
             {t('profile.confirmLogoutBtn')}
           </button>

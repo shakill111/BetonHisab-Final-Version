@@ -1,5 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import {
+  Briefcase,
+  Building2,
+  Calendar,
+  CalendarCheck,
+  CalendarDays,
+  Clock,
+  Database,
+  Download,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Scale,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -352,6 +368,8 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'RMG, বেতন ও রেফারেন্স ডেটা' : 'RMG, Wage & Reference Data'}
+        icon={<Wallet className="h-4.5 w-4.5" />}
+        iconAccent="green"
         description={
           isBn
             ? 'রেফারেন্স পরিবর্তন করলে কখনোই ব্যবহারকারীর পুরনো সেভ করা বেতন বা ওটি স্ন্যাপশট স্বয়ংক্রিয়ভাবে পরিবর্তিত হবে না।'
@@ -373,11 +391,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
       <AdminTabs
         items={[
-          { key: 'companies', label: isBn ? 'কারখানা ও শাখা' : 'Companies', count: tab === 'companies' ? companies.length : undefined },
-          { key: 'designations', label: isBn ? 'পদবি' : 'Designations', count: tab === 'designations' ? designations.length : undefined },
-          { key: 'grades', label: isBn ? 'গ্রেড ও মজুরি' : 'Grades & Wages', count: tab === 'grades' ? grades.length : undefined },
-          { key: 'policies', label: isBn ? 'হাজিরা / ওটি / ছুটি' : 'Work & OT Rules' },
-          { key: 'holidays', label: isBn ? 'ছুটির ক্যালেন্ডার' : 'Holidays', count: tab === 'holidays' ? holidays.length : undefined },
+          { key: 'companies', label: isBn ? 'কারখানা ও শাখা' : 'Companies', count: tab === 'companies' ? companies.length : undefined, icon: <Building2 className="h-3.5 w-3.5" /> },
+          { key: 'designations', label: isBn ? 'পদবি' : 'Designations', count: tab === 'designations' ? designations.length : undefined, icon: <Briefcase className="h-3.5 w-3.5" /> },
+          { key: 'grades', label: isBn ? 'গ্রেড ও মজুরি' : 'Grades & Wages', count: tab === 'grades' ? grades.length : undefined, icon: <Wallet className="h-3.5 w-3.5" /> },
+          { key: 'policies', label: isBn ? 'হাজিরা / ওটি / ছুটি' : 'Work & OT Rules', icon: <Clock className="h-3.5 w-3.5" /> },
+          { key: 'holidays', label: isBn ? 'ছুটির ক্যালেন্ডার' : 'Holidays', count: tab === 'holidays' ? holidays.length : undefined, icon: <CalendarDays className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
         onChange={(k) => setTab(k as RmgTab)}
@@ -387,7 +405,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         <AdminCard><AdminLoadingRows rows={5} /></AdminCard>
       ) : tab === 'companies' ? (
         <div className="space-y-4">
-          <AdminCard title={companyForm.id ? (isBn ? 'কারখানা সম্পাদনা' : 'Edit Company') : (isBn ? 'নতুন কারখানা যোগ করুন' : 'Add Reference Company')}>
+          <AdminCard
+            title={companyForm.id ? (isBn ? 'কারখানা সম্পাদনা' : 'Edit Company') : (isBn ? 'নতুন কারখানা যোগ করুন' : 'Add Reference Company')}
+            icon={companyForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <form onSubmit={handleSaveCompany} className="grid grid-cols-1 md:grid-cols-5 gap-3">
               <input className="admin-input" placeholder={isBn ? 'কারখানার নাম' : 'Company name'} value={companyForm.name} onChange={(e) => setCompanyForm((p) => ({ ...p, name: e.target.value }))} />
               <input className="admin-input md:col-span-2" placeholder={isBn ? 'শাখাসমূহ (কমা দিয়ে)' : 'Branches (comma separated)'} value={companyForm.branches} onChange={(e) => setCompanyForm((p) => ({ ...p, branches: e.target.value }))} />
@@ -409,7 +431,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </div>
             </form>
           </AdminCard>
-          <AdminCard title={`${isBn ? 'সংরক্ষিত কারখানা' : 'Companies'} (${companies.length})`}>
+          <AdminCard
+            title={`${isBn ? 'সংরক্ষিত কারখানা' : 'Companies'} (${companies.length})`}
+            icon={<Building2 className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
             <div className="divide-y divide-[#232329]">
               {companies.map((c) => (
                 <div key={c.id} className="py-3 flex items-center justify-between gap-4">
@@ -449,7 +475,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         </div>
       ) : tab === 'designations' ? (
         <div className="space-y-4">
-          <AdminCard title={desForm.id ? (isBn ? 'পদবি সম্পাদনা' : 'Edit Designation') : (isBn ? 'নতুন পদবি যোগ করুন' : 'Add Designation')}>
+          <AdminCard
+            title={desForm.id ? (isBn ? 'পদবি সম্পাদনা' : 'Edit Designation') : (isBn ? 'নতুন পদবি যোগ করুন' : 'Add Designation')}
+            icon={desForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <form onSubmit={handleSaveDesignation} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <input className="admin-input font-mono" placeholder="code (e.g. helper)" value={desForm.designation_code} onChange={(e) => setDesForm((p) => ({ ...p, designation_code: e.target.value }))} />
               <input className="admin-input" placeholder="Label (EN)" value={desForm.label_en} onChange={(e) => setDesForm((p) => ({ ...p, label_en: e.target.value }))} />
@@ -478,7 +508,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </div>
             </form>
           </AdminCard>
-          <AdminCard title={`${isBn ? 'পদবি তালিকা' : 'Designations'} (${designations.length})`}>
+          <AdminCard
+            title={`${isBn ? 'পদবি তালিকা' : 'Designations'} (${designations.length})`}
+            icon={<Briefcase className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
             {designations.length === 0 ? (
               <AdminEmptyState
                 icon={<Plus className="h-4 w-4" />}
@@ -532,7 +566,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         </div>
       ) : tab === 'grades' ? (
         <div className="space-y-4">
-          <AdminCard title={isBn ? 'গেজেট ও শিডিউল রেজিস্ট্রি (Read-only Reference)' : 'Statutory Wage Schedule Registry'}>
+          <AdminCard
+            title={isBn ? 'গেজেট ও শিডিউল রেজিস্ট্রি (Read-only Reference)' : 'Statutory Wage Schedule Registry'}
+            icon={<Scale className="h-3.5 w-3.5" />}
+            iconAccent="green"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {WAGE_SCHEDULE_REGISTRY.map((sch) => (
                 <div key={sch.id} className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5 text-xs space-y-1">
@@ -547,6 +585,8 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           {editingGrade && (
             <AdminCard
               title={`${isBn ? 'গ্রেড সম্পাদনা' : 'Edit Reference'}: ${editingGrade.schedule_id} / ${editingGrade.grade_code}`}
+              icon={<Pencil className="h-3.5 w-3.5" />}
+              iconAccent="amber"
               subtitle={
                 isBn
                   ? `আনুমানিক মোট (Gross): ৳${liveGross.toLocaleString()} · আইনগত OT রেট: ৳${liveOtRate}/ঘণ্টা`
@@ -590,7 +630,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             </AdminCard>
           )}
 
-          <AdminCard title={`${isBn ? 'ডাটাবেস গ্রেড তালিকা' : 'Database Wage Grades'} (${grades.length})`}>
+          <AdminCard
+            title={`${isBn ? 'ডাটাবেস গ্রেড তালিকা' : 'Database Wage Grades'} (${grades.length})`}
+            icon={<Database className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
             <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
               <table className="w-full min-w-[740px] text-left border-collapse text-[13px]">
                 <thead>
@@ -656,6 +700,22 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       ? isBn ? 'ওভারটাইম ডিফল্ট' : 'Overtime Defaults'
                       : isBn ? 'ছুটির ডিফল্ট' : 'Leave Defaults'
                 }
+                icon={
+                  key === 'attendance_defaults' ? (
+                    <CalendarCheck className="h-3.5 w-3.5" />
+                  ) : key === 'overtime_defaults' ? (
+                    <Clock className="h-3.5 w-3.5" />
+                  ) : (
+                    <CalendarDays className="h-3.5 w-3.5" />
+                  )
+                }
+                iconAccent={
+                  key === 'attendance_defaults'
+                    ? 'green'
+                    : key === 'overtime_defaults'
+                      ? 'amber'
+                      : 'blue'
+                }
                 isBn={isBn}
                 initial={val}
                 onSave={(next) => void handleSavePolicyGroup(key, next)}
@@ -667,6 +727,8 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         <div className="space-y-4">
           <AdminCard
             title={holForm.id ? (isBn ? 'ছুটির দিন সম্পাদনা' : 'Edit Platform Holiday') : (isBn ? 'ছুটির দিন যোগ করুন' : 'Add Platform Holiday')}
+            icon={holForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            iconAccent="red"
             right={
               visibleHolidays.length > 0 ? (
                 <button
@@ -713,6 +775,8 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
           <AdminCard
             title={`${isBn ? 'ক্যালেন্ডার তালিকা' : 'Holiday Calendar'} (${visibleHolidays.length})`}
+            icon={<Calendar className="h-3.5 w-3.5" />}
+            iconAccent="blue"
             right={
               holidayYears.length > 0 ? (
                 <select
@@ -809,10 +873,12 @@ function formatPolicyLabel(key: string): string {
 
 const PolicyEditorCard: React.FC<{
   title: string;
+  icon: React.ReactNode;
+  iconAccent: 'green' | 'amber' | 'blue';
   isBn: boolean;
   initial: Record<string, unknown>;
   onSave: (next: Record<string, unknown>) => void;
-}> = ({ title, isBn, initial, onSave }) => {
+}> = ({ title, icon, iconAccent, isBn, initial, onSave }) => {
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
   const [rawMode, setRawMode] = useState(false);
   const [rawText, setRawText] = useState(JSON.stringify(initial, null, 2));
@@ -840,6 +906,8 @@ const PolicyEditorCard: React.FC<{
   return (
     <AdminCard
       title={title}
+      icon={icon}
+      iconAccent={iconAccent}
       right={
         <button
           type="button"

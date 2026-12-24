@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  AlertTriangle,
   Bell,
   Briefcase,
   Building2,
@@ -158,11 +159,11 @@ export const AdminShell: React.FC = () => {
     for (const group of NAV_GROUPS) {
       for (const item of group.items) {
         if (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)) {
-          return { group: t(group.groupKey), page: t(item.labelKey) };
+          return { group: t(group.groupKey), page: t(item.labelKey), icon: item.icon };
         }
       }
     }
-    return { group: t('admin.navGroup.overview'), page: t('admin.nav.dashboard') };
+    return { group: t('admin.navGroup.overview'), page: t('admin.nav.dashboard'), icon: LayoutDashboard };
   }, [location.pathname, t]);
 
   const handleLogout = async () => {
@@ -324,6 +325,11 @@ export const AdminShell: React.FC = () => {
               <Menu className="h-4.5 w-4.5" />
             </button>
             <div className="flex items-center gap-2 text-[13px] min-w-0">
+              <span className="inline-flex shrink-0 text-[#E5484D]" aria-hidden="true">
+                {React.createElement(currentBreadcrumb.icon, {
+                  className: 'h-3.5 w-3.5',
+                })}
+              </span>
               <span className="hidden sm:inline text-[#71717A] truncate">{currentBreadcrumb.group}</span>
               <span className="hidden sm:inline text-[#32323B]">/</span>
               <span className="font-medium text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
@@ -334,8 +340,9 @@ export const AdminShell: React.FC = () => {
             <LanguageToggle />
             <Link
               to="/admin/account/profile"
-              className="hidden sm:flex items-center gap-2 rounded-md border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors"
+              className="hidden sm:flex items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors"
             >
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#E5484D]" aria-hidden="true" />
               <span className="text-xs font-medium text-[#F4F4F5] max-w-[160px] truncate">{email}</span>
               <span className="text-[#32323B]">·</span>
               <span className="text-[11px] font-medium text-[#F27E82] whitespace-nowrap">
@@ -347,13 +354,16 @@ export const AdminShell: React.FC = () => {
 
         {/* Honest Migration 018 Banner if DB migration not applied yet */}
         {!migrationReady && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-lg border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429]">
-            <strong className="text-[#F4F4F5] font-medium">
-              {isBn ? 'ডাটাবেস মাইগ্রেশন ০১৮ বাকি আছে: ' : 'Database Migration 018 Pending: '}
-            </strong>
-            {isBn
-              ? 'কোর অ্যাডমিন লগইন ও কোম্পানি/গ্রেড/হেল্পলাইন/অ্যাড চালু আছে। অডিট লগ, অ্যাপ সেটিংস, সাপোর্ট টিকেট, কনটেন্ট CMS ও মাল্টি-রোল RBAC সক্রিয় করতে Supabase SQL Editor-এ supabase/migrations/20261224_018_super_admin_platform.sql চালান।'
-              : 'Core admin auth and companies/grades/helplines/ads are live. Apply supabase/migrations/20261224_018_super_admin_platform.sql in Supabase SQL Editor to enable Audit Logs, App Settings, Feature Flags, Support Tickets, Content CMS, and RBAC roles.'}
+          <div className="mx-4 sm:mx-6 mt-4 rounded-lg border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429] flex items-start gap-2.5">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F0B429]" aria-hidden="true" />
+            <div>
+              <strong className="text-[#F4F4F5] font-medium">
+                {isBn ? 'ডাটাবেস মাইগ্রেশন ০১৮ বাকি আছে: ' : 'Database Migration 018 Pending: '}
+              </strong>
+              {isBn
+                ? 'কোর অ্যাডমিন লগইন ও কোম্পানি/গ্রেড/হেল্পলাইন/অ্যাড চালু আছে। অডিট লগ, অ্যাপ সেটিংস, সাপোর্ট টিকেট, কনটেন্ট CMS ও মাল্টি-রোল RBAC সক্রিয় করতে Supabase SQL Editor-এ supabase/migrations/20261224_018_super_admin_platform.sql চালান।'
+                : 'Core admin auth and companies/grades/helplines/ads are live. Apply supabase/migrations/20261224_018_super_admin_platform.sql in Supabase SQL Editor to enable Audit Logs, App Settings, Feature Flags, Support Tickets, Content CMS, and RBAC roles.'}
+            </div>
           </div>
         )}
 

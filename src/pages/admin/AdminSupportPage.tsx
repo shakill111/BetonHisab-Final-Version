@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LifeBuoy, RefreshCw, Save, X } from 'lucide-react';
+import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, StickyNote, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -116,6 +116,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'সাপোর্ট, ফিডব্যাক ও বাগ রিপোর্ট' : 'Support & Feedback'}
+        icon={<LifeBuoy className="h-4.5 w-4.5" />}
+        iconAccent="amber"
         description={
           isBn
             ? 'কোনো ফেক টিকেট দেখানো হয় না। শুধুমাত্র ডাটাবেসে সংরক্ষিত আসল অনুরোধ প্রদর্শিত হয়।'
@@ -163,7 +165,11 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         </select>
       </div>
 
-      <AdminCard title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${tickets.length})`}>
+      <AdminCard
+        title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${tickets.length})`}
+        icon={<Inbox className="h-3.5 w-3.5" />}
+        iconAccent="amber"
+      >
         {loading ? (
           <AdminLoadingRows rows={5} />
         ) : tickets.length === 0 ? (
@@ -221,9 +227,15 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               </button>
             </div>
 
-            <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-lg p-3.5">
-              {activeTicket.message}
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium text-[#71717A] flex items-center gap-1.5">
+                <MessageSquare className="h-3 w-3" aria-hidden="true" />
+                <span>{isBn ? 'ব্যবহারকারীর বার্তা' : 'User Message'}</span>
+              </p>
+              <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-lg p-3.5">
+                {activeTicket.message}
+              </p>
+            </div>
 
             {can('manage_support') && (
               <div className="space-y-3">
@@ -263,8 +275,9 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             )}
 
             <div className="border-t border-[#232329] pt-4 space-y-3">
-              <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
-                {isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন)' : 'Internal Notes (Admin Only)'}
+              <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
+                <StickyNote className="h-3.5 w-3.5 text-[#E5484D]" aria-hidden="true" />
+                <span>{isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন)' : 'Internal Notes (Admin Only)'}</span>
               </h3>
               {can('manage_support') && (
                 <form onSubmit={handleAddNote} className="flex gap-2">

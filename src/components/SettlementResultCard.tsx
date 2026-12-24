@@ -1130,7 +1130,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <button
             type="button"
             onClick={() => setIsShareSheetOpen(true)}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
           >
             <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('settlement.shareCardBtn')}</span>
@@ -1173,7 +1173,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={handleSaveFromShareSheet}
-                className="min-h-[46px] cursor-pointer rounded-2xl liquid-neon-btn px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
+                className="min-h-[46px] cursor-pointer liquid-neon-btn px-3 py-2.5 text-xs sm:text-[13px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-65 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {isExporting ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />

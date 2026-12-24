@@ -508,7 +508,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-1 shrink-0">
             <Link
               to="/profile"
-              className="min-h-[42px] inline-flex items-center gap-1 rounded-xl liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
+              className="min-h-[42px] inline-flex items-center gap-1 liquid-neon-btn px-3 py-1.5 text-xs font-bold whitespace-nowrap"
             >
               <span>{t('profile.completeProfileBtn')}</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1028,7 +1028,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 1 })}
-            className="min-h-[58px] rounded-2xl liquid-neon-btn px-3.5 py-3 text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2"
+            className="min-h-[58px] liquid-neon-btn px-3.5 py-3 text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2"
           >
             <CalendarCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dailyLog.quickDailyLogBtn')}</span>

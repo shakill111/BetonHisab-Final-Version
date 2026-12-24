@@ -2,24 +2,46 @@ import React from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
+export type AdminAccent = 'red' | 'green' | 'amber' | 'blue' | 'neutral';
+
+const ICON_ACCENT_STYLES: Record<AdminAccent, string> = {
+  red: 'border-[#E5484D]/25 bg-[#E5484D]/[0.1] text-[#F27E82]',
+  green: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]',
+  amber: 'border-[#E5A000]/25 bg-[#E5A000]/[0.1] text-[#F0B429]',
+  blue: 'border-[#5E9EF5]/25 bg-[#5E9EF5]/[0.1] text-[#93C5FD]',
+  neutral: 'border-[#2C2C35] bg-[#1A1A20] text-[#A1A1AA]',
+};
+
 export const AdminPageHeader: React.FC<{
   title: string;
   description?: string;
+  icon?: React.ReactNode;
+  iconAccent?: AdminAccent;
   actions?: React.ReactNode;
-}> = ({ title, description, actions }) => (
+}> = ({ title, description, icon, iconAccent = 'red', actions }) => (
   <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#232329] pb-4">
-    <div className="min-w-0">
-      <h1 className="text-xl font-semibold tracking-tight text-[#F4F4F5]">{title}</h1>
-      {description && (
-        <p className="mt-1 text-[13px] text-[#A1A1AA] leading-relaxed max-w-2xl">{description}</p>
+    <div className="flex items-start gap-3 min-w-0">
+      {icon && (
+        <span
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
       )}
+      <div className="min-w-0">
+        <h1 className="text-xl font-semibold tracking-tight text-[#F4F4F5]">{title}</h1>
+        {description && (
+          <p className="mt-1 text-[13px] text-[#A1A1AA] leading-relaxed max-w-2xl">{description}</p>
+        )}
+      </div>
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
   </div>
 );
 
 export const AdminTabs: React.FC<{
-  items: { key: string; label: string; count?: number }[];
+  items: { key: string; label: string; count?: number; icon?: React.ReactNode }[];
   activeKey: string;
   onChange: (key: string) => void;
 }> = ({ items, activeKey, onChange }) => (
@@ -32,14 +54,22 @@ export const AdminTabs: React.FC<{
             key={item.key}
             type="button"
             onClick={() => onChange(item.key)}
-            className={`relative px-3 py-2.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+            className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
               active ? 'text-[#F4F4F5]' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
             }`}
           >
+            {item.icon && (
+              <span
+                className={`shrink-0 ${active ? 'text-[#E5484D]' : 'text-[#71717A]'}`}
+                aria-hidden="true"
+              >
+                {item.icon}
+              </span>
+            )}
             <span>{item.label}</span>
             {typeof item.count === 'number' && (
               <span
-                className={`ml-1.5 text-[11px] tabular-nums ${
+                className={`ml-0.5 text-[11px] tabular-nums ${
                   active ? 'text-[#F27E82]' : 'text-[#71717A]'
                 }`}
               >
@@ -59,16 +89,28 @@ export const AdminTabs: React.FC<{
 export const AdminCard: React.FC<{
   title?: string;
   subtitle?: string;
+  icon?: React.ReactNode;
+  iconAccent?: AdminAccent;
   right?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
-}> = ({ title, subtitle, right, children, className = '' }) => (
+}> = ({ title, subtitle, icon, iconAccent = 'neutral', right, children, className = '' }) => (
   <section className={`admin-card p-4 sm:p-5 ${className}`}>
     {(title || right) && (
       <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          {title && <h2 className="text-[14px] font-semibold text-[#F4F4F5] truncate">{title}</h2>}
-          {subtitle && <p className="mt-0.5 text-xs text-[#71717A] leading-relaxed">{subtitle}</p>}
+        <div className="flex items-start gap-2.5 min-w-0">
+          {icon && (
+            <span
+              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0">
+            {title && <h2 className="text-[14px] font-semibold text-[#F4F4F5] truncate">{title}</h2>}
+            {subtitle && <p className="mt-0.5 text-xs text-[#71717A] leading-relaxed">{subtitle}</p>}
+          </div>
         </div>
         {right && <div className="shrink-0">{right}</div>}
       </div>
@@ -81,8 +123,9 @@ export const AdminStatCard: React.FC<{
   label: string;
   value: string | number;
   hint?: string;
-  accent?: 'red' | 'green' | 'amber' | 'neutral';
-}> = ({ label, value, hint, accent = 'neutral' }) => {
+  icon?: React.ReactNode;
+  accent?: AdminAccent;
+}> = ({ label, value, hint, icon, accent = 'neutral' }) => {
   const dotClass =
     accent === 'red'
       ? 'bg-[#E5484D]'
@@ -90,7 +133,9 @@ export const AdminStatCard: React.FC<{
         ? 'bg-[#30A46C]'
         : accent === 'amber'
           ? 'bg-[#E5A000]'
-          : 'bg-[#52525B]';
+          : accent === 'blue'
+            ? 'bg-[#5E9EF5]'
+            : 'bg-[#52525B]';
   const valueClass =
     accent === 'red'
       ? 'text-[#F27E82]'
@@ -98,14 +143,25 @@ export const AdminStatCard: React.FC<{
         ? 'text-[#5DC491]'
         : accent === 'amber'
           ? 'text-[#F0B429]'
-          : 'text-[#F4F4F5]';
+          : accent === 'blue'
+            ? 'text-[#93C5FD]'
+            : 'text-[#F4F4F5]';
   return (
     <div className="admin-card p-4 transition-colors hover:border-[#32323B]">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-[#A1A1AA] truncate">{label}</p>
-        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+        {icon ? (
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${ICON_ACCENT_STYLES[accent]}`}
+            aria-hidden="true"
+          >
+            {icon}
+          </span>
+        ) : (
+          <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+        )}
       </div>
-      <p className={`mt-2.5 text-2xl font-semibold tabular-nums tracking-tight ${valueClass}`}>
+      <p className={`mt-2 text-2xl font-semibold tabular-nums tracking-tight ${valueClass}`}>
         {value}
       </p>
       {hint && <p className="mt-1 text-[11px] text-[#71717A] truncate">{hint}</p>}

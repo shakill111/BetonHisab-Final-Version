@@ -420,7 +420,7 @@ export const AppShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleCreateRealAccount()}
-                className="w-full min-h-[40px] mb-1 flex items-center justify-between gap-2 rounded-xl liquid-neon-btn px-3 py-2 text-[13px] font-semibold tracking-tight"
+                className="w-full min-h-[40px] mb-1 flex items-center justify-between gap-2 liquid-neon-btn px-3 py-2 text-[13px] font-semibold tracking-tight"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -744,7 +744,7 @@ export const AppShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setInstallGuideOpen(false)}
-                  className="w-full min-h-[44px] rounded-xl liquid-neon-btn text-sm font-bold"
+                  className="w-full min-h-[44px] liquid-neon-btn text-sm font-bold"
                 >
                   {t('common.close')}
                 </button>
@@ -927,7 +927,7 @@ export const AppShell: React.FC = () => {
               overlayHistory?.prepareRouteExit();
               setContactSheetOpen(false);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 liquid-neon-btn px-4 py-3 text-sm font-extrabold"
           >
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
             <span>{t('profile.helplinesLink')}</span>
@@ -960,7 +960,7 @@ export const AppShell: React.FC = () => {
               await signOut();
               navigate('/login', { replace: true });
             }}
-            className="min-h-[48px] rounded-2xl liquid-red-btn px-4 text-sm font-extrabold"
+            className="min-h-[48px] liquid-red-btn px-4 text-sm font-extrabold"
           >
             {t('profile.confirmLogoutBtn')}
           </button>
@@ -988,7 +988,7 @@ export const AppShell: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setShareSheetOpen(false)}
-              className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
+              className="min-h-[46px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>WhatsApp</span>

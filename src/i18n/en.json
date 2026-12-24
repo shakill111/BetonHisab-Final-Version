@@ -89,7 +89,13 @@
     "cancelRecovery": "Cancel and return to Login",
     "accountBannedError": "This account has been suspended. Please contact support.",
     "cloudAuthRequiredError": "Cloud authentication is required for real accounts. Please configure Supabase or use Demo Worker mode.",
-    "authSessionExpiredError": "Your session has expired. Please sign in again."
+    "authSessionExpiredError": "Your session has expired. Please sign in again.",
+    "heroLedgerTitle": "Exact 208-Hr Wage Ledger",
+    "heroLedgerDesc": "(Basic Wage ÷ 208) × 2 statutory overtime math",
+    "heroOtTitle": "Attendance, OT & Tiffin",
+    "heroOtDesc": "Daily duty records with automatic monthly totals",
+    "heroLockTitle": "Protected Payslip Records",
+    "heroLockDesc": "Tamper-safe monthly slips & synced work history"
   },
   "demo": {
     "kicker": "Demo Account · Sample Data",

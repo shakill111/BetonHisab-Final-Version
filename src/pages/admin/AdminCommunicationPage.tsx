@@ -1,5 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bell, Eye, FileText, HelpCircle, Pencil, Plus, RefreshCw, Send, Trash2 } from 'lucide-react';
+import {
+  Banknote,
+  Bell,
+  Eye,
+  FilePlus2,
+  FileText,
+  Gavel,
+  HardHat,
+  HeartPulse,
+  HelpCircle,
+  Megaphone,
+  Pencil,
+  PhoneCall,
+  Plus,
+  RefreshCw,
+  Scale,
+  Send,
+  Siren,
+  Trash2,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,6 +55,25 @@ const HELPLINE_CATEGORIES = [
   { value: 'legal_aid', labelEn: 'Legal Aid', labelBn: 'আইনি সহায়তা' },
   { value: 'health', labelEn: 'Health & Welfare', labelBn: 'স্বাস্থ্য ও কল্যাণ' },
 ] as const;
+
+function getHelplineCategoryIcon(category: string) {
+  switch (category) {
+    case 'labor_rights':
+      return { icon: Scale, tone: 'border-[#5E9EF5]/25 bg-[#5E9EF5]/[0.1] text-[#93C5FD]' };
+    case 'wage_dispute':
+      return { icon: Banknote, tone: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]' };
+    case 'safety':
+      return { icon: HardHat, tone: 'border-[#E5A000]/25 bg-[#E5A000]/[0.1] text-[#F0B429]' };
+    case 'emergency':
+      return { icon: Siren, tone: 'border-[#E5484D]/25 bg-[#E5484D]/[0.1] text-[#F27E82]' };
+    case 'legal_aid':
+      return { icon: Gavel, tone: 'border-[#2C2C35] bg-[#1A1A20] text-[#E4E4E7]' };
+    case 'health':
+      return { icon: HeartPulse, tone: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]' };
+    default:
+      return { icon: PhoneCall, tone: 'border-[#2C2C35] bg-[#1A1A20] text-[#A1A1AA]' };
+  }
+}
 
 export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = 'notifications' }) => {
   const { i18n } = useTranslation();
@@ -205,6 +243,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'নোটিফিকেশন ও কনটেন্ট ম্যানেজমেন্ট' : 'Communication & Content'}
+        icon={
+          tab === 'content' ? (
+            <FileText className="h-4.5 w-4.5" />
+          ) : tab === 'helplines' ? (
+            <PhoneCall className="h-4.5 w-4.5" />
+          ) : (
+            <Bell className="h-4.5 w-4.5" />
+          )
+        }
+        iconAccent={tab === 'helplines' ? 'green' : tab === 'content' ? 'blue' : 'red'}
         description={
           isBn
             ? 'ইংরেজি ও বাংলায় প্ল্যাটফর্ম ঘোষণা, নীতিমালা/FAQ CMS এবং সরকারি হেল্পলাইন পরিচালনা।'
@@ -226,9 +274,9 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
       <AdminTabs
         items={[
-          { key: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications', count: tab === 'notifications' ? notifications.length : undefined },
-          { key: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ', count: tab === 'content' ? contents.length : undefined },
-          { key: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines', count: tab === 'helplines' ? helplines.length : undefined },
+          { key: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications', count: tab === 'notifications' ? notifications.length : undefined, icon: <Bell className="h-3.5 w-3.5" /> },
+          { key: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ', count: tab === 'content' ? contents.length : undefined, icon: <FileText className="h-3.5 w-3.5" /> },
+          { key: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines', count: tab === 'helplines' ? helplines.length : undefined, icon: <HelpCircle className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
         onChange={(k) => setTab(k as CommMode)}
@@ -238,7 +286,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         <AdminCard><AdminLoadingRows rows={5} /></AdminCard>
       ) : tab === 'notifications' ? (
         <div className="space-y-4">
-          <AdminCard title={isBn ? 'নতুন গ্লোবাল ঘোষণা তৈরি করুন' : 'Create Global Announcement'}>
+          <AdminCard
+            title={isBn ? 'নতুন গ্লোবাল ঘোষণা তৈরি করুন' : 'Create Global Announcement'}
+            icon={<Megaphone className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <input className="admin-input" placeholder="Title (English)" value={notifForm.title} onChange={(e) => setNotifForm((p) => ({ ...p, title: e.target.value }))} />
               <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={notifForm.title_bn} onChange={(e) => setNotifForm((p) => ({ ...p, title_bn: e.target.value }))} />
@@ -283,7 +335,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             )}
           </AdminCard>
 
-          <AdminCard title={`${isBn ? 'প্রকাশিত ঘোষণা' : 'Announcement History'} (${notifications.length})`}>
+          <AdminCard
+            title={`${isBn ? 'প্রকাশিত ঘোষণা' : 'Announcement History'} (${notifications.length})`}
+            icon={<Bell className="h-3.5 w-3.5" />}
+            iconAccent="amber"
+          >
             {notifications.length === 0 ? (
               <AdminEmptyState
                 icon={<Bell className="h-4 w-4" />}
@@ -315,7 +371,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         </div>
       ) : tab === 'content' ? (
         <div className="space-y-4">
-          <AdminCard title={contentForm.id ? (isBn ? 'কনটেন্ট সম্পাদনা' : 'Edit Content Item') : (isBn ? 'নতুন কনটেন্ট যোগ করুন' : 'Create Content Item')}>
+          <AdminCard
+            title={contentForm.id ? (isBn ? 'কনটেন্ট সম্পাদনা' : 'Edit Content Item') : (isBn ? 'নতুন কনটেন্ট যোগ করুন' : 'Create Content Item')}
+            icon={contentForm.id ? <Pencil className="h-3.5 w-3.5" /> : <FilePlus2 className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <form onSubmit={handleSaveContent} className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <input className="admin-input font-mono" placeholder="slug (e.g. privacy-policy)" value={contentForm.slug} onChange={(e) => setContentForm((p) => ({ ...p, slug: e.target.value }))} />
               <select className="admin-input" value={contentForm.content_type} onChange={(e) => setContentForm((p) => ({ ...p, content_type: e.target.value as ContentItemType }))}>
@@ -350,7 +410,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             </form>
           </AdminCard>
 
-          <AdminCard title={`${isBn ? 'CMS তালিকা' : 'CMS Items'} (${contents.length})`}>
+          <AdminCard
+            title={`${isBn ? 'CMS তালিকা' : 'CMS Items'} (${contents.length})`}
+            icon={<FileText className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
             {contents.length === 0 ? (
               <AdminEmptyState icon={<FileText className="h-4 w-4" />} title={isBn ? 'কোনো CMS এন্ট্রি নেই' : 'No CMS entries yet'} description={isBn ? 'উপর থেকে নীতিমালা, FAQ বা সহায়তা কনটেন্ট তৈরি করুন।' : 'Create Privacy Policy, FAQ, Help, or bilingual announcement entries above.'} />
             ) : (
@@ -405,7 +469,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         </div>
       ) : (
         <div className="space-y-4">
-          <AdminCard title={helplineForm.id ? (isBn ? 'হেল্পলাইন সম্পাদনা' : 'Edit Official Helpline') : (isBn ? 'নতুন হেল্পলাইন যোগ করুন' : 'Add Official Helpline')}>
+          <AdminCard
+            title={helplineForm.id ? (isBn ? 'হেল্পলাইন সম্পাদনা' : 'Edit Official Helpline') : (isBn ? 'নতুন হেল্পলাইন যোগ করুন' : 'Add Official Helpline')}
+            icon={helplineForm.id ? <Pencil className="h-3.5 w-3.5" /> : <PhoneCall className="h-3.5 w-3.5" />}
+            iconAccent="green"
+          >
             <form onSubmit={handleSaveHelpline} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <input className="admin-input" placeholder="Title (EN)" value={helplineForm.title} onChange={(e) => setHelplineForm((p) => ({ ...p, title: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={helplineForm.title_bn} onChange={(e) => setHelplineForm((p) => ({ ...p, title_bn: e.target.value }))} />
@@ -430,16 +498,31 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               </div>
             </form>
           </AdminCard>
-          <AdminCard title={`${isBn ? 'হেল্পলাইন তালিকা' : 'Helplines'} (${helplines.length})`}>
+          <AdminCard
+            title={`${isBn ? 'হেল্পলাইন তালিকা' : 'Helplines'} (${helplines.length})`}
+            icon={<HelpCircle className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
             {helplines.length === 0 ? (
               <AdminEmptyState icon={<HelpCircle className="h-4 w-4" />} title={isBn ? 'কোনো হেল্পলাইন নেই' : 'No helplines in database'} description={isBn ? 'উপর থেকে যাচাইকৃত সরকারি হেল্পলাইন যোগ করুন।' : 'Add verified Bangladesh worker helplines above.'} />
             ) : (
               <div className="divide-y divide-[#232329]">
-                {helplines.map((h) => (
+                {helplines.map((h) => {
+                  const catMeta = getHelplineCategoryIcon(h.category);
+                  const CatIcon = catMeta.icon;
+                  return (
                   <div key={h.id} className="py-3 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.title}</p>
-                      <p className="text-xs text-[#71717A] tabular-nums">{h.number} · {h.category}</p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border ${catMeta.tone}`}
+                        aria-hidden="true"
+                      >
+                        <CatIcon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.title}</p>
+                        <p className="text-xs text-[#71717A] tabular-nums">{h.number} · {h.category}</p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -468,7 +551,8 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </AdminCard>

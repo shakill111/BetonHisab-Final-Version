@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { KeyRound, LogOut, RefreshCw, ShieldAlert, UserPlus } from 'lucide-react';
+import {
+  BadgeCheck,
+  Hash,
+  KeyRound,
+  LogOut,
+  Mail,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  UserCircle,
+  UserCog,
+  UserPlus,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -157,6 +169,8 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'অ্যাডমিন অ্যাকাউন্ট ও অ্যাক্সেস' : 'Admin Account & Access'}
+        icon={<UserCog className="h-4.5 w-4.5" />}
+        iconAccent="red"
         description={
           isBn
             ? 'অ্যাডমিন প্রোফাইল, RBAC রোল ব্যবস্থাপনা, পাসওয়ার্ড পরিবর্তন ও সেশন নিয়ন্ত্রণ।'
@@ -170,27 +184,40 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
 
       <AdminTabs
         items={[
-          { key: 'profile', label: isBn ? 'প্রোফাইল' : 'Profile' },
-          ...(can('manage_admin_roles') ? [{ key: 'access', label: isBn ? 'অ্যাডমিন অ্যাক্সেস' : 'RBAC Roles', count: roles.length || undefined }] : []),
-          { key: 'security', label: isBn ? 'পাসওয়ার্ড ও সেশন' : 'Password & Security' },
+          { key: 'profile', label: isBn ? 'প্রোফাইল' : 'Profile', icon: <UserCircle className="h-3.5 w-3.5" /> },
+          ...(can('manage_admin_roles') ? [{ key: 'access', label: isBn ? 'অ্যাডমিন অ্যাক্সেস' : 'RBAC Roles', count: roles.length || undefined, icon: <ShieldAlert className="h-3.5 w-3.5" /> }] : []),
+          { key: 'security', label: isBn ? 'পাসওয়ার্ড ও সেশন' : 'Password & Security', icon: <KeyRound className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
         onChange={(k) => setTab(k as AccountTab)}
       />
 
       {tab === 'profile' ? (
-        <AdminCard title={isBn ? 'বর্তমান অ্যাডমিন পরিচয়' : 'Current Admin Session'}>
+        <AdminCard
+          title={isBn ? 'বর্তমান অ্যাডমিন পরিচয়' : 'Current Admin Session'}
+          icon={<BadgeCheck className="h-3.5 w-3.5" />}
+          iconAccent="green"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
             <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A]">{isBn ? 'ইমেইল' : 'Email'}</p>
+              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
+                <Mail className="h-3 w-3" aria-hidden="true" />
+                <span>{isBn ? 'ইমেইল' : 'Email'}</span>
+              </p>
               <p className="mt-1 font-medium text-[#F4F4F5] truncate">{email || '—'}</p>
             </div>
             <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A]">{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</p>
+              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
+                <Shield className="h-3 w-3 text-[#E5484D]" aria-hidden="true" />
+                <span>{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</span>
+              </p>
               <p className="mt-1 font-medium text-[#F27E82]">{getAdminRoleLabel(adminRole, isBn)}</p>
             </div>
             <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A]">User UUID</p>
+              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
+                <Hash className="h-3 w-3" aria-hidden="true" />
+                <span>User UUID</span>
+              </p>
               <p className="mt-1 font-mono text-xs text-[#A1A1AA] truncate">{userId || '—'}</p>
             </div>
           </div>
@@ -208,7 +235,11 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
       ) : tab === 'access' ? (
         <div className="space-y-4">
           {rolesError && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={rolesError} />}
-          <AdminCard title={isBn ? 'অ্যাডমিন রোল নির্ধারণ (Super Admin)' : 'Assign Admin Role (Super Admin Only)'}>
+          <AdminCard
+            title={isBn ? 'অ্যাডমিন রোল নির্ধারণ (Super Admin)' : 'Assign Admin Role (Super Admin Only)'}
+            icon={<UserPlus className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <p className="text-xs text-[#71717A] mb-3 leading-relaxed">
               {isBn
                 ? 'ব্যবহারকারীর অ্যাকাউন্টটি আগে Supabase Auth-এ নিবন্ধিত থাকতে হবে। এখানে কখনোই পাসওয়ার্ড সংরক্ষণ করা হয় না।'
@@ -231,6 +262,8 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
 
           <AdminCard
             title={`${isBn ? 'অনুমোদিত অ্যাডমিনবৃন্দ' : 'Authorized Admins'} (${roles.length})`}
+            icon={<Shield className="h-3.5 w-3.5" />}
+            iconAccent="blue"
             right={
               <button type="button" onClick={() => void loadRoles()} className="admin-secondary-btn p-1.5">
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingRoles ? 'animate-spin' : ''}`} />
@@ -289,7 +322,11 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <AdminCard title={isBn ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Admin Password'}>
+          <AdminCard
+            title={isBn ? 'পাসওয়ার্ড পরিবর্তন' : 'Change Admin Password'}
+            icon={<KeyRound className="h-3.5 w-3.5" />}
+            iconAccent="amber"
+          >
             <form onSubmit={handlePasswordChange} className="space-y-3">
               <input
                 type="password"
@@ -323,7 +360,11 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             </form>
           </AdminCard>
 
-          <AdminCard title={isBn ? 'সেশন ও পুনরুদ্ধার' : 'Sessions & Recovery'}>
+          <AdminCard
+            title={isBn ? 'সেশন ও পুনরুদ্ধার' : 'Sessions & Recovery'}
+            icon={<ShieldAlert className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
             <div className="space-y-2.5">
               <button
                 type="button"
@@ -334,9 +375,10 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                   if (res.ok) toast.success(isBn ? 'রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে।' : 'Recovery email sent to your admin inbox.');
                   else toast.error(res.error ?? (isBn ? 'ইমেইল পাঠানো ব্যর্থ।' : 'Failed to send reset email.'));
                 }}
-                className="admin-secondary-btn w-full px-3.5 py-2.5 text-[13px] font-medium text-left"
+                className="admin-secondary-btn w-full px-3.5 py-2.5 text-[13px] font-medium text-left flex items-center gap-2"
               >
-                {isBn ? `পাসওয়ার্ড রিসেট ইমেইল পাঠান (${email})` : `Send Password Reset Email (${email})`}
+                <Mail className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                <span className="truncate">{isBn ? `পাসওয়ার্ড রিসেট ইমেইল পাঠান (${email})` : `Send Password Reset Email (${email})`}</span>
               </button>
               <button
                 type="button"

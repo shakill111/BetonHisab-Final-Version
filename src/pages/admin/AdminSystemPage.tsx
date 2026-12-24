@@ -1,5 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Download, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardList,
+  Database,
+  Download,
+  Gauge,
+  KeyRound,
+  RefreshCw,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Wifi,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   AdminCard,
@@ -118,6 +133,18 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'সিস্টেম স্বাস্থ্য, নিরাপত্তা ও অডিট লগ' : 'System Health & Audit Logs'}
+        icon={
+          tab === 'database' ? (
+            <Database className="h-4.5 w-4.5" />
+          ) : tab === 'security' ? (
+            <Shield className="h-4.5 w-4.5" />
+          ) : tab === 'audit' ? (
+            <ClipboardList className="h-4.5 w-4.5" />
+          ) : (
+            <Activity className="h-4.5 w-4.5" />
+          )
+        }
+        iconAccent={tab === 'security' ? 'green' : tab === 'database' ? 'blue' : 'red'}
         description={
           isBn
             ? 'সরাসরি Supabase সংযোগ পরীক্ষা, টেবিল স্ট্যাটাস এবং অপরিবর্তনীয় অ্যাডমিন অডিট লগ।'
@@ -137,11 +164,11 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
 
       <AdminTabs
         items={[
-          { key: 'health', label: isBn ? 'সিস্টেম স্বাস্থ্য' : 'Health' },
-          { key: 'database', label: isBn ? 'ডাটাবেস টেবিল' : 'Database', count: totalTables || undefined },
-          { key: 'security', label: isBn ? 'নিরাপত্তা' : 'Security' },
+          { key: 'health', label: isBn ? 'সিস্টেম স্বাস্থ্য' : 'Health', icon: <Activity className="h-3.5 w-3.5" /> },
+          { key: 'database', label: isBn ? 'ডাটাবেস টেবিল' : 'Database', count: totalTables || undefined, icon: <Database className="h-3.5 w-3.5" /> },
+          { key: 'security', label: isBn ? 'নিরাপত্তা' : 'Security', icon: <Shield className="h-3.5 w-3.5" /> },
           ...(can('view_audit_logs')
-            ? [{ key: 'audit', label: isBn ? 'অডিট লগ' : 'Audit Logs', count: auditLogs.length || undefined }]
+            ? [{ key: 'audit', label: isBn ? 'অডিট লগ' : 'Audit Logs', count: auditLogs.length || undefined, icon: <ClipboardList className="h-3.5 w-3.5" /> }]
             : []),
         ]}
         activeKey={tab}
@@ -156,18 +183,27 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             <AdminStatCard
               label="Supabase Connection"
               value={health?.connected ? 'Connected' : 'Unavailable'}
+              icon={<Wifi className="h-3.5 w-3.5" />}
               accent={health?.connected ? 'green' : 'red'}
             />
             <AdminStatCard
               label="Auth Service"
               value={health?.authReachable ? 'Reachable' : 'Unavailable'}
+              icon={<KeyRound className="h-3.5 w-3.5" />}
               accent={health?.authReachable ? 'green' : 'red'}
             />
             <AdminStatCard
               label="Round-Trip Latency"
               value={health?.latencyMs !== null && health?.latencyMs !== undefined ? `${health.latencyMs} ms` : '—'}
+              icon={<Gauge className="h-3.5 w-3.5" />}
+              accent="blue"
             />
-            <AdminStatCard label="PWA Service Worker" value={swStatus} />
+            <AdminStatCard
+              label="PWA Service Worker"
+              value={swStatus}
+              icon={<Smartphone className="h-3.5 w-3.5" />}
+              accent="neutral"
+            />
           </div>
 
           {errorLogsErr && (
@@ -178,7 +214,11 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             />
           )}
 
-          <AdminCard title={`${isBn ? 'সাম্প্রতিক ক্লায়েন্ট এরর লগ' : 'Recent Client Error Logs'} (${errorLogs.length})`}>
+          <AdminCard
+            title={`${isBn ? 'সাম্প্রতিক ক্লায়েন্ট এরর লগ' : 'Recent Client Error Logs'} (${errorLogs.length})`}
+            icon={<AlertTriangle className="h-3.5 w-3.5" />}
+            iconAccent="amber"
+          >
             {errorLogs.length === 0 ? (
               <p className="text-xs text-[#71717A] py-8 text-center">
                 {errorLogsErr
@@ -201,6 +241,8 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         <AdminCard
           title={isBn ? 'টেবিল অ্যাক্সেস ম্যাট্রিক্স' : 'Table Reachability Matrix'}
           subtitle={`${accessibleTables}/${totalTables} ${isBn ? 'টেবিল অ্যাক্সেসযোগ্য' : 'monitored tables accessible'}`}
+          icon={<Database className="h-3.5 w-3.5" />}
+          iconAccent="blue"
         >
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[640px] text-left text-[13px] border-collapse">
@@ -237,6 +279,8 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         <AdminCard
           title={isBn ? 'লাইভ নিরাপত্তা ও কনফিগারেশন যাচাই' : 'Live Security & Integrity Checks'}
           subtitle={health?.checkedAt ? `${isBn ? 'সর্বশেষ পরীক্ষা:' : 'Checked:'} ${new Date(health.checkedAt).toLocaleString()}` : undefined}
+          icon={<ShieldCheck className="h-3.5 w-3.5" />}
+          iconAccent="green"
         >
           <div className="divide-y divide-[#232329]">
             {liveChecks.map((check) => (
@@ -267,6 +311,8 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           )}
           <AdminCard
             title={`${isBn ? 'অডিট লগ' : 'Audit Logs'} (${auditLogs.length})`}
+            icon={<ClipboardList className="h-3.5 w-3.5" />}
+            iconAccent="red"
             right={
               auditLogs.length > 0 ? (
                 <button

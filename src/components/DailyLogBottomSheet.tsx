@@ -2247,7 +2247,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={handleSave}
-                  className="w-full min-h-[54px] rounded-2xl liquid-neon-btn text-[15px] font-extrabold disabled:opacity-50"
+                  className="w-full min-h-[54px] liquid-neon-btn text-[15px] font-extrabold disabled:opacity-50"
                 >
                   {t('dailyLog.saveDailyLog')}
                 </button>

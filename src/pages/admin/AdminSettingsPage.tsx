@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, RotateCcw, Save } from 'lucide-react';
+import {
+  AlertTriangle,
+  MailCheck,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Settings,
+  ToggleLeft,
+  UserCog,
+  UserPlus,
+  Wrench,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -126,6 +138,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'অ্যাপ্লিকেশন সেটিংস' : 'Application Settings'}
+        icon={<Settings className="h-4.5 w-4.5" />}
+        iconAccent="red"
         description={
           isBn
             ? 'সাধারণ কনফিগারেশন, ব্র্যান্ডিং, ফিচার কন্ট্রোল, নিবন্ধন ও রক্ষণাবেক্ষণ মোড।'
@@ -153,11 +167,11 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
       <AdminTabs
         items={[
-          { key: 'general', label: isBn ? 'সাধারণ' : 'General' },
-          { key: 'branding', label: isBn ? 'ব্র্যান্ডিং' : 'Branding' },
-          { key: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features', count: flags.length || undefined },
-          { key: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration' },
-          { key: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance' },
+          { key: 'general', label: isBn ? 'সাধারণ' : 'General', icon: <Settings className="h-3.5 w-3.5" /> },
+          { key: 'branding', label: isBn ? 'ব্র্যান্ডিং' : 'Branding', icon: <Palette className="h-3.5 w-3.5" /> },
+          { key: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features', count: flags.length || undefined, icon: <ToggleLeft className="h-3.5 w-3.5" /> },
+          { key: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration', icon: <UserCog className="h-3.5 w-3.5" /> },
+          { key: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance', icon: <Wrench className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
         onChange={(k) => setTab(k as SettingsTab)}
@@ -170,6 +184,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       ) : tab === 'features' ? (
         <AdminCard
           title={isBn ? 'ফিচার ফ্ল্যাগস' : 'Feature Controls'}
+          icon={<ToggleLeft className="h-3.5 w-3.5" />}
+          iconAccent="blue"
           subtitle={
             isBn
               ? 'কোনো ফিচার বন্ধ করলেও পুরনো ডেটা মুছে যাবে না বা হিসাব নষ্ট হবে না।'
@@ -199,6 +215,18 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       ) : (
         <AdminCard
           title={tabTitles[tab]}
+          icon={
+            tab === 'branding' ? (
+              <Palette className="h-3.5 w-3.5" />
+            ) : tab === 'registration' ? (
+              <UserCog className="h-3.5 w-3.5" />
+            ) : tab === 'maintenance' ? (
+              <Wrench className="h-3.5 w-3.5" />
+            ) : (
+              <Settings className="h-3.5 w-3.5" />
+            )
+          }
+          iconAccent={tab === 'maintenance' ? 'amber' : tab === 'branding' ? 'blue' : 'red'}
           subtitle={
             lastUpdated
               ? `${isBn ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${new Date(lastUpdated).toLocaleString()}`
@@ -297,16 +325,22 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             {tab === 'registration' && (
               <>
                 <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
-                  <div>
-                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
-                    <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <UserPlus className="h-4 w-4 shrink-0 mt-0.5 text-[#5DC491]" aria-hidden="true" />
+                    <div>
+                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
+                      <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                    </div>
                   </div>
                   <AdminToggle checked={Boolean(draft.signup_enabled)} onChange={(v) => updateField('signup_enabled', v)} />
                 </div>
                 <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
-                  <div>
-                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
-                    <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <MailCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#93C5FD]" aria-hidden="true" />
+                    <div>
+                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
+                      <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                    </div>
                   </div>
                   <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
                 </div>
@@ -330,13 +364,16 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             {tab === 'maintenance' && (
               <>
                 <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#E5484D]/30 bg-[#E5484D]/[0.07] px-4 py-3.5">
-                  <div>
-                    <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
-                    <p className="text-xs text-[#F27E82] mt-0.5 leading-relaxed">
-                      {isBn
-                        ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
-                        : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
-                    </p>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F27E82]" aria-hidden="true" />
+                    <div>
+                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
+                      <p className="text-xs text-[#F27E82] mt-0.5 leading-relaxed">
+                        {isBn
+                          ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
+                          : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
+                      </p>
+                    </div>
                   </div>
                   <AdminToggle checked={Boolean(draft.enabled)} onChange={(v) => updateField('enabled', v)} />
                 </div>

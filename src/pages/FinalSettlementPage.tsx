@@ -1418,7 +1418,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(2);
                 }}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1832,7 +1832,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(3);
                 }}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2319,7 +2319,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(4);
                 }}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 liquid-neon-btn px-4 py-2 text-xs font-extrabold whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

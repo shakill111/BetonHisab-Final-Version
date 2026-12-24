@@ -221,7 +221,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleDownloadPdf}
             disabled={downloadingPdf}
-            className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
+            className="min-h-[44px] px-4 liquid-neon-btn text-[13px] sm:text-sm font-extrabold inline-flex items-center gap-2 disabled:opacity-60"
           >
             {downloadingPdf ? (
               <>
@@ -982,7 +982,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             type="button"
             onClick={handleLockClick}
             disabled={savingSlip}
-            className="w-full min-h-[50px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[50px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <FileCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('salary.generatePayslipBtn')}</span>

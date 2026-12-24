@@ -122,7 +122,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
           type="button"
           disabled={switching}
           onClick={() => void handleGoToAuth('signup')}
-          className="min-h-[44px] min-w-0 rounded-xl liquid-neon-btn px-2.5 sm:px-4 py-2 text-[11px] sm:text-[13px] font-bold leading-tight inline-flex items-center justify-center gap-1.5 text-center"
+          className="min-h-[44px] min-w-0 liquid-neon-btn px-2.5 sm:px-4 py-2 text-[11px] sm:text-[13px] font-bold leading-tight inline-flex items-center justify-center gap-1.5 text-center"
         >
           <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">{t('demo.signUpCta')}</span>

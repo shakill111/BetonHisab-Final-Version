@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Megaphone, Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Megaphone, Pencil, Plus, PlusCircle, RefreshCw, Save, SlidersHorizontal, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -161,6 +161,8 @@ export const AdminAdsPage: React.FC = () => {
     <div className="space-y-5">
       <AdminPageHeader
         title={isBn ? 'বিজ্ঞাপন ও প্লেসমেন্ট' : 'Advertisement Management'}
+        icon={<Megaphone className="h-4.5 w-4.5" />}
+        iconAccent="red"
         description={
           isBn
             ? 'সক্রিয় না করা পর্যন্ত অ্যাপে কোনো অবাঞ্ছিত বিজ্ঞাপন দেখানো হবে না।'
@@ -180,7 +182,11 @@ export const AdminAdsPage: React.FC = () => {
 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'বিজ্ঞপ্তি' : 'Notice'} message={errorMsg} />}
 
-      <AdminCard title={isBn ? 'গ্লোবাল বিজ্ঞাপন নীতিমালা' : 'Global Advertisement Policy'}>
+      <AdminCard
+        title={isBn ? 'গ্লোবাল বিজ্ঞাপন নীতিমালা' : 'Global Advertisement Policy'}
+        icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
+        iconAccent="amber"
+      >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -232,7 +238,11 @@ export const AdminAdsPage: React.FC = () => {
         </div>
       </AdminCard>
 
-      <AdminCard title={form.id ? (isBn ? 'প্লেসমেন্ট সম্পাদনা' : 'Edit Ad Placement') : (isBn ? 'নতুন প্লেসমেন্ট যোগ করুন' : 'Create Ad Placement')}>
+      <AdminCard
+        title={form.id ? (isBn ? 'প্লেসমেন্ট সম্পাদনা' : 'Edit Ad Placement') : (isBn ? 'নতুন প্লেসমেন্ট যোগ করুন' : 'Create Ad Placement')}
+        icon={form.id ? <Pencil className="h-3.5 w-3.5" /> : <PlusCircle className="h-3.5 w-3.5" />}
+        iconAccent="red"
+      >
         <form onSubmit={handleSaveAd} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <input className="admin-input" placeholder={isBn ? 'শিরোনাম' : 'Title'} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
           <input className="admin-input" placeholder="Target URL (/info or https://...)" value={form.target_url} onChange={(e) => setForm((p) => ({ ...p, target_url: e.target.value }))} />
@@ -267,7 +277,11 @@ export const AdminAdsPage: React.FC = () => {
         </form>
       </AdminCard>
 
-      <AdminCard title={`${isBn ? 'প্লেসমেন্ট তালিকা' : 'Placements'} (${ads.length})`}>
+      <AdminCard
+        title={`${isBn ? 'প্লেসমেন্ট তালিকা' : 'Placements'} (${ads.length})`}
+        icon={<Megaphone className="h-3.5 w-3.5" />}
+        iconAccent="blue"
+      >
         {loading ? (
           <AdminLoadingRows rows={4} />
         ) : ads.length === 0 ? (

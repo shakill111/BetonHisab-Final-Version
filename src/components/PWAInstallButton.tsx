@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold"
+        className="w-full min-h-[46px] flex items-center justify-center gap-2 liquid-neon-btn px-4 py-2.5 text-sm font-extrabold"
       >
         <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="whitespace-nowrap">{t('profile.installApp')}</span>
@@ -39,7 +39,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl glossy-subcard px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-colors"
+          className="w-full min-h-[46px] flex items-center justify-center gap-2 app-btn-secondary px-4 py-2.5 text-sm font-semibold"
         >
           <Smartphone className="w-4 h-4 shrink-0 text-accent-neon" aria-hidden="true" />
           <span className="whitespace-nowrap">{t('profile.installIos')}</span>
@@ -66,7 +66,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 py-2.5 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-colors"
+                className="mt-5 w-full min-h-[46px] app-btn-dark py-2.5 text-sm font-extrabold"
               >
                 {t('common.close')}
               </button>

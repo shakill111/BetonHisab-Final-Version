@@ -145,7 +145,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
 
           <button
             type="submit"
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {t('holidayComp.saveTargetBtn')}
           </button>

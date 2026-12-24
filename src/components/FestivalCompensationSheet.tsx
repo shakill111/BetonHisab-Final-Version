@@ -1006,7 +1006,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
+            className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold disabled:opacity-60"
           >
             {saving ? t('festivalComp.savingBtn') : t('festivalComp.saveBtn')}
           </button>

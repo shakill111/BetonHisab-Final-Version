@@ -1454,7 +1454,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleNext}
-                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <span>{t('onboarding.nextBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1464,7 +1464,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleFinish}
-                className="flex-1 min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
+                className="flex-1 min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.finishBtn')}</span>

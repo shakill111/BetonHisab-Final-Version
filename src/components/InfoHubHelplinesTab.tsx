@@ -88,7 +88,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCall(item.number)}
-                  className="flex-1 min-h-[44px] rounded-2xl liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="flex-1 min-h-[44px] liquid-neon-btn px-4 py-2.5 text-sm font-extrabold flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{t('helplines.callNow')}</span>

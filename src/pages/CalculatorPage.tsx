@@ -1199,7 +1199,7 @@ export const CalculatorPage: React.FC = () => {
                 type="button"
                 disabled={savingToday || !dailyValidation.valid}
                 onClick={handleSaveToday}
-                className="relative z-10 w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
+                className="relative z-10 w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('calculator.saveTodayBtn')}</span>

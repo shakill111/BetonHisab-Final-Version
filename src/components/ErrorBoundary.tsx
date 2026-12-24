@@ -79,7 +79,7 @@ export class ErrorBoundary extends React.Component<
               onClick={() => {
                 void this.handleReload();
               }}
-              className="min-h-[46px] rounded-2xl liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              className="min-h-[46px] liquid-neon-btn px-4 text-sm font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>{reloadLabel}</span>

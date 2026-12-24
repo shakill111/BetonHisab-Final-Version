@@ -1096,7 +1096,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewLeaveSheet}
-              className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.requestLeave')}</span>
@@ -1106,7 +1106,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewHolidaySheet}
-              className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addHoliday')}</span>
@@ -1116,7 +1116,7 @@ export const LeavesPage: React.FC = () => {
             <button
               type="button"
               onClick={openNewCustomRuleSheet}
-              className="min-h-[44px] px-4 rounded-2xl liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
+              className="min-h-[44px] px-4 liquid-neon-btn text-sm font-extrabold flex items-center gap-1.5 shrink-0"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="whitespace-nowrap">{t('leaves.addCustomRule')}</span>
@@ -2129,7 +2129,7 @@ export const LeavesPage: React.FC = () => {
               type="button"
               disabled={busy}
               onClick={handleSavePolicy}
-              className="min-h-[44px] px-5 rounded-2xl liquid-neon-btn text-sm font-extrabold"
+              className="min-h-[44px] px-5 liquid-neon-btn text-sm font-extrabold"
             >
               {t('leaves.savePolicyBtn')}
             </button>
@@ -2221,7 +2221,7 @@ export const LeavesPage: React.FC = () => {
                               setBusy(false);
                             }
                           }}
-                          className="min-h-[34px] px-3 rounded-xl liquid-neon-btn text-[11px] font-extrabold shrink-0"
+                          className="min-h-[34px] px-3 liquid-neon-btn text-[11px] font-extrabold shrink-0"
                         >
                           {t('leaves.yearTransitionApplyBtn')}
                         </button>
@@ -2245,7 +2245,7 @@ export const LeavesPage: React.FC = () => {
                   setAdjError('');
                   setAdjSheetOpen(true);
                 }}
-                className="min-h-[38px] px-3 rounded-xl liquid-neon-btn text-xs font-extrabold inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 liquid-neon-btn text-xs font-extrabold inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 {t('leaves.addAdjustment')}
@@ -2538,7 +2538,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
+            className="w-full min-h-[48px] liquid-neon-btn px-4 py-3 text-[15px] font-extrabold"
           >
             {editingLeave ? t('leaves.updateLeaveBtn') : t('leaves.submitRequest')}
           </button>
@@ -2689,7 +2689,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="w-full min-h-[48px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+            className="w-full min-h-[48px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveHolidayBtn')}
           </button>
@@ -2795,7 +2795,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="w-full min-h-[46px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveAdjustmentBtn')}
           </button>
@@ -2955,7 +2955,7 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="w-full min-h-[46px] rounded-2xl liquid-neon-btn text-sm font-extrabold"
+            className="w-full min-h-[46px] liquid-neon-btn text-sm font-extrabold"
           >
             {t('leaves.saveRuleBtn')}
           </button>
