@@ -55,7 +55,7 @@ export const PWAInstallButton: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl glossy-card p-6"
+              className="w-full max-w-sm rounded-card glossy-card p-6"
             >
               <h3 className="text-lg font-extrabold text-[var(--text-primary)]">{t('common.installIosTitle')}</h3>
               <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">

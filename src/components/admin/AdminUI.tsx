@@ -23,7 +23,7 @@ export const AdminPageHeader: React.FC<{
     <div className="flex items-start gap-3 min-w-0">
       {icon && (
         <span
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[iconAccent]}`}
           aria-hidden="true"
         >
           {icon}
@@ -101,7 +101,7 @@ export const AdminCard: React.FC<{
         <div className="flex items-start gap-2.5 min-w-0">
           {icon && (
             <span
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[iconAccent]}`}
               aria-hidden="true"
             >
               {icon}
@@ -152,7 +152,7 @@ export const AdminStatCard: React.FC<{
         <p className="text-xs font-medium text-[#A1A1AA] truncate">{label}</p>
         {icon ? (
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border ${ICON_ACCENT_STYLES[accent]}`}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[accent]}`}
             aria-hidden="true"
           >
             {icon}
@@ -194,7 +194,7 @@ export const AdminErrorBanner: React.FC<{
           : AlertTriangle;
 
   return (
-    <div className={`rounded-lg border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 ${styles}`}>
+    <div className={`rounded-[var(--admin-radius-control)] border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 ${styles}`}>
       <div className="flex items-start gap-2.5 flex-1 min-w-0">
         <Icon className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
         <div className="min-w-0">
@@ -213,8 +213,8 @@ export const AdminEmptyState: React.FC<{
   description: string;
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
-  <div className="rounded-lg border border-dashed border-[#2A2A32] bg-[#0F0F12] px-6 py-9 text-center">
-    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[#232329] bg-[#141418] text-[#A1A1AA]">
+  <div className="rounded-[var(--admin-radius-control)] border border-dashed border-[#2A2A32] bg-[#0F0F12] px-6 py-9 text-center">
+    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] text-[#A1A1AA]">
       {icon}
     </div>
     <h3 className="text-[13px] font-semibold text-[#F4F4F5]">{title}</h3>
@@ -226,7 +226,7 @@ export const AdminEmptyState: React.FC<{
 export const AdminLoadingRows: React.FC<{ rows?: number }> = ({ rows = 5 }) => (
   <div className="space-y-2 animate-pulse" aria-hidden="true">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-10 rounded-md bg-[#1A1A20]" />
+      <div key={i} className="h-10 rounded-[var(--admin-radius-control)] bg-[#1A1A20]" />
     ))}
   </div>
 );
@@ -312,7 +312,7 @@ export const AdminConfirmDialog: React.FC<{
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 6 }}
             transition={{ duration: 0.14 }}
-            className="relative z-10 w-full max-w-md rounded-xl border border-[#2C2C35] bg-[#141418] p-5 space-y-4"
+            className="relative z-10 w-full max-w-md rounded-[var(--admin-radius-card)] border border-[#2C2C35] bg-[#141418] p-5 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <h2 id="admin-confirm-title" className="text-[15px] font-semibold text-[#F4F4F5]">
@@ -322,7 +322,7 @@ export const AdminConfirmDialog: React.FC<{
                 type="button"
                 onClick={onCancel}
                 aria-label="Close"
-                className="rounded-md p-1 text-[#A1A1AA] hover:bg-[#1C1C22] hover:text-[#F4F4F5]"
+                className="rounded-[var(--admin-radius-control)] p-1 text-[#A1A1AA] hover:bg-[#1C1C22] hover:text-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -353,7 +353,7 @@ export const AdminConfirmDialog: React.FC<{
                 type="button"
                 disabled={busy || (requireReason && !reason.trim())}
                 onClick={() => onConfirm(reason.trim())}
-                className={`rounded-[7px] px-3.5 py-2 text-[13px] font-medium text-white transition-colors whitespace-nowrap disabled:opacity-50 ${
+                className={`rounded-[var(--admin-radius-control)] px-3.5 py-2 text-[13px] font-medium text-white transition-colors whitespace-nowrap disabled:opacity-50 ${
                   danger
                     ? 'bg-[#E5484D] hover:bg-[#EE5B60]'
                     : 'bg-[#3B82F6] hover:bg-[#2563EB]'

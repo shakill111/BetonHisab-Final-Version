@@ -61,11 +61,11 @@ export const InfoHubHelplinesTab: React.FC = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, delay: idx * 0.03 }}
-              className="rounded-2xl glossy-card p-4 sm:p-5"
+              className="rounded-card glossy-card p-4 sm:p-5"
             >
               <div className="flex items-start gap-3.5">
                 <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${accent}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-card border ${accent}`}
                   aria-hidden="true"
                 >
                   <DeptIcon className="h-5 w-5" />
@@ -96,7 +96,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(item.id, item.number)}
-                  className="min-h-[44px] px-4 rounded-2xl glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
+                  className="min-h-[44px] px-4 rounded-control glossy-subcard text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all whitespace-nowrap"
                 >
                   {copiedId === item.id ? (
                     <>

@@ -120,7 +120,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-2xl sm:mb-4 sm:rounded-2xl glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-sheet sm:mb-4 sm:rounded-sheet glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
               onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}
@@ -147,14 +147,14 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 type="button"
                 onClick={handleDismiss}
                 aria-label={t('pwa.notNowBtn')}
-                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
+                className="flex h-9 w-9 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {showIOSSteps ? (
-              <div className="mt-4 space-y-3 rounded-2xl glossy-subcard p-3.5">
+              <div className="mt-4 space-y-3 rounded-card glossy-subcard p-3.5">
                 <p className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                   <Share className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
                   <span>{t('common.installIosStep1')}</span>
@@ -165,7 +165,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="w-full min-h-[44px] rounded-2xl bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
+                  className="w-full min-h-[44px] rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-sm font-extrabold text-[#B8FF35] hover:border-[#B8FF35] active:scale-95 transition-all"
                 >
                   {t('common.close')}
                 </button>
@@ -175,7 +175,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="min-h-[46px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                  className="min-h-[46px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-sm font-extrabold text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   {t('pwa.notNowBtn')}
                 </button>

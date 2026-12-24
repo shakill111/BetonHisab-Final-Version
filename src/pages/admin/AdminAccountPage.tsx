@@ -199,21 +199,21 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           iconAccent="green"
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
-            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#71717A] flex items-center gap-1.5">
                 <Mail className="h-3 w-3" aria-hidden="true" />
                 <span>{isBn ? 'ইমেইল' : 'Email'}</span>
               </p>
               <p className="mt-1 font-medium text-[#F4F4F5] truncate">{email || '—'}</p>
             </div>
-            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#71717A] flex items-center gap-1.5">
                 <Shield className="h-3 w-3 text-[#E5484D]" aria-hidden="true" />
                 <span>{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</span>
               </p>
               <p className="mt-1 font-medium text-[#F27E82]">{getAdminRoleLabel(adminRole, isBn)}</p>
             </div>
-            <div className="rounded-lg border border-[#232329] bg-[#0F0F12] p-3.5">
+            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#71717A] flex items-center gap-1.5">
                 <Hash className="h-3 w-3" aria-hidden="true" />
                 <span>User UUID</span>
@@ -388,7 +388,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                   if (res.ok) toast.success(isBn ? 'অন্য সব অ্যাডমিন সেশন লগআউট হয়েছে।' : 'All other admin sessions signed out.');
                   else toast.error(res.error ?? (isBn ? 'সেশন বাতিল ব্যর্থ।' : 'Could not revoke other sessions.'));
                 }}
-                className="w-full rounded-[7px] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
+                className="w-full rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2.5 text-[13px] font-medium text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
               >
                 <ShieldAlert className="h-4 w-4 shrink-0" />
                 <span>{isBn ? 'অন্য সব সেশন লগআউট করুন' : 'Sign Out All Other Sessions'}</span>

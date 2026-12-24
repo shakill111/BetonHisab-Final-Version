@@ -754,7 +754,7 @@ export const OnboardingPage: React.FC = () => {
           />
         </div>
 
-        <div className="rounded-2xl glossy-card p-6">
+        <div className="rounded-card glossy-card p-6">
           <AnimatePresence mode="wait" initial={false}>
             {step === 1 && (
               <motion.div
@@ -976,7 +976,7 @@ export const OnboardingPage: React.FC = () => {
                       : activeCategoryScheduleMeta.sourceEn}
                   </p>
                   {activeCategoryScheduleMeta.isDraft && !activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                         {t('profile.draft2026Banner')}
                       </p>
@@ -988,7 +988,7 @@ export const OnboardingPage: React.FC = () => {
                     </div>
                   )}
                   {activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                         {t('profile.unverified2026StaffTitle')}
                       </p>
@@ -1125,7 +1125,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 {isUnverifiedEmployeeContract && (
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                  <div className="rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                     <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                       {t('onboarding.contractCompensationNotice')}
                     </p>
@@ -1328,7 +1328,7 @@ export const OnboardingPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="rounded-2xl glossy-subcard p-4 space-y-2.5 text-sm">
+                <div className="rounded-card glossy-subcard p-4 space-y-2.5 text-sm">
                   <SummaryRow label={t('onboarding.fullName')} value={fullName} />
                   <SummaryRow label={t('onboarding.workerId')} value={workerId} />
                   <SummaryRow
@@ -1442,7 +1442,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="min-h-[48px] px-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[48px] px-4 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -1478,7 +1478,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleBackToLogin}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-control px-2.5 text-xs font-extrabold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backToLoginBtn')}</span>
@@ -1488,7 +1488,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleSkip}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-control px-3 text-xs font-extrabold text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-95 transition-all disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <span>{t('onboarding.skipBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

@@ -29,7 +29,7 @@ export const PrivacyPolicyPage: React.FC = () => {
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm font-extrabold text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-all"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isBn ? 'ফিরে যান' : 'Back to App'}</span>
@@ -40,9 +40,9 @@ export const PrivacyPolicyPage: React.FC = () => {
           </div>
         </header>
 
-        <article className="rounded-2xl glossy-card p-6 sm:p-8 space-y-6">
+        <article className="rounded-card glossy-card p-6 sm:p-8 space-y-6">
           <div className="flex items-start gap-3.5 border-b border-[var(--border-subtle)] pb-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
               <FileLock2 className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
@@ -103,7 +103,7 @@ export const PrivacyPolicyPage: React.FC = () => {
                 ? 'আপনার অ্যাকাউন্ট ও সংরক্ষিত সব ডেটা সম্পূর্ণ মুছে ফেলার অনুরোধ করতে আমাদের সহায়তা ইমেইলে যোগাযোগ করতে পারেন।'
                 : 'You may request full account and saved data deletion at any time by contacting our worker privacy desk.'}
             </p>
-            <div className="mt-3 flex items-center gap-2 rounded-2xl glossy-subcard px-4 py-3 text-sm font-bold text-[var(--text-primary)]">
+            <div className="mt-3 flex items-center gap-2 rounded-card glossy-subcard px-4 py-3 text-sm font-bold text-[var(--text-primary)]">
               <Mail className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
               <span>support@betonhisab.bd</span>
             </div>

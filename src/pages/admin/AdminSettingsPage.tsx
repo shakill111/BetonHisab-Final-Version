@@ -306,7 +306,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 <Field label={isBn ? 'শ্রমিক অ্যাপের প্রাইমারি রঙ' : 'Worker App Accent'}>
                   <div className="flex items-center gap-2">
                     <span
-                      className="h-9 w-9 rounded-md border border-[#232329] shrink-0"
+                      className="h-9 w-9 rounded-[var(--admin-radius-control)] border border-[#232329] shrink-0"
                       style={{ backgroundColor: String(draft.primary_color ?? '#B8FF35') }}
                       aria-hidden="true"
                     />
@@ -324,7 +324,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'registration' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <UserPlus className="h-4 w-4 shrink-0 mt-0.5 text-[#5DC491]" aria-hidden="true" />
                     <div>
@@ -334,7 +334,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   </div>
                   <AdminToggle checked={Boolean(draft.signup_enabled)} onChange={(v) => updateField('signup_enabled', v)} />
                 </div>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <MailCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#93C5FD]" aria-hidden="true" />
                     <div>
@@ -363,7 +363,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'maintenance' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-lg border border-[#E5484D]/30 bg-[#E5484D]/[0.07] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.07] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F27E82]" aria-hidden="true" />
                     <div>

@@ -945,7 +945,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="min-h-[44px] px-3.5 rounded-2xl glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+            className="min-h-[44px] px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] text-[13px] sm:text-sm font-extrabold flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -963,7 +963,7 @@ export const HistoryPage: React.FC = () => {
 
       {/* Previous Days Lock / Unlock Disclaimer Notice */}
       <section
-        className={`relative overflow-hidden rounded-2xl glossy-card p-3.5 sm:p-4 transition-colors ${
+        className={`relative overflow-hidden rounded-card glossy-card p-3.5 sm:p-4 transition-colors ${
           hasAnyUnlock
             ? 'border-[#75E900]/55 ring-1 ring-[#75E900]/30'
             : holdingTarget !== null
@@ -999,7 +999,7 @@ export const HistoryPage: React.FC = () => {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
             <span
-              className={`relative h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+              className={`relative h-10 w-10 rounded-control flex items-center justify-center shrink-0 border transition-colors ${
                 holdingTarget !== null && !isAllPastUnlocked
                   ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
                   : hasAnyUnlock
@@ -1071,7 +1071,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-2xl glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
+                className="hold-unlock-target w-full sm:w-auto min-h-[42px] px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-xs font-extrabold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-95 transition-all"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1100,7 +1100,7 @@ export const HistoryPage: React.FC = () => {
                   }
                   toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
                 }}
-                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-xl bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
                   holdingTarget === 'banner'
                     ? 'border-[#B8FF35] ring-1 ring-[#B8FF35]/60 scale-[0.99]'
                     : 'border-[#FF8A24]/45 hover:border-[#FF8A24]'
@@ -1178,13 +1178,13 @@ export const HistoryPage: React.FC = () => {
       <div className="space-y-4 xl:grid xl:grid-cols-12 xl:gap-5 xl:items-start xl:space-y-0">
         <div className="space-y-4 xl:col-span-5">
           {/* Month Navigator & Summary */}
-          <section className="rounded-2xl glossy-card p-4">
+          <section className="rounded-card glossy-card p-4">
         <div className="flex items-center justify-between gap-1.5">
           <button
             type="button"
             onClick={() => handleShiftMonth(-1)}
             aria-label="Previous month"
-            className="min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -1203,7 +1203,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`min-h-[32px] px-2.5 rounded-xl border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
+              className={`min-h-[32px] px-2.5 rounded-control border text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1 shrink-0 active:scale-95 transition-all ${
                 monthYear !== todayMonth
                   ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -1217,7 +1217,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(1)}
             aria-label="Next month"
-            className="min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-95 transition-transform shrink-0"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -1291,7 +1291,7 @@ export const HistoryPage: React.FC = () => {
                 suppressNextClickRef.current = false;
               }
             }}
-            className="rounded-2xl glossy-card p-4 max-w-xl mx-auto xl:max-w-none w-full overflow-hidden touch-pan-y select-none"
+            className="rounded-card glossy-card p-4 max-w-xl mx-auto xl:max-w-none w-full overflow-hidden touch-pan-y select-none"
           >
         <div className="grid grid-cols-7 gap-1.5 mb-2">
           {weekdayHeaders.map((w) => (
@@ -1458,7 +1458,7 @@ export const HistoryPage: React.FC = () => {
                     ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
                     : `Inspect daily log for ${isoDate}`
                 }
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-xl border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
                     : isToday && todayPulse
@@ -1623,51 +1623,51 @@ export const HistoryPage: React.FC = () => {
         {/* Compact Calendar State Legend */}
         <div className="mt-2 pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] sm:text-[11px] font-semibold text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#75E900] dark:bg-[#B8FF35]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#75E900] dark:bg-[#B8FF35]" aria-hidden="true" />
             <span>{t('fridayDuty.legendNormalPresent')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#38BDF8]" aria-hidden="true" />
             <span>{t('fridayDuty.legendGeneralDuty')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#FF8A24] bg-[#FF8A24]/30" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#FF8A24] bg-[#FF8A24]/30" aria-hidden="true" />
             <span>{t('fridayDuty.legendFridayOtOnly')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#A855F7] bg-[#A855F7]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#A855F7] bg-[#A855F7]/25" aria-hidden="true" />
             <span>{t('fridayDuty.legendAltHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
             <span>{t('fridayDuty.legendWeeklyOff')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#090D0A] dark:bg-[#222B24] border border-[#B8FF35]/50" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#090D0A] dark:bg-[#222B24] border border-[#B8FF35]/50" aria-hidden="true" />
             <span>{t('fridayDuty.legendGovtHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#FF4545]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#FF4545]" aria-hidden="true" />
             <span>{t('fridayDuty.legendAbsent')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#14B8A6] bg-[#14B8A6]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#14B8A6] bg-[#14B8A6]/25" aria-hidden="true" />
             <span>{t('fridayDuty.legendLeave')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#D97706] bg-[#D97706]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#D97706] bg-[#D97706]/25" aria-hidden="true" />
             <span>{t('leaves.legendFestivalHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#4F46E5] bg-[#4F46E5]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#4F46E5] bg-[#4F46E5]/25" aria-hidden="true" />
             <span>{t('leaves.legendFactoryHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#0891B2] bg-[#0891B2]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-dashed border-[#0891B2] bg-[#0891B2]/25" aria-hidden="true" />
             <span>{t('leaves.legendCompWeeklyHoliday')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#E11D48] bg-[#E11D48]/25" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] border border-[#E11D48] bg-[#E11D48]/25" aria-hidden="true" />
             <span>{t('leaves.legendUnpaidLeave')}</span>
           </span>
         </div>
@@ -1694,7 +1694,7 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         {monthlyGroups.length === 0 ? (
-          <div className="rounded-2xl glossy-card p-5 text-xs text-[var(--text-muted)] text-center">
+          <div className="rounded-card glossy-card p-5 text-xs text-[var(--text-muted)] text-center">
             {t('attendance.noEntries')}
           </div>
         ) : (
@@ -1718,7 +1718,7 @@ export const HistoryPage: React.FC = () => {
                     type="button"
                     onClick={() => toggleMonthGroup(group.monthYear)}
                     aria-expanded={isExpanded}
-                    className={`w-full rounded-2xl px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
+                    className={`w-full rounded-card px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
                       isCurrentMonth ? 'glossy-hero' : 'glossy-hero-red'
                     } ${
                       isExpanded
@@ -1751,7 +1751,7 @@ export const HistoryPage: React.FC = () => {
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 ${
+                          className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 ${
                             isCurrentMonth
                               ? 'border-[#B8FF35]/35 bg-[#B8FF35]/15 text-[#B8FF35]'
                               : 'border-[#FF4545]/45 bg-[#FF4545]/18 text-[#FF7B7B]'
@@ -1763,7 +1763,7 @@ export const HistoryPage: React.FC = () => {
                         </span>
 
                         <span
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 ${
+                          className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 ${
                             peakOtHours > 5
                               ? 'ot-fire-intense'
                               : peakOtHours === 5
@@ -1790,7 +1790,7 @@ export const HistoryPage: React.FC = () => {
                         </span>
 
                         {specialDutyDays > 0 && (
-                          <span className="inline-flex items-center rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-white/90">
+                          <span className="inline-flex items-center rounded-control border border-white/15 bg-white/10 px-2 py-0.5 text-white/90">
                             +{formatNumberLocalized(specialDutyDays, language)} ★
                           </span>
                         )}
@@ -1811,7 +1811,7 @@ export const HistoryPage: React.FC = () => {
                         </p>
                       </div>
                       <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200 ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-control transition-transform duration-200 ${
                           isCurrentMonth
                             ? isExpanded
                               ? 'bg-[#B8FF35] text-[#090D0A] rotate-180'
@@ -1898,7 +1898,7 @@ export const HistoryPage: React.FC = () => {
                                   e.preventDefault();
                                   e.stopPropagation();
                                 }}
-                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-2xl glossy-card p-4 flex items-center justify-between gap-3 text-left ${
+                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-control glossy-card p-4 flex items-center justify-between gap-3 text-left ${
                                   isHoldingLog
                                     ? 'border-[#67C500] dark:border-[#B8FF35] ring-1 ring-[#B8FF35]/60'
                                     : isLockedLog
@@ -1924,7 +1924,7 @@ export const HistoryPage: React.FC = () => {
                                     </p>
                                     {isPastLog && (
                                       <span
-                                        className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${
+                                        className={`inline-flex items-center gap-1 rounded-control border px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${
                                           isHoldingLog
                                             ? 'border-[#B8FF35]/60 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-accent-neon'
                                             : isLockedLog
@@ -1967,9 +1967,9 @@ export const HistoryPage: React.FC = () => {
                                       <span
                                         className={`inline-flex items-center gap-1 font-bold tabular-nums ${
                                           logIntenseFire
-                                            ? 'ot-fire-intense rounded-lg border px-2 py-0.5 text-[11px] font-extrabold'
+                                            ? 'ot-fire-intense rounded-chip border px-2 py-0.5 text-[11px] font-extrabold'
                                             : logFire
-                                              ? 'ot-fire-5 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold'
+                                              ? 'ot-fire-5 rounded-chip border px-2 py-0.5 text-[11px] font-extrabold'
                                               : 'text-accent-neon'
                                         }`}
                                       >
@@ -2121,7 +2121,7 @@ export const HistoryPage: React.FC = () => {
           <div className="space-y-4">
             {/* Linked Alternative Holiday Info Banner */}
             {inspectedSummary.linkedWork && (
-              <div className="rounded-2xl border border-[#A855F7]/35 bg-[#A855F7]/10 p-4 space-y-2">
+              <div className="rounded-card border border-[#A855F7]/35 bg-[#A855F7]/10 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
                     <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC]" aria-hidden="true" />
@@ -2157,7 +2157,7 @@ export const HistoryPage: React.FC = () => {
                       const workDate = inspectedSummary.linkedWork!.workDate;
                       setInspectedDate(workDate);
                     }}
-                    className="min-h-[38px] px-3 rounded-xl border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                    className="min-h-[38px] px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-xs font-extrabold text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -2175,7 +2175,7 @@ export const HistoryPage: React.FC = () => {
                 {inspectedSummary.dayHolidays.map((h) => (
                   <div
                     key={h.id}
-                    className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-4 py-2.5 space-y-1 text-xs"
+                    className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-4 py-2.5 space-y-1 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-extrabold text-[var(--text-primary)]">
@@ -2199,7 +2199,7 @@ export const HistoryPage: React.FC = () => {
             )}
 
             {(inspectedSummary.isApprovedLeave || inspectedSummary.dayLeaves.length > 0) && (
-              <div className="rounded-2xl border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 space-y-1 text-xs text-[#0F766E] dark:text-[#5EEAD4]">
+              <div className="rounded-card border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 space-y-1 text-xs text-[#0F766E] dark:text-[#5EEAD4]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold">{t('fridayDuty.approvedLeaveTitle')}</span>
                   <Link
@@ -2230,7 +2230,7 @@ export const HistoryPage: React.FC = () => {
                 </p>
               )
             ) : (
-              <div className="rounded-2xl glossy-subcard p-4 space-y-3">
+              <div className="rounded-card glossy-subcard p-4 space-y-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   {inspectedSummary.att ? (
                     <span className="inline-flex items-center gap-2 font-bold text-[var(--text-primary)]">
@@ -2269,7 +2269,7 @@ export const HistoryPage: React.FC = () => {
 
                 {/* General Duty Linked Holiday Details */}
                 {inspectedSummary.linkedHoliday && (
-                  <div className="rounded-xl border border-[#0EA5E9]/35 bg-[#0EA5E9]/10 px-3 py-2 space-y-1 text-xs">
+                  <div className="rounded-control border border-[#0EA5E9]/35 bg-[#0EA5E9]/10 px-3 py-2 space-y-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
                         <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2389,7 +2389,7 @@ export const HistoryPage: React.FC = () => {
                         <div
                           role="note"
                           data-notice-type="legacy-duty-bonus"
-                          className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                          className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
                         >
                           <AlertTriangle
                             className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
@@ -2409,7 +2409,7 @@ export const HistoryPage: React.FC = () => {
                         <div
                           role="note"
                           data-notice-type="statutory-sec118-unverified"
-                          className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                          className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
                         >
                           <AlertTriangle
                             className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"

@@ -126,7 +126,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
     <div
       role="radiogroup"
       aria-label={ariaLabel ?? t('profile.genderLabel')}
-      className={`grid grid-cols-2 gap-2.5 rounded-2xl transition-all ${
+      className={`grid grid-cols-2 gap-2.5 rounded-card transition-all ${
         hasError ? 'ring-2 ring-[#FF4545]/35 p-0.5' : ''
       }`}
     >
@@ -140,7 +140,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-[52px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
+            className={`min-h-[52px] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
               active
                 ? 'border-[1.5px] border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
                 : hasError
@@ -150,7 +150,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition-colors ${
                   active
                     ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-[#B8FF35]'
                     : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)]'

@@ -34,7 +34,7 @@ const TOAST_OPTIONS: DefaultToastOptions = {
   duration: DEFAULT_TOAST_DURATION_MS,
   removeDelay: 260,
   style: {
-    borderRadius: '16px',
+    borderRadius: 'var(--radius-sheet)',
     background: '#090D0A',
     color: '#FFFFFF',
     border: '1px solid rgba(184, 255, 53, 0.28)',

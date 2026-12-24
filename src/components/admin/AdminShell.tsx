@@ -177,7 +177,7 @@ export const AdminShell: React.FC = () => {
       {/* Brand Lockup */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-[#232329] shrink-0">
         <Link to="/admin" className="flex items-center gap-2.5 min-w-0">
-          <div className="rounded-lg border border-[#2A2A32] bg-[#141418] p-0.5 shrink-0">
+          <div className="rounded-[var(--admin-radius-control)] border border-[#2A2A32] bg-[#141418] p-0.5 shrink-0">
             <BrandLogo size={28} />
           </div>
           <div className="min-w-0 leading-tight">
@@ -193,7 +193,7 @@ export const AdminShell: React.FC = () => {
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label={isBn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-          className="lg:hidden rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+          className="lg:hidden rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -208,7 +208,7 @@ export const AdminShell: React.FC = () => {
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder={isBn ? 'মেনু খুঁজুন...' : 'Find section...'}
-            className="w-full h-8 rounded-[7px] border border-[#232329] bg-[#09090B] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#E5484D]/70"
+            className="w-full h-8 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#E5484D]/70"
           />
         </div>
       </div>
@@ -230,7 +230,7 @@ export const AdminShell: React.FC = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      `relative flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
                         isActive
                           ? 'bg-[#1A1A20] text-[#F4F4F5]'
                           : 'text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5]'
@@ -263,7 +263,7 @@ export const AdminShell: React.FC = () => {
       <div className="p-2.5 border-t border-[#232329] space-y-0.5 shrink-0">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5] transition-colors"
+          className="flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5] transition-colors"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
           <span className="truncate">{isBn ? 'শ্রমিক অ্যাপে যান' : 'Open Worker App'}</span>
@@ -271,7 +271,7 @@ export const AdminShell: React.FC = () => {
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="w-full flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#F27E82] hover:bg-[#E5484D]/10 transition-colors"
+          className="w-full flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#F27E82] hover:bg-[#E5484D]/10 transition-colors"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('admin.nav.logout')}</span>
@@ -320,7 +320,7 @@ export const AdminShell: React.FC = () => {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={isBn ? 'মেনু খুলুন' : 'Open menu'}
-              className="lg:hidden rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0"
+              className="lg:hidden rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0"
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
@@ -354,7 +354,7 @@ export const AdminShell: React.FC = () => {
 
         {/* Honest Migration 018 Banner if DB migration not applied yet */}
         {!migrationReady && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-lg border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429] flex items-start gap-2.5">
+          <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429] flex items-start gap-2.5">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F0B429]" aria-hidden="true" />
             <div>
               <strong className="text-[#F4F4F5] font-medium">

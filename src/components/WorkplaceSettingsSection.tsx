@@ -376,11 +376,11 @@ export const WorkplaceSettingsSection: React.FC = () => {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: 0.08 }}
-      className="rounded-2xl glossy-card p-5 space-y-4"
+      className="rounded-card glossy-card p-5 space-y-4"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -405,13 +405,13 @@ export const WorkplaceSettingsSection: React.FC = () => {
       </div>
 
       {/* Optional Date of Birth for Sec. 117 Age Classification */}
-      <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3.5 space-y-2.5">
+      <div className="rounded-card bg-[var(--bg-surface-2)] p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-extrabold text-[var(--text-primary)]">
             {bn ? 'জন্মতারিখ (অর্জিত ছুটির ধারা ১১৭)' : 'Date of Birth (Sec. 117 Earned Leave)'}
           </p>
           <span
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${
+            className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-extrabold ${
               ageCheck.classification === 'adult'
                 ? 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]'
                 : ageCheck.classification === 'adolescent'
@@ -444,7 +444,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleSaveDob()}
-            className="min-h-[40px] shrink-0 rounded-xl glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
+            className="min-h-[40px] shrink-0 rounded-control glossy-subcard px-3 text-xs font-extrabold text-[var(--text-primary)]"
           >
             {bn ? 'সংরক্ষণ' : 'Save'}
           </button>
@@ -456,7 +456,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
       {/* Active Snapshot Summary */}
       <div className="grid grid-cols-2 gap-2.5 text-xs">
-        <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3 space-y-1">
+        <div className="rounded-card bg-[var(--bg-surface-2)] p-3 space-y-1">
           <div className="flex items-center justify-between gap-1">
             <span className="font-bold text-[var(--text-muted)] flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -483,7 +483,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl bg-[var(--bg-surface-2)] p-3 space-y-1">
+        <div className="rounded-card bg-[var(--bg-surface-2)] p-3 space-y-1">
           <div className="flex items-center justify-between gap-1">
             <span className="font-bold text-[var(--text-muted)]">
               {bn ? 'নাস্তা / নাইট বিল' : 'Snack / Night'}
@@ -505,7 +505,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
       {activeWorkplaceSettings.compensation.adhoc_interim_allowance !== null &&
         activeWorkplaceSettings.compensation.adhoc_interim_allowance > 0 && (
-          <div className="rounded-2xl border border-[#D97706]/35 bg-[#D97706]/10 p-3 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2">
+          <div className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 p-3 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {bn
@@ -558,7 +558,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                     }
                   }}
                   aria-label={bn ? 'মুছুন' : 'Delete'}
-                  className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[#FF4545]"
+                  className="p-2 rounded-control text-[var(--text-muted)] hover:text-[#FF4545]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

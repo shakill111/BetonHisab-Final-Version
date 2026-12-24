@@ -399,7 +399,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                           onClick={() =>
                             setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
                           }
-                          className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          className={`rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-xs font-medium transition-colors ${
                             u.is_banned
                               ? 'border-[#30A46C]/30 bg-[#30A46C]/10 text-[#5DC491] hover:bg-[#30A46C]/18'
                               : 'border-[#E5484D]/30 bg-[#E5484D]/10 text-[#F27E82] hover:bg-[#E5484D]/18'
@@ -465,21 +465,21 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close details"
-                className="rounded-md p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   <Hash className="h-3 w-3" aria-hidden="true" />
                   <span>{isBn ? 'পাবলিক আইডি' : 'Public ID'}</span>
                 </p>
                 <p className="mt-1 font-mono font-medium text-[#F4F4F5] tabular-nums">{selected.public_id || '—'}</p>
               </div>
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   {selected.is_banned ? (
                     <ShieldBan className="h-3 w-3 text-[#F27E82]" aria-hidden="true" />
@@ -492,28 +492,28 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   {selected.is_banned ? (isBn ? 'স্থগিত' : 'Suspended') : isBn ? 'সক্রিয়' : 'Active'}
                 </p>
               </div>
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   <Briefcase className="h-3 w-3" aria-hidden="true" />
                   <span>{isBn ? 'পদবি' : 'Designation'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.designation || '—'}</p>
               </div>
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   <Building2 className="h-3 w-3" aria-hidden="true" />
                   <span>{isBn ? 'শাখা' : 'Branch'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.branch || '—'}</p>
               </div>
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   <Languages className="h-3 w-3" aria-hidden="true" />
                   <span>{isBn ? 'ভাষা' : 'Language'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
               </div>
-              <div className="rounded-lg bg-[#141418] border border-[#232329] p-3">
+              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
                 <p className="text-[#71717A] flex items-center gap-1.5">
                   <Shield className="h-3 w-3" aria-hidden="true" />
                   <span>{isBn ? 'রোল' : 'Role'}</span>
@@ -532,7 +532,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                     onClick={() =>
                       setConfirmState({ open: true, target: selected, nextBanned: !selected.is_banned })
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-[7px] px-3 py-2 text-xs font-medium text-white transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] px-3 py-2 text-xs font-medium text-white transition-colors ${
                       selected.is_banned ? 'bg-[#30A46C] hover:bg-[#2B9361]' : 'bg-[#E5484D] hover:bg-[#EE5B60]'
                     }`}
                   >
@@ -616,7 +616,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   <p className="text-xs text-[#71717A]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
                 ) : (
                   notes.map((n) => (
-                    <div key={n.id} className="rounded-lg border border-[#232329] bg-[#141418] p-3 text-xs space-y-1">
+                    <div key={n.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 text-xs space-y-1">
                       <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
                       <p className="text-[#71717A]">
                         {n.admin_email} · {new Date(n.created_at).toLocaleString()}
@@ -636,7 +636,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 </h3>
                 <div className="space-y-2">
                   {userAudit.map((ev) => (
-                    <div key={ev.id} className="rounded-lg border border-[#232329] bg-[#141418] p-2.5 text-xs">
+                    <div key={ev.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-2.5 text-xs">
                       <p className="font-medium text-[#F4F4F5]">{ev.action}</p>
                       <p className="text-[#71717A] mt-0.5">
                         {ev.reason || '—'} · {new Date(ev.created_at).toLocaleString()}

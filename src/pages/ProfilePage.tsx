@@ -117,9 +117,9 @@ const FilledCheckBadge: React.FC<{ positionClass?: string }> = ({
 
 const ProfileSkeleton: React.FC = () => (
   <div className="space-y-4 animate-pulse" aria-hidden="true">
-    <div className="h-56 rounded-2xl bg-[var(--bg-surface-2)]" />
-    <div className="h-44 rounded-2xl bg-[var(--bg-surface-2)]" />
-    <div className="h-52 rounded-2xl bg-[var(--bg-surface-2)]" />
+    <div className="h-56 rounded-card bg-[var(--bg-surface-2)]" />
+    <div className="h-44 rounded-card bg-[var(--bg-surface-2)]" />
+    <div className="h-52 rounded-card bg-[var(--bg-surface-2)]" />
   </div>
 );
 
@@ -1209,7 +1209,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {!profile.worker_id?.trim() && (
-        <div className="rounded-2xl border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-card border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-extrabold text-[var(--text-primary)]">
               {t('profile.incompleteBannerTitle')}
@@ -1246,11 +1246,11 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.03 }}
-            className="rounded-2xl glossy-card p-5"
+            className="rounded-card glossy-card p-5"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1267,7 +1267,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={openPersonalEditSheet}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-control glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
               >
                 <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
                 <span>{t('profile.editDetailsBtn')}</span>
@@ -1396,11 +1396,11 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.06 }}
-            className="rounded-2xl glossy-card p-5"
+            className="rounded-card glossy-card p-5"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1417,7 +1417,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={openJobEditSheet}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-control glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
               >
                 <Pencil className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
                 <span>{t('profile.editDetailsBtn')}</span>
@@ -1515,7 +1515,7 @@ export const ProfilePage: React.FC = () => {
                 <dt className="text-xs font-bold text-[var(--text-muted)] shrink-0">{t('profile.grade')}</dt>
                 <dd className="flex items-center justify-end gap-2 min-w-0 text-right">
                   <span
-                    className={`h-6 min-w-[26px] px-1.5 rounded-lg inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${activeGradeRank.chipClass}`}
+                    className={`h-6 min-w-[26px] px-1.5 rounded-chip inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${activeGradeRank.chipClass}`}
                     aria-hidden="true"
                   >
                     {activeGradeRank.chipText}
@@ -1623,7 +1623,7 @@ export const ProfilePage: React.FC = () => {
             </dl>
 
             {(profileContractBasicMissing || profileOtNeedsContractInfo) && (
-              <div className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 space-y-1">
+              <div className="mt-3 rounded-card border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 space-y-1">
                 {profileContractBasicMissing && (
                   <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
                     {t('profile.missingContractDetailsBanner')}
@@ -1640,10 +1640,10 @@ export const ProfilePage: React.FC = () => {
             <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
               <Link
                 to="/settlement"
-                className="w-full min-h-[46px] rounded-2xl glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+                className="w-full min-h-[46px] rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                     <Scale className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] truncate">
@@ -1662,7 +1662,7 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.09 }}
-            className={`scroll-mt-20 rounded-2xl glossy-card p-5 transition-colors duration-200 ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 transition-colors duration-200 ${
               securityHighlighted
                 ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35]'
                 : ''
@@ -1670,7 +1670,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1698,7 +1698,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {isDemoAccount && (
-              <div className="mt-3 rounded-2xl border border-[#FFB86C]/45 bg-[#FF8A24]/10 p-3.5 space-y-3">
+              <div className="mt-3 rounded-card border border-[#FFB86C]/45 bg-[#FF8A24]/10 p-3.5 space-y-3">
                 <p className="text-xs font-bold leading-relaxed text-[#9A4200] dark:text-[#FFCA95]">
                   {t('profile.demoSecurityNotice')}
                 </p>
@@ -1714,7 +1714,7 @@ export const ProfilePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleSwitchAccount()}
-                    className="min-h-[42px] rounded-2xl glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+                    className="min-h-[42px] rounded-control glossy-subcard px-3 py-2 text-xs font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
                   >
                     <LogIn className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('auth.loginTab')}</span>
@@ -1743,7 +1743,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={openChangeEmailSheet}
                   disabled={isDemoAccount}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-control glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
                 >
                   <Mail className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
                   <span>{t('profile.changeEmailBtn')}</span>
@@ -1776,7 +1776,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={openChangePasswordSheet}
                   disabled={isDemoAccount}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-control glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all disabled:opacity-45 disabled:pointer-events-none"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
                   <span>
@@ -1802,7 +1802,7 @@ export const ProfilePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRemindersSheetOpen(true)}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-control glossy-subcard px-3.5 py-1.5 text-[13px] font-extrabold text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-95 transition-all"
                 >
                   <Bell className="h-3.5 w-3.5 text-accent-neon" aria-hidden="true" />
                   <span>{t('profile.editDetailsBtn')}</span>
@@ -1815,7 +1815,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleExportBackup}
-                className="min-h-[44px] rounded-2xl glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
+                className="min-h-[44px] rounded-control glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[#75E900]/50 active:scale-95 transition-all"
               >
                 <Download className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.exportBackupBtn')}</span>
@@ -1824,7 +1824,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLogoutSheetOpen(true)}
-                className="min-h-[44px] rounded-2xl glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[#C81E1E] dark:text-[#FF7070] flex items-center justify-center gap-1.5 hover:border-[#FF4545]/50 active:scale-95 transition-all"
+                className="min-h-[44px] rounded-control glossy-subcard px-3 py-2 text-xs sm:text-[13px] font-extrabold text-[#C81E1E] dark:text-[#FF7070] flex items-center justify-center gap-1.5 hover:border-[#FF4545]/50 active:scale-95 transition-all"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.switchOrSignOutBtn')}</span>
@@ -2247,7 +2247,7 @@ export const ProfilePage: React.FC = () => {
                 : formCategoryScheduleMeta.sourceEn}
             </p>
             {formCategoryScheduleMeta.isDraft && !formCategoryScheduleMeta.isUnverified && (
-              <div className="mt-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
+              <div className="mt-1.5 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
                 <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                   {t('profile.draft2026Banner')}
                 </p>
@@ -2259,7 +2259,7 @@ export const ProfilePage: React.FC = () => {
               </div>
             )}
             {formCategoryScheduleMeta.isUnverified && (
-              <div className="mt-1.5 rounded-xl border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
+              <div className="mt-1.5 rounded-control border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
                 <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                   {t('profile.unverified2026StaffTitle')}
                 </p>
@@ -2521,7 +2521,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           {formIsUnverifiedEmployeeContract && (
-            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3 space-y-3">
+            <div className="rounded-card border border-amber-500/35 bg-amber-500/8 p-3 space-y-3">
               <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
                 {t('onboarding.contractCompensationNotice')}
               </p>
@@ -2685,7 +2685,7 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          <p className="rounded-xl bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
+          <p className="rounded-control bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
             {t('profile.historySnapshotPreservedNote')}
           </p>
 
@@ -2715,7 +2715,7 @@ export const ProfilePage: React.FC = () => {
         onRestore={() => setEmailSheetOpen(true)}
       >
         <form onSubmit={handleUpdateEmail} className="space-y-3.5">
-          <div className="rounded-2xl glossy-subcard px-3.5 py-2.5">
+          <div className="rounded-card glossy-subcard px-3.5 py-2.5">
             <p className="text-[11px] font-bold text-[var(--text-muted)]">
               {t('profile.currentEmailLabel')}
             </p>
@@ -2834,7 +2834,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={() => setShowEmailPassword((v) => !v)}
                   aria-label={showEmailPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   {showEmailPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -2895,7 +2895,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={() => setShowPasswords((v) => !v)}
                   aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -2931,7 +2931,7 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   onClick={() => setShowPasswords((v) => !v)}
                   aria-label={showPasswords ? t('auth.hidePassword') : t('auth.showPassword')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   {showPasswords ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -3099,7 +3099,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="min-h-[48px] rounded-2xl glossy-subcard px-4 text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform"
+            className="min-h-[48px] rounded-control glossy-subcard px-4 text-sm font-extrabold text-[var(--text-primary)] active:scale-95 transition-transform"
           >
             {t('common.cancel')}
           </button>
