@@ -15,7 +15,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AdminCard,
@@ -35,9 +35,16 @@ import type { AdminRole, AdminRoleRecord } from '../../types/admin';
 
 type AccountTab = 'profile' | 'access' | 'security';
 
+const ACCOUNT_TAB_ROUTES: Record<AccountTab, string> = {
+  profile: '/admin/account/profile',
+  access: '/admin/account/access',
+  security: '/admin/account/security',
+};
+
 export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initialTab = 'profile' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
   const navigate = useNavigate();
   const {
     email,
@@ -200,7 +207,15 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           { key: 'security', label: isBn ? 'পাসওয়ার্ড ও সেশন' : 'Password & Security', icon: <KeyRound className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
-        onChange={(k) => setTab(k as AccountTab)}
+        onChange={(k) => {
+          const nextTab = k as AccountTab;
+          const targetPath = ACCOUNT_TAB_ROUTES[nextTab];
+          if (targetPath !== location.pathname) {
+            navigate(targetPath);
+          } else {
+            setTab(nextTab);
+          }
+        }}
       />
 
       {tab === 'profile' ? (

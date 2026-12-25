@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -42,6 +42,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useApp } from '../../context/AppContext';
+import { useOverlayHistory, useOverlayLayer } from '../../context/OverlayHistoryContext';
 import { getAdminRoleLabel, type AdminPermission } from '../../services/adminAuthHelpers';
 import { BrandLogo } from '../BrandLogo';
 import { LanguageToggle } from '../LanguageToggle';
@@ -167,6 +168,8 @@ export const AdminShell: React.FC = () => {
   const { signOut: signOutApp } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  const overlayHistory = useOverlayHistory();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [forcedDesktopMode, setForcedDesktopMode] = useState<boolean>(() =>
@@ -176,6 +179,11 @@ export const AdminShell: React.FC = () => {
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : DESKTOP_BREAKPOINT_PX
   );
+  const forcedDesktopScrollRef = useRef<HTMLDivElement>(null);
+  const scrollPositionsRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  const prevHrefRef = useRef<string>(`${location.pathname}${location.search}`);
+  const currentScrollKeyRef = useRef<string>(location.key || `${location.pathname}${location.search}`);
+  const isRestoringScrollRef = useRef<boolean>(false);
 
   // Track live viewport width for responsive vs forced-desktop layout handling.
   useEffect(() => {
@@ -271,16 +279,205 @@ export const AdminShell: React.FC = () => {
     }
   };
 
-  const filteredGroups = useMemo(() => {
+  // Register mobile sidebar drawer with overlay history so Back closes the drawer first.
+  useOverlayLayer({
+    id: 'admin-mobile-sidebar',
+    isOpen: mobileOpen && useMobileShellLayout,
+    onDismiss: () => setMobileOpen(false),
+  });
+
+  // Close mobile sidebar on Escape key.
+  useEffect(() => {
+    if (!mobileOpen || !useMobileShellLayout) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, useMobileShellLayout]);
+
+  // Manage manual scroll restoration inside /admin so Back/Forward restores exact scroll positions
+  // while leaving the main worker app completely untouched after unmount.
+  useEffect(() => {
+    const prevScrollRestoration =
+      'scrollRestoration' in window.history ? window.history.scrollRestoration : undefined;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    return () => {
+      if (prevScrollRestoration && 'scrollRestoration' in window.history) {
+        window.history.scrollRestoration = prevScrollRestoration;
+      }
+    };
+  }, []);
+
+  // Track active scroll position continuously for whichever container is active.
+  useEffect(() => {
+    let rafId: number | null = null;
+    const savePos = () => {
+      if (isRestoringScrollRef.current) return;
+      const container = useForcedDesktopCanvas ? forcedDesktopScrollRef.current : null;
+      const pos = container
+        ? { x: container.scrollLeft, y: container.scrollTop }
+        : { x: window.scrollX, y: window.scrollY };
+      scrollPositionsRef.current.set(currentScrollKeyRef.current, pos);
+      const hrefKey = `${window.location.pathname}${window.location.search}`;
+      scrollPositionsRef.current.set(`href:${hrefKey}`, pos);
+    };
+    const handleScroll = () => {
+      if (isRestoringScrollRef.current || rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        savePos();
+      });
+    };
+    const target: EventTarget = useForcedDesktopCanvas && forcedDesktopScrollRef.current
+      ? forcedDesktopScrollRef.current
+      : window;
+    target.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      target.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [useForcedDesktopCanvas]);
+
+  // On route/tab transitions, restore scroll on POP (Back/Forward) and scroll to top on PUSH/REPLACE.
+  // Never disturb scroll position when only an overlay layer changed on the same pathname+search.
+  useEffect(() => {
+    const nextHref = `${location.pathname}${location.search}`;
+    const prevHref = prevHrefRef.current;
+    const prevKey = currentScrollKeyRef.current;
+    const nextKey = location.key || nextHref;
+
+    if (prevHref === nextHref) {
+      currentScrollKeyRef.current = nextKey;
+      return;
+    }
+
+    // Because scrollRestoration is 'manual', the container still holds the departing route's exact offset.
+    if (!isRestoringScrollRef.current) {
+      const departingContainer = useForcedDesktopCanvas ? forcedDesktopScrollRef.current : null;
+      const departingPos = departingContainer
+        ? { x: departingContainer.scrollLeft, y: departingContainer.scrollTop }
+        : { x: window.scrollX, y: window.scrollY };
+      scrollPositionsRef.current.set(prevKey, departingPos);
+      scrollPositionsRef.current.set(`href:${prevHref}`, departingPos);
+    }
+
+    prevHrefRef.current = nextHref;
+    currentScrollKeyRef.current = nextKey;
+
+    const getScrollContainer = () => (useForcedDesktopCanvas ? forcedDesktopScrollRef.current : null);
+    const applyScroll = (pos: { x: number; y: number }) => {
+      const container = getScrollContainer();
+      if (container) {
+        container.scrollTo({ left: pos.x, top: pos.y, behavior: 'auto' });
+      } else {
+        window.scrollTo({ left: pos.x, top: pos.y, behavior: 'auto' });
+      }
+    };
+    const isCloseToTarget = (pos: { x: number; y: number }) => {
+      const container = getScrollContainer();
+      const curY = container ? container.scrollTop : window.scrollY;
+      const curX = container ? container.scrollLeft : window.scrollX;
+      return Math.abs(curY - pos.y) <= 2 && Math.abs(curX - pos.x) <= 2;
+    };
+
+    if (navigationType === 'POP') {
+      const saved =
+        scrollPositionsRef.current.get(nextKey) ??
+        scrollPositionsRef.current.get(`href:${nextHref}`) ?? { x: 0, y: 0 };
+
+      isRestoringScrollRef.current = true;
+      let stopped = false;
+      let rafId: number | null = null;
+      let resizeObserver: ResizeObserver | null = null;
+
+      const stopRestoring = () => {
+        if (stopped) return;
+        stopped = true;
+        isRestoringScrollRef.current = false;
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        window.clearTimeout(deadlineTimer);
+        resizeObserver?.disconnect();
+        interactionEvents.forEach((ev) => window.removeEventListener(ev, stopRestoring, true));
+      };
+
+      const attemptRestore = () => {
+        if (stopped) return;
+        applyScroll(saved);
+        if (isCloseToTarget(saved) && (saved.y === 0 || Date.now() - startedAt > 120)) {
+          stopRestoring();
+        }
+      };
+
+      const startedAt = Date.now();
+      const interactionEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+      interactionEvents.forEach((ev) =>
+        window.addEventListener(ev, stopRestoring, { capture: true, passive: true })
+      );
+
+      rafId = window.requestAnimationFrame(() => attemptRestore());
+      const t1 = window.setTimeout(attemptRestore, 90);
+      const t2 = window.setTimeout(attemptRestore, 280);
+      const deadlineTimer = window.setTimeout(stopRestoring, 1600);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          if (!stopped && !isCloseToTarget(saved)) {
+            applyScroll(saved);
+          }
+        });
+        const observedEl = getScrollContainer()?.firstElementChild ?? document.body;
+        resizeObserver.observe(observedEl);
+      }
+
+      return stopRestoring;
+    }
+
+    isRestoringScrollRef.current = true;
+    const rafId = window.requestAnimationFrame(() => {
+      applyScroll({ x: 0, y: 0 });
+      window.requestAnimationFrame(() => {
+        isRestoringScrollRef.current = false;
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      isRestoringScrollRef.current = false;
+    };
+  }, [location.key, location.pathname, location.search, navigationType, useForcedDesktopCanvas]);
+
+  const { filteredGroups, totalSectionCount } = useMemo(() => {
     const q = navSearch.trim().toLowerCase();
-    return NAV_GROUPS.map((group) => ({
+    let serial = 0;
+    const numberedGroups = NAV_GROUPS.map((group) => ({
       ...group,
-      items: group.items.filter((item) => {
-        if (item.permission && !can(item.permission)) return false;
-        if (!q) return true;
-        return t(item.labelKey).toLowerCase().includes(q) || item.to.toLowerCase().includes(q);
-      }),
+      items: group.items
+        .filter((item) => !item.permission || can(item.permission))
+        .map((item) => ({
+          ...item,
+          serial: ++serial,
+        })),
     })).filter((g) => g.items.length > 0);
+
+    const groups = !q
+      ? numberedGroups
+      : numberedGroups
+          .map((group) => ({
+            ...group,
+            items: group.items.filter(
+              (item) =>
+                t(item.labelKey).toLowerCase().includes(q) ||
+                item.to.toLowerCase().includes(q) ||
+                String(item.serial).padStart(2, '0').includes(q)
+            ),
+          }))
+          .filter((g) => g.items.length > 0);
+
+    return { filteredGroups: groups, totalSectionCount: serial };
   }, [can, navSearch, t]);
 
   const currentBreadcrumb = useMemo(() => {
@@ -304,7 +501,17 @@ export const AdminShell: React.FC = () => {
     <div className="flex h-full flex-col bg-[#0F0F12] border-r border-[#232329]">
       {/* Brand Lockup */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-[#232329] shrink-0">
-        <Link to="/admin" className="flex items-center gap-2.5 min-w-0">
+        <Link
+          to="/admin"
+          replace={mobileOpen && useMobileShellLayout}
+          onClick={() => {
+            if (mobileOpen && location.pathname !== '/admin') {
+              overlayHistory?.prepareRouteExit();
+            }
+            setMobileOpen(false);
+          }}
+          className="flex items-center gap-2.5 min-w-0"
+        >
           <div className="rounded-[var(--admin-radius-control)] border border-[#2A2A32] bg-[#141418] p-0.5 shrink-0">
             <BrandLogo size={28} />
           </div>
@@ -312,8 +519,10 @@ export const AdminShell: React.FC = () => {
             <span className="block text-[13px] font-semibold text-[#F4F4F5] tracking-tight truncate">
               BetonHisab
             </span>
-            <span className="block text-[10px] font-medium text-[#E5484D] tracking-wide uppercase truncate">
-              {isBn ? 'অ্যাডমিন' : 'Admin'}
+            <span className="block text-[10px] font-medium text-[#E5484D] tracking-wide uppercase truncate tabular-nums">
+              {isBn
+                ? `অ্যাডমিন · ${totalSectionCount} সেকশন`
+                : `Admin · ${totalSectionCount} Sections`}
             </span>
           </div>
         </Link>
@@ -338,7 +547,11 @@ export const AdminShell: React.FC = () => {
             type="search"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
-            placeholder={isBn ? 'মেনু খুঁজুন...' : 'Find section...'}
+            placeholder={
+              isBn
+                ? `মেনু বা নম্বর খুঁজুন (${totalSectionCount})...`
+                : `Find section or # (${totalSectionCount})...`
+            }
             aria-label={isBn ? 'মেনু খুঁজুন' : 'Find section'}
             className="w-full h-9 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] pl-9 pr-8 text-xs text-[#F4F4F5] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#E5484D] [&::-webkit-search-cancel-button]:hidden transition-colors"
           />
@@ -359,20 +572,32 @@ export const AdminShell: React.FC = () => {
       <nav className="flex-1 overflow-y-auto admin-scroll-area px-2.5 py-2 space-y-4">
         {filteredGroups.map((group) => (
           <div key={group.groupKey}>
-            <p className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
-              {t(group.groupKey)}
-            </p>
+            <div className="px-2.5 mb-1 flex items-center justify-between gap-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] truncate">
+                {t(group.groupKey)}
+              </p>
+              <span className="text-[10px] font-mono tabular-nums text-[#71717A] shrink-0">
+                {group.items.length}
+              </span>
+            </div>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
+                const serialText = String(item.serial).padStart(2, '0');
                 return (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
-                    onClick={() => setMobileOpen(false)}
+                    replace={mobileOpen && useMobileShellLayout}
+                    onClick={() => {
+                      if (mobileOpen && location.pathname !== item.to) {
+                        overlayHistory?.prepareRouteExit();
+                      }
+                      setMobileOpen(false);
+                    }}
                     className={({ isActive }) =>
-                      `relative flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      `relative flex items-center gap-2 rounded-[var(--admin-radius-control)] px-2 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
                         isActive
                           ? 'bg-[#E5484D] text-white'
                           : 'text-[#D4D4D8] hover:bg-[#1E1E24] hover:text-white'
@@ -381,6 +606,13 @@ export const AdminShell: React.FC = () => {
                   >
                     {({ isActive }) => (
                       <>
+                        <span
+                          className={`w-4 shrink-0 text-[10px] font-mono font-semibold tabular-nums text-left ${
+                            isActive ? 'text-white/90' : 'text-[#A1A1AA]'
+                          }`}
+                        >
+                          {serialText}
+                        </span>
                         <Icon
                           className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[#D4D4D8]'}`}
                         />
@@ -399,6 +631,12 @@ export const AdminShell: React.FC = () => {
       <div className="p-2.5 border-t border-[#232329] space-y-0.5 shrink-0">
         <Link
           to="/"
+          onClick={() => {
+            if (mobileOpen) {
+              overlayHistory?.prepareRouteExit();
+            }
+            setMobileOpen(false);
+          }}
           className="flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#E4E4E7] hover:bg-[#1E1E24] hover:text-white transition-colors"
         >
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#D4D4D8]" />
@@ -590,7 +828,10 @@ export const AdminShell: React.FC = () => {
 
   if (useForcedDesktopCanvas) {
     return (
-      <div className="admin-theme h-dvh w-full overflow-x-auto overflow-y-auto admin-scroll-area bg-[#09090B]">
+      <div
+        ref={forcedDesktopScrollRef}
+        className="admin-theme h-dvh w-full overflow-x-auto overflow-y-auto admin-scroll-area bg-[#09090B]"
+      >
         {shellElement}
         <button
           type="button"

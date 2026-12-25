@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useId } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 
 export type AdminAccent = 'red' | 'green' | 'amber' | 'blue' | 'neutral';
 
@@ -297,10 +298,31 @@ export const AdminConfirmDialog: React.FC<{
   onCancel,
 }) => {
   const [reason, setReason] = React.useState('');
+  const dialogId = useId();
 
-  React.useEffect(() => {
+  useOverlayLayer({
+    id: `admin-confirm-dialog-${dialogId}`,
+    isOpen: open,
+    onDismiss: () => {
+      if (!busy) onCancel();
+    },
+  });
+
+  useEffect(() => {
     if (open) setReason('');
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) {
+        e.stopPropagation();
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, busy, onCancel]);
 
   return (
     <AnimatePresence>
@@ -315,7 +337,9 @@ export const AdminConfirmDialog: React.FC<{
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onCancel}
+            onClick={() => {
+              if (!busy) onCancel();
+            }}
             className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
           />
           <motion.div
@@ -331,9 +355,12 @@ export const AdminConfirmDialog: React.FC<{
               </h2>
               <button
                 type="button"
-                onClick={onCancel}
+                disabled={busy}
+                onClick={() => {
+                  if (!busy) onCancel();
+                }}
                 aria-label="Close"
-                className="rounded-[var(--admin-radius-control)] p-1 text-[#A1A1AA] hover:bg-[#1C1C22] hover:text-[#F4F4F5]"
+                className="rounded-[var(--admin-radius-control)] p-1 text-[#A1A1AA] hover:bg-[#1C1C22] hover:text-[#F4F4F5] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>

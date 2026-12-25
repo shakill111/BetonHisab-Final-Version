@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Building2,
@@ -34,6 +35,7 @@ import {
   AdminTabs,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 import { buildCsvDocument, getAdminRoleLabel } from '../../services/adminAuthHelpers';
 import {
   addUserNote,
@@ -50,9 +52,17 @@ interface AdminUsersPageProps {
   defaultFilter?: 'all' | 'active' | 'banned';
 }
 
+const USER_FILTER_ROUTES: Record<'all' | 'active' | 'banned', string> = {
+  all: '/admin/users',
+  active: '/admin/users/active',
+  banned: '/admin/users/suspended',
+};
+
 export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 'all' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
   const { email: adminEmail, adminRole, userId: currentAdminUid, can } = useAdminAuth();
 
   const [filter, setFilter] = useState<'all' | 'active' | 'banned'>(defaultFilter);
@@ -92,6 +102,23 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
     setFilter(defaultFilter);
     setPage(1);
   }, [defaultFilter]);
+
+  useOverlayLayer({
+    id: 'admin-user-detail-drawer',
+    isOpen: Boolean(selected),
+    onDismiss: () => {
+      if (!busyAction) setSelected(null);
+    },
+  });
+
+  useEffect(() => {
+    if (!selected || confirmState.open || busyAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected, confirmState.open, busyAction]);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedSearch(search), 250);
@@ -327,8 +354,14 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         ]}
         activeKey={filter}
         onChange={(k) => {
-          setFilter(k as 'all' | 'active' | 'banned');
-          setPage(1);
+          const nextFilter = k as 'all' | 'active' | 'banned';
+          const targetPath = USER_FILTER_ROUTES[nextFilter];
+          if (targetPath !== location.pathname) {
+            navigate(targetPath);
+          } else {
+            setFilter(nextFilter);
+            setPage(1);
+          }
         }}
       />
 
@@ -506,7 +539,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
       {selected && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            onClick={() => setSelected(null)}
+            onClick={() => {
+              if (!busyAction) setSelected(null);
+            }}
             className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
           />
           <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
@@ -519,9 +554,12 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
               </div>
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                disabled={busyAction}
+                onClick={() => {
+                  if (!busyAction) setSelected(null);
+                }}
                 aria-label="Close details"
-                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>

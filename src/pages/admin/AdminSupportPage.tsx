@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, StickyNote, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 import {
   addTicketNote,
   fetchSupportTickets,
@@ -28,11 +30,27 @@ import type {
 
 type CategoryFilter = 'all' | SupportTicketCategory;
 
+const SUPPORT_CATEGORY_ROUTES: Partial<Record<CategoryFilter, string>> = {
+  all: '/admin/support',
+  feedback: '/admin/support/feedback',
+  bug_report: '/admin/support/bugs',
+};
+
+const VALID_QUERY_CATEGORIES: CategoryFilter[] = [
+  'support',
+  'feedback',
+  'bug_report',
+  'feature_request',
+  'contact',
+];
+
 export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = ({
   defaultCategory = 'all',
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
   const { email: adminEmail, adminRole, can } = useAdminAuth();
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
@@ -54,8 +72,31 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const qCat = params.get('category') as CategoryFilter | null;
+    if (defaultCategory === 'all' && qCat && VALID_QUERY_CATEGORIES.includes(qCat)) {
+      setCategory(qCat);
+      return;
+    }
     setCategory(defaultCategory);
-  }, [defaultCategory]);
+  }, [defaultCategory, location.search]);
+
+  useOverlayLayer({
+    id: 'admin-ticket-detail-drawer',
+    isOpen: Boolean(activeTicket),
+    onDismiss: () => {
+      if (!busy) setActiveTicket(null);
+    },
+  });
+
+  useEffect(() => {
+    if (!activeTicket || busy) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveTicket(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTicket, busy]);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
@@ -172,7 +213,33 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             variant="admin"
             ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by category'}
             value={category}
-            onChange={(val) => setCategory(val as CategoryFilter)}
+            onChange={(val) => {
+              const nextCat = val as CategoryFilter;
+              const hasAdminSelectLayer = Boolean(
+                location.state &&
+                  typeof location.state === 'object' &&
+                  '__smStack' in location.state &&
+                  Array.isArray((location.state as { __smStack?: unknown[] }).__smStack) &&
+                  (location.state as { __smStack?: { id?: string }[] }).__smStack?.some(
+                    (e) => typeof e?.id === 'string' && e.id.startsWith('admin-select-')
+                  )
+              );
+              const dedicatedPath = SUPPORT_CATEGORY_ROUTES[nextCat];
+              if (dedicatedPath) {
+                if (dedicatedPath !== location.pathname || location.search) {
+                  navigate(dedicatedPath, { replace: hasAdminSelectLayer });
+                } else {
+                  setCategory(nextCat);
+                }
+              } else {
+                const targetUrl = `/admin/support?category=${encodeURIComponent(nextCat)}`;
+                if (`${location.pathname}${location.search}` !== targetUrl) {
+                  navigate(targetUrl, { replace: hasAdminSelectLayer });
+                } else {
+                  setCategory(nextCat);
+                }
+              }
+            }}
             options={[
               { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Categories' },
               { value: 'support', label: isBn ? 'সাপোর্ট' : 'Support' },
@@ -245,7 +312,12 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
       {activeTicket && (
         <div className="fixed inset-0 z-50 flex justify-end">
-          <div onClick={() => setActiveTicket(null)} className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+          <div
+            onClick={() => {
+              if (!busy) setActiveTicket(null);
+            }}
+            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+          />
           <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
             <div className="flex items-start justify-between gap-3 border-b border-[#232329] pb-4">
               <div className="min-w-0">
@@ -256,9 +328,12 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               </div>
               <button
                 type="button"
-                onClick={() => setActiveTicket(null)}
+                disabled={busy}
+                onClick={() => {
+                  if (!busy) setActiveTicket(null);
+                }}
                 aria-label="Close ticket"
-                className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46] transition-colors"
+                className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46] transition-colors disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>

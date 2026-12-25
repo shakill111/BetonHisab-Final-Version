@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 import {
   diffSnapshotFields,
   formatHistoryFieldLabel,
@@ -146,6 +147,26 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
   const [busy, setBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<AdminAuditLog | null>(null);
   const [confirmResetDefault, setConfirmResetDefault] = useState(false);
+  const drawerId = useId();
+
+  useOverlayLayer({
+    id: `admin-history-drawer-${drawerId}`,
+    isOpen: open,
+    onDismiss: () => {
+      if (!busy) onClose();
+    },
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy && !restoreTarget && !confirmResetDefault) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, busy, restoreTarget, confirmResetDefault, onClose]);
 
   const loadHistory = useCallback(async () => {
     if (!open) return;
@@ -204,7 +225,9 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        onClick={onClose}
+        onClick={() => {
+          if (!busy) onClose();
+        }}
         className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
         aria-hidden="true"
       />
@@ -244,9 +267,12 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              disabled={busy}
+              onClick={() => {
+                if (!busy) onClose();
+              }}
               aria-label={isBn ? 'বন্ধ করুন' : 'Close history'}
-              className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-2 text-white hover:bg-[#3F3F46] transition-colors"
+              className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-2 text-white hover:bg-[#3F3F46] transition-colors disabled:opacity-50"
             >
               <X className="h-3.5 w-3.5" />
             </button>

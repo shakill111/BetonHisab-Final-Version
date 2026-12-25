@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -38,9 +39,18 @@ import type { AdminAuditLog, SystemErrorLog, SystemHealthReport } from '../../ty
 
 type SystemTab = 'health' | 'database' | 'security' | 'audit';
 
+const SYSTEM_TAB_ROUTES: Record<SystemTab, string> = {
+  health: '/admin/system/health',
+  database: '/admin/system/database',
+  security: '/admin/system/security',
+  audit: '/admin/system/audit',
+};
+
 export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialTab = 'health' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
   const { can, adminRole, migrationReady } = useAdminAuth();
 
   const [tab, setTab] = useState<SystemTab>(initialTab);
@@ -197,7 +207,15 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             : []),
         ]}
         activeKey={tab}
-        onChange={(k) => setTab(k as SystemTab)}
+        onChange={(k) => {
+          const nextTab = k as SystemTab;
+          const targetPath = SYSTEM_TAB_ROUTES[nextTab];
+          if (targetPath !== location.pathname) {
+            navigate(targetPath);
+          } else {
+            setTab(nextTab);
+          }
+        }}
       />
 
       {loading && !health ? (

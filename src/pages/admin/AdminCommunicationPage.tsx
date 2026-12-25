@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Banknote,
   Bell,
@@ -55,6 +56,12 @@ import type { AppNotification, Helpline } from '../../types/rmg';
 
 type CommMode = 'notifications' | 'content' | 'helplines';
 
+const COMM_TAB_ROUTES: Record<CommMode, string> = {
+  notifications: '/admin/notifications',
+  content: '/admin/content',
+  helplines: '/admin/helplines',
+};
+
 const HELPLINE_CATEGORIES = [
   { value: 'labor_rights', labelEn: 'Labor Rights', labelBn: 'শ্রমিক অধিকার' },
   { value: 'wage_dispute', labelEn: 'Wage Dispute', labelBn: 'মজুরি বিরোধ' },
@@ -86,7 +93,10 @@ function getHelplineCategoryIcon(category: string) {
 export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = 'notifications' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
   const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const canManageNotifications = can('manage_notifications');
   const canManageContent = can('manage_content');
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
@@ -382,12 +392,26 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
       <AdminTabs
         items={[
-          { key: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications', count: tab === 'notifications' ? notifications.length : undefined, icon: <Bell className="h-3.5 w-3.5" /> },
-          { key: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ', count: tab === 'content' ? contents.length : undefined, icon: <FileText className="h-3.5 w-3.5" /> },
-          { key: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines', count: tab === 'helplines' ? helplines.length : undefined, icon: <HelpCircle className="h-3.5 w-3.5" /> },
+          ...(canManageNotifications
+            ? [{ key: 'notifications', label: isBn ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications', count: tab === 'notifications' ? notifications.length : undefined, icon: <Bell className="h-3.5 w-3.5" /> }]
+            : []),
+          ...(canManageContent
+            ? [
+                { key: 'content', label: isBn ? 'কনটেন্ট CMS' : 'Content & FAQ', count: tab === 'content' ? contents.length : undefined, icon: <FileText className="h-3.5 w-3.5" /> },
+                { key: 'helplines', label: isBn ? 'হেল্পলাইন' : 'Helplines', count: tab === 'helplines' ? helplines.length : undefined, icon: <HelpCircle className="h-3.5 w-3.5" /> },
+              ]
+            : []),
         ]}
         activeKey={tab}
-        onChange={(k) => setTab(k as CommMode)}
+        onChange={(k) => {
+          const nextTab = k as CommMode;
+          const targetPath = COMM_TAB_ROUTES[nextTab];
+          if (targetPath !== location.pathname) {
+            navigate(targetPath);
+          } else {
+            setTab(nextTab);
+          }
+        }}
       />
 
       {loading ? (

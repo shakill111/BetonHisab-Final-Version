@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Building2,
@@ -68,6 +69,14 @@ import type { Company } from '../../types/rmg';
 
 type RmgTab = 'companies' | 'designations' | 'grades' | 'policies' | 'holidays';
 
+const RMG_TAB_ROUTES: Record<RmgTab, string> = {
+  companies: '/admin/rmg/companies',
+  designations: '/admin/rmg/designations',
+  grades: '/admin/rmg/grades',
+  policies: '/admin/rmg/policies',
+  holidays: '/admin/rmg/holidays',
+};
+
 const GRADE_OPTIONS = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7'];
 const GRADE_ID_OPTIONS = ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5', 'grade-6', 'grade-7'];
 
@@ -86,6 +95,8 @@ type RmgHistoryMode =
 export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initialTab = 'companies' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
   const { email: adminEmail, adminRole, can } = useAdminAuth();
   const canManageRef = can('manage_reference_data');
 
@@ -618,7 +629,15 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           { key: 'holidays', label: isBn ? 'ছুটির ক্যালেন্ডার' : 'Holidays', count: tab === 'holidays' ? holidays.length : undefined, icon: <CalendarDays className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
-        onChange={(k) => setTab(k as RmgTab)}
+        onChange={(k) => {
+          const nextTab = k as RmgTab;
+          const targetPath = RMG_TAB_ROUTES[nextTab];
+          if (targetPath !== location.pathname) {
+            navigate(targetPath);
+          } else {
+            setTab(nextTab);
+          }
+        }}
       />
 
       {loading ? (

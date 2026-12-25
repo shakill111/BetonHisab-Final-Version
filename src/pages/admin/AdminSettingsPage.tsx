@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   History,
@@ -28,6 +29,7 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useOverlayHistory } from '../../context/OverlayHistoryContext';
 import {
   cloneSettingDefaults,
   FACTORY_FEATURE_FLAG_DEFAULTS,
@@ -50,9 +52,20 @@ import type {
 
 type SettingsTab = 'general' | 'branding' | 'features' | 'registration' | 'maintenance';
 
+const SETTINGS_TAB_ROUTES: Record<SettingsTab, string> = {
+  general: '/admin/settings',
+  branding: '/admin/settings/branding',
+  features: '/admin/settings/features',
+  registration: '/admin/settings/registration',
+  maintenance: '/admin/settings/maintenance',
+};
+
 export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ initialTab = 'general' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const overlayHistory = useOverlayHistory();
   const { email: adminEmail, adminRole, can } = useAdminAuth();
   const canManageSettings = can('manage_settings');
 
@@ -116,7 +129,12 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       setPendingTab(next);
       return;
     }
-    setTab(next);
+    const targetPath = SETTINGS_TAB_ROUTES[next];
+    if (targetPath !== location.pathname) {
+      navigate(targetPath);
+    } else {
+      setTab(next);
+    }
   };
 
   const handleSave = async () => {
@@ -819,7 +837,13 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
         onConfirm={() => {
           if (pendingTab) {
             setDirty(false);
-            setTab(pendingTab);
+            const targetPath = SETTINGS_TAB_ROUTES[pendingTab];
+            if (targetPath !== location.pathname) {
+              overlayHistory?.prepareRouteExit();
+              navigate(targetPath, { replace: true });
+            } else {
+              setTab(pendingTab);
+            }
           }
           setPendingTab(null);
         }}

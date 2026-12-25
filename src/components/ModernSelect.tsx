@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { useOverlayLayer } from '../context/OverlayHistoryContext';
 import {
   announceFloatingOverlayOpen,
   subscribeFloatingOverlayClose,
@@ -91,6 +92,12 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
   const floatingId = `select:${listboxId}`;
+
+  useOverlayLayer({
+    id: `admin-select-${listboxId}`,
+    isOpen: open && isAdmin,
+    onDismiss: () => setOpen(false),
+  });
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
