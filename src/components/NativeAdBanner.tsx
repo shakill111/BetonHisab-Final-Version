@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
+import { fetchPublicPlatformConfig } from '../services/platformConfigService';
 import type { AdPlacementSlot } from '../types/rmg';
 
 function normalizeAdPlacement(slot: string | undefined): AdPlacementSlot {
@@ -32,8 +33,23 @@ interface NativeAdBannerProps {
 
 export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'dashboard' }) => {
   const { t } = useTranslation();
-  const { ads } = useApp();
+  const { ads, isDemoAccount } = useApp();
   const [imgFailed, setImgFailed] = useState(false);
+  const [adsPolicy, setAdsPolicy] = useState<{ enabled: boolean; showInDemo: boolean } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicPlatformConfig().then((cfg) => {
+      if (!active || !cfg?.ads_config) return;
+      setAdsPolicy({
+        enabled: cfg.ads_config.enabled,
+        showInDemo: cfg.ads_config.show_in_demo,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeAd = ads.find(
     (a) => a.is_active && normalizeAdPlacement(a.placement) === placement
@@ -45,6 +61,11 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
 
   if (!activeAd) {
     return null;
+  }
+
+  if (adsPolicy) {
+    if (!adsPolicy.enabled) return null;
+    if (isDemoAccount && !adsPolicy.showInDemo) return null;
   }
 
   const targetUrl = sanitizeSafeUrl(activeAd.target_url, '/info', true);

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, StickyNote, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, Search, StickyNote, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -37,6 +37,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
   const [category, setCategory] = useState<CategoryFilter>(defaultCategory);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const [nextStatus, setNextStatus] = useState<SupportTicketStatus>('open');
   const [nextPriority, setNextPriority] = useState<SupportTicketPriority>('normal');
   const [notes, setNotes] = useState<SupportTicketNote[]>([]);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,9 +75,15 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     setNextStatus(t.status);
     setNextPriority(t.priority);
     setNewNote('');
+    setNotesError(null);
     setLoadingNotes(true);
     const nRes = await fetchTicketNotes(t.id);
-    setNotes(nRes.ok && nRes.data ? nRes.data : []);
+    if (nRes.ok && nRes.data) {
+      setNotes(nRes.data);
+    } else {
+      setNotes([]);
+      setNotesError(nRes.message ?? (isBn ? 'অভ্যন্তরীণ নোট লোড করা যায়নি।' : 'Failed to load internal notes.'));
+    }
     setLoadingNotes(false);
   };
 
@@ -88,11 +96,23 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     );
     setBusy(false);
     if (res.ok && res.data) {
+      const updated = res.data;
       toast.success(isBn ? 'টিকেট আপডেট হয়েছে' : 'Ticket updated.');
-      setActiveTicket(res.data);
-      void loadTickets();
+      setActiveTicket(updated);
+      setTickets((prev) => prev.map((tk) => (tk.id === updated.id ? updated : tk)));
     } else toast.error(res.message ?? 'Update failed.');
   };
+
+  const filteredTickets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tickets;
+    return tickets.filter(
+      (tk) =>
+        tk.subject.toLowerCase().includes(q) ||
+        tk.user_email.toLowerCase().includes(q) ||
+        tk.message.toLowerCase().includes(q)
+    );
+  }, [tickets, searchQuery]);
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,62 +158,72 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={errorMsg} />}
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        <ModernSelect
-          variant="admin"
-          ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by category'}
-          className="sm:w-48"
-          value={category}
-          onChange={(val) => setCategory(val as CategoryFilter)}
-          options={[
-            { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Categories' },
-            { value: 'support', label: isBn ? 'সাপোর্ট' : 'Support' },
-            { value: 'feedback', label: isBn ? 'ফিডব্যাক' : 'Feedback' },
-            { value: 'bug_report', label: isBn ? 'বাগ রিপোর্ট' : 'Bug Reports' },
-            { value: 'feature_request', label: isBn ? 'ফিচার অনুরোধ' : 'Feature Requests' },
-            { value: 'contact', label: isBn ? 'যোগাযোগ' : 'Contact' },
-          ]}
-          menuMinWidth={190}
-        />
-        <ModernSelect
-          variant="admin"
-          ariaLabel={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Filter by status'}
-          className="sm:w-44"
-          value={statusFilter}
-          onChange={(val) => setStatusFilter(val)}
-          options={[
-            { value: 'all', label: isBn ? 'সব স্ট্যাটাস' : 'All Statuses' },
-            { value: 'new', label: 'New' },
-            { value: 'open', label: 'Open' },
-            { value: 'in_progress', label: 'In Progress' },
-            { value: 'waiting', label: 'Waiting' },
-            { value: 'resolved', label: 'Resolved' },
-            { value: 'closed', label: 'Closed' },
-          ]}
-          menuMinWidth={170}
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
+          <input
+            type="search"
+            className="admin-input pl-9"
+            placeholder={isBn ? 'বিষয়, ইমেইল বা বার্তা খুঁজুন...' : 'Search subject, email, or message...'}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by category'}
+            value={category}
+            onChange={(val) => setCategory(val as CategoryFilter)}
+            options={[
+              { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Categories' },
+              { value: 'support', label: isBn ? 'সাপোর্ট' : 'Support' },
+              { value: 'feedback', label: isBn ? 'ফিডব্যাক' : 'Feedback' },
+              { value: 'bug_report', label: isBn ? 'বাগ রিপোর্ট' : 'Bug Reports' },
+              { value: 'feature_request', label: isBn ? 'ফিচার অনুরোধ' : 'Feature Requests' },
+              { value: 'contact', label: isBn ? 'যোগাযোগ' : 'Contact' },
+            ]}
+            menuMinWidth={190}
+          />
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Filter by status'}
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            options={[
+              { value: 'all', label: isBn ? 'সব স্ট্যাটাস' : 'All Statuses' },
+              { value: 'new', label: 'New' },
+              { value: 'open', label: 'Open' },
+              { value: 'in_progress', label: 'In Progress' },
+              { value: 'waiting', label: 'Waiting' },
+              { value: 'resolved', label: 'Resolved' },
+              { value: 'closed', label: 'Closed' },
+            ]}
+            menuMinWidth={170}
+          />
+        </div>
       </div>
 
       <AdminCard
-        title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${tickets.length})`}
+        title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${filteredTickets.length})`}
         icon={<Inbox className="h-3.5 w-3.5" />}
         iconAccent="amber"
       >
         {loading ? (
           <AdminLoadingRows rows={5} />
-        ) : tickets.length === 0 ? (
+        ) : filteredTickets.length === 0 ? (
           <AdminEmptyState
             icon={<LifeBuoy className="h-4 w-4" />}
-            title={isBn ? 'কোনো সাপোর্ট টিকেট নেই' : 'No support tickets yet'}
+            title={isBn ? 'কোনো সাপোর্ট টিকেট নেই' : 'No support tickets found'}
             description={
               isBn
                 ? 'ব্যবহারকারীরা কোনো অনুরোধ বা বাগ রিপোর্ট পাঠালে এখানে দেখা যাবে।'
-                : 'Real submissions will appear here when created in public.support_tickets.'
+                : 'Real submissions appear here, or adjust your search and filter criteria.'
             }
           />
         ) : (
           <div className="divide-y divide-[#232329]">
-            {tickets.map((tk) => (
+            {filteredTickets.map((tk) => (
               <button
                 key={tk.id}
                 type="button"
@@ -202,11 +232,11 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{tk.subject}</p>
-                  <p className="text-xs text-[#71717A] truncate mt-0.5">
+                  <p className="text-xs text-[#A1A1AA] truncate mt-0.5">
                     {tk.user_email} · {tk.category.replace('_', ' ')} · {tk.priority}
                   </p>
                 </div>
-                <span className={`text-xs font-medium capitalize shrink-0 ${statusTone(tk.status)}`}>
+                <span className={`text-xs font-semibold capitalize shrink-0 ${statusTone(tk.status)}`}>
                   {tk.status.replace('_', ' ')}
                 </span>
               </button>
@@ -230,18 +260,20 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 type="button"
                 onClick={() => setActiveTicket(null)}
                 aria-label="Close ticket"
-                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+                className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46] transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-[11px] font-medium text-[#71717A] flex items-center gap-1.5">
-                <MessageSquare className="h-3 w-3" aria-hidden="true" />
+              <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#3B82F6] text-white shrink-0" aria-hidden="true">
+                  <MessageSquare className="h-3 w-3" />
+                </span>
                 <span>{isBn ? 'ব্যবহারকারীর বার্তা' : 'User Message'}</span>
               </p>
-              <p className="text-[13px] text-[#E4E4E7] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-[var(--admin-radius-control)] p-3.5">
+              <p className="text-[13px] text-[#F4F4F5] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-[var(--admin-radius-control)] p-3.5">
                 {activeTicket.message}
               </p>
             </div>
@@ -299,7 +331,9 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
             <div className="border-t border-[#232329] pt-4 space-y-3">
               <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                <StickyNote className="h-3.5 w-3.5 text-[#E5484D]" aria-hidden="true" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white shrink-0" aria-hidden="true">
+                  <StickyNote className="h-3.5 w-3.5" />
+                </span>
                 <span>{isBn ? 'অভ্যন্তরীণ নোট (শুধুমাত্র অ্যাডমিন)' : 'Internal Notes (Admin Only)'}</span>
               </h3>
               {can('manage_support') && (
@@ -319,10 +353,17 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   </button>
                 </form>
               )}
+              {notesError && (
+                <AdminErrorBanner
+                  variant="warning"
+                  title={isBn ? 'নোট লোড সতর্কতা' : 'Notes Notice'}
+                  message={notesError}
+                />
+              )}
               {loadingNotes ? (
                 <AdminLoadingRows rows={2} />
               ) : notes.length === 0 ? (
-                <p className="text-xs text-[#71717A]">{isBn ? 'কোনো অভ্যন্তরীণ নোট নেই।' : 'No internal notes yet.'}</p>
+                <p className="text-xs text-[#A1A1AA]">{isBn ? 'কোনো অভ্যন্তরীণ নোট নেই।' : 'No internal notes yet.'}</p>
               ) : (
                 <div className="space-y-2">
                   {notes.map((n) => (

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Banknote,
   Bell,
@@ -60,19 +60,19 @@ const HELPLINE_CATEGORIES = [
 function getHelplineCategoryIcon(category: string) {
   switch (category) {
     case 'labor_rights':
-      return { icon: Scale, tone: 'border-[#5E9EF5]/25 bg-[#5E9EF5]/[0.1] text-[#93C5FD]' };
+      return { icon: Scale, tone: 'border-[#3B82F6] bg-[#3B82F6] text-white' };
     case 'wage_dispute':
-      return { icon: Banknote, tone: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]' };
+      return { icon: Banknote, tone: 'border-[#30A46C] bg-[#30A46C] text-white' };
     case 'safety':
-      return { icon: HardHat, tone: 'border-[#E5A000]/25 bg-[#E5A000]/[0.1] text-[#F0B429]' };
+      return { icon: HardHat, tone: 'border-[#E5A000] bg-[#E5A000] text-[#09090B]' };
     case 'emergency':
-      return { icon: Siren, tone: 'border-[#E5484D]/25 bg-[#E5484D]/[0.1] text-[#F27E82]' };
+      return { icon: Siren, tone: 'border-[#E5484D] bg-[#E5484D] text-white' };
     case 'legal_aid':
-      return { icon: Gavel, tone: 'border-[#2C2C35] bg-[#1A1A20] text-[#E4E4E7]' };
+      return { icon: Gavel, tone: 'border-[#52525B] bg-[#3F3F46] text-white' };
     case 'health':
-      return { icon: HeartPulse, tone: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]' };
+      return { icon: HeartPulse, tone: 'border-[#30A46C] bg-[#30A46C] text-white' };
     default:
-      return { icon: PhoneCall, tone: 'border-[#2C2C35] bg-[#1A1A20] text-[#A1A1AA]' };
+      return { icon: PhoneCall, tone: 'border-[#52525B] bg-[#3F3F46] text-white' };
   }
 }
 
@@ -88,6 +88,8 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
   const [busy, setBusy] = useState(false);
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notifScopeFilter, setNotifScopeFilter] = useState<'all' | 'global' | 'targeted'>('all');
+  const [notifTypeFilter, setNotifTypeFilter] = useState<string>('all');
   const [notifForm, setNotifForm] = useState({
     title: '',
     title_bn: '',
@@ -109,6 +111,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     body_bn: string;
     status: ContentItemStatus;
     version: number;
+    published_at: string | null;
   }>({
     slug: '',
     content_type: 'notice',
@@ -118,6 +121,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     body_bn: '',
     status: 'draft',
     version: 1,
+    published_at: null,
   });
 
   const [helplines, setHelplines] = useState<Helpline[]>([]);
@@ -135,6 +139,9 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     label: string;
   } | null>(null);
 
+  const contentFormRef = useRef<HTMLDivElement>(null);
+  const helplineFormRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     setTab(mode);
   }, [mode]);
@@ -143,7 +150,10 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     setLoading(true);
     setErrorMsg(null);
     if (tab === 'notifications') {
-      const res = await fetchNotificationsAdmin();
+      const res = await fetchNotificationsAdmin({
+        scope: notifScopeFilter,
+        type: notifTypeFilter === 'all' ? undefined : notifTypeFilter,
+      });
       if (res.ok && res.data) setNotifications(res.data);
       else setErrorMsg(res.message ?? 'Failed to load notifications.');
     } else if (tab === 'content') {
@@ -156,7 +166,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
       else setErrorMsg(res.message ?? 'Failed to load helplines.');
     }
     setLoading(false);
-  }, [tab]);
+  }, [tab, notifScopeFilter, notifTypeFilter]);
 
   useEffect(() => {
     void loadData();
@@ -185,6 +195,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
       body_bn: '',
       status: 'draft',
       version: 1,
+      published_at: null,
     });
 
   const handleSaveContent = async (e: React.FormEvent) => {
@@ -192,7 +203,14 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     if (!contentForm.slug.trim() || !contentForm.title_en.trim()) return;
     setBusy(true);
     const nextVersion = contentForm.id ? contentForm.version + 1 : 1;
-    const res = await upsertContentItem({ ...contentForm, version: nextVersion, published_at: null }, meta);
+    const nextPublishedAt =
+      contentForm.status === 'published'
+        ? contentForm.published_at || new Date().toISOString()
+        : contentForm.published_at;
+    const res = await upsertContentItem(
+      { ...contentForm, version: nextVersion, published_at: nextPublishedAt },
+      meta
+    );
     setBusy(false);
     if (res.ok) {
       toast.success(isBn ? 'কনটেন্ট সংরক্ষিত হয়েছে' : 'Content item saved.');
@@ -344,30 +362,73 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           </AdminCard>
 
           <AdminCard
-            title={`${isBn ? 'প্রকাশিত ঘোষণা' : 'Announcement History'} (${notifications.length})`}
+            title={`${isBn ? 'নোটিফিকেশন ইতিহাস' : 'Notification History'} (${notifications.length})`}
             icon={<Bell className="h-3.5 w-3.5" />}
             iconAccent="amber"
           >
+            <div className="mb-3.5 grid grid-cols-2 gap-2.5 max-w-md">
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'স্কোপ ফিল্টার' : 'Filter by scope'}
+                value={notifScopeFilter}
+                onChange={(val) => setNotifScopeFilter(val as 'all' | 'global' | 'targeted')}
+                options={[
+                  { value: 'all', label: isBn ? 'সব (গ্লোবাল ও নির্দিষ্ট)' : 'All Scopes' },
+                  { value: 'global', label: isBn ? 'গ্লোবাল ঘোষণা' : 'Global Only' },
+                  { value: 'targeted', label: isBn ? 'নির্দিষ্ট ব্যবহারকারী' : 'Targeted Only' },
+                ]}
+                menuMinWidth={170}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ধরন ফিল্টার' : 'Filter by type'}
+                value={notifTypeFilter}
+                onChange={(val) => setNotifTypeFilter(val)}
+                options={[
+                  { value: 'all', label: isBn ? 'সব ধরন' : 'All Types' },
+                  { value: 'general', label: 'General' },
+                  { value: 'holiday', label: 'Holiday' },
+                  { value: 'salary', label: 'Salary' },
+                  { value: 'ot', label: 'Overtime' },
+                  { value: 'attendance', label: 'Attendance' },
+                ]}
+                menuMinWidth={150}
+              />
+            </div>
             {notifications.length === 0 ? (
               <AdminEmptyState
                 icon={<Bell className="h-4 w-4" />}
-                title={isBn ? 'কোনো ঘোষণা নেই' : 'No global announcements'}
-                description={isBn ? 'উপর থেকে নতুন ঘোষণা পাঠান।' : 'Global notifications sent here appear in users’ in-app notification sheet.'}
+                title={isBn ? 'কোনো ঘোষণা নেই' : 'No notifications found'}
+                description={isBn ? 'উপর থেকে নতুন ঘোষণা পাঠান অথবা ফিল্টার পরিবর্তন করুন।' : 'Send an announcement above or adjust your filters.'}
               />
             ) : (
               <div className="divide-y divide-[#232329]">
                 {notifications.map((n) => (
                   <div key={n.id} className="py-3 flex items-start justify-between gap-4">
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[13px] font-medium text-[#F4F4F5]">{n.title}{n.title_bn ? ` · ${n.title_bn}` : ''}</p>
-                      <p className="text-xs text-[#A1A1AA]">{n.message}</p>
-                      <p className="text-[11px] text-[#71717A] tabular-nums">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[13px] font-medium text-[#F4F4F5]">
+                          {isBn && n.title_bn ? n.title_bn : n.title}
+                          {isBn && n.title_bn && n.title ? ` · ${n.title}` : !isBn && n.title_bn ? ` · ${n.title_bn}` : ''}
+                        </p>
+                        <span
+                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            n.is_global
+                              ? 'bg-[#30A46C] text-white'
+                              : 'bg-[#3B82F6] text-white'
+                          }`}
+                        >
+                          {n.is_global ? (isBn ? 'গ্লোবাল' : 'Global') : (isBn ? 'নির্দিষ্ট' : 'Targeted')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#A1A1AA]">{isBn && n.message_bn ? n.message_bn : n.message}</p>
+                      <p className="text-[11px] text-[#A1A1AA] tabular-nums">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
                     </div>
                     <button
                       type="button"
                       aria-label={isBn ? 'ঘোষণা মুছুন' : 'Delete notification'}
                       onClick={() => setDeleteTarget({ kind: 'notification', id: n.id, label: n.title })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors shrink-0"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -379,6 +440,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         </div>
       ) : tab === 'content' ? (
         <div className="space-y-4">
+          <div ref={contentFormRef}>
           <AdminCard
             title={contentForm.id ? (isBn ? 'কনটেন্ট সম্পাদনা' : 'Edit Content Item') : (isBn ? 'নতুন কনটেন্ট যোগ করুন' : 'Create Content Item')}
             icon={contentForm.id ? <Pencil className="h-3.5 w-3.5" /> : <FilePlus2 className="h-3.5 w-3.5" />}
@@ -386,34 +448,36 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
           >
             <form onSubmit={handleSaveContent} className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <input className="admin-input font-mono" placeholder="slug (e.g. privacy-policy)" value={contentForm.slug} onChange={(e) => setContentForm((p) => ({ ...p, slug: e.target.value }))} />
-              <ModernSelect
-                variant="admin"
-                ariaLabel={isBn ? 'কনটেন্ট ধরন' : 'Content type'}
-                value={contentForm.content_type}
-                onChange={(val) => setContentForm((p) => ({ ...p, content_type: val as ContentItemType }))}
-                options={[
-                  { value: 'notice', label: 'Notice' },
-                  { value: 'policy', label: 'Privacy Policy' },
-                  { value: 'terms', label: 'Terms' },
-                  { value: 'faq', label: 'FAQ' },
-                  { value: 'help', label: 'Help' },
-                  { value: 'info_hub', label: 'Info Hub' },
-                  { value: 'guide', label: 'Guide' },
-                ]}
-                menuMinWidth={190}
-              />
-              <ModernSelect
-                variant="admin"
-                ariaLabel={isBn ? 'স্ট্যাটাস' : 'Status'}
-                value={contentForm.status}
-                onChange={(val) => setContentForm((p) => ({ ...p, status: val as ContentItemStatus }))}
-                options={[
-                  { value: 'draft', label: 'Draft' },
-                  { value: 'published', label: 'Published' },
-                  { value: 'archived', label: 'Archived' },
-                ]}
-                menuMinWidth={170}
-              />
+              <div className="md:col-span-2 grid grid-cols-2 gap-3">
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'কনটেন্ট ধরন' : 'Content type'}
+                  value={contentForm.content_type}
+                  onChange={(val) => setContentForm((p) => ({ ...p, content_type: val as ContentItemType }))}
+                  options={[
+                    { value: 'notice', label: 'Notice' },
+                    { value: 'policy', label: 'Privacy Policy' },
+                    { value: 'terms', label: 'Terms' },
+                    { value: 'faq', label: 'FAQ' },
+                    { value: 'help', label: 'Help' },
+                    { value: 'info_hub', label: 'Info Hub' },
+                    { value: 'guide', label: 'Guide' },
+                  ]}
+                  menuMinWidth={190}
+                />
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'স্ট্যাটাস' : 'Status'}
+                  value={contentForm.status}
+                  onChange={(val) => setContentForm((p) => ({ ...p, status: val as ContentItemStatus }))}
+                  options={[
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'published', label: 'Published' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                  menuMinWidth={170}
+                />
+              </div>
               <input className="admin-input md:col-span-2" placeholder="Title (EN)" value={contentForm.title_en} onChange={(e) => setContentForm((p) => ({ ...p, title_en: e.target.value }))} />
               <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={contentForm.title_bn} onChange={(e) => setContentForm((p) => ({ ...p, title_bn: e.target.value }))} />
               <textarea rows={3} className="admin-input md:col-span-3 resize-y" placeholder="Body content (English)" value={contentForm.body_en} onChange={(e) => setContentForm((p) => ({ ...p, body_en: e.target.value }))} />
@@ -431,6 +495,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               </div>
             </form>
           </AdminCard>
+          </div>
 
           <AdminCard
             title={`${isBn ? 'CMS তালিকা' : 'CMS Items'} (${contents.length})`}
@@ -456,7 +521,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setContentForm({
                             id: item.id,
                             slug: item.slug,
@@ -467,8 +532,10 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                             body_bn: item.body_bn,
                             status: item.status,
                             version: item.version,
-                          })
-                        }
+                            published_at: item.published_at ?? null,
+                          });
+                          contentFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
                         className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
@@ -478,7 +545,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'কনটেন্ট মুছুন' : 'Delete content'}
                         onClick={() => setDeleteTarget({ kind: 'content', id: item.id, label: item.title_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -491,6 +558,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         </div>
       ) : (
         <div className="space-y-4">
+          <div ref={helplineFormRef}>
           <AdminCard
             title={helplineForm.id ? (isBn ? 'হেল্পলাইন সম্পাদনা' : 'Edit Official Helpline') : (isBn ? 'নতুন হেল্পলাইন যোগ করুন' : 'Add Official Helpline')}
             icon={helplineForm.id ? <Pencil className="h-3.5 w-3.5" /> : <PhoneCall className="h-3.5 w-3.5" />}
@@ -524,6 +592,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               </div>
             </form>
           </AdminCard>
+          </div>
           <AdminCard
             title={`${isBn ? 'হেল্পলাইন তালিকা' : 'Helplines'} (${helplines.length})`}
             icon={<HelpCircle className="h-3.5 w-3.5" />}
@@ -546,22 +615,26 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         <CatIcon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.title}</p>
-                        <p className="text-xs text-[#71717A] tabular-nums">{h.number} · {h.category}</p>
+                        <p className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                          {isBn && h.title_bn ? h.title_bn : h.title}
+                          {isBn && h.title_bn && h.title ? ` · ${h.title}` : !isBn && h.title_bn ? ` · ${h.title_bn}` : ''}
+                        </p>
+                        <p className="text-xs text-[#A1A1AA] tabular-nums">{h.number} · {h.category}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setHelplineForm({
                             id: h.id,
                             title: h.title,
                             title_bn: (h as Helpline & { title_bn?: string }).title_bn ?? '',
                             number: h.number,
                             category: h.category,
-                          })
-                        }
+                          });
+                          helplineFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
                         className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
@@ -571,7 +644,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'হেল্পলাইন মুছুন' : 'Delete helpline'}
                         onClick={() => setDeleteTarget({ kind: 'helpline', id: h.id, label: h.title })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

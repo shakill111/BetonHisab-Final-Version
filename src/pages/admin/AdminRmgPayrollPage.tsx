@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   Building2,
@@ -61,6 +61,34 @@ type RmgTab = 'companies' | 'designations' | 'grades' | 'policies' | 'holidays';
 
 const GRADE_OPTIONS = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7'];
 const GRADE_ID_OPTIONS = ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5', 'grade-6', 'grade-7'];
+
+const POLICY_DEFAULT_TEMPLATES: Partial<Record<AppSettingKey, Record<string, unknown>>> = {
+  attendance_defaults: {
+    weekly_off_day: 5,
+    normal_daily_hours: 8,
+    default_break_minutes: 60,
+    allow_friday_duty: true,
+    allow_holiday_duty: true,
+    default_duty_types: ['normal', 'general_duty', 'holiday_duty'],
+  },
+  overtime_defaults: {
+    statutory_divisor: 208,
+    ot_multiplier: 2,
+    max_daily_ot_hours: 2,
+    default_snack_bill: 40,
+    default_night_bill: 100,
+    enforce_historical_snapshots: true,
+  },
+  leave_defaults: {
+    default_casual_days: 10,
+    default_sick_days: 14,
+    default_festival_holidays: 13,
+    default_maternity_days: 112,
+    earned_leave_divisor: 14,
+    earned_leave_max_cap: 40,
+    leave_year_type: 'calendar',
+  },
+};
 
 export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initialTab = 'companies' }) => {
   const { i18n } = useTranslation();
@@ -131,6 +159,11 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     id: string;
     label: string;
   } | null>(null);
+
+  const companyFormRef = useRef<HTMLDivElement>(null);
+  const desFormRef = useRef<HTMLDivElement>(null);
+  const gradeFormRef = useRef<HTMLDivElement>(null);
+  const holFormRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -252,6 +285,10 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
   const handleSaveGrade = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingGrade || !gradeReason.trim()) return;
+    if (Number(editingGrade.basic_wage) <= 0) {
+      toast.error(isBn ? 'মূল মজুরি (Basic Wage) অবশ্যই ০ এর বেশি হতে হবে।' : 'Basic Wage must be greater than 0.');
+      return;
+    }
     const original = grades.find((g) => g.id === editingGrade.id);
     if (!original) return;
     setBusy(true);
@@ -406,6 +443,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         <AdminCard><AdminLoadingRows rows={5} /></AdminCard>
       ) : tab === 'companies' ? (
         <div className="space-y-4">
+          <div ref={companyFormRef}>
           <AdminCard
             title={companyForm.id ? (isBn ? 'কারখানা সম্পাদনা' : 'Edit Company') : (isBn ? 'নতুন কারখানা যোগ করুন' : 'Add Reference Company')}
             icon={companyForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -435,29 +473,38 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </div>
             </form>
           </AdminCard>
+          </div>
           <AdminCard
             title={`${isBn ? 'সংরক্ষিত কারখানা' : 'Companies'} (${companies.length})`}
             icon={<Building2 className="h-3.5 w-3.5" />}
             iconAccent="blue"
           >
+            {companies.length === 0 ? (
+              <AdminEmptyState
+                icon={<Building2 className="h-4 w-4" />}
+                title={isBn ? 'কোনো কারখানা পাওয়া যায়নি' : 'No reference companies yet'}
+                description={isBn ? 'উপর থেকে নতুন কারখানা ও শাখা যোগ করুন।' : 'Add a factory and its branches above.'}
+              />
+            ) : (
             <div className="divide-y divide-[#232329]">
               {companies.map((c) => (
                 <div key={c.id} className="py-3 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{c.name}</p>
-                    <p className="text-xs text-[#71717A] truncate mt-0.5">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
+                    <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         setCompanyForm({
                           id: c.id,
                           name: c.name,
                           branches: c.branches.join(', '),
                           min_wage_grade: c.min_wage_grade || 'Grade 4',
-                        })
-                      }
+                        });
+                        companyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
                       className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                     >
                       <Pencil className="h-3 w-3" />
@@ -467,7 +514,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       type="button"
                       aria-label={isBn ? 'মুছুন' : 'Delete company'}
                       onClick={() => setDeleteTarget({ kind: 'company', id: c.id, label: c.name })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -475,10 +522,12 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 </div>
               ))}
             </div>
+            )}
           </AdminCard>
         </div>
       ) : tab === 'designations' ? (
         <div className="space-y-4">
+          <div ref={desFormRef}>
           <AdminCard
             title={desForm.id ? (isBn ? 'পদবি সম্পাদনা' : 'Edit Designation') : (isBn ? 'নতুন পদবি যোগ করুন' : 'Add Designation')}
             icon={desForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -488,31 +537,33 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               <input className="admin-input font-mono" placeholder="code (e.g. helper)" value={desForm.designation_code} onChange={(e) => setDesForm((p) => ({ ...p, designation_code: e.target.value }))} />
               <input className="admin-input" placeholder="Label (EN)" value={desForm.label_en} onChange={(e) => setDesForm((p) => ({ ...p, label_en: e.target.value }))} />
               <input className="admin-input" placeholder="নাম (বাংলা)" value={desForm.label_bn} onChange={(e) => setDesForm((p) => ({ ...p, label_bn: e.target.value }))} />
-              <ModernSelect
-                variant="admin"
-                ariaLabel={isBn ? 'ডিফল্ট গ্রেড' : 'Default grade'}
-                value={desForm.default_grade_id}
-                onChange={(val) => setDesForm((p) => ({ ...p, default_grade_id: val }))}
-                options={GRADE_ID_OPTIONS.map((gid) => ({
-                  value: gid,
-                  label: gid.replace('-', ' ').toUpperCase(),
-                }))}
-                menuMinWidth={160}
-              />
-              <ModernSelect
-                variant="admin"
-                ariaLabel={isBn ? 'কর্মসংস্থানের ধরন' : 'Employment category'}
-                value={desForm.employment_category}
-                onChange={(val) =>
-                  setDesForm((p) => ({ ...p, employment_category: val as 'worker' | 'employee' }))
-                }
-                options={[
-                  { value: 'worker', label: isBn ? 'শ্রমিক (Worker)' : 'Worker' },
-                  { value: 'employee', label: isBn ? 'কর্মচারী (Employee)' : 'Employee' },
-                ]}
-                menuMinWidth={170}
-              />
               <input className="admin-input" placeholder="Category (EN, e.g. Sewing)" value={desForm.category_en} onChange={(e) => setDesForm((p) => ({ ...p, category_en: e.target.value }))} />
+              <div className="sm:col-span-2 lg:col-span-2 grid grid-cols-2 gap-3">
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'ডিফল্ট গ্রেড' : 'Default grade'}
+                  value={desForm.default_grade_id}
+                  onChange={(val) => setDesForm((p) => ({ ...p, default_grade_id: val }))}
+                  options={GRADE_ID_OPTIONS.map((gid) => ({
+                    value: gid,
+                    label: gid.replace('-', ' ').toUpperCase(),
+                  }))}
+                  menuMinWidth={160}
+                />
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'কর্মসংস্থানের ধরন' : 'Employment category'}
+                  value={desForm.employment_category}
+                  onChange={(val) =>
+                    setDesForm((p) => ({ ...p, employment_category: val as 'worker' | 'employee' }))
+                  }
+                  options={[
+                    { value: 'worker', label: isBn ? 'শ্রমিক (Worker)' : 'Worker' },
+                    { value: 'employee', label: isBn ? 'কর্মচারী (Employee)' : 'Employee' },
+                  ]}
+                  menuMinWidth={170}
+                />
+              </div>
               <input className="admin-input" placeholder="বিভাগ (বাংলা)" value={desForm.category_bn} onChange={(e) => setDesForm((p) => ({ ...p, category_bn: e.target.value }))} />
               <div className="flex gap-2">
                 {desForm.id && (
@@ -527,6 +578,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </div>
             </form>
           </AdminCard>
+          </div>
           <AdminCard
             title={`${isBn ? 'পদবি তালিকা' : 'Designations'} (${designations.length})`}
             icon={<Briefcase className="h-3.5 w-3.5" />}
@@ -550,7 +602,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       <AdminToggle checked={d.is_active} onChange={(next) => void handleToggleDesignation(d, next)} label={d.label_en} />
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setDesForm({
                             id: d.id,
                             designation_code: d.designation_code,
@@ -561,8 +613,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                             category_en: d.category_en,
                             category_bn: d.category_bn,
                             is_active: d.is_active,
-                          })
-                        }
+                          });
+                          desFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
                         className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
@@ -572,7 +625,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete designation'}
                         onClick={() => setDeleteTarget({ kind: 'designation', id: d.id, label: d.label_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -602,6 +655,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           </AdminCard>
 
           {editingGrade && (
+            <div ref={gradeFormRef}>
             <AdminCard
               title={`${isBn ? 'গ্রেড সম্পাদনা' : 'Edit Reference'}: ${editingGrade.schedule_id} / ${editingGrade.grade_code}`}
               icon={<Pencil className="h-3.5 w-3.5" />}
@@ -620,7 +674,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                   <input className="admin-input" value={editingGrade.grade_name_bn} onChange={(e) => setEditingGrade({ ...editingGrade, grade_name_bn: e.target.value })} />
                 </LabeledInput>
                 <LabeledInput label="Basic Wage (৳)">
-                  <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.basic_wage} onChange={(e) => setEditingGrade({ ...editingGrade, basic_wage: Number(e.target.value) })} />
+                  <input type="number" min={1} required className="admin-input tabular-nums" value={editingGrade.basic_wage} onChange={(e) => setEditingGrade({ ...editingGrade, basic_wage: Number(e.target.value) })} />
                 </LabeledInput>
                 <LabeledInput label="House Rent (৳)">
                   <input type="number" min={0} className="admin-input tabular-nums" value={editingGrade.house_rent} onChange={(e) => setEditingGrade({ ...editingGrade, house_rent: Number(e.target.value) })} />
@@ -641,12 +695,13 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                   <button type="button" onClick={() => setEditingGrade(null)} className="admin-secondary-btn px-3.5 py-2">
                     {isBn ? 'বাতিল' : 'Cancel'}
                   </button>
-                  <button type="submit" disabled={busy || !gradeReason.trim()} className="admin-primary-btn px-3.5 py-2">
+                  <button type="submit" disabled={busy || !gradeReason.trim() || Number(editingGrade.basic_wage) <= 0} className="admin-primary-btn px-3.5 py-2">
                     {isBn ? 'রেফারেন্স সংরক্ষণ' : 'Save Reference'}
                   </button>
                 </div>
               </form>
             </AdminCard>
+            </div>
           )}
 
           <AdminCard
@@ -691,6 +746,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                             onClick={() => {
                               setEditingGrade({ ...g });
                               setGradeReason('');
+                              setTimeout(() => gradeFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
                             }}
                             className="admin-secondary-btn px-2.5 py-1"
                           >
@@ -736,6 +792,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       : 'blue'
                 }
                 isBn={isBn}
+                settingKey={key}
                 initial={val}
                 onSave={(next) => void handleSavePolicyGroup(key, next)}
               />
@@ -744,6 +801,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         </div>
       ) : (
         <div className="space-y-4">
+          <div ref={holFormRef}>
           <AdminCard
             title={holForm.id ? (isBn ? 'ছুটির দিন সম্পাদনা' : 'Edit Platform Holiday') : (isBn ? 'ছুটির দিন যোগ করুন' : 'Add Platform Holiday')}
             icon={holForm.id ? <Pencil className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -800,6 +858,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               </div>
             </form>
           </AdminCard>
+          </div>
 
           <AdminCard
             title={`${isBn ? 'ক্যালেন্ডার তালিকা' : 'Holiday Calendar'} (${visibleHolidays.length})`}
@@ -841,7 +900,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setHolForm({
                             id: h.id,
                             holiday_date: h.holiday_date,
@@ -850,8 +909,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                             holiday_type: h.holiday_type,
                             is_paid: h.is_paid,
                             source_ref: h.source_ref ?? '',
-                          })
-                        }
+                          });
+                          holFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
                         className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                       >
                         <Pencil className="h-3 w-3" />
@@ -861,7 +921,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete holiday'}
                         onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -906,29 +966,65 @@ const PolicyEditorCard: React.FC<{
   icon: React.ReactNode;
   iconAccent: 'green' | 'amber' | 'blue';
   isBn: boolean;
+  settingKey: AppSettingKey;
   initial: Record<string, unknown>;
   onSave: (next: Record<string, unknown>) => void;
-}> = ({ title, icon, iconAccent, isBn, initial, onSave }) => {
+}> = ({ title, icon, iconAccent, isBn, settingKey, initial, onSave }) => {
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
+  const [jsonDrafts, setJsonDrafts] = useState<Record<string, string>>({});
   const [rawMode, setRawMode] = useState(false);
   const [rawText, setRawText] = useState(JSON.stringify(initial, null, 2));
 
   useEffect(() => {
     setDraft({ ...initial });
     setRawText(JSON.stringify(initial, null, 2));
+    const nextJsonDrafts: Record<string, string> = {};
+    for (const [k, v] of Object.entries(initial)) {
+      if (v !== null && typeof v === 'object') {
+        nextJsonDrafts[k] = JSON.stringify(v);
+      }
+    }
+    setJsonDrafts(nextJsonDrafts);
   }, [initial]);
 
   const entries = Object.entries(draft);
+
+  const handleLoadDefaults = () => {
+    const tpl = POLICY_DEFAULT_TEMPLATES[settingKey];
+    if (!tpl) return;
+    const cloned = JSON.parse(JSON.stringify(tpl)) as Record<string, unknown>;
+    setDraft(cloned);
+    setRawText(JSON.stringify(cloned, null, 2));
+    const nextJsonDrafts: Record<string, string> = {};
+    for (const [k, v] of Object.entries(cloned)) {
+      if (v !== null && typeof v === 'object') nextJsonDrafts[k] = JSON.stringify(v);
+    }
+    setJsonDrafts(nextJsonDrafts);
+    toast.success(isBn ? 'ডিফল্ট টেমপ্লেট লোড হয়েছে — সংরক্ষণ করতে Save চাপুন।' : 'Default template loaded — click Save to persist.');
+  };
 
   const handleSave = () => {
     if (rawMode) {
       try {
         const parsed = JSON.parse(rawText) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          toast.error(isBn ? 'অবৈধ JSON অবজেক্ট।' : 'JSON must be a plain object.');
+          return;
+        }
         onSave(parsed);
       } catch {
         toast.error(isBn ? 'অবৈধ JSON কনফিগারেশন।' : 'Invalid JSON configuration.');
       }
       return;
+    }
+    for (const [k, rawStr] of Object.entries(jsonDrafts)) {
+      if (!(k in draft)) continue;
+      try {
+        JSON.parse(rawStr);
+      } catch {
+        toast.error(isBn ? `"${formatPolicyLabel(k)}" ফিল্ডে অবৈধ JSON আছে।` : `Invalid JSON in "${formatPolicyLabel(k)}".`);
+        return;
+      }
     }
     onSave(draft);
   };
@@ -942,17 +1038,29 @@ const PolicyEditorCard: React.FC<{
         <button
           type="button"
           onClick={() => {
-            if (!rawMode) setRawText(JSON.stringify(draft, null, 2));
-            else {
+            if (!rawMode) {
+              setRawText(JSON.stringify(draft, null, 2));
+              setRawMode(true);
+            } else {
               try {
-                setDraft(JSON.parse(rawText) as Record<string, unknown>);
+                const parsed = JSON.parse(rawText) as Record<string, unknown>;
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                  toast.error(isBn ? 'ফর্ম ভিউতে ফিরতে বৈধ JSON অবজেক্ট প্রয়োজন।' : 'Enter a valid JSON object before switching to Form view.');
+                  return;
+                }
+                setDraft(parsed);
+                const nextJsonDrafts: Record<string, string> = {};
+                for (const [k, v] of Object.entries(parsed)) {
+                  if (v !== null && typeof v === 'object') nextJsonDrafts[k] = JSON.stringify(v);
+                }
+                setJsonDrafts(nextJsonDrafts);
+                setRawMode(false);
               } catch {
-                // Keep prior draft on invalid toggle back
+                toast.error(isBn ? 'অবৈধ JSON — ফর্ম ভিউতে ফেরার আগে ঠিক করুন।' : 'Invalid JSON — fix syntax before switching back to Form view.');
               }
             }
-            setRawMode((v) => !v);
           }}
-          className="text-[11px] font-medium text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
+          className="text-[11px] font-medium text-[#D4D4D8] hover:text-white transition-colors"
         >
           {rawMode ? (isBn ? 'ফর্ম ভিউ' : 'Form') : 'JSON'}
         </button>
@@ -966,16 +1074,28 @@ const PolicyEditorCard: React.FC<{
           className="admin-input font-mono text-xs resize-none"
         />
       ) : entries.length === 0 ? (
-        <p className="text-xs text-[#71717A] py-6">
-          {isBn ? 'কোনো নীতিমালা কী পাওয়া যায়নি। JSON মোড বা মাইগ্রেশন ০১৮ দেখুন।' : 'No policy keys seeded yet. Apply Migration 018 or switch to JSON.'}
-        </p>
+        <div className="py-5 space-y-3">
+          <p className="text-xs text-[#A1A1AA]">
+            {isBn ? 'কোনো নীতিমালা কী পাওয়া যায়নি।' : 'No policy keys seeded yet.'}
+          </p>
+          {POLICY_DEFAULT_TEMPLATES[settingKey] && (
+            <button
+              type="button"
+              onClick={handleLoadDefaults}
+              className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isBn ? 'ডিফল্ট টেমপ্লেট লোড করুন' : 'Load Default Template'}</span>
+            </button>
+          )}
+        </div>
       ) : (
         <div className="space-y-3">
           {entries.map(([key, value]) => {
             if (typeof value === 'boolean') {
               return (
                 <div key={key} className="flex items-center justify-between gap-3 py-1">
-                  <span className="text-xs text-[#A1A1AA]">{formatPolicyLabel(key)}</span>
+                  <span className="text-xs text-[#D4D4D8]">{formatPolicyLabel(key)}</span>
                   <AdminToggle
                     checked={value}
                     onChange={(next) => setDraft((prev) => ({ ...prev, [key]: next }))}
@@ -1011,12 +1131,14 @@ const PolicyEditorCard: React.FC<{
               <LabeledInput key={key} label={formatPolicyLabel(key)}>
                 <input
                   className="admin-input font-mono text-xs"
-                  value={JSON.stringify(value)}
+                  value={jsonDrafts[key] ?? JSON.stringify(value)}
                   onChange={(e) => {
+                    const text = e.target.value;
+                    setJsonDrafts((prev) => ({ ...prev, [key]: text }));
                     try {
-                      setDraft((prev) => ({ ...prev, [key]: JSON.parse(e.target.value) }));
+                      setDraft((prev) => ({ ...prev, [key]: JSON.parse(text) }));
                     } catch {
-                      // Leave unchanged until valid JSON
+                      // Keep typing buffer intact until valid JSON
                     }
                   }}
                 />

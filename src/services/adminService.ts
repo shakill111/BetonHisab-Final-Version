@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { clearPublicPlatformConfigCache } from './platformConfigService';
 import type {
   AdminAuditLog,
   AdminContextState,
@@ -280,6 +281,7 @@ export async function fetchPlatformStats(): Promise<AdminServiceResult<PlatformS
 export async function fetchAdminUsers(params: {
   search?: string;
   statusFilter?: 'all' | 'active' | 'banned';
+  roleFilter?: 'all' | 'worker' | 'admin';
   page?: number;
   pageSize?: number;
   sortBy?: 'created_at' | 'email' | 'updated_at';
@@ -302,11 +304,23 @@ export async function fetchAdminUsers(params: {
 
   if (params.statusFilter === 'active') query = query.eq('is_banned', false);
   if (params.statusFilter === 'banned') query = query.eq('is_banned', true);
+  if (params.roleFilter === 'admin') query = query.eq('role', 'admin');
+  if (params.roleFilter === 'worker') query = query.neq('role', 'admin');
 
   const trimmed = (params.search ?? '').trim();
   if (trimmed) {
     const safe = trimmed.replace(/[%,()]/g, '');
-    query = query.or(`email.ilike.%${safe}%,public_id.ilike.%${safe}%`);
+    const { data: nameMatches } = await sb
+      .from('profiles')
+      .select('id')
+      .ilike('full_name', `%${safe}%`)
+      .limit(50);
+    const matchedIds = (nameMatches ?? []).map((p) => String(p.id)).filter(Boolean);
+    if (matchedIds.length > 0) {
+      query = query.or(`email.ilike.%${safe}%,public_id.ilike.%${safe}%,id.in.(${matchedIds.join(',')})`);
+    } else {
+      query = query.or(`email.ilike.%${safe}%,public_id.ilike.%${safe}%`);
+    }
   }
 
   query = query.order(params.sortBy ?? 'created_at', { ascending: Boolean(params.sortAsc) });
@@ -321,10 +335,12 @@ export async function fetchAdminUsers(params: {
 
   if (ids.length > 0) {
     // Select ONLY non-payroll display metadata (never salary, bank, or personal health fields)
-    const [{ data: profRows }, { data: arRows }] = await Promise.all([
+    const [profRes, arRes] = await Promise.all([
       sb.from('profiles').select('id, full_name, branch, designation, company_id').in('id', ids),
       sb.from('admin_roles').select('user_id, admin_role, is_active').in('user_id', ids),
     ]);
+    const profRows = profRes.error ? [] : (profRes.data ?? []);
+    const arRows = arRes.error ? [] : (arRes.data ?? []);
     for (const p of profRows ?? []) {
       profileMap.set(p.id as string, {
         full_name: (p.full_name as string) || undefined,
@@ -486,6 +502,7 @@ export async function saveAppSetting(params: {
     .single();
   if (error) return mapError(error);
 
+  clearPublicPlatformConfigCache();
   await recordAdminAuditLog({
     action: `setting_updated:${params.settingKey}`,
     targetTable: 'public.app_settings',
@@ -618,6 +635,9 @@ export async function updateGradeAdmin(
 ): Promise<AdminServiceResult<AdminGradeRecord>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  if (!Number.isFinite(grade.basic_wage) || grade.basic_wage <= 0) {
+    return { ok: false, errorCode: 'VALIDATION_ERROR', message: 'Basic wage must be greater than 0.' };
+  }
   const { data, error } = await client.sb
     .from('grades')
     .update({
@@ -779,15 +799,22 @@ export async function deletePlatformHoliday(
 // ---------------------------------------------------------------------------
 // 7. Notifications, Content CMS, & Helplines
 // ---------------------------------------------------------------------------
-export async function fetchNotificationsAdmin(): Promise<AdminServiceResult<AppNotification[]>> {
+export async function fetchNotificationsAdmin(params?: {
+  scope?: 'all' | 'global' | 'targeted';
+  type?: string;
+}): Promise<AdminServiceResult<AppNotification[]>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
-  const { data, error } = await client.sb
+  let query = client.sb
     .from('notifications')
     .select('*')
-    .eq('is_global', true)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .limit(100);
+  const scope = params?.scope ?? 'global';
+  if (scope === 'global') query = query.eq('is_global', true);
+  else if (scope === 'targeted') query = query.eq('is_global', false);
+  if (params?.type && params.type !== 'all') query = query.eq('type', params.type);
+  const { data, error } = await query;
   if (error) return mapError(error);
   return { ok: true, data: (data ?? []) as AppNotification[] };
 }
@@ -990,7 +1017,11 @@ export async function upsertAdAdmin(
   if (!safeTarget) {
     return { ok: false, errorCode: 'VALIDATION_ERROR', message: 'Enter a valid http(s) or relative /path target URL.' };
   }
-  const safeImage = item.image_url ? sanitizeAdminSafeUrl(item.image_url, true) : '';
+  const rawImage = (item.image_url ?? '').trim();
+  const safeImage = rawImage ? sanitizeAdminSafeUrl(rawImage, true) : '';
+  if (rawImage && !safeImage) {
+    return { ok: false, errorCode: 'VALIDATION_ERROR', message: 'Enter a valid http(s) or relative /path image URL.' };
+  }
   const payload = {
     title: (item.title ?? '').trim(),
     description: (item.description ?? '').trim(),
@@ -1132,6 +1163,7 @@ export async function addTicketNote(
 // ---------------------------------------------------------------------------
 export async function fetchAuditLogs(params?: {
   action?: string;
+  result?: string;
   search?: string;
   limit?: number;
 }): Promise<AdminServiceResult<AdminAuditLog[]>> {
@@ -1145,6 +1177,9 @@ export async function fetchAuditLogs(params?: {
 
   if (params?.action && params.action !== 'all') {
     query = query.ilike('action', `%${params.action.replace(/[%,()]/g, '')}%`);
+  }
+  if (params?.result && params.result !== 'all') {
+    query = query.eq('result', params.result);
   }
   if (params?.search?.trim()) {
     const safe = params.search.trim().replace(/[%,()]/g, '');

@@ -9,6 +9,7 @@ import {
   Gauge,
   KeyRound,
   RefreshCw,
+  Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ModernSelect } from '../../components/ModernSelect';
 import {
   AdminCard,
   AdminEmptyState,
@@ -48,12 +50,22 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
   const [errorLogs, setErrorLogs] = useState<SystemErrorLog[]>([]);
   const [errorLogsErr, setErrorLogsErr] = useState<string | null>(null);
   const [auditSearch, setAuditSearch] = useState('');
+  const [debouncedAuditSearch, setDebouncedAuditSearch] = useState('');
+  const [auditActionFilter, setAuditActionFilter] = useState('all');
+  const [auditResultFilter, setAuditResultFilter] = useState<'all' | 'success' | 'denied' | 'failed'>('all');
   const [loading, setLoading] = useState(true);
-  const [swStatus, setSwStatus] = useState<string>('Checking...');
+  const [swStatus, setSwStatus] = useState<string>(isBn ? 'পরীক্ষা চলছে...' : 'Checking...');
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedAuditSearch(auditSearch);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [auditSearch]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -61,7 +73,14 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
     setErrorLogsErr(null);
     const [h, aRes, eRes] = await Promise.all([
       runSystemHealthCheck(),
-      can('view_audit_logs') ? fetchAuditLogs({ search: auditSearch, limit: 150 }) : Promise.resolve({ ok: true, data: [] }),
+      can('view_audit_logs')
+        ? fetchAuditLogs({
+            search: debouncedAuditSearch,
+            action: auditActionFilter === 'all' ? undefined : auditActionFilter,
+            result: auditResultFilter,
+            limit: 150,
+          })
+        : Promise.resolve({ ok: true, data: [] }),
       fetchSystemErrorLogs(),
     ]);
     setHealth(h);
@@ -70,19 +89,25 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
     if (eRes.ok && eRes.data) setErrorLogs(eRes.data);
     else if (!eRes.ok) setErrorLogsErr(eRes.message ?? 'Failed to load client error logs.');
     setLoading(false);
-  }, [auditSearch, can]);
+  }, [debouncedAuditSearch, auditActionFilter, auditResultFilter, can]);
 
   useEffect(() => {
     void loadData();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
         .getRegistrations()
-        .then((regs) => setSwStatus(regs.length > 0 ? `Registered (${regs.length})` : 'Not registered'))
-        .catch(() => setSwStatus('Unavailable'));
+        .then((regs) =>
+          setSwStatus(
+            regs.length > 0
+              ? isBn ? `নিবন্ধিত (${regs.length})` : `Registered (${regs.length})`
+              : isBn ? 'নিবন্ধিত নয়' : 'Not registered'
+          )
+        )
+        .catch(() => setSwStatus(isBn ? 'অনুপলব্ধ' : 'Unavailable'));
     } else {
-      setSwStatus('Unsupported');
+      setSwStatus(isBn ? 'সমর্থিত নয়' : 'Unsupported');
     }
-  }, [loadData]);
+  }, [loadData, isBn]);
 
   const handleExportAudit = () => {
     const csv = buildCsvDocument(
@@ -287,13 +312,17 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
               <div key={check.label} className="py-3 flex items-center justify-between gap-4 text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {check.ok ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#30A46C] shrink-0" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white shrink-0" aria-hidden="true">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
                   ) : (
-                    <ShieldAlert className="h-4 w-4 text-[#E5A000] shrink-0" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B] shrink-0" aria-hidden="true">
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                    </span>
                   )}
                   <span className="text-[#F4F4F5] truncate">{check.label}</span>
                 </div>
-                <span className={`font-mono text-xs shrink-0 ${check.ok ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
+                <span className={`font-mono text-xs font-medium shrink-0 ${check.ok ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
                   {check.detail}
                 </span>
               </div>
@@ -326,13 +355,51 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
               ) : undefined
             }
           >
-            <div className="mb-4 flex gap-2">
-              <input
-                className="admin-input max-w-md"
-                placeholder={isBn ? 'অ্যাকশন, ইমেইল, টার্গেট বা কারণ...' : 'Filter by action, admin email, target, or reason...'}
-                value={auditSearch}
-                onChange={(e) => setAuditSearch(e.target.value)}
-              />
+            <div className="mb-4 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
+                <input
+                  type="search"
+                  className="admin-input pl-9"
+                  placeholder={isBn ? 'অ্যাকশন, ইমেইল, টার্গেট বা কারণ...' : 'Filter by action, admin email, target, or reason...'}
+                  value={auditSearch}
+                  onChange={(e) => setAuditSearch(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'অ্যাকশন ফিল্টার' : 'Filter by action'}
+                  value={auditActionFilter}
+                  onChange={(val) => setAuditActionFilter(val)}
+                  options={[
+                    { value: 'all', label: isBn ? 'সব অ্যাকশন' : 'All Actions' },
+                    { value: 'admin_login', label: 'admin_login' },
+                    { value: 'admin_logout', label: 'admin_logout' },
+                    { value: 'feature_flag_toggled', label: 'feature_flag_toggled' },
+                    { value: 'user_suspended', label: 'user_suspended' },
+                    { value: 'user_restored', label: 'user_restored' },
+                    { value: 'targeted_notification_sent', label: 'targeted_notification_sent' },
+                    { value: 'setting_updated:branding', label: 'setting_updated:branding' },
+                    { value: 'setting_updated:maintenance', label: 'setting_updated:maintenance' },
+                    { value: 'admin_role_updated', label: 'admin_role_updated' },
+                  ]}
+                  menuMinWidth={210}
+                />
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'ফলাফল ফিল্টার' : 'Filter by result'}
+                  value={auditResultFilter}
+                  onChange={(val) => setAuditResultFilter(val as 'all' | 'success' | 'denied' | 'failed')}
+                  options={[
+                    { value: 'all', label: isBn ? 'সব ফলাফল' : 'All Results' },
+                    { value: 'success', label: isBn ? 'সফল (Success)' : 'Success' },
+                    { value: 'denied', label: isBn ? 'বাতিল (Denied)' : 'Denied' },
+                    { value: 'failed', label: isBn ? 'ব্যর্থ (Failed)' : 'Failed' },
+                  ]}
+                  menuMinWidth={150}
+                />
+              </div>
             </div>
             {auditLogs.length === 0 ? (
               <AdminEmptyState
@@ -342,26 +409,38 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
               />
             ) : (
               <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
-                <table className="w-full min-w-[780px] text-left text-xs border-collapse">
+                <table className="w-full min-w-[860px] text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#232329] text-[11px] text-[#71717A] uppercase tracking-wider font-medium">
-                      <th className="py-2.5 pr-4">Time</th>
-                      <th className="py-2.5 pr-4">Action</th>
-                      <th className="py-2.5 pr-4">Admin</th>
-                      <th className="py-2.5 pr-4">Target</th>
-                      <th className="py-2.5 pr-4">Reason</th>
-                      <th className="py-2.5">Result</th>
+                    <tr className="border-b border-[#232329] text-[11px] text-[#A1A1AA] uppercase tracking-wider font-medium">
+                      <th className="py-2.5 pr-4 w-[170px]">Time</th>
+                      <th className="py-2.5 pr-4 w-[200px]">Action</th>
+                      <th className="py-2.5 pr-4 w-[190px]">Admin</th>
+                      <th className="py-2.5 pr-4 w-[180px]">Target</th>
+                      <th className="py-2.5 pr-4 min-w-[140px]">Reason</th>
+                      <th className="py-2.5 w-[80px] text-right">Result</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1D1D22] tabular-nums">
                     {auditLogs.map((l) => (
                       <tr key={l.id} className="hover:bg-[#1A1A20]/45">
-                        <td className="py-2.5 pr-4 text-[#71717A] whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
-                        <td className="py-2.5 pr-4 font-medium text-[#F4F4F5]">{l.action}</td>
-                        <td className="py-2.5 pr-4 text-[#A1A1AA]">{l.admin_email} ({l.admin_role || 'admin'})</td>
-                        <td className="py-2.5 pr-4 text-[#A1A1AA] font-mono">{l.target_table} · {l.target_id.slice(0, 12)}</td>
-                        <td className="py-2.5 pr-4 text-[#A1A1AA] max-w-[200px] truncate">{l.reason || '—'}</td>
-                        <td className={`py-2.5 font-medium ${l.result === 'success' ? 'text-[#5DC491]' : 'text-[#F27E82]'}`}>{l.result}</td>
+                        <td className="py-2.5 pr-4 text-[#A1A1AA] whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 font-medium text-[#F4F4F5] break-words">{l.action}</td>
+                        <td className="py-2.5 pr-4 text-[#D4D4D8] break-all">{l.admin_email} ({l.admin_role || 'admin'})</td>
+                        <td className="py-2.5 pr-4 text-[#A1A1AA] font-mono break-all">{l.target_table} · {l.target_id.slice(0, 12)}</td>
+                        <td className="py-2.5 pr-4 text-[#D4D4D8] max-w-[240px] truncate" title={l.reason || undefined}>{l.reason || '—'}</td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              l.result === 'success'
+                                ? 'bg-[#30A46C] text-white'
+                                : l.result === 'denied'
+                                  ? 'bg-[#E5A000] text-[#09090B]'
+                                  : 'bg-[#E5484D] text-white'
+                            }`}
+                          >
+                            {l.result}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

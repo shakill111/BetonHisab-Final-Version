@@ -379,8 +379,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
             className={`h-4 w-4 transition-transform duration-150 ${
               isAdmin
                 ? open
-                  ? 'rotate-180 text-[#EE5B60]'
-                  : 'text-[#71717A]'
+                  ? 'rotate-180 text-[#FF4D54]'
+                  : 'text-[#D4D4D8]'
                 : open
                   ? 'rotate-180 text-accent-neon'
                   : 'text-[var(--text-muted)]'

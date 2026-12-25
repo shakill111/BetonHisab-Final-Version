@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Megaphone, Pencil, Plus, PlusCircle, RefreshCw, Save, SlidersHorizontal, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { sanitizeAdminSafeUrl } from '../../services/adminAuthHelpers';
 import {
   deleteAdAdmin,
   fetchAdsAdmin,
@@ -33,11 +34,15 @@ export const AdminAdsPage: React.FC = () => {
   const [adsConfigRow, setAdsConfigRow] = useState<AppSettingRecord | null>(null);
   const [adsEnabled, setAdsEnabled] = useState(false);
   const [maxFreq, setMaxFreq] = useState(3);
+  const [savedMaxFreq, setSavedMaxFreq] = useState(3);
   const [showInDemo, setShowInDemo] = useState(false);
+  const [placementFilter, setPlacementFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdPlacement | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   const [form, setForm] = useState<{
     id?: string;
@@ -70,8 +75,10 @@ export const AdminAdsPage: React.FC = () => {
         | { enabled?: boolean; max_frequency_per_day?: number; show_in_demo?: boolean }
         | undefined;
       if (cfg) {
+        const freq = Number(cfg.max_frequency_per_day ?? 3);
         setAdsEnabled(Boolean(cfg.enabled));
-        setMaxFreq(Number(cfg.max_frequency_per_day ?? 3));
+        setMaxFreq(freq);
+        setSavedMaxFreq(freq);
         setShowInDemo(Boolean(cfg.show_in_demo));
       }
     }
@@ -105,6 +112,7 @@ export const AdminAdsPage: React.FC = () => {
     setBusy(false);
     if (res.ok && res.data) {
       setAdsConfigRow(res.data);
+      setSavedMaxFreq(nextMax);
       toast.success(isBn ? 'বিজ্ঞাপন কনফিগারেশন সংরক্ষিত' : 'Ad configuration saved.');
     } else {
       toast.error(res.message ?? (isBn ? 'সেটিং সংরক্ষণে মাইগ্রেশন ০১৮ প্রয়োজন।' : 'Apply Migration 018 to save global ad config.'));
@@ -124,6 +132,14 @@ export const AdminAdsPage: React.FC = () => {
   const handleSaveAd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.target_url.trim()) return;
+    if (!sanitizeAdminSafeUrl(form.target_url, true)) {
+      toast.error(isBn ? 'Target URL টি বৈধ নয় (/info অথবা https://...)।' : 'Target URL must be a valid relative path or http(s) URL.');
+      return;
+    }
+    if (form.image_url.trim() && !sanitizeAdminSafeUrl(form.image_url, true)) {
+      toast.error(isBn ? 'Image URL টি বৈধ নয় (https://... বা /...)।' : 'Image URL must be a valid relative path or http(s) URL.');
+      return;
+    }
     setBusy(true);
     const res = await upsertAdAdmin(form, meta);
     setBusy(false);
@@ -137,6 +153,18 @@ export const AdminAdsPage: React.FC = () => {
       void loadData();
     } else toast.error(res.message ?? 'Failed to save placement.');
   };
+
+  const filteredAds = useMemo(() => {
+    return ads.filter((ad) => {
+      if (placementFilter !== 'all' && ad.placement !== placementFilter) return false;
+      if (statusFilter === 'active' && !ad.is_active) return false;
+      if (statusFilter === 'paused' && ad.is_active) return false;
+      return true;
+    });
+  }, [ads, placementFilter, statusFilter]);
+
+  const maxFreqDirty = Number(maxFreq) !== savedMaxFreq;
+  const previewImageUrl = sanitizeAdminSafeUrl(form.image_url, true);
 
   const handleToggleAd = async (ad: AdPlacement, next: boolean) => {
     const res = await upsertAdAdmin({ ...ad, is_active: next }, meta);
@@ -223,22 +251,23 @@ export const AdminAdsPage: React.FC = () => {
               />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 py-2 h-[38px]">
-              <span className="text-xs text-[#A1A1AA] truncate">{isBn ? 'ডেমো মোডে দেখান' : 'Show in Demo Mode'}</span>
-              <AdminToggle checked={showInDemo} onChange={(v) => setShowInDemo(v)} label="Show in demo" />
+              <span className="text-xs text-[#D4D4D8] truncate">{isBn ? 'ডেমো মোডে দেখান' : 'Show in Demo Mode'}</span>
+              <AdminToggle checked={showInDemo} disabled={busy} onChange={(v) => void persistAdsConfig({ showInDemo: v })} label="Show in demo" />
             </div>
             <button
               type="button"
               disabled={busy}
               onClick={() => void persistAdsConfig()}
-              className="admin-secondary-btn inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5"
+              className={`${maxFreqDirty ? 'admin-primary-btn' : 'admin-secondary-btn'} inline-flex items-center justify-center gap-1.5 h-[38px] px-3.5`}
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{isBn ? 'নীতি সংরক্ষণ' : 'Save Policy'}</span>
+              <span>{isBn ? (maxFreqDirty ? 'সংরক্ষণ করুন *' : 'নীতি সংরক্ষণ') : (maxFreqDirty ? 'Save Policy *' : 'Save Policy')}</span>
             </button>
           </div>
         </div>
       </AdminCard>
 
+      <div ref={formRef}>
       <AdminCard
         title={form.id ? (isBn ? 'প্লেসমেন্ট সম্পাদনা' : 'Edit Ad Placement') : (isBn ? 'নতুন প্লেসমেন্ট যোগ করুন' : 'Create Ad Placement')}
         icon={form.id ? <Pencil className="h-3.5 w-3.5" /> : <PlusCircle className="h-3.5 w-3.5" />}
@@ -259,7 +288,16 @@ export const AdminAdsPage: React.FC = () => {
             ]}
             menuMinWidth={180}
           />
-          <input className="admin-input" placeholder="Image URL (optional, https://...)" value={form.image_url} onChange={(e) => setForm((p) => ({ ...p, image_url: e.target.value }))} />
+          <div className="flex items-center gap-2">
+            <input className="admin-input flex-1" placeholder="Image URL (optional, https://...)" value={form.image_url} onChange={(e) => setForm((p) => ({ ...p, image_url: e.target.value }))} />
+            {previewImageUrl && (
+              <img
+                src={previewImageUrl}
+                alt="Preview"
+                className="h-[38px] w-14 rounded-[var(--admin-radius-control)] object-cover border border-[#2C2C35] bg-[#0F0F12] shrink-0"
+              />
+            )}
+          </div>
           <input className="admin-input lg:col-span-2" placeholder={isBn ? 'সংক্ষিপ্ত বিবরণ' : 'Description'} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
           <div className="md:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="inline-flex items-center gap-2.5 text-xs text-[#A1A1AA] cursor-pointer">
@@ -284,29 +322,68 @@ export const AdminAdsPage: React.FC = () => {
           </div>
         </form>
       </AdminCard>
+      </div>
 
       <AdminCard
-        title={`${isBn ? 'প্লেসমেন্ট তালিকা' : 'Placements'} (${ads.length})`}
+        title={`${isBn ? 'প্লেসমেন্ট তালিকা' : 'Placements'} (${filteredAds.length})`}
         icon={<Megaphone className="h-3.5 w-3.5" />}
         iconAccent="blue"
       >
+        <div className="mb-3.5 grid grid-cols-2 gap-2.5 max-w-md">
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'স্লট ফিল্টার' : 'Filter by placement'}
+            value={placementFilter}
+            onChange={(val) => setPlacementFilter(val)}
+            options={[
+              { value: 'all', label: isBn ? 'সব স্লট' : 'All Slots' },
+              { value: 'dashboard', label: 'Dashboard' },
+              { value: 'history', label: 'History' },
+              { value: 'payslip', label: 'PaySlip' },
+            ]}
+            menuMinWidth={150}
+          />
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Filter by status'}
+            value={statusFilter}
+            onChange={(val) => setStatusFilter(val)}
+            options={[
+              { value: 'all', label: isBn ? 'সব স্ট্যাটাস' : 'All Statuses' },
+              { value: 'active', label: isBn ? 'সক্রিয়' : 'Active' },
+              { value: 'paused', label: isBn ? 'বন্ধ' : 'Paused' },
+            ]}
+            menuMinWidth={140}
+          />
+        </div>
         {loading ? (
           <AdminLoadingRows rows={4} />
-        ) : ads.length === 0 ? (
-          <AdminEmptyState icon={<Megaphone className="h-4 w-4" />} title={isBn ? 'কোনো প্লেসমেন্ট নেই' : 'No placements configured'} description={isBn ? 'উপর থেকে একটি কল্যাণমূলক নোটিশ বা পার্টনার প্লেসমেন্ট যোগ করুন।' : 'Create a welfare notice or partner placement above.'} />
+        ) : filteredAds.length === 0 ? (
+          <AdminEmptyState icon={<Megaphone className="h-4 w-4" />} title={isBn ? 'কোনো প্লেসমেন্ট নেই' : 'No placements found'} description={isBn ? 'উপর থেকে নতুন প্লেসমেন্ট যোগ করুন অথবা ফিল্টার পরিবর্তন করুন।' : 'Create a placement above or adjust your filters.'} />
         ) : (
           <div className="divide-y divide-[#232329]">
-            {ads.map((ad) => (
+            {filteredAds.map((ad) => {
+              const safeThumb = sanitizeAdminSafeUrl(ad.image_url, true);
+              return (
               <div key={ad.id} className="py-3 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{ad.title || ad.target_url}</p>
-                  <p className="text-xs text-[#71717A] truncate mt-0.5">{ad.placement} · {ad.target_url}</p>
+                <div className="flex items-center gap-3 min-w-0">
+                  {safeThumb && (
+                    <img
+                      src={safeThumb}
+                      alt={ad.title || ''}
+                      className="h-10 w-14 rounded-[var(--admin-radius-control)] object-cover border border-[#2C2C35] bg-[#0F0F12] shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{ad.title || ad.target_url}</p>
+                    <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{ad.placement} · {ad.target_url}</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <AdminToggle checked={ad.is_active} onChange={(v) => void handleToggleAd(ad, v)} label={ad.title} />
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
                       setForm({
                         id: ad.id,
                         title: ad.title ?? '',
@@ -315,8 +392,9 @@ export const AdminAdsPage: React.FC = () => {
                         target_url: ad.target_url,
                         placement: ad.placement,
                         is_active: ad.is_active,
-                      })
-                    }
+                      });
+                      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
                     className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1"
                   >
                     <Pencil className="h-3 w-3" />
@@ -326,13 +404,14 @@ export const AdminAdsPage: React.FC = () => {
                     type="button"
                     aria-label={isBn ? 'মুছুন' : 'Delete placement'}
                     onClick={() => setDeleteTarget(ad)}
-                    className="rounded-[var(--admin-radius-control)] p-1.5 text-[#71717A] hover:bg-[#E5484D]/12 hover:text-[#F27E82] transition-colors"
+                    className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </AdminCard>

@@ -330,13 +330,13 @@ export const AdminShell: React.FC = () => {
       {/* Quick Nav Search */}
       <div className="px-3 pt-3 pb-1.5 shrink-0">
         <div className="relative">
-          <Search className="h-3.5 w-3.5 text-[#71717A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder={isBn ? 'মেনু খুঁজুন...' : 'Find section...'}
-            className="w-full h-8 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#71717A] focus:outline-none focus:border-[#E5484D]/70"
+            className="w-full h-8 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#E5484D]"
           />
         </div>
       </div>
@@ -360,21 +360,15 @@ export const AdminShell: React.FC = () => {
                     className={({ isActive }) =>
                       `relative flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
                         isActive
-                          ? 'bg-[#1A1A20] text-[#F4F4F5]'
-                          : 'text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5]'
+                          ? 'bg-[#E5484D] text-white'
+                          : 'text-[#D4D4D8] hover:bg-[#1E1E24] hover:text-white'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        {isActive && (
-                          <span
-                            className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#E5484D]"
-                            aria-hidden="true"
-                          />
-                        )}
                         <Icon
-                          className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#E5484D]' : 'text-[#71717A]'}`}
+                          className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[#D4D4D8]'}`}
                         />
                         <span className="truncate">{t(item.labelKey)}</span>
                       </>
@@ -391,15 +385,15 @@ export const AdminShell: React.FC = () => {
       <div className="p-2.5 border-t border-[#232329] space-y-0.5 shrink-0">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:bg-[#16161B] hover:text-[#F4F4F5] transition-colors"
+          className="flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#E4E4E7] hover:bg-[#1E1E24] hover:text-white transition-colors"
         >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#D4D4D8]" />
           <span className="truncate">{isBn ? 'শ্রমিক অ্যাপে যান' : 'Open Worker App'}</span>
         </Link>
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="w-full flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#F27E82] hover:bg-[#E5484D]/10 transition-colors"
+          className="w-full flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#FF6B70] hover:bg-[#E5484D] hover:text-white transition-colors"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{t('admin.nav.logout')}</span>
@@ -473,21 +467,21 @@ export const AdminShell: React.FC = () => {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={isBn ? 'মেনু খুলুন' : 'Open menu'}
-              className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0`}
+              className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#32323B] shrink-0`}
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
             <div className="flex items-center gap-2 text-[13px] min-w-0">
-              <span className="inline-flex shrink-0 text-[#E5484D]" aria-hidden="true">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white shrink-0" aria-hidden="true">
                 {React.createElement(currentBreadcrumb.icon, {
                   className: 'h-3.5 w-3.5',
                 })}
               </span>
-              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#71717A] truncate`}>
+              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#A1A1AA] truncate`}>
                 {currentBreadcrumb.group}
               </span>
-              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#32323B]`}>/</span>
-              <span className="font-medium text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
+              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#52525B]`}>/</span>
+              <span className="font-semibold text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
             </div>
           </div>
 
@@ -516,14 +510,14 @@ export const AdminShell: React.FC = () => {
               }
               className={`btn-sm px-2.5 sm:px-3 rounded-[var(--admin-radius-control)] border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 isDesktopView
-                  ? 'border-[#E5484D]/45 bg-[#E5484D]/[0.12] text-[#F4F4F5] hover:border-[#E5484D]/70 hover:bg-[#E5484D]/[0.18]'
-                  : 'border-[#232329] bg-[#141418] text-[#F4F4F5] hover:border-[#32323B] hover:bg-[#1A1A20]'
+                  ? 'border-[#E5484D] bg-[#E5484D] text-white hover:bg-[#EE5B60]'
+                  : 'border-[#3F3F46] bg-[#27272A] text-white hover:border-[#52525B] hover:bg-[#32323B]'
               }`}
             >
               {isDesktopView ? (
-                <Monitor className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
+                <Monitor className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
               ) : (
-                <Smartphone className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                <Smartphone className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
               )}
               <motion.span
                 key={isDesktopView ? 'desktop' : 'mobile'}
@@ -544,12 +538,12 @@ export const AdminShell: React.FC = () => {
             <LanguageToggle />
             <Link
               to="/admin/account/profile"
-              className={`${useMobileShellLayout ? 'hidden' : 'flex'} items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors`}
+              className={`${useMobileShellLayout ? 'hidden' : 'flex'} h-[38px] items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] px-2.5 hover:border-[#E5484D] hover:bg-[#1E1E24] transition-colors`}
             >
-              <Shield className="h-3.5 w-3.5 shrink-0 text-[#E5484D]" aria-hidden="true" />
-              <span className="text-xs font-medium text-[#F4F4F5] max-w-[160px] truncate">{email}</span>
-              <span className="text-[#32323B]">·</span>
-              <span className="text-[11px] font-medium text-[#F27E82] whitespace-nowrap">
+              <Shield className="h-4 w-4 shrink-0 text-[#E5484D] fill-[#E5484D] stroke-white stroke-[1.75]" aria-hidden="true" />
+              <span className="text-xs font-medium text-white max-w-[160px] truncate">{email}</span>
+              <span className="text-[#52525B]">·</span>
+              <span className="text-[11px] font-semibold text-[#FCA5A5] whitespace-nowrap">
                 {getAdminRoleLabel(adminRole, isBn)}
               </span>
             </Link>
@@ -558,10 +552,12 @@ export const AdminShell: React.FC = () => {
 
         {/* Honest Migration 018 Banner if DB migration not applied yet */}
         {!migrationReady && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/30 bg-[#E5A000]/[0.07] px-4 py-2.5 text-xs text-[#F0B429] flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F0B429]" aria-hidden="true" />
+          <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/55 bg-[#1C170D] px-4 py-2.5 text-xs text-[#FDE047] flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]" aria-hidden="true">
+              <AlertTriangle className="h-3.5 w-3.5" />
+            </span>
             <div>
-              <strong className="text-[#F4F4F5] font-medium">
+              <strong className="text-[#F4F4F5] font-semibold">
                 {isBn ? 'ডাটাবেস মাইগ্রেশন ০১৮ বাকি আছে: ' : 'Database Migration 018 Pending: '}
               </strong>
               {isBn
@@ -586,9 +582,9 @@ export const AdminShell: React.FC = () => {
           type="button"
           onClick={handleToggleViewMode}
           aria-label={isBn ? 'মোবাইল ভিউয়ে ফিরুন' : 'Return to mobile view'}
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#141418]/95 backdrop-blur-md text-[#F4F4F5] hover:border-[#E5484D]/75 hover:bg-[#1A1A20] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D] bg-[#E5484D] text-white hover:bg-[#EE5B60] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
-          <Smartphone className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
+          <Smartphone className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
           <span>{isBn ? 'মোবাইল ভিউ' : 'Mobile View'}</span>
         </button>
       </div>

@@ -895,6 +895,9 @@
 .admin-theme[data-admin-view="desktop"] .lg\:col-span-2 { grid-column: span 2 / span 2; }
 .admin-theme[data-admin-view="desktop"] .lg\:col-span-3 { grid-column: span 3 / span 3; }
 .admin-theme[data-admin-view="desktop"] .lg\:col-span-4 { grid-column: span 4 / span 4; }
+.admin-theme[data-admin-view="desktop"] .lg\:max-w-md { max-width: 28rem; }
+.admin-theme[data-admin-view="desktop"] .lg\:ml-auto { margin-left: auto; }
+.admin-theme[data-admin-view="desktop"] .lg\:w-full { width: 100%; }
 
 /* Mobile preview parity when explicitly toggled from a desktop viewport */
 .admin-theme[data-admin-view="mobile"] .hidden { display: none; }
@@ -922,10 +925,13 @@
 }
 .admin-theme[data-admin-view="mobile"] .sm\:w-44,
 .admin-theme[data-admin-view="mobile"] .sm\:w-48,
-.admin-theme[data-admin-view="mobile"] .sm\:max-w-sm {
+.admin-theme[data-admin-view="mobile"] .sm\:max-w-sm,
+.admin-theme[data-admin-view="mobile"] .lg\:max-w-md {
   width: auto;
   max-width: none;
 }
+.admin-theme[data-admin-view="mobile"] .lg\:ml-auto { margin-left: 0; }
+.admin-theme[data-admin-view="mobile"] .lg\:w-full { width: auto; }
 
 
 

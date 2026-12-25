@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BadgeCheck,
+  Eye,
+  EyeOff,
   Hash,
   KeyRound,
   LogOut,
@@ -18,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AdminCard,
   AdminConfirmDialog,
+  AdminEmptyState,
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
@@ -61,6 +64,8 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
   const [revokeTarget, setRevokeTarget] = useState<AdminRoleRecord | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -83,10 +88,15 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
 
   const handleAssignRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignEmail.trim()) return;
+    const cleanedEmail = assignEmail.trim();
+    if (!cleanedEmail) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanedEmail)) {
+      toast.error(isBn ? 'সঠিক ইমেইল ঠিকানা লিখুন।' : 'Please enter a valid email address.');
+      return;
+    }
     setBusy(true);
     const res = await assignAdminRoleByEmail({
-      email: assignEmail,
+      email: cleanedEmail,
       adminRole: assignRole,
       notes: assignNote,
       isActive: true,
@@ -201,25 +211,31 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
-                <Mail className="h-3 w-3" aria-hidden="true" />
+              <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#3B82F6] text-white shrink-0" aria-hidden="true">
+                  <Mail className="h-3 w-3" />
+                </span>
                 <span>{isBn ? 'ইমেইল' : 'Email'}</span>
               </p>
-              <p className="mt-1 font-medium text-[#F4F4F5] truncate">{email || '—'}</p>
+              <p className="mt-2 font-medium text-[#F4F4F5] truncate">{email || '—'}</p>
             </div>
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
-                <Shield className="h-3 w-3 text-[#E5484D]" aria-hidden="true" />
+              <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#E5484D] text-white shrink-0" aria-hidden="true">
+                  <Shield className="h-3 w-3" />
+                </span>
                 <span>{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</span>
               </p>
-              <p className="mt-1 font-medium text-[#F27E82]">{getAdminRoleLabel(adminRole, isBn)}</p>
+              <p className="mt-2 font-medium text-[#FF4D54]">{getAdminRoleLabel(adminRole, isBn)}</p>
             </div>
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
-              <p className="text-xs text-[#71717A] flex items-center gap-1.5">
-                <Hash className="h-3 w-3" aria-hidden="true" />
+              <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#30A46C] text-white shrink-0" aria-hidden="true">
+                  <Hash className="h-3 w-3" />
+                </span>
                 <span>User UUID</span>
               </p>
-              <p className="mt-1 font-mono text-xs text-[#A1A1AA] truncate">{userId || '—'}</p>
+              <p className="mt-2 font-mono text-xs text-[#D4D4D8] truncate">{userId || '—'}</p>
             </div>
           </div>
           <div className="mt-5">
@@ -279,6 +295,12 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           >
             {loadingRoles ? (
               <AdminLoadingRows rows={3} />
+            ) : roles.length === 0 ? (
+              <AdminEmptyState
+                icon={<Shield className="h-4 w-4" />}
+                title={isBn ? 'কোনো অ্যাডমিন রোল রেকর্ড নেই' : 'No admin role records found'}
+                description={isBn ? 'উপর থেকে নতুন অ্যাডমিন রোল নির্ধারণ করুন।' : 'Assign an authorized admin role using the form above.'}
+              />
             ) : (
               <div className="divide-y divide-[#232329]">
                 {roles.map((r) => (
@@ -336,20 +358,40 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             iconAccent="amber"
           >
             <form onSubmit={handlePasswordChange} className="space-y-3">
-              <input
-                type="password"
-                className="admin-input"
-                placeholder={isBn ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)' : 'New password (min 8 chars)'}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-              <input
-                type="password"
-                className="admin-input"
-                placeholder={isBn ? 'পাসওয়ার্ড পুনরায় লিখুন' : 'Confirm new password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
+              <div className="relative">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  className="admin-input pr-10"
+                  placeholder={isBn ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)' : 'New password (min 8 chars)'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#D4D4D8] hover:text-white transition-colors"
+                >
+                  {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="admin-input pr-10"
+                  placeholder={isBn ? 'পাসওয়ার্ড পুনরায় লিখুন' : 'Confirm new password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#D4D4D8] hover:text-white transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
               <p className="text-[11px] text-[#71717A]">
                 {newPassword.length > 0 && newPassword.trim().length < 8
                   ? isBn ? 'কমপক্ষে ৮ অক্ষর প্রয়োজন।' : 'Minimum 8 characters required.'
@@ -385,7 +427,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                 }}
                 className="admin-secondary-btn w-full px-3.5 py-2.5 text-left flex items-center gap-2"
               >
-                <Mail className="h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                <Mail className="h-4 w-4 shrink-0 text-[#D4D4D8]" aria-hidden="true" />
                 <span className="truncate">{isBn ? `পাসওয়ার্ড রিসেট ইমেইল পাঠান (${email})` : `Send Password Reset Email (${email})`}</span>
               </button>
               <button
@@ -396,9 +438,9 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
                   if (res.ok) toast.success(isBn ? 'অন্য সব অ্যাডমিন সেশন লগআউট হয়েছে।' : 'All other admin sessions signed out.');
                   else toast.error(res.error ?? (isBn ? 'সেশন বাতিল ব্যর্থ।' : 'Could not revoke other sessions.'));
                 }}
-                className="btn-xs w-full rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.08] px-3.5 py-2 text-[#F27E82] hover:bg-[#E5484D]/[0.14] text-left flex items-center gap-2 transition-colors"
+                className="btn-xs w-full rounded-[var(--admin-radius-control)] border border-[#E5484D] bg-[#E5484D] px-3.5 py-2.5 text-white hover:bg-[#EE5B60] text-left flex items-center gap-2 font-medium transition-colors"
               >
-                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <ShieldAlert className="h-4 w-4 shrink-0 text-white" />
                 <span>{isBn ? 'অন্য সব সেশন লগআউট করুন' : 'Sign Out All Other Sessions'}</span>
               </button>
             </div>

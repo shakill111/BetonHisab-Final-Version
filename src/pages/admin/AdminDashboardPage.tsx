@@ -71,19 +71,25 @@ export const AdminDashboardPage: React.FC = () => {
 
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [recentLogs, setRecentLogs] = useState<AdminAuditLog[]>([]);
+  const [logsError, setLogsError] = useState<string | null>(null);
   const [openTickets, setOpenTickets] = useState<SupportTicket[]>([]);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<AppNotification[]>([]);
+  const [notifError, setNotifError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
+    setLogsError(null);
+    setTicketsError(null);
+    setNotifError(null);
     const [statsRes, logsRes, ticketsRes, notifRes] = await Promise.all([
       fetchPlatformStats(),
       can('view_audit_logs') ? fetchAuditLogs({ limit: 6 }) : Promise.resolve({ ok: true, data: [] }),
       can('view_support') ? fetchSupportTickets({ openOnly: true }) : Promise.resolve({ ok: true, data: [] }),
-      can('manage_notifications') ? fetchNotificationsAdmin() : Promise.resolve({ ok: true, data: [] }),
+      can('manage_notifications') ? fetchNotificationsAdmin({ scope: 'global' }) : Promise.resolve({ ok: true, data: [] }),
     ]);
 
     if (statsRes.ok && statsRes.data) {
@@ -92,8 +98,11 @@ export const AdminDashboardPage: React.FC = () => {
       setErrorMsg(statsRes.message ?? 'Unable to load platform metrics.');
     }
     if (logsRes.ok && logsRes.data) setRecentLogs(logsRes.data.slice(0, 6));
+    else if (!logsRes.ok) setLogsError(('message' in logsRes ? logsRes.message : undefined) ?? 'Failed to load audit logs.');
     if (ticketsRes.ok && ticketsRes.data) setOpenTickets(ticketsRes.data.slice(0, 5));
+    else if (!ticketsRes.ok) setTicketsError(('message' in ticketsRes ? ticketsRes.message : undefined) ?? 'Failed to load support tickets.');
     if (notifRes.ok && notifRes.data) setAnnouncements(notifRes.data.slice(0, 4));
+    else if (!notifRes.ok) setNotifError(('message' in notifRes ? notifRes.message : undefined) ?? 'Failed to load announcements.');
     setLoading(false);
   }, [can]);
 
@@ -159,32 +168,40 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <AdminStatCard
-          label={isBn ? 'মোট নিবন্ধিত ব্যবহারকারী' : 'Total Registered Users'}
-          value={stats ? stats.total_users.toLocaleString() : '—'}
-          hint={stats ? `${stats.new_users_30d} ${isBn ? 'গত ৩০ দিনে নতুন' : 'new in 30d'}` : undefined}
-          icon={<Users className="h-3.5 w-3.5" />}
-          accent="blue"
-        />
-        <AdminStatCard
-          label={isBn ? 'সক্রিয় অ্যাকাউন্ট' : 'Active Accounts'}
-          value={stats ? stats.active_users.toLocaleString() : '—'}
-          hint={stats ? `${stats.new_users_7d} ${isBn ? 'গত ৭ দিনে নতুন' : 'new in 7d'}` : undefined}
-          icon={<UserCheck className="h-3.5 w-3.5" />}
-          accent="green"
-        />
-        <AdminStatCard
-          label={isBn ? 'স্থগিত অ্যাকাউন্ট' : 'Suspended Accounts'}
-          value={stats ? stats.banned_users.toLocaleString() : '—'}
-          icon={<UserX className="h-3.5 w-3.5" />}
-          accent={stats && stats.banned_users > 0 ? 'red' : 'neutral'}
-        />
-        <AdminStatCard
-          label={isBn ? 'খোলা সাপোর্ট টিকেট' : 'Open Support Tickets'}
-          value={stats ? stats.open_tickets.toLocaleString() : '—'}
-          icon={<LifeBuoy className="h-3.5 w-3.5" />}
-          accent={stats && stats.open_tickets > 0 ? 'amber' : 'neutral'}
-        />
+        <Link to="/admin/users" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'মোট নিবন্ধিত ব্যবহারকারী' : 'Total Registered Users'}
+            value={stats ? stats.total_users.toLocaleString() : '—'}
+            hint={stats ? `${stats.new_users_30d} ${isBn ? 'গত ৩০ দিনে নতুন' : 'new in 30d'}` : undefined}
+            icon={<Users className="h-3.5 w-3.5" />}
+            accent="blue"
+          />
+        </Link>
+        <Link to="/admin/users/active" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'সক্রিয় অ্যাকাউন্ট' : 'Active Accounts'}
+            value={stats ? stats.active_users.toLocaleString() : '—'}
+            hint={stats ? `${stats.new_users_7d} ${isBn ? 'গত ৭ দিনে নতুন' : 'new in 7d'}` : undefined}
+            icon={<UserCheck className="h-3.5 w-3.5" />}
+            accent="green"
+          />
+        </Link>
+        <Link to="/admin/users/suspended" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'স্থগিত অ্যাকাউন্ট' : 'Suspended Accounts'}
+            value={stats ? stats.banned_users.toLocaleString() : '—'}
+            icon={<UserX className="h-3.5 w-3.5" />}
+            accent={stats && stats.banned_users > 0 ? 'red' : 'neutral'}
+          />
+        </Link>
+        <Link to="/admin/support" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'খোলা সাপোর্ট টিকেট' : 'Open Support Tickets'}
+            value={stats ? stats.open_tickets.toLocaleString() : '—'}
+            icon={<LifeBuoy className="h-3.5 w-3.5" />}
+            accent={stats && stats.open_tickets > 0 ? 'amber' : 'neutral'}
+          />
+        </Link>
       </div>
 
       {/* Secondary Record Counts */}
@@ -213,18 +230,22 @@ export const AdminDashboardPage: React.FC = () => {
           icon={<FileSpreadsheet className="h-3.5 w-3.5" />}
           accent="neutral"
         />
-        <AdminStatCard
-          label={isBn ? 'কারখানা' : 'Companies'}
-          value={stats ? stats.total_companies.toLocaleString() : '—'}
-          icon={<Building2 className="h-3.5 w-3.5" />}
-          accent="neutral"
-        />
-        <AdminStatCard
-          label={isBn ? 'সক্রিয় বিজ্ঞাপন' : 'Active Ads'}
-          value={stats ? stats.active_ads.toLocaleString() : '—'}
-          icon={<Megaphone className="h-3.5 w-3.5" />}
-          accent="red"
-        />
+        <Link to="/admin/rmg/companies" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'কারখানা' : 'Companies'}
+            value={stats ? stats.total_companies.toLocaleString() : '—'}
+            icon={<Building2 className="h-3.5 w-3.5" />}
+            accent="blue"
+          />
+        </Link>
+        <Link to="/admin/ads" className="block rounded-[var(--admin-radius-card)] focus:outline-none focus:ring-2 focus:ring-[#E5484D]">
+          <AdminStatCard
+            label={isBn ? 'সক্রিয় বিজ্ঞাপন' : 'Active Ads'}
+            value={stats ? stats.active_ads.toLocaleString() : '—'}
+            icon={<Megaphone className="h-3.5 w-3.5" />}
+            accent="red"
+          />
+        </Link>
       </div>
 
       {/* Charts */}
@@ -371,7 +392,9 @@ export const AdminDashboardPage: React.FC = () => {
             ) : undefined
           }
         >
-          {recentLogs.length === 0 ? (
+          {logsError ? (
+            <AdminErrorBanner variant="warning" title={isBn ? 'অডিট লগ লোড ব্যর্থ' : 'Audit Logs Unavailable'} message={logsError} />
+          ) : recentLogs.length === 0 ? (
             <AdminEmptyState
               icon={<ClipboardList className="h-4 w-4" />}
               title={isBn ? 'কোনো অডিট লগ নেই' : 'No audit events recorded yet'}
@@ -387,11 +410,11 @@ export const AdminDashboardPage: React.FC = () => {
                 <div key={log.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
                     <p className="font-medium text-[#F4F4F5] truncate">{log.action}</p>
-                    <p className="text-[#71717A] truncate mt-0.5">
+                    <p className="text-[#A1A1AA] truncate mt-0.5">
                       {log.admin_email || 'system'} · {log.target_table}
                     </p>
                   </div>
-                  <span className="text-[#71717A] tabular-nums shrink-0">
+                  <span className="text-[#A1A1AA] tabular-nums shrink-0">
                     {new Date(log.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -416,9 +439,13 @@ export const AdminDashboardPage: React.FC = () => {
             ) : undefined
           }
         >
-          {openTickets.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#71717A] flex flex-col items-center gap-2">
-              <LifeBuoy className="h-4 w-4 opacity-60" />
+          {ticketsError ? (
+            <AdminErrorBanner variant="warning" title={isBn ? 'টিকেট লোড ব্যর্থ' : 'Support Tickets Unavailable'} message={ticketsError} />
+          ) : openTickets.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[#A1A1AA] flex flex-col items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]">
+                <LifeBuoy className="h-4 w-4" />
+              </span>
               <span>{isBn ? 'কোনো খোলা টিকেট নেই।' : 'No active support requests.'}</span>
             </div>
           ) : (
@@ -456,9 +483,13 @@ export const AdminDashboardPage: React.FC = () => {
             ) : undefined
           }
         >
-          {announcements.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#71717A] flex flex-col items-center gap-2">
-              <Bell className="h-4 w-4 opacity-60" />
+          {notifError ? (
+            <AdminErrorBanner variant="warning" title={isBn ? 'ঘোষণা লোড ব্যর্থ' : 'Announcements Unavailable'} message={notifError} />
+          ) : announcements.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[#A1A1AA] flex flex-col items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white">
+                <Bell className="h-4 w-4" />
+              </span>
               <span>{isBn ? 'কোনো গ্লোবাল ঘোষণা নেই।' : 'No global announcements published yet.'}</span>
             </div>
           ) : (

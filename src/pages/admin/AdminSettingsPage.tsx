@@ -16,6 +16,8 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
   AdminCard,
+  AdminConfirmDialog,
+  AdminEmptyState,
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
@@ -24,6 +26,7 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { sanitizeAdminSafeUrl } from '../../services/adminAuthHelpers';
 import {
   fetchAppSettings,
   fetchFeatureFlags,
@@ -47,6 +50,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [pendingTab, setPendingTab] = useState<SettingsTab | null>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -88,9 +92,41 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     setDirty(true);
   };
 
+  const handleRequestTab = (next: SettingsTab) => {
+    if (next === tab) return;
+    if (dirty && tab !== 'features') {
+      setPendingTab(next);
+      return;
+    }
+    setTab(next);
+  };
+
   const handleSave = async () => {
     if (tab === 'features') return;
     const settingKey = tab as AppSettingKey;
+
+    if (settingKey === 'general') {
+      const email = String(draft.support_email ?? '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast.error(isBn ? 'সঠিক সাপোর্ট ইমেইল দিন।' : 'Enter a valid support email address.');
+        return;
+      }
+    }
+    if (settingKey === 'branding') {
+      for (const urlKey of ['logo_url', 'icon_url', 'favicon_url'] as const) {
+        const raw = String(draft[urlKey] ?? '').trim();
+        if (raw && !sanitizeAdminSafeUrl(raw, true)) {
+          toast.error(isBn ? `অবৈধ URL (${urlKey})` : `Invalid URL for ${urlKey}. Use /path or https://...`);
+          return;
+        }
+      }
+      const color = String(draft.primary_color ?? '').trim();
+      if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) {
+        toast.error(isBn ? 'সঠিক হেক্স রঙ কোড দিন (যেমন #B8FF35)।' : 'Use a valid 6-digit hex color (e.g. #B8FF35).');
+        return;
+      }
+    }
+
     setSaving(true);
     const res = await saveAppSetting({
       settingKey,
@@ -175,7 +211,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           { key: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance', icon: <Wrench className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
-        onChange={(k) => setTab(k as SettingsTab)}
+        onChange={(k) => handleRequestTab(k as SettingsTab)}
       />
 
       {loading ? (
@@ -193,25 +229,37 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               : 'Disabling a feature never deletes historical records or corrupts calculations.'
           }
         >
-          <div className="divide-y divide-[#232329]">
-            {flags.map((flag) => (
-              <div key={flag.feature_key} className="py-3 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[#F4F4F5]">
-                    {isBn && flag.label_bn ? flag.label_bn : flag.label_en}
-                  </p>
-                  <p className="text-xs text-[#71717A] mt-0.5 leading-relaxed">
-                    {isBn && flag.description_bn ? flag.description_bn : flag.description_en}
-                  </p>
+          {flags.length === 0 ? (
+            <AdminEmptyState
+              icon={<ToggleLeft className="h-4 w-4" />}
+              title={isBn ? 'কোনো ফিচার ফ্ল্যাগ পাওয়া যায়নি' : 'No feature flags found'}
+              description={
+                isBn
+                  ? 'মাইগ্রেশন ০১৮ প্রয়োগ করলে ডিফল্ট ফিচার ফ্ল্যাগগুলো স্বয়ংক্রিয়ভাবে যুক্ত হবে।'
+                  : 'Apply Migration 018 in Supabase to seed and manage platform feature flags.'
+              }
+            />
+          ) : (
+            <div className="divide-y divide-[#232329]">
+              {flags.map((flag) => (
+                <div key={flag.feature_key} className="py-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-[#F4F4F5]">
+                      {isBn && flag.label_bn ? flag.label_bn : flag.label_en}
+                    </p>
+                    <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">
+                      {isBn && flag.description_bn ? flag.description_bn : flag.description_en}
+                    </p>
+                  </div>
+                  <AdminToggle
+                    checked={flag.is_enabled}
+                    onChange={(next) => void handleToggleFlag(flag, next)}
+                    label={flag.label_en}
+                  />
                 </div>
-                <AdminToggle
-                  checked={flag.is_enabled}
-                  onChange={(next) => void handleToggleFlag(flag, next)}
-                  label={flag.label_en}
-                />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </AdminCard>
       ) : (
         <AdminCard
@@ -246,67 +294,71 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 <Field label={isBn ? 'যোগাযোগের নম্বর' : 'Contact Phone'}>
                   <input className="admin-input" value={String(draft.contact_phone ?? '')} onChange={(e) => updateField('contact_phone', e.target.value)} placeholder="+880..." />
                 </Field>
-                <Field label={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}>
-                  <ModernSelect
-                    variant="admin"
-                    ariaLabel={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}
-                    value={String(draft.default_language ?? 'bn')}
-                    onChange={(val) => updateField('default_language', val)}
-                    options={[
-                      { value: 'bn', label: 'বাংলা (bn)' },
-                      { value: 'en', label: 'English (en)' },
-                    ]}
-                    menuMinWidth={180}
-                  />
-                </Field>
                 <Field label={isBn ? 'টাইমজোন' : 'Timezone'}>
                   <input className="admin-input" value={String(draft.timezone ?? 'Asia/Dhaka')} onChange={(e) => updateField('timezone', e.target.value)} />
                 </Field>
                 <Field label={isBn ? 'কারেন্সি' : 'Default Currency'}>
                   <input className="admin-input" value={String(draft.default_currency ?? 'BDT')} onChange={(e) => updateField('default_currency', e.target.value)} />
                 </Field>
-                <Field label={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}>
-                  <ModernSelect
-                    variant="admin"
-                    ariaLabel={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}
-                    value={String(draft.date_format ?? 'YYYY-MM-DD')}
-                    onChange={(val) => updateField('date_format', val)}
-                    options={[
-                      { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
-                      { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
-                      { value: 'DD MMM YYYY', label: 'DD MMM YYYY' },
-                    ]}
-                    menuMinWidth={180}
-                  />
-                </Field>
-                <Field label={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}>
-                  <ModernSelect
-                    variant="admin"
-                    ariaLabel={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}
-                    value={String(draft.number_format ?? 'en-BD')}
-                    onChange={(val) => updateField('number_format', val)}
-                    options={[
-                      { value: 'en-BD', label: 'Bangladesh (en-BD)' },
-                      { value: 'bn-BD', label: 'বাংলা (bn-BD)' },
-                      { value: 'en-US', label: 'International (en-US)' },
-                    ]}
-                    menuMinWidth={200}
-                  />
-                </Field>
-                <Field label={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}>
-                  <ModernSelect
-                    variant="admin"
-                    ariaLabel={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}
-                    value={String(draft.app_status ?? 'operational')}
-                    onChange={(val) => updateField('app_status', val)}
-                    options={[
-                      { value: 'operational', label: isBn ? 'সচল (Operational)' : 'Operational' },
-                      { value: 'degraded', label: isBn ? 'ধীরগতি (Degraded)' : 'Degraded' },
-                      { value: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ (Maintenance)' : 'Maintenance' },
-                    ]}
-                    menuMinWidth={200}
-                  />
-                </Field>
+                <div className="md:col-span-2 grid grid-cols-2 gap-3">
+                  <Field label={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}>
+                    <ModernSelect
+                      variant="admin"
+                      ariaLabel={isBn ? 'ডিফল্ট ভাষা' : 'Default Language'}
+                      value={String(draft.default_language ?? 'bn')}
+                      onChange={(val) => updateField('default_language', val)}
+                      options={[
+                        { value: 'bn', label: 'বাংলা (bn)' },
+                        { value: 'en', label: 'English (en)' },
+                      ]}
+                      menuMinWidth={160}
+                    />
+                  </Field>
+                  <Field label={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}>
+                    <ModernSelect
+                      variant="admin"
+                      ariaLabel={isBn ? 'সার্ভিস স্ট্যাটাস' : 'Application Status'}
+                      value={String(draft.app_status ?? 'operational')}
+                      onChange={(val) => updateField('app_status', val)}
+                      options={[
+                        { value: 'operational', label: isBn ? 'সচল (Operational)' : 'Operational' },
+                        { value: 'degraded', label: isBn ? 'ধীরগতি (Degraded)' : 'Degraded' },
+                        { value: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance' },
+                      ]}
+                      menuMinWidth={180}
+                    />
+                  </Field>
+                </div>
+                <div className="md:col-span-2 grid grid-cols-2 gap-3">
+                  <Field label={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}>
+                    <ModernSelect
+                      variant="admin"
+                      ariaLabel={isBn ? 'তারিখ ফরম্যাট' : 'Date Format'}
+                      value={String(draft.date_format ?? 'YYYY-MM-DD')}
+                      onChange={(val) => updateField('date_format', val)}
+                      options={[
+                        { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
+                        { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY' },
+                        { value: 'DD MMM YYYY', label: 'DD MMM YYYY' },
+                      ]}
+                      menuMinWidth={160}
+                    />
+                  </Field>
+                  <Field label={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}>
+                    <ModernSelect
+                      variant="admin"
+                      ariaLabel={isBn ? 'সংখ্যা ফরম্যাট' : 'Number Format'}
+                      value={String(draft.number_format ?? 'en-BD')}
+                      onChange={(val) => updateField('number_format', val)}
+                      options={[
+                        { value: 'en-BD', label: 'Bangladesh (en-BD)' },
+                        { value: 'bn-BD', label: 'বাংলা (bn-BD)' },
+                        { value: 'en-US', label: 'International (en-US)' },
+                      ]}
+                      menuMinWidth={180}
+                    />
+                  </Field>
+                </div>
                 <div className="md:col-span-2">
                   <Field label={isBn ? 'অ্যাপ বিবরণ' : 'Description'}>
                     <textarea rows={2} className="admin-input resize-none" value={String(draft.description ?? '')} onChange={(e) => updateField('description', e.target.value)} />
@@ -324,20 +376,22 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <input className="admin-input" value={String(draft.footer_text ?? '')} onChange={(e) => updateField('footer_text', e.target.value)} />
                 </Field>
                 <Field label={isBn ? 'লোগো URL' : 'Logo URL'}>
-                  <input className="admin-input" value={String(draft.logo_url ?? '')} onChange={(e) => updateField('logo_url', e.target.value)} placeholder="/brand-logo.png or https://..." />
+                  <BrandingUrlInput value={String(draft.logo_url ?? '')} placeholder="/brand-logo.png or https://..." onChange={(v) => updateField('logo_url', v)} />
                 </Field>
                 <Field label={isBn ? 'অ্যাপ আইকন URL' : 'App Icon URL'}>
-                  <input className="admin-input" value={String(draft.icon_url ?? '')} onChange={(e) => updateField('icon_url', e.target.value)} placeholder="/pwa-192x192.png or https://..." />
+                  <BrandingUrlInput value={String(draft.icon_url ?? '')} placeholder="/pwa-192x192.png or https://..." onChange={(v) => updateField('icon_url', v)} />
                 </Field>
                 <Field label={isBn ? 'ফ্যাভিকন URL' : 'Favicon URL'}>
-                  <input className="admin-input" value={String(draft.favicon_url ?? '')} onChange={(e) => updateField('favicon_url', e.target.value)} placeholder="/icon.svg or https://..." />
+                  <BrandingUrlInput value={String(draft.favicon_url ?? '')} placeholder="/icon.svg or https://..." onChange={(v) => updateField('favicon_url', v)} />
                 </Field>
                 <Field label={isBn ? 'শ্রমিক অ্যাপের প্রাইমারি রঙ' : 'Worker App Accent'}>
                   <div className="flex items-center gap-2">
-                    <span
-                      className="h-9 w-9 rounded-[var(--admin-radius-control)] border border-[#232329] shrink-0"
-                      style={{ backgroundColor: String(draft.primary_color ?? '#B8FF35') }}
-                      aria-hidden="true"
+                    <input
+                      type="color"
+                      aria-label={isBn ? 'রঙ নির্বাচন' : 'Pick accent color'}
+                      value={/^#[0-9a-fA-F]{6}$/.test(String(draft.primary_color ?? '')) ? String(draft.primary_color) : '#B8FF35'}
+                      onChange={(e) => updateField('primary_color', e.target.value.toUpperCase())}
+                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] p-0.5 cursor-pointer shrink-0"
                     />
                     <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
                   </div>
@@ -353,22 +407,36 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'registration' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <UserPlus className="h-4 w-4 shrink-0 mt-0.5 text-[#5DC491]" aria-hidden="true" />
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white" aria-hidden="true">
+                      <UserPlus className="h-3.5 w-3.5" />
+                    </span>
                     <div>
-                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
-                      <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
+                      <p className="text-xs text-[#A1A1AA] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
                     </div>
                   </div>
-                  <AdminToggle checked={Boolean(draft.signup_enabled)} onChange={(v) => updateField('signup_enabled', v)} />
+                  <AdminToggle
+                    checked={Boolean(draft.signup_enabled)}
+                    onChange={(v) => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        signup_enabled: v,
+                        restriction_mode: !v ? 'closed' : prev.restriction_mode === 'closed' ? 'open' : (prev.restriction_mode ?? 'open'),
+                      }));
+                      setDirty(true);
+                    }}
+                  />
                 </div>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <MailCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#93C5FD]" aria-hidden="true" />
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#3B82F6] text-white" aria-hidden="true">
+                      <MailCheck className="h-3.5 w-3.5" />
+                    </span>
                     <div>
-                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
-                      <p className="text-xs text-[#71717A] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
+                      <p className="text-xs text-[#A1A1AA] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
                     </div>
                   </div>
                   <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
@@ -378,7 +446,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                     variant="admin"
                     ariaLabel={isBn ? 'নিবন্ধন সীমা মোড' : 'Restriction Mode'}
                     value={String(draft.restriction_mode ?? 'open')}
-                    onChange={(val) => updateField('restriction_mode', val)}
+                    onChange={(val) => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        restriction_mode: val,
+                        signup_enabled: val === 'closed' ? false : prev.signup_enabled ?? true,
+                      }));
+                      setDirty(true);
+                    }}
                     options={[
                       { value: 'open', label: isBn ? 'উন্মুক্ত (Open)' : 'Open' },
                       { value: 'invite_only', label: isBn ? 'শুধু আমন্ত্রণ (Invite Only)' : 'Invite Only' },
@@ -399,12 +474,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'maintenance' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/30 bg-[#E5484D]/[0.07] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/55 bg-[#1B1113] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F27E82]" aria-hidden="true" />
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white" aria-hidden="true">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    </span>
                     <div>
-                      <p className="text-[13px] font-medium text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
-                      <p className="text-xs text-[#F27E82] mt-0.5 leading-relaxed">
+                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
+                      <p className="text-xs text-[#FCA5A5] mt-0.5 leading-relaxed">
                         {isBn
                           ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
                           : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
@@ -465,13 +542,58 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           </div>
         </AdminCard>
       )}
+      <AdminConfirmDialog
+        open={Boolean(pendingTab)}
+        title={isBn ? 'অসংরক্ষিত পরিবর্তন বাতিল করবেন?' : 'Discard unsaved changes?'}
+        description={
+          isBn
+            ? 'অন্য ট্যাবে গেলে আপনার বর্তমান পরিবর্তনগুলো হারিয়ে যাবে।'
+            : 'Switching tabs now will discard your unsaved edits on this page.'
+        }
+        confirmLabel={isBn ? 'পরিবর্তন বাদ দিন' : 'Discard & Switch'}
+        cancelLabel={isBn ? 'এখানে থাকুন' : 'Stay Here'}
+        danger
+        onConfirm={() => {
+          if (pendingTab) {
+            setDirty(false);
+            setTab(pendingTab);
+          }
+          setPendingTab(null);
+        }}
+        onCancel={() => setPendingTab(null)}
+      />
+    </div>
+  );
+};
+
+const BrandingUrlInput: React.FC<{
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+}> = ({ value, placeholder, onChange }) => {
+  const safeUrl = value.trim() ? sanitizeAdminSafeUrl(value, true) : '';
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        className="admin-input flex-1 min-w-0"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      {safeUrl && (
+        <img
+          src={safeUrl}
+          alt=""
+          className="h-9 w-9 shrink-0 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] object-contain p-0.5"
+        />
+      )}
     </div>
   );
 };
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="space-y-1.5">
-    <label className="block text-xs font-medium text-[#A1A1AA]">{label}</label>
+    <label className="block text-xs font-medium text-[#D4D4D8]">{label}</label>
     {children}
   </div>
 );

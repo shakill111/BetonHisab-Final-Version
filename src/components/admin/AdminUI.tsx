@@ -5,11 +5,11 @@ import { AnimatePresence, motion } from 'motion/react';
 export type AdminAccent = 'red' | 'green' | 'amber' | 'blue' | 'neutral';
 
 const ICON_ACCENT_STYLES: Record<AdminAccent, string> = {
-  red: 'border-[#E5484D]/25 bg-[#E5484D]/[0.1] text-[#F27E82]',
-  green: 'border-[#30A46C]/25 bg-[#30A46C]/[0.1] text-[#5DC491]',
-  amber: 'border-[#E5A000]/25 bg-[#E5A000]/[0.1] text-[#F0B429]',
-  blue: 'border-[#5E9EF5]/25 bg-[#5E9EF5]/[0.1] text-[#93C5FD]',
-  neutral: 'border-[#2C2C35] bg-[#1A1A20] text-[#A1A1AA]',
+  red: 'border-[#E5484D] bg-[#E5484D] text-white',
+  green: 'border-[#30A46C] bg-[#30A46C] text-white',
+  amber: 'border-[#E5A000] bg-[#E5A000] text-[#09090B]',
+  blue: 'border-[#3B82F6] bg-[#3B82F6] text-white',
+  neutral: 'border-[#3F3F46] bg-[#27272A] text-[#F4F4F5]',
 };
 
 export const AdminPageHeader: React.FC<{
@@ -60,7 +60,7 @@ export const AdminTabs: React.FC<{
           >
             {item.icon && (
               <span
-                className={`shrink-0 ${active ? 'text-[#E5484D]' : 'text-[#71717A]'}`}
+                className={`shrink-0 ${active ? 'text-[#FF4D54]' : 'text-[#D4D4D8]'}`}
                 aria-hidden="true"
               >
                 {item.icon}
@@ -69,8 +69,8 @@ export const AdminTabs: React.FC<{
             <span>{item.label}</span>
             {typeof item.count === 'number' && (
               <span
-                className={`ml-0.5 text-[11px] tabular-nums ${
-                  active ? 'text-[#F27E82]' : 'text-[#71717A]'
+                className={`ml-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                  active ? 'bg-[#E5484D] text-white' : 'bg-[#27272A] text-[#E4E4E7]'
                 }`}
               >
                 {item.count}
@@ -164,7 +164,7 @@ export const AdminStatCard: React.FC<{
       <p className={`mt-2 text-2xl font-semibold tabular-nums tracking-tight ${valueClass}`}>
         {value}
       </p>
-      {hint && <p className="mt-1 text-[11px] text-[#71717A] truncate">{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] text-[#A1A1AA] truncate">{hint}</p>}
     </div>
   );
 };
@@ -177,12 +177,21 @@ export const AdminErrorBanner: React.FC<{
 }> = ({ variant = 'warning', title, message, action }) => {
   const styles =
     variant === 'error'
-      ? 'border-[#E5484D]/30 bg-[#E5484D]/[0.07] text-[#F27E82]'
+      ? 'border-[#E5484D]/55 bg-[#1B1113] text-[#FCA5A5]'
       : variant === 'success'
-        ? 'border-[#30A46C]/30 bg-[#30A46C]/[0.07] text-[#5DC491]'
+        ? 'border-[#30A46C]/55 bg-[#101C16] text-[#86EFAC]'
         : variant === 'info'
-          ? 'border-[#5E9EF5]/30 bg-[#5E9EF5]/[0.07] text-[#93C5FD]'
-          : 'border-[#E5A000]/30 bg-[#E5A000]/[0.07] text-[#F0B429]';
+          ? 'border-[#3B82F6]/55 bg-[#111726] text-[#93C5FD]'
+          : 'border-[#E5A000]/55 bg-[#1C170D] text-[#FDE047]';
+
+  const iconChipStyles =
+    variant === 'error'
+      ? 'bg-[#E5484D] text-white'
+      : variant === 'success'
+        ? 'bg-[#30A46C] text-white'
+        : variant === 'info'
+          ? 'bg-[#3B82F6] text-white'
+          : 'bg-[#E5A000] text-[#09090B]';
 
   const Icon =
     variant === 'error'
@@ -196,10 +205,12 @@ export const AdminErrorBanner: React.FC<{
   return (
     <div className={`rounded-[var(--admin-radius-control)] border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 ${styles}`}>
       <div className="flex items-start gap-2.5 flex-1 min-w-0">
-        <Icon className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
+        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] ${iconChipStyles}`} aria-hidden="true">
+          <Icon className="h-3.5 w-3.5" />
+        </span>
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-[#F4F4F5]">{title}</p>
-          <p className="text-xs opacity-90 mt-0.5 leading-relaxed">{message}</p>
+          <p className="text-[13px] font-semibold text-[#F4F4F5]">{title}</p>
+          <p className="text-xs mt-0.5 leading-relaxed">{message}</p>
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -213,12 +224,12 @@ export const AdminEmptyState: React.FC<{
   description: string;
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
-  <div className="rounded-[var(--admin-radius-control)] border border-dashed border-[#2A2A32] bg-[#0F0F12] px-6 py-9 text-center">
-    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] text-[#A1A1AA]">
+  <div className="rounded-[var(--admin-radius-control)] border border-dashed border-[#3F3F46] bg-[#0F0F12] px-6 py-9 text-center">
+    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] text-[#F4F4F5]">
       {icon}
     </div>
     <h3 className="text-[13px] font-semibold text-[#F4F4F5]">{title}</h3>
-    <p className="mt-1 text-xs text-[#71717A] max-w-md mx-auto leading-relaxed">{description}</p>
+    <p className="mt-1 text-xs text-[#A1A1AA] max-w-md mx-auto leading-relaxed">{description}</p>
     {action && <div className="mt-4 flex justify-center">{action}</div>}
   </div>
 );
@@ -247,11 +258,11 @@ export const AdminToggle: React.FC<{
     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 ${
       checked
         ? 'bg-[#E5484D] border-[#E5484D]'
-        : 'bg-[#1C1C22] border-[#32323B]'
+        : 'bg-[#3F3F46] border-[#52525B]'
     } ${disabled ? 'opacity-45 cursor-not-allowed' : ''}`}
   >
     <span
-      className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-[#F4F4F5] transition-transform duration-150 ${
+      className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
         checked ? 'translate-x-4' : 'translate-x-0.5'
       }`}
     />

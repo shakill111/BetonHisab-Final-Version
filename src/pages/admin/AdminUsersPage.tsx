@@ -56,7 +56,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   const { email: adminEmail, adminRole, userId: currentAdminUid, can } = useAdminAuth();
 
   const [filter, setFilter] = useState<'all' | 'active' | 'banned'>(defaultFilter);
+  const [roleFilter, setRoleFilter] = useState<'all' | 'worker' | 'admin'>('all');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState<'created_at' | 'email' | 'updated_at'>('created_at');
   const [page, setPage] = useState(1);
   const pageSize = 15;
@@ -68,10 +70,16 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
   const [selected, setSelected] = useState<AdminUserSummary | null>(null);
   const [notes, setNotes] = useState<AdminUserNote[]>([]);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [userAudit, setUserAudit] = useState<AdminAuditLog[]>([]);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [notifTitle, setNotifTitle] = useState('');
+  const [notifTitleBn, setNotifTitleBn] = useState('');
   const [notifMessage, setNotifMessage] = useState('');
+  const [notifMessageBn, setNotifMessageBn] = useState('');
+  const [notifType, setNotifType] = useState<'general' | 'holiday' | 'salary' | 'ot' | 'attendance'>('general');
   const [busyAction, setBusyAction] = useState(false);
 
   const [confirmState, setConfirmState] = useState<{
@@ -85,12 +93,18 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
     setPage(1);
   }, [defaultFilter]);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedSearch(search), 250);
+    return () => window.clearTimeout(t);
+  }, [search]);
+
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     const res = await fetchAdminUsers({
-      search,
+      search: debouncedSearch,
       statusFilter: filter,
+      roleFilter,
       page,
       pageSize,
       sortBy,
@@ -103,7 +117,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
       setErrorMsg(res.message ?? 'Unable to load users.');
     }
     setLoading(false);
-  }, [filter, page, search, sortBy]);
+  }, [debouncedSearch, filter, page, roleFilter, sortBy]);
 
   useEffect(() => {
     void loadUsers();
@@ -139,13 +153,28 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
     setSelected(user);
     setNewNote('');
     setNotifTitle('');
+    setNotifTitleBn('');
     setNotifMessage('');
+    setNotifMessageBn('');
+    setNotifType('general');
+    setNotesError(null);
+    setAuditError(null);
+    setLoadingDetails(true);
     const [notesRes, auditRes] = await Promise.all([
       fetchUserNotes(user.id),
       can('view_audit_logs') ? fetchAuditLogs({ search: user.id, limit: 15 }) : Promise.resolve({ ok: true, data: [] }),
     ]);
-    setNotes(notesRes.ok && notesRes.data ? notesRes.data : []);
-    setUserAudit(auditRes.ok && auditRes.data ? auditRes.data : []);
+    if (notesRes.ok && notesRes.data) setNotes(notesRes.data);
+    else {
+      setNotes([]);
+      setNotesError(notesRes.message ?? 'Failed to load internal notes.');
+    }
+    if (auditRes.ok && auditRes.data) setUserAudit(auditRes.data);
+    else {
+      setUserAudit([]);
+      setAuditError(('message' in auditRes ? auditRes.message : undefined) ?? 'Failed to load audit events.');
+    }
+    setLoadingDetails(false);
   };
 
   const handleConfirmStatus = async (reason: string) => {
@@ -209,10 +238,10 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
     const res = await sendNotificationAdmin(
       {
         title: notifTitle,
-        title_bn: notifTitle,
+        title_bn: notifTitleBn.trim(),
         message: notifMessage,
-        message_bn: notifMessage,
-        type: 'general',
+        message_bn: notifMessageBn.trim(),
+        type: notifType,
         is_global: false,
         target_user_id: selected.id,
       },
@@ -221,7 +250,10 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
     setBusyAction(false);
     if (res.ok) {
       setNotifTitle('');
+      setNotifTitleBn('');
       setNotifMessage('');
+      setNotifMessageBn('');
+      setNotifType('general');
       toast.success(isBn ? 'অ্যাকাউন্ট নোটিফিকেশন পাঠানো হয়েছে' : 'Account notification sent.');
     } else {
       toast.error(res.message ?? 'Failed to send notification.');
@@ -300,10 +332,10 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         }}
       />
 
-      {/* Search & Sort Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="h-3.5 w-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* Search & Filter Toolbar (2 dropdowns per row) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+        <div className="relative">
+          <Search className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
@@ -311,23 +343,39 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder={isBn ? 'ইমেইল বা ৯-সংখ্যার আইডি...' : 'Search email or Public ID...'}
+            placeholder={isBn ? 'নাম, ইমেইল বা আইডি...' : 'Search name, email or Public ID...'}
             className="admin-input pl-8"
           />
         </div>
-        <ModernSelect
-          variant="admin"
-          ariaLabel={isBn ? 'সাজানোর ক্রম' : 'Sort users'}
-          value={sortBy}
-          onChange={(val) => setSortBy(val as 'created_at' | 'email' | 'updated_at')}
-          options={[
-            { value: 'created_at', label: isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first' },
-            { value: 'updated_at', label: isBn ? 'সর্বশেষ আপডেট' : 'Recently updated' },
-            { value: 'email', label: isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)' },
-          ]}
-          className="sm:w-44"
-          menuMinWidth={190}
-        />
+        <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:max-w-md lg:ml-auto lg:w-full">
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'রোল ফিল্টার' : 'Filter by role'}
+            value={roleFilter}
+            onChange={(val) => {
+              setRoleFilter(val as 'all' | 'worker' | 'admin');
+              setPage(1);
+            }}
+            options={[
+              { value: 'all', label: isBn ? 'সব রোল' : 'All roles' },
+              { value: 'worker', label: isBn ? 'শ্রমিক' : 'Workers' },
+              { value: 'admin', label: isBn ? 'অ্যাডমিন' : 'Admins' },
+            ]}
+            menuMinWidth={160}
+          />
+          <ModernSelect
+            variant="admin"
+            ariaLabel={isBn ? 'সাজানোর ক্রম' : 'Sort users'}
+            value={sortBy}
+            onChange={(val) => setSortBy(val as 'created_at' | 'email' | 'updated_at')}
+            options={[
+              { value: 'created_at', label: isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first' },
+              { value: 'updated_at', label: isBn ? 'সর্বশেষ আপডেট' : 'Recently updated' },
+              { value: 'email', label: isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)' },
+            ]}
+            menuMinWidth={180}
+          />
+        </div>
       </div>
 
       {/* Users Table */}
@@ -404,10 +452,10 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                           onClick={() =>
                             setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
                           }
-                          className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 transition-colors ${
+                          className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-white transition-colors ${
                             u.is_banned
-                              ? 'border-[#30A46C]/30 bg-[#30A46C]/10 text-[#5DC491] hover:bg-[#30A46C]/18'
-                              : 'border-[#E5484D]/30 bg-[#E5484D]/10 text-[#F27E82] hover:bg-[#E5484D]/18'
+                              ? 'border-[#30A46C] bg-[#30A46C] hover:bg-[#2B9361]'
+                              : 'border-[#E5484D] bg-[#E5484D] hover:bg-[#EE5B60]'
                           }`}
                         >
                           {u.is_banned
@@ -478,49 +526,49 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
-                  <Hash className="h-3 w-3" aria-hidden="true" />
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+                  <Hash className="h-3.5 w-3.5 text-[#3B82F6]" aria-hidden="true" />
                   <span>{isBn ? 'পাবলিক আইডি' : 'Public ID'}</span>
                 </p>
                 <p className="mt-1 font-mono font-medium text-[#F4F4F5] tabular-nums">{selected.public_id || '—'}</p>
               </div>
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
                   {selected.is_banned ? (
-                    <ShieldBan className="h-3 w-3 text-[#F27E82]" aria-hidden="true" />
+                    <ShieldBan className="h-3.5 w-3.5 text-[#E5484D]" aria-hidden="true" />
                   ) : (
-                    <ShieldCheck className="h-3 w-3 text-[#5DC491]" aria-hidden="true" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#30A46C]" aria-hidden="true" />
                   )}
                   <span>{isBn ? 'স্ট্যাটাস' : 'Status'}</span>
                 </p>
-                <p className={`mt-1 font-medium ${selected.is_banned ? 'text-[#F27E82]' : 'text-[#5DC491]'}`}>
+                <p className={`mt-1 font-semibold ${selected.is_banned ? 'text-[#FCA5A5]' : 'text-[#86EFAC]'}`}>
                   {selected.is_banned ? (isBn ? 'স্থগিত' : 'Suspended') : isBn ? 'সক্রিয়' : 'Active'}
                 </p>
               </div>
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
-                  <Briefcase className="h-3 w-3" aria-hidden="true" />
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+                  <Briefcase className="h-3.5 w-3.5 text-[#E5A000]" aria-hidden="true" />
                   <span>{isBn ? 'পদবি' : 'Designation'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.designation || '—'}</p>
               </div>
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
-                  <Building2 className="h-3 w-3" aria-hidden="true" />
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" aria-hidden="true" />
                   <span>{isBn ? 'শাখা' : 'Branch'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.branch || '—'}</p>
               </div>
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
-                  <Languages className="h-3 w-3" aria-hidden="true" />
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+                  <Languages className="h-3.5 w-3.5 text-[#30A46C]" aria-hidden="true" />
                   <span>{isBn ? 'ভাষা' : 'Language'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
               </div>
               <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#71717A] flex items-center gap-1.5">
-                  <Shield className="h-3 w-3" aria-hidden="true" />
+                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+                  <Shield className="h-3.5 w-3.5 text-[#E5484D] fill-[#E5484D]" aria-hidden="true" />
                   <span>{isBn ? 'রোল' : 'Role'}</span>
                 </p>
                 <p className="mt-1 font-medium text-[#F4F4F5]">
@@ -565,37 +613,74 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             {can('manage_notifications') && (
               <form onSubmit={handleSendUserNotification} className="space-y-2.5 border-t border-[#232329] pt-4">
                 <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                  <Send className="h-3.5 w-3.5 text-[#E5484D]" />
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white">
+                    <Send className="h-3 w-3" />
+                  </span>
                   <span>{isBn ? 'অ্যাকাউন্টে নোটিফিকেশন পাঠান' : 'Send Account Notification'}</span>
                 </h3>
-                <input
-                  type="text"
-                  value={notifTitle}
-                  onChange={(e) => setNotifTitle(e.target.value)}
-                  placeholder={isBn ? 'শিরোনাম' : 'Notification title'}
-                  className="admin-input"
-                />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={notifTitle}
+                    onChange={(e) => setNotifTitle(e.target.value)}
+                    placeholder="Title (EN)"
+                    className="admin-input"
+                  />
+                  <input
+                    type="text"
+                    value={notifTitleBn}
+                    onChange={(e) => setNotifTitleBn(e.target.value)}
+                    placeholder="শিরোনাম (বাংলা)"
+                    className="admin-input"
+                  />
+                </div>
                 <textarea
                   rows={2}
                   value={notifMessage}
                   onChange={(e) => setNotifMessage(e.target.value)}
-                  placeholder={isBn ? 'বার্তা লিখুন...' : 'Message content...'}
+                  placeholder="Message (EN)"
                   className="admin-input resize-none"
                 />
-                <button
-                  type="submit"
-                  disabled={busyAction || !notifTitle.trim() || !notifMessage.trim()}
-                  className="admin-primary-btn px-3.5 py-2 text-xs font-medium"
-                >
-                  {isBn ? 'পাঠান' : 'Send Notice'}
-                </button>
+                <textarea
+                  rows={2}
+                  value={notifMessageBn}
+                  onChange={(e) => setNotifMessageBn(e.target.value)}
+                  placeholder="বার্তা (বাংলা - ঐচ্ছিক)"
+                  className="admin-input resize-none"
+                />
+                <div className="grid grid-cols-2 gap-2.5 items-center">
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'নোটিফিকেশন ধরন' : 'Notification type'}
+                    value={notifType}
+                    onChange={(val) => setNotifType(val as 'general' | 'holiday' | 'salary' | 'ot' | 'attendance')}
+                    options={[
+                      { value: 'general', label: 'General' },
+                      { value: 'holiday', label: 'Holiday' },
+                      { value: 'salary', label: 'Salary' },
+                      { value: 'ot', label: 'Overtime' },
+                      { value: 'attendance', label: 'Attendance' },
+                    ]}
+                    menuMinWidth={160}
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyAction || !notifTitle.trim() || !notifMessage.trim()}
+                    className="admin-primary-btn h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 text-xs font-medium"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>{isBn ? 'পাঠান' : 'Send Notice'}</span>
+                  </button>
+                </div>
               </form>
             )}
 
             {/* Internal Admin Notes */}
             <div className="space-y-3 border-t border-[#232329] pt-4">
               <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                <MessageSquarePlus className="h-3.5 w-3.5 text-[#E5484D]" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]">
+                  <MessageSquarePlus className="h-3 w-3" />
+                </span>
                 <span>{isBn ? 'অভ্যন্তরীণ অ্যাডমিন নোট' : 'Internal Admin Notes'}</span>
               </h3>
               {can('manage_users') && (
@@ -616,14 +701,19 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   </button>
                 </form>
               )}
+              {notesError && (
+                <AdminErrorBanner variant="warning" title={isBn ? 'নোট লোড ব্যর্থ' : 'Notes Notice'} message={notesError} />
+              )}
               <div className="space-y-2">
-                {notes.length === 0 ? (
-                  <p className="text-xs text-[#71717A]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
+                {loadingDetails ? (
+                  <AdminLoadingRows rows={2} />
+                ) : notes.length === 0 ? (
+                  <p className="text-xs text-[#A1A1AA]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
                 ) : (
                   notes.map((n) => (
                     <div key={n.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 text-xs space-y-1">
                       <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
-                      <p className="text-[#71717A]">
+                      <p className="text-[#A1A1AA]">
                         {n.admin_email} · {new Date(n.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -633,22 +723,32 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             </div>
 
             {/* User Audit Events */}
-            {userAudit.length > 0 && (
+            {can('view_audit_logs') && (
               <div className="space-y-2 border-t border-[#232329] pt-4">
                 <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                  <ClipboardList className="h-3.5 w-3.5 text-[#E5484D]" />
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#3B82F6] text-white">
+                    <ClipboardList className="h-3 w-3" />
+                  </span>
                   <span>{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</span>
                 </h3>
-                <div className="space-y-2">
-                  {userAudit.map((ev) => (
-                    <div key={ev.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-2.5 text-xs">
-                      <p className="font-medium text-[#F4F4F5]">{ev.action}</p>
-                      <p className="text-[#71717A] mt-0.5">
-                        {ev.reason || '—'} · {new Date(ev.created_at).toLocaleString()}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                {auditError ? (
+                  <AdminErrorBanner variant="warning" title={isBn ? 'অডিট ইতিহাস লোড ব্যর্থ' : 'Audit Notice'} message={auditError} />
+                ) : loadingDetails ? (
+                  <AdminLoadingRows rows={2} />
+                ) : userAudit.length === 0 ? (
+                  <p className="text-xs text-[#A1A1AA]">{isBn ? 'এই অ্যাকাউন্টে কোনো অডিট লগ নেই।' : 'No audit events recorded for this account.'}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {userAudit.map((ev) => (
+                      <div key={ev.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-2.5 text-xs">
+                        <p className="font-medium text-[#F4F4F5]">{ev.action}</p>
+                        <p className="text-[#A1A1AA] mt-0.5">
+                          {ev.reason || '—'} · {new Date(ev.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
