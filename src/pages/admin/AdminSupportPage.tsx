@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, Search, StickyNote, X } from 'lucide-react';
+import { Inbox, LifeBuoy, MessageSquare, RefreshCw, Save, StickyNote, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,6 +8,7 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminSearchInput,
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -159,16 +160,13 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
       {errorMsg && <AdminErrorBanner variant="warning" title={isBn ? 'সেটআপ প্রয়োজন' : 'Setup Required'} message={errorMsg} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
-          <input
-            type="search"
-            className="admin-input pl-9"
-            placeholder={isBn ? 'বিষয়, ইমেইল বা বার্তা খুঁজুন...' : 'Search subject, email, or message...'}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
+        <AdminSearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={isBn ? 'বিষয়, ইমেইল বা বার্তা খুঁজুন...' : 'Search subject, email, or message...'}
+          ariaLabel={isBn ? 'টিকেট খুঁজুন' : 'Search tickets'}
+          clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+        />
         <div className="grid grid-cols-2 gap-2.5">
           <ModernSelect
             variant="admin"

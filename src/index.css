@@ -720,38 +720,48 @@
   color-scheme: dark;
 }
 
-.admin-theme .admin-input {
-  width: 100%;
-  min-height: 38px;
-  border-radius: var(--admin-radius-control);
-  border: 1px solid var(--admin-border);
-  background-color: var(--admin-bg-secondary);
-  color: var(--admin-text);
-  padding: 0.45rem 0.7rem;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  outline: none;
-  user-select: text;
-  -webkit-user-select: text;
-  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
-}
+@layer components {
+  .admin-theme .admin-input {
+    width: 100%;
+    min-height: 38px;
+    border-radius: var(--admin-radius-control);
+    border: 1px solid var(--admin-border-strong);
+    background-color: var(--admin-bg-secondary);
+    color: var(--admin-text);
+    padding: 0.45rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  }
 
-.admin-theme .admin-input:hover:not(:disabled):not(:focus) {
-  border-color: var(--admin-border-strong);
-}
+  .admin-theme .admin-input:hover:not(:disabled):not(:focus) {
+    border-color: #52525B;
+  }
 
-.admin-theme .admin-input::placeholder {
-  color: var(--admin-text-muted);
-}
+  .admin-theme .admin-input::placeholder {
+    color: #A1A1AA;
+  }
 
-.admin-theme .admin-input:focus {
-  border-color: var(--admin-red);
-  box-shadow: none;
-}
+  .admin-theme .admin-input:focus {
+    border-color: var(--admin-red);
+    box-shadow: 0 0 0 1px rgba(229, 72, 77, 0.35);
+  }
 
-.admin-theme .admin-input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  .admin-theme .admin-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .admin-theme .admin-input[type="search"]::-webkit-search-decoration,
+  .admin-theme .admin-input[type="search"]::-webkit-search-cancel-button,
+  .admin-theme .admin-input[type="search"]::-webkit-search-results-button,
+  .admin-theme .admin-input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 }
 
 .admin-theme .admin-card {

@@ -329,15 +329,29 @@ export const AdminShell: React.FC = () => {
 
       {/* Quick Nav Search */}
       <div className="px-3 pt-3 pb-1.5 shrink-0">
-        <div className="relative">
-          <Search className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="group relative flex items-center">
+          <Search
+            className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-[#FF4D54]"
+            aria-hidden="true"
+          />
           <input
-            type="text"
+            type="search"
             value={navSearch}
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder={isBn ? 'মেনু খুঁজুন...' : 'Find section...'}
-            className="w-full h-8 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] pl-8 pr-2.5 text-xs text-[#F4F4F5] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#E5484D]"
+            aria-label={isBn ? 'মেনু খুঁজুন' : 'Find section'}
+            className="w-full h-9 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] pl-9 pr-8 text-xs text-[#F4F4F5] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#E5484D] [&::-webkit-search-cancel-button]:hidden transition-colors"
           />
+          {navSearch.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setNavSearch('')}
+              aria-label={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 

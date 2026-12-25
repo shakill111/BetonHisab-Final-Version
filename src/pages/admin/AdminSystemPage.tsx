@@ -9,7 +9,6 @@ import {
   Gauge,
   KeyRound,
   RefreshCw,
-  Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -24,6 +23,7 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminSearchInput,
   AdminStatCard,
   AdminTabs,
 } from '../../components/admin/AdminUI';
@@ -356,16 +356,13 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             }
           >
             <div className="mb-4 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
-                <input
-                  type="search"
-                  className="admin-input pl-9"
-                  placeholder={isBn ? 'অ্যাকশন, ইমেইল, টার্গেট বা কারণ...' : 'Filter by action, admin email, target, or reason...'}
-                  value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
-                />
-              </div>
+              <AdminSearchInput
+                value={auditSearch}
+                onChange={setAuditSearch}
+                placeholder={isBn ? 'অ্যাকশন, ইমেইল, টার্গেট বা কারণ...' : 'Filter by action, admin email, target, or reason...'}
+                ariaLabel={isBn ? 'অডিট লগ খুঁজুন' : 'Search audit logs'}
+                clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+              />
               <div className="grid grid-cols-2 gap-2.5">
                 <ModernSelect
                   variant="admin"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 export type AdminAccent = 'red' | 'green' | 'amber' | 'blue' | 'neutral';
@@ -380,3 +380,43 @@ export const AdminConfirmDialog: React.FC<{
   );
 };
 
+export const AdminSearchInput: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel?: string;
+  clearLabel?: string;
+  className?: string;
+}> = ({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  clearLabel = 'Clear search',
+  className = '',
+}) => (
+  <div className={`group relative flex items-center ${className}`}>
+    <Search
+      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#D4D4D8] transition-colors group-focus-within:text-[#FF4D54]"
+      aria-hidden="true"
+    />
+    <input
+      type="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      aria-label={ariaLabel || placeholder}
+      className="admin-input h-[38px] pl-10 pr-9 bg-[#141418] border-[#32323B] text-[#F4F4F5] placeholder:text-[#A1A1AA]"
+    />
+    {value.length > 0 && (
+      <button
+        type="button"
+        onClick={() => onChange('')}
+        aria-label={clearLabel}
+        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
+      >
+        <X className="h-3 w-3" aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);

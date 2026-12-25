@@ -11,7 +11,6 @@ import {
   Languages,
   MessageSquarePlus,
   RefreshCw,
-  Search,
   Send,
   Shield,
   ShieldBan,
@@ -31,6 +30,7 @@ import {
   AdminErrorBanner,
   AdminLoadingRows,
   AdminPageHeader,
+  AdminSearchInput,
   AdminTabs,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -334,19 +334,16 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
       {/* Search & Filter Toolbar (2 dropdowns per row) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
-        <div className="relative">
-          <Search className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder={isBn ? 'নাম, ইমেইল বা আইডি...' : 'Search name, email or Public ID...'}
-            className="admin-input pl-8"
-          />
-        </div>
+        <AdminSearchInput
+          value={search}
+          onChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          placeholder={isBn ? 'নাম, ইমেইল বা আইডি...' : 'Search name, email or Public ID...'}
+          ariaLabel={isBn ? 'ব্যবহারকারী খুঁজুন' : 'Search users'}
+          clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+        />
         <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:max-w-md lg:ml-auto lg:w-full">
           <ModernSelect
             variant="admin"
@@ -398,71 +395,77 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
           />
         ) : (
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
-            <table className="w-full min-w-[760px] text-left border-collapse">
+            <table className="w-full min-w-[860px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#232329] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
-                  <th className="py-2.5 pr-4">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
-                  <th className="py-2.5 pr-4">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
-                  <th className="py-2.5 pr-4">{isBn ? 'ধরন' : 'Role'}</th>
-                  <th className="py-2.5 pr-4">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
-                  <th className="py-2.5 pr-4">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
-                  <th className="py-2.5 pr-4">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
-                  <th className="py-2.5 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                <tr className="border-b border-[#232329] text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  <th className="py-2.5 pl-0 pr-4 w-[240px] whitespace-nowrap">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
+                  <th className="py-2.5 px-3 w-[125px] whitespace-nowrap">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
+                  <th className="py-2.5 px-3 w-[120px] whitespace-nowrap">{isBn ? 'ধরন' : 'Role'}</th>
+                  <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                  <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
+                  <th className="py-2.5 px-3 w-[110px] whitespace-nowrap">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
+                  <th className="py-2.5 pl-3 pr-0 w-[160px] text-right whitespace-nowrap">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1D1D22] text-[13px]">
                 {users.map((u) => (
                   <tr key={u.id} className="hover:bg-[#1A1A20]/55 transition-colors">
-                    <td className="py-2.5 pr-4 min-w-0">
+                    <td className="py-3 pl-0 pr-4 align-middle min-w-0">
                       <p className="font-medium text-[#F4F4F5] truncate max-w-[230px]">
                         {u.full_name || u.email}
                       </p>
-                      <p className="text-xs text-[#71717A] truncate max-w-[230px]">{u.email}</p>
+                      <p className="text-xs text-[#A1A1AA] truncate max-w-[230px]">{u.email}</p>
                     </td>
-                    <td className="py-2.5 pr-4 font-mono text-xs text-[#A1A1AA] tabular-nums">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap font-mono text-xs text-[#D4D4D8] tabular-nums">
                       {u.public_id || '—'}
                     </td>
-                    <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#D4D4D8]">
                       {u.admin_role ? getAdminRoleLabel(u.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
                     </td>
-                    <td className="py-2.5 pr-4 text-xs font-medium">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs font-semibold">
                       {u.is_banned ? (
-                        <span className="text-[#F27E82]">{isBn ? 'স্থগিত' : 'Suspended'}</span>
+                        <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] bg-[#E5484D] text-white">
+                          {isBn ? 'স্থগিত' : 'Suspended'}
+                        </span>
                       ) : (
-                        <span className="text-[#5DC491]">{isBn ? 'সক্রিয়' : 'Active'}</span>
+                        <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] bg-[#30A46C] text-white">
+                          {isBn ? 'সক্রিয়' : 'Active'}
+                        </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#D4D4D8]">
                       {u.profile_completed ? (isBn ? 'সম্পূর্ণ' : 'Complete') : isBn ? 'অসম্পূর্ণ' : 'Incomplete'}
                     </td>
-                    <td className="py-2.5 pr-4 text-xs text-[#71717A] tabular-nums">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#A1A1AA] tabular-nums">
                       {new Date(u.created_at).toLocaleDateString()}
                     </td>
-                    <td className="py-2.5 text-right whitespace-nowrap space-x-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void openDetails(u)}
-                        className="admin-secondary-btn px-2.5 py-1 text-xs font-medium"
-                      >
-                        {isBn ? 'বিস্তারিত' : 'Manage'}
-                      </button>
-                      {can('manage_users') && u.id !== currentAdminUid && (
+                    <td className="py-3 pl-3 pr-0 align-middle text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
-                          }
-                          className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-white transition-colors ${
-                            u.is_banned
-                              ? 'border-[#30A46C] bg-[#30A46C] hover:bg-[#2B9361]'
-                              : 'border-[#E5484D] bg-[#E5484D] hover:bg-[#EE5B60]'
-                          }`}
+                          onClick={() => void openDetails(u)}
+                          className="admin-secondary-btn px-2.5 py-1 text-xs font-medium whitespace-nowrap"
                         >
-                          {u.is_banned
-                            ? isBn ? 'সক্রিয়' : 'Restore'
-                            : isBn ? 'স্থগিত' : 'Suspend'}
+                          {isBn ? 'বিস্তারিত' : 'Manage'}
                         </button>
-                      )}
+                        {can('manage_users') && u.id !== currentAdminUid && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({ open: true, target: u, nextBanned: !u.is_banned })
+                            }
+                            className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-white whitespace-nowrap transition-colors ${
+                              u.is_banned
+                                ? 'border-[#30A46C] bg-[#30A46C] hover:bg-[#2B9361]'
+                                : 'border-[#E5484D] bg-[#E5484D] hover:bg-[#EE5B60]'
+                            }`}
+                          >
+                            {u.is_banned
+                              ? isBn ? 'সক্রিয়' : 'Restore'
+                              : isBn ? 'স্থগিত' : 'Suspend'}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
