@@ -201,9 +201,12 @@ export const AdminShell: React.FC = () => {
     }
 
     if (forcedDesktopMode) {
-      meta.setAttribute('content', DESKTOP_VIEWPORT_CONTENT);
-    } else {
+      if (window.innerWidth < DESKTOP_BREAKPOINT_PX || meta.getAttribute('content') === DESKTOP_VIEWPORT_CONTENT) {
+        meta.setAttribute('content', DESKTOP_VIEWPORT_CONTENT);
+      }
+    } else if (meta.getAttribute('content') !== originalContent) {
       meta.setAttribute('content', originalContent);
+      window.scrollTo({ left: 0 });
     }
 
     const rafId = window.requestAnimationFrame(() => setViewportWidth(window.innerWidth));
@@ -416,7 +419,7 @@ export const AdminShell: React.FC = () => {
         className={
           useMobileShellLayout
             ? 'hidden'
-            : 'block w-60 shrink-0 sticky top-0 h-screen'
+            : `block w-60 shrink-0 sticky top-0 ${useForcedDesktopCanvas ? 'h-dvh' : 'h-screen'}`
         }
       >
         {SidebarContent}
@@ -566,13 +569,13 @@ export const AdminShell: React.FC = () => {
 
   if (useForcedDesktopCanvas) {
     return (
-      <div className="admin-theme min-h-screen w-full overflow-x-auto admin-scroll-area bg-[#09090B]">
+      <div className="admin-theme h-dvh w-full overflow-x-auto overflow-y-auto admin-scroll-area bg-[#09090B]">
         {shellElement}
         <button
           type="button"
           onClick={handleToggleViewMode}
           aria-label={isBn ? 'মোবাইল ভিউয়ে ফিরুন' : 'Return to mobile view'}
-          className="fixed bottom-4 right-4 z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#141418]/95 backdrop-blur-md text-[#F4F4F5] hover:border-[#E5484D]/75 hover:bg-[#1A1A20] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#141418]/95 backdrop-blur-md text-[#F4F4F5] hover:border-[#E5484D]/75 hover:bg-[#1A1A20] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
           <Smartphone className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
           <span>{isBn ? 'মোবাইল ভিউ' : 'Mobile View'}</span>
