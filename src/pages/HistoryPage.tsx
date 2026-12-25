@@ -2266,12 +2266,15 @@ export const HistoryPage: React.FC = () => {
                       className="w-full flex items-center justify-between py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                     >
                       <span>{t('history.rateDetailsToggle')}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
-                          summaryDetailsOpen ? 'rotate-180' : ''
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-control transition-all duration-200 ${
+                          summaryDetailsOpen
+                            ? 'app-btn-selected rotate-180'
+                            : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'
                         }`}
-                        aria-hidden="true"
-                      />
+                      >
+                        <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                      </span>
                     </button>
                     <AnimatePresence initial={false}>
                       {summaryDetailsOpen && (
@@ -2602,15 +2605,21 @@ export const HistoryPage: React.FC = () => {
                           {inspectedSummary.breakdown.formulaType !== 'absent' ? (
                             <>
                               <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] tabular-nums">
-                                <span>
-                                  {t('history.baseShareLabel')}
+                                <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)]">
+                                    <CalendarDays
+                                      className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]"
+                                      aria-hidden="true"
+                                    />
+                                    <span>{t('history.baseShareLabel')}</span>
+                                  </span>
                                   {formulaHint ? (
-                                    <span className="ml-1.5 text-[11px] text-[var(--text-muted)]">
+                                    <span className="text-[11px] font-normal text-[var(--text-muted)]">
                                       ({formulaHint})
                                     </span>
                                   ) : null}
                                 </span>
-                                <span className="font-semibold text-[var(--text-primary)]">
+                                <span className="font-bold text-[var(--text-primary)]">
                                   {formatCurrencyBDT(
                                     inspectedSummary.breakdown.baseWageComponent,
                                     language,
@@ -2723,12 +2732,15 @@ export const HistoryPage: React.FC = () => {
                         className="w-full flex items-center justify-between py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                       >
                         <span>{t('history.rateDetailsToggle')}</span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[var(--text-muted)] transition-transform duration-200 ${
-                            summaryDetailsOpen ? 'rotate-180' : ''
+                        <span
+                          className={`flex h-8 w-8 items-center justify-center rounded-control transition-all duration-200 ${
+                            summaryDetailsOpen
+                              ? 'app-btn-selected rotate-180'
+                              : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'
                           }`}
-                          aria-hidden="true"
-                        />
+                        >
+                          <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                        </span>
                       </button>
                       <AnimatePresence initial={false}>
                         {summaryDetailsOpen && (
