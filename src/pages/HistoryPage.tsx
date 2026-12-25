@@ -23,7 +23,6 @@ import {
   Plus,
   RefreshCw,
   Star,
-  X,
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -432,21 +431,27 @@ export const HistoryPage: React.FC = () => {
 
   const handleToggleLegendFilter = useCallback(
     (key: CalendarLegendKey) => {
-      setActiveLegendFilter((prev) => {
-        const next = toggleCalendarLegendFilter(prev, key);
-        if (next && monthLegendData.counts[next] === 0) {
-          toast(
-            t('history.legendNoDaysThisMonth', {
-              label: t(CALENDAR_LEGEND_META_BY_KEY[next].labelKey),
-            }),
-            { id: 'calendar-legend-empty' }
-          );
-        }
-        return next;
-      });
+      const next = toggleCalendarLegendFilter(activeLegendFilter, key);
+      setActiveLegendFilter(next);
+      if (next && monthLegendData.counts[next] === 0) {
+        toast(
+          t('history.legendNoDaysThisMonth', {
+            label: t(CALENDAR_LEGEND_META_BY_KEY[next].labelKey),
+          }),
+          { id: 'calendar-legend-empty' }
+        );
+      }
     },
-    [monthLegendData.counts, t]
+    [activeLegendFilter, monthLegendData.counts, t]
   );
+
+  const handleToggleLegendOpen = useCallback(() => {
+    const next = !legendOpen;
+    setLegendOpen(next);
+    if (!next) {
+      setActiveLegendFilter(null);
+    }
+  }, [legendOpen]);
 
   const inspectedSummary = useMemo(() => {
     if (!inspectedDate) return null;
@@ -1763,49 +1768,56 @@ export const HistoryPage: React.FC = () => {
           onPointerDown={(e) => e.stopPropagation()}
           className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]"
         >
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-testid="calendar-legend-toggle-btn"
-              onClick={() => setLegendOpen((prev) => !prev)}
-              aria-expanded={legendOpen}
-              className="flex-1 min-w-0 flex items-center justify-between gap-2.5 py-1 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate">
-                    {t('history.legendTitle')}
-                  </span>
-                  {!legendOpen && !activeLegendMeta && (() => {
-                    const presentItems = CALENDAR_LEGEND_ITEMS.filter(
-                      (item) => monthLegendData.counts[item.key] > 0
-                    );
-                    if (presentItems.length === 0) return null;
-                    const visibleDots = presentItems.slice(0, 6);
-                    const overflowCount = presentItems.length - visibleDots.length;
-                    return (
-                      <span
-                        className="inline-flex items-center gap-1 shrink-0"
-                        aria-hidden="true"
-                      >
-                        {visibleDots.map((item) => (
-                          <span
-                            key={item.key}
-                            className={`h-2 w-2 rounded-[2.5px] border ${item.swatchClass}`}
-                          />
-                        ))}
-                        {overflowCount > 0 && (
-                          <span className="text-[9px] font-bold text-[var(--text-muted)] tabular-nums">
-                            +{formatNumberLocalized(overflowCount, language)}
-                          </span>
-                        )}
-                      </span>
-                    );
-                  })()}
-                </div>
+          <div className="flex items-center justify-between gap-2.5 py-1">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleToggleLegendOpen}
+                  className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate text-left hover:text-accent-neon transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-chip"
+                >
+                  {t('history.legendTitle')}
+                </button>
+                <InfoHintButton
+                  title={t('history.legendFilterInfoTitle')}
+                  body={t('history.legendFilterInfoBody')}
+                  ariaLabel={t('history.legendFilterInfoTitle')}
+                />
+                {!legendOpen && !activeLegendMeta && (() => {
+                  const presentItems = CALENDAR_LEGEND_ITEMS.filter(
+                    (item) => monthLegendData.counts[item.key] > 0
+                  );
+                  if (presentItems.length === 0) return null;
+                  const visibleDots = presentItems.slice(0, 6);
+                  const overflowCount = presentItems.length - visibleDots.length;
+                  return (
+                    <span
+                      className="inline-flex items-center gap-1 shrink-0 ml-0.5"
+                      aria-hidden="true"
+                    >
+                      {visibleDots.map((item) => (
+                        <span
+                          key={item.key}
+                          className={`h-2 w-2 rounded-[calc(var(--radius-chip)/2)] border ${item.swatchClass}`}
+                        />
+                      ))}
+                      {overflowCount > 0 && (
+                        <span className="text-[9px] font-bold text-[var(--text-muted)] tabular-nums">
+                          +{formatNumberLocalized(overflowCount, language)}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })()}
+              </div>
 
+              <button
+                type="button"
+                onClick={handleToggleLegendOpen}
+                className="block max-w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-chip"
+              >
                 {activeLegendMeta ? (
-                  <p
+                  <span
                     data-testid="calendar-legend-active-status"
                     className={`flex items-center gap-1.5 text-[11px] font-semibold truncate ${
                       activeLegendMatchCount > 0
@@ -1814,7 +1826,7 @@ export const HistoryPage: React.FC = () => {
                     }`}
                   >
                     <span
-                      className={`h-2 w-2 rounded-[2.5px] border shrink-0 ${activeLegendMeta.swatchClass}`}
+                      className={`h-2 w-2 rounded-[calc(var(--radius-chip)/2)] border shrink-0 ${activeLegendMeta.swatchClass}`}
                       aria-hidden="true"
                     />
                     <span className="truncate">
@@ -1827,38 +1839,29 @@ export const HistoryPage: React.FC = () => {
                             label: t(activeLegendMeta.labelKey),
                           })}
                     </span>
-                  </p>
+                  </span>
                 ) : (
-                  <p className="text-[11px] font-medium text-[var(--text-muted)] truncate">
+                  <span className="block text-[11px] font-medium text-[var(--text-muted)] truncate">
                     {t('history.legendTapHint')}
-                  </p>
+                  </span>
                 )}
-              </div>
-
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-200 ${
-                  legendOpen
-                    ? 'app-btn-selected rotate-180'
-                    : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)] group-hover:border-[var(--border-strong)]'
-                }`}
-                aria-hidden="true"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </span>
-            </button>
-
-            {activeLegendFilter && (
-              <button
-                type="button"
-                data-testid="calendar-legend-clear-btn"
-                onClick={() => setActiveLegendFilter(null)}
-                aria-label={t('history.legendClearBtn')}
-                title={t('history.legendClearBtn')}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-colors"
-              >
-                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </button>
-            )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="calendar-legend-toggle-btn"
+              onClick={handleToggleLegendOpen}
+              aria-expanded={legendOpen}
+              aria-label={t('history.legendTitle')}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
+                legendOpen
+                  ? 'app-btn-selected rotate-180'
+                  : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
 
           <AnimatePresence initial={false}>
