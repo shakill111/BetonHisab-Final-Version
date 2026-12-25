@@ -142,7 +142,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             onClick={() => onChange(id)}
             className={`min-h-[var(--btn-h-lg)] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
               active
-                ? 'border-[1.5px] border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
+                ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : hasError
                   ? 'border-[#E5484D]/75 bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5484D]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'

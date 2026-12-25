@@ -434,10 +434,14 @@ export const AuthHeroPanel: React.FC = () => {
     return () => ro.disconnect();
   }, []);
 
-  // 60fps 3D CoverFlow rAF engine
+  // Native-refresh-rate (60/90/120/144fps) GPU-composited 3D CoverFlow rAF engine
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    const parked = new Array<boolean>(total).fill(false);
+    const lastZ = new Array<number>(total).fill(-1);
+    const lastPe = new Array<string>(total).fill('');
+    const lastFocus = new Array<number>(total).fill(-1);
 
     const applyTransforms = (pos: number) => {
       const width = stageWidthRef.current || 360;
@@ -450,12 +454,18 @@ export const AuthHeroPanel: React.FC = () => {
         const absD = Math.abs(d);
 
         if (absD > 1.74) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
-          el.style.transform = `translate3d(-50%, -50%, -180px) translateX(${d > 0 ? stepPx * 2 : -stepPx * 2}px)`;
-          el.style.zIndex = '1';
+          if (!parked[i]) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            el.style.zIndex = '1';
+            el.style.transform = 'translate3d(-50%, -50%, -180px) translateX(260px)';
+            parked[i] = true;
+            lastZ[i] = 1;
+            lastPe[i] = 'none';
+          }
           continue;
         }
+        parked[i] = false;
 
         const x = d * stepPx;
         const y = Math.min(12, absD * 8);
@@ -471,28 +481,40 @@ export const AuthHeroPanel: React.FC = () => {
           opacity = Math.max(0, 0.88 * (1 - (absD - 1.0) / 0.7));
         }
 
-        el.style.transform = `translate3d(-50%, -50%, ${z.toFixed(1)}px) translateX(${x.toFixed(1)}px) translateY(${y.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg)`;
+        el.style.transform = `translate3d(-50%, -50%, ${z.toFixed(2)}px) translateX(${x.toFixed(2)}px) translateY(${y.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg)`;
         el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(Math.round(40 - absD * 14));
-        el.style.pointerEvents = absD < 1.38 ? 'auto' : 'none';
+
+        const nextZ = Math.round(40 - absD * 14);
+        if (lastZ[i] !== nextZ) {
+          el.style.zIndex = String(nextZ);
+          lastZ[i] = nextZ;
+        }
+        const nextPe = absD < 1.38 ? 'auto' : 'none';
+        if (lastPe[i] !== nextPe) {
+          el.style.pointerEvents = nextPe;
+          lastPe[i] = nextPe;
+        }
 
         const iconWrap = iconWrapRefs.current[i];
         if (iconWrap) {
-          iconWrap.style.transform = `scale(${iconScale.toFixed(3)})`;
+          iconWrap.style.transform = `translateZ(0) scale(${iconScale.toFixed(3)})`;
         }
 
         const shadow = shadowRefs.current[i];
         if (shadow) {
           const shadowScale = Math.max(0.46, 1.04 - absD * 0.4);
-          shadow.style.transform = `scaleX(${shadowScale.toFixed(3)})`;
-          shadow.style.opacity = (Math.max(0.16, 0.56 - absD * 0.28)).toFixed(2);
+          shadow.style.transform = `translateZ(0) scaleX(${shadowScale.toFixed(3)})`;
+          shadow.style.opacity = Math.max(0.16, 0.56 - absD * 0.28).toFixed(2);
         }
 
         const label = labelRefs.current[i];
         if (label) {
-          const focused = absD < 0.42;
-          label.style.color = focused ? '#FFFFFF' : '#C2CEC4';
-          label.style.transform = `scale(${labelScale.toFixed(3)})`;
+          const focused = absD < 0.42 ? 1 : 0;
+          if (lastFocus[i] !== focused) {
+            label.style.color = focused ? '#FFFFFF' : '#C2CEC4';
+            lastFocus[i] = focused;
+          }
+          label.style.transform = `translateZ(0) scale(${labelScale.toFixed(3)})`;
         }
       }
     };
@@ -826,6 +848,7 @@ export const AuthHeroPanel: React.FC = () => {
             perspective: '760px',
             perspectiveOrigin: '50% 48%',
             touchAction: 'pan-y',
+            contain: 'layout style paint',
             maskImage: 'linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%)',
             WebkitMaskImage:
               'linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%)',
@@ -861,10 +884,12 @@ export const AuthHeroPanel: React.FC = () => {
                     top: '50%',
                     willChange: 'transform, opacity',
                     transformOrigin: 'center center',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
                   }}
                   className="absolute w-[114px] bg-transparent border-0 p-0 flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
                 >
-                  {/* Enlarged floating borderless solid PNG-style icon */}
+                  {/* Enlarged floating borderless solid PNG-style icon (filter-free for 120Hz compositing) */}
                   <span
                     ref={(el) => {
                       iconWrapRefs.current[idx] = el;
@@ -872,19 +897,21 @@ export const AuthHeroPanel: React.FC = () => {
                     style={{ transformOrigin: 'center bottom', willChange: 'transform' }}
                     className="pointer-events-none relative flex items-center justify-center w-[82px] h-[82px] shrink-0"
                   >
-                    <FeatureEmblem
-                      featureKey={item.key}
-                      className="w-[80px] h-[80px] drop-shadow-[0_12px_16px_rgba(0,0,0,0.48)]"
-                    />
+                    <FeatureEmblem featureKey={item.key} className="w-[80px] h-[80px]" />
                   </span>
 
-                  {/* Subtle floating floor contact shadow */}
+                  {/* Pre-softened radial-gradient floor shadow (zero per-frame CSS blur filter cost) */}
                   <span
                     ref={(el) => {
                       shadowRefs.current[idx] = el;
                     }}
                     aria-hidden="true"
-                    className="pointer-events-none block w-14 h-1.5 rounded-full bg-black/55 blur-[3px] -mt-0.5 mb-1.5"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0) 72%)',
+                      willChange: 'transform, opacity',
+                    }}
+                    className="pointer-events-none block w-16 h-2.5 rounded-full -mt-1 mb-1"
                   />
 
                   <span
@@ -897,13 +924,13 @@ export const AuthHeroPanel: React.FC = () => {
                     {item.shortTitle}
                   </span>
 
-                  {/* Minimal solid color underline bar when centered */}
+                  {/* Compositor-only solid color underline bar when centered */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none mt-1 h-[2.5px] rounded-full transition-all duration-200"
+                    className="pointer-events-none mt-1 h-[2.5px] w-[22px] rounded-full origin-center transition-transform duration-200"
                     style={{
-                      width: isSelected ? 22 : 0,
                       backgroundColor: item.solidHex,
+                      transform: isSelected ? 'scaleX(1)' : 'scaleX(0)',
                       opacity: isSelected ? 1 : 0,
                     }}
                   />
