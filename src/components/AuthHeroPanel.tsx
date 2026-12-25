@@ -21,12 +21,19 @@ interface HeroFeatureItem {
   metric: string;
   caption: string;
   solidHex: string;
-  barWeights: [number, number, number, number];
+  solidBorder: string;
+  /** High-contrast foreground text colors on the full solid card */
+  inkPrimary: string;
+  inkSecondary: string;
+  inkLine: string;
+  plateBg: string;
 }
 
 const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
-const LOCK_DURATION_MS = 4000;
+const CLICK_LOCK_MS = 4000;
+const SWIPE_LOCK_MS = 3000;
 const AUTO_SPEED_ITEMS_PER_SEC = 0.42;
+const DRAG_THRESHOLD_PX = 10;
 
 const positiveMod = (n: number, m: number) => ((n % m) + m) % m;
 
@@ -38,11 +45,11 @@ const circularOffset = (index: number, pos: number, total: number) => {
 
 /**
  * Borderless solid PNG-style SVG emblems matching BetonHisab's exact in-app palette.
- * No outer container box — they float directly in 3D space on the hero stage.
+ * They float directly in 3D space on the hero stage with no enclosing card box.
  */
 const FeatureEmblem: React.FC<{ featureKey: HeroFeatureKey; className?: string }> = ({
   featureKey,
-  className = 'w-16 h-16',
+  className = 'w-20 h-20',
 }) => {
   switch (featureKey) {
     case 'ledger':
@@ -202,7 +209,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroLedgerMetric'),
         caption: t('auth.heroLedgerCaption'),
         solidHex: '#B8FF35',
-        barWeights: [1, 0.78, 0.78, 0.78],
+        solidBorder: '#8ED600',
+        inkPrimary: '#090D0A',
+        inkSecondary: '#1B290E',
+        inkLine: 'rgba(9,13,10,0.42)',
+        plateBg: '#090D0A',
       },
       {
         key: 'attendance',
@@ -212,7 +223,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroAttMetric'),
         caption: t('auth.heroAttCaption'),
         solidHex: '#38BDF8',
-        barWeights: [1, 0.78, 0.78, 0.78],
+        solidBorder: '#0284C7',
+        inkPrimary: '#04141D',
+        inkSecondary: '#0A293B',
+        inkLine: 'rgba(4,20,29,0.42)',
+        plateBg: '#071B26',
       },
       {
         key: 'ot',
@@ -222,7 +237,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroOtMetric'),
         caption: t('auth.heroOtCaption'),
         solidHex: '#FF8A24',
-        barWeights: [0.78, 1, 1, 0.78],
+        solidBorder: '#D96808',
+        inkPrimary: '#090D0A',
+        inkSecondary: '#2C1402',
+        inkLine: 'rgba(9,13,10,0.4)',
+        plateBg: '#1C1108',
       },
       {
         key: 'slip',
@@ -232,7 +251,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroSlipMetric'),
         caption: t('auth.heroSlipCaption'),
         solidHex: '#4ADE80',
-        barWeights: [1, 1, 1, 1],
+        solidBorder: '#16A34A',
+        inkPrimary: '#052E16',
+        inkSecondary: '#0B3F21',
+        inkLine: 'rgba(5,46,22,0.42)',
+        plateBg: '#072413',
       },
       {
         key: 'leave',
@@ -242,7 +265,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroLeaveMetric'),
         caption: t('auth.heroLeaveCaption'),
         solidHex: '#2DD4BF',
-        barWeights: [0.78, 0.78, 0.78, 1],
+        solidBorder: '#0D9488',
+        inkPrimary: '#042F2E',
+        inkSecondary: '#083F3D',
+        inkLine: 'rgba(4,47,46,0.42)',
+        plateBg: '#062423',
       },
       {
         key: 'grades',
@@ -252,7 +279,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroGradesMetric'),
         caption: t('auth.heroGradesCaption'),
         solidHex: '#F5B82E',
-        barWeights: [1, 1, 0.78, 1],
+        solidBorder: '#C78806',
+        inkPrimary: '#090D0A',
+        inkSecondary: '#2E1E00',
+        inkLine: 'rgba(9,13,10,0.4)',
+        plateBg: '#1A1305',
       },
       {
         key: 'settlement',
@@ -262,7 +293,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroSettleMetric'),
         caption: t('auth.heroSettleCaption'),
         solidHex: '#C084FC',
-        barWeights: [1, 0.78, 0.78, 1],
+        solidBorder: '#9333EA',
+        inkPrimary: '#1A062B',
+        inkSecondary: '#2F0E4C',
+        inkLine: 'rgba(26,6,43,0.42)',
+        plateBg: '#180A26',
       },
       {
         key: 'helpline',
@@ -272,7 +307,11 @@ export const AuthHeroPanel: React.FC = () => {
         metric: t('auth.heroHelpMetric'),
         caption: t('auth.heroHelpCaption'),
         solidHex: '#E5484D',
-        barWeights: [0.78, 0.78, 1, 0.78],
+        solidBorder: '#B92D32',
+        inkPrimary: '#FFFFFF',
+        inkSecondary: '#FEE2E2',
+        inkLine: 'rgba(255,255,255,0.68)',
+        plateBg: '#23090B',
       },
     ],
     [t]
@@ -280,13 +319,17 @@ export const AuthHeroPanel: React.FC = () => {
 
   const total = features.length;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [lockedIndex, setLockedIndex] = useState<number | null>(null);
-  const [lockSeq, setLockSeq] = useState(0);
+  const [lockedState, setLockedState] = useState<{
+    index: number;
+    durationMs: number;
+    seq: number;
+  } | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
 
-  // Refs for 60fps zero-rerender 3D coverflow animation & gesture physics
+  // Refs for 60fps zero-rerender 3D CoverFlow animation & reliable tap/swipe handling
   const controlsWrapRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const segmentBarRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const iconWrapRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const shadowRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -304,6 +347,7 @@ export const AuthHeroPanel: React.FC = () => {
   const dragRef = useRef<{
     active: boolean;
     pointerId: number | null;
+    pressedIdx: number | null;
     startX: number;
     startPos: number;
     lastX: number;
@@ -313,6 +357,7 @@ export const AuthHeroPanel: React.FC = () => {
   }>({
     active: false,
     pointerId: null,
+    pressedIdx: null,
     startX: 0,
     startPos: 0,
     lastX: 0,
@@ -331,18 +376,21 @@ export const AuthHeroPanel: React.FC = () => {
   const releaseLock = useCallback(() => {
     clearLockTimer();
     lockedRef.current = null;
-    setLockedIndex(null);
+    setLockedState(null);
   }, [clearLockTimer]);
 
   const lockOnFeature = useCallback(
-    (idx: number) => {
+    (idx: number, durationMs = CLICK_LOCK_MS) => {
       const normalized = positiveMod(idx, total);
       const delta = circularOffset(normalized, posRef.current, total);
       setDirection(delta >= 0 ? 1 : -1);
       snapTargetRef.current = posRef.current + delta;
       lockedRef.current = normalized;
-      setLockedIndex(normalized);
-      setLockSeq((s) => s + 1);
+      setLockedState((prev) => ({
+        index: normalized,
+        durationMs,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
       if (activeIdxRef.current !== normalized) {
         activeIdxRef.current = normalized;
         setActiveIndex(normalized);
@@ -350,18 +398,20 @@ export const AuthHeroPanel: React.FC = () => {
       clearLockTimer();
       lockTimerRef.current = window.setTimeout(() => {
         lockedRef.current = null;
-        setLockedIndex(null);
+        setLockedState(null);
         snapTargetRef.current = null;
-      }, LOCK_DURATION_MS);
+      }, durationMs);
     },
     [total, clearLockTimer]
   );
 
-  // Clicking outside the carousel/controls clears click-lock & immediately resumes the loop
+  // Clicking outside the carousel, arrows, tabs, or 8-line category bar immediately resumes the loop
   useEffect(() => {
     const handleOutside = (e: PointerEvent) => {
       if (lockedRef.current === null) return;
-      if (controlsWrapRef.current?.contains(e.target as Node)) return;
+      const target = e.target as Node;
+      if (controlsWrapRef.current?.contains(target)) return;
+      if (segmentBarRef.current?.contains(target)) return;
       releaseLock();
       snapTargetRef.current = null;
     };
@@ -371,7 +421,7 @@ export const AuthHeroPanel: React.FC = () => {
 
   useEffect(() => () => clearLockTimer(), [clearLockTimer]);
 
-  // Measure carousel stage width so 3 icons always balance cleanly on mobile & desktop
+  // Observe stage width so 3 enlarged 3D icons always fit crisply on mobile & desktop
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -384,14 +434,14 @@ export const AuthHeroPanel: React.FC = () => {
     return () => ro.disconnect();
   }, []);
 
-  // Main 60fps 3D CoverFlow rAF engine
+  // 60fps 3D CoverFlow rAF engine
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
 
     const applyTransforms = (pos: number) => {
       const width = stageWidthRef.current || 360;
-      const stepPx = Math.min(134, Math.max(98, width * 0.345));
+      const stepPx = Math.min(138, Math.max(102, width * 0.355));
 
       for (let i = 0; i < total; i++) {
         const el = itemRefs.current[i];
@@ -399,7 +449,7 @@ export const AuthHeroPanel: React.FC = () => {
         const d = circularOffset(i, pos, total);
         const absD = Math.abs(d);
 
-        if (absD > 1.72) {
+        if (absD > 1.74) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           el.style.transform = `translate3d(-50%, -50%, -180px) translateX(${d > 0 ? stepPx * 2 : -stepPx * 2}px)`;
@@ -409,16 +459,16 @@ export const AuthHeroPanel: React.FC = () => {
 
         const x = d * stepPx;
         const y = Math.min(12, absD * 8);
-        const z = -absD * 60;
+        const z = (1 - absD) * 42;
         const rotY = Math.max(-34, Math.min(34, -d * 24));
-        const iconScale = Math.max(0.56, 1.12 - absD * 0.42);
+        const iconScale = Math.max(0.54, 1.12 - absD * 0.44);
         const labelScale = Math.max(0.84, 1.0 - absD * 0.14);
 
         let opacity = 1;
         if (absD <= 1.0) {
-          opacity = 1 - absD * 0.14;
+          opacity = 1 - absD * 0.12;
         } else {
-          opacity = Math.max(0, 0.86 * (1 - (absD - 1.0) / 0.68));
+          opacity = Math.max(0, 0.88 * (1 - (absD - 1.0) / 0.7));
         }
 
         el.style.transform = `translate3d(-50%, -50%, ${z.toFixed(1)}px) translateX(${x.toFixed(1)}px) translateY(${y.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg)`;
@@ -433,9 +483,9 @@ export const AuthHeroPanel: React.FC = () => {
 
         const shadow = shadowRefs.current[i];
         if (shadow) {
-          const shadowScale = Math.max(0.46, 1.04 - absD * 0.38);
+          const shadowScale = Math.max(0.46, 1.04 - absD * 0.4);
           shadow.style.transform = `scaleX(${shadowScale.toFixed(3)})`;
-          shadow.style.opacity = (Math.max(0.16, 0.55 - absD * 0.28)).toFixed(2);
+          shadow.style.opacity = (Math.max(0.16, 0.56 - absD * 0.28)).toFixed(2);
         }
 
         const label = labelRefs.current[i];
@@ -454,7 +504,7 @@ export const AuthHeroPanel: React.FC = () => {
       if (!dragRef.current.active) {
         if (snapTargetRef.current !== null) {
           const diff = snapTargetRef.current - posRef.current;
-          const step = diff * (1 - Math.exp(-10 * dt));
+          const step = diff * (1 - Math.exp(-11 * dt));
           posRef.current += step;
           if (Math.abs(diff) < 0.004) {
             posRef.current = positiveMod(snapTargetRef.current, total);
@@ -483,19 +533,19 @@ export const AuthHeroPanel: React.FC = () => {
     return () => window.cancelAnimationFrame(rafId);
   }, [total]);
 
-  // Smooth horizontal drag/swipe listeners (touch + mouse) — loop resumes automatically on release
+  // Unified pointer move/up handler: reliable tap (4s lock) AND swipe (3s hold then loop resumes)
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
       if (!d.active || (d.pointerId !== null && e.pointerId !== d.pointerId)) return;
       const dx = e.clientX - d.startX;
-      if (!d.moved && Math.abs(dx) > 6) {
+      if (!d.moved && Math.abs(dx) > DRAG_THRESHOLD_PX) {
         d.moved = true;
       }
       if (!d.moved) return;
 
       const width = stageWidthRef.current || 360;
-      const stepPx = Math.min(132, Math.max(96, width * 0.345));
+      const stepPx = Math.min(138, Math.max(102, width * 0.355));
       const now = performance.now();
       const dt = Math.max(0.008, (now - d.lastTime) / 1000);
       const instDelta = -(e.clientX - d.lastX) / stepPx;
@@ -510,15 +560,21 @@ export const AuthHeroPanel: React.FC = () => {
       const d = dragRef.current;
       if (!d.active || (d.pointerId !== null && e.pointerId !== d.pointerId)) return;
       const wasDrag = d.moved;
+      const pressedIdx = d.pressedIdx;
       const vel = d.velocity;
       d.active = false;
       d.pointerId = null;
+      d.pressedIdx = null;
+      d.moved = false;
 
       if (wasDrag) {
-        // Swipe unlocks any prior click-hold, settles to nearest item, then continues looping
-        releaseLock();
+        // Swipe centers nearest item and holds for 3 seconds, then automatically resumes looping
         const projected = posRef.current + Math.max(-1.6, Math.min(1.6, vel * 0.16));
-        snapTargetRef.current = Math.round(projected);
+        const targetIdx = positiveMod(Math.round(projected), total);
+        lockOnFeature(targetIdx, SWIPE_LOCK_MS);
+      } else if (pressedIdx !== null) {
+        // Reliable tap on moving 3D item: locks immediately for 4 seconds without browser click-drop
+        lockOnFeature(pressedIdx, CLICK_LOCK_MS);
       }
     };
 
@@ -530,14 +586,22 @@ export const AuthHeroPanel: React.FC = () => {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [total, releaseLock]);
+  }, [total, lockOnFeature]);
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const btn = (e.target as HTMLElement | null)?.closest('button[data-feature-idx]') as
+      | HTMLElement
+      | null;
+    const rawIdx = btn?.dataset.featureIdx;
+    const pressedIdx = rawIdx !== undefined ? Number(rawIdx) : null;
+
+    // Immediately hold current position under pointer so moving items never dodge a click
     snapTargetRef.current = null;
     dragRef.current = {
       active: true,
       pointerId: e.pointerId,
+      pressedIdx: pressedIdx !== null && Number.isFinite(pressedIdx) ? pressedIdx : null,
       startX: e.clientX,
       startPos: posRef.current,
       lastX: e.clientX,
@@ -549,18 +613,13 @@ export const AuthHeroPanel: React.FC = () => {
 
   const stepBy = useCallback(
     (delta: 1 | -1) => {
-      lockOnFeature(activeIdxRef.current + delta);
+      lockOnFeature(activeIdxRef.current + delta, CLICK_LOCK_MS);
     },
     [lockOnFeature]
   );
 
   const active = features[activeIndex];
-  const segments = [
-    { key: 'basic', label: t('auth.heroPayBasic'), color: '#B8FF35', flex: 'flex-[46]', opacity: active.barWeights[0] },
-    { key: 'ot', label: t('auth.heroPayOt'), color: '#FF8A24', flex: 'flex-[24]', opacity: active.barWeights[1] },
-    { key: 'bills', label: t('auth.heroPayBills'), color: '#38BDF8', flex: 'flex-[16]', opacity: active.barWeights[2] },
-    { key: 'bonus', label: t('auth.heroPayBonus'), color: '#2DD4BF', flex: 'flex-[14]', opacity: active.barWeights[3] },
-  ];
+  const counterText = `${String(activeIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
 
   const facts = [
     { value: t('auth.heroFact1Value'), label: t('auth.heroFact1Label'), color: '#B8FF35' },
@@ -573,7 +632,7 @@ export const AuthHeroPanel: React.FC = () => {
       aria-label={t('auth.welcomeTitle')}
       className="rounded-card glossy-hero p-5 sm:p-6 flex flex-col justify-between gap-4 mb-5 lg:mb-0"
     >
-      {/* Editorial Header + Solid-Color Active Spotlight */}
+      {/* Editorial Header + Full Solid-Color Category Spotlight */}
       <div>
         <p className="text-xs font-semibold text-[#B8FF35] leading-snug">
           {t('appTagline')}
@@ -587,10 +646,13 @@ export const AuthHeroPanel: React.FC = () => {
           {t('auth.welcomeSubtitle')}
         </p>
 
-        {/* Active Feature Spotlight Band */}
+        {/* Full Solid Category-Colored Spotlight Card */}
         <div
-          className="mt-4 rounded-card bg-[#141C16] p-4 border-[1.5px] transition-colors duration-300 relative overflow-hidden"
-          style={{ borderColor: active.solidHex }}
+          className="mt-4 rounded-card p-4 border-[1.5px] transition-colors duration-300 relative overflow-hidden"
+          style={{
+            backgroundColor: active.solidHex,
+            borderColor: active.solidBorder,
+          }}
         >
           <div className="relative min-h-[88px] overflow-hidden flex items-center">
             <AnimatePresence initial={false} custom={direction}>
@@ -603,22 +665,33 @@ export const AuthHeroPanel: React.FC = () => {
                 transition={{ duration: 0.22, ease: SETTLE_EASE }}
                 className="w-full flex items-start gap-3.5 absolute inset-x-0"
               >
-                {/* Floating borderless solid PNG-style emblem matching the 3D carousel */}
-                <FeatureEmblem featureKey={active.key} className="shrink-0 mt-0.5 h-12 w-12" />
+                {/* High-contrast dark emblem plate so the solid colorful icon pops against the solid card */}
+                <span
+                  className="shrink-0 mt-0.5 h-12 w-12 rounded-control flex items-center justify-center shadow-sm"
+                  style={{ backgroundColor: active.plateBg }}
+                >
+                  <FeatureEmblem featureKey={active.key} className="h-9 w-9" />
+                </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-white leading-snug">
+                  <p
+                    className="text-[13px] font-bold leading-snug transition-colors"
+                    style={{ color: active.inkPrimary }}
+                  >
                     {active.title}
                   </p>
                   <p
                     className={`mt-0.5 ${
                       isBn ? 'font-sans' : 'font-mono'
-                    } tabular-nums text-[19px] sm:text-[21px] font-bold tracking-tight leading-tight`}
-                    style={{ color: active.solidHex }}
+                    } tabular-nums text-[19px] sm:text-[21px] font-bold tracking-tight leading-tight transition-colors`}
+                    style={{ color: active.inkPrimary }}
                   >
                     {active.metric}
                   </p>
-                  <p className="mt-1 text-[11.5px] text-[#B8C4BA] leading-snug">
+                  <p
+                    className="mt-1 text-[11.5px] font-medium leading-snug transition-colors"
+                    style={{ color: active.inkSecondary }}
+                  >
                     {active.desc}
                   </p>
                 </div>
@@ -626,61 +699,69 @@ export const AuthHeroPanel: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* Solid 4-Color Wage Composition Bar */}
-          <div className="mt-3.5 flex h-2 w-full items-center gap-1" aria-hidden="true">
-            {segments.map((seg, i) => {
-              const isFocus = seg.opacity >= 0.99;
-              return (
-                <motion.span
-                  key={seg.key}
-                  className={`${seg.flex} h-full rounded-full`}
-                  style={{
-                    backgroundColor: seg.color,
-                    transformOrigin: 'left center',
-                  }}
-                  initial={reduced ? false : { scaleX: 0, scaleY: isFocus ? 1.25 : 0.78 }}
-                  animate={{ scaleX: 1, scaleY: isFocus ? 1.25 : 0.78 }}
-                  transition={{
-                    scaleX: { duration: reduced ? 0 : 0.4, delay: i * 0.05, ease: SETTLE_EASE },
-                    scaleY: { duration: reduced ? 0 : 0.22, ease: SETTLE_EASE },
-                  }}
-                />
-              );
-            })}
-          </div>
-
-          {/* Unboxed solid-swatch legend */}
-          <div
-            className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-semibold text-[#E2EAE3]"
-            aria-hidden="true"
-          >
-            {segments.map((seg) => (
-              <span key={seg.key} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span
-                  className="h-2.5 w-2.5 rounded-[3px] shrink-0"
-                  style={{ backgroundColor: seg.color }}
-                />
-                <span>{seg.label}</span>
-              </span>
-            ))}
-          </div>
-
-          {/* Subtle 4-second auto-resume line shown ONLY while user holds a clicked item */}
-          {lockedIndex !== null && !reduced && (
+          {/* Subtle countdown line shown only during click-hold (4s) or swipe-hold (3s) */}
+          {lockedState !== null && !reduced && (
             <motion.span
-              key={`lock-${lockedIndex}-${lockSeq}`}
+              key={`lock-${lockedState.index}-${lockedState.seq}`}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] origin-left"
-              style={{ backgroundColor: active.solidHex }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left"
+              style={{ backgroundColor: active.inkLine }}
               initial={{ scaleX: 1 }}
               animate={{ scaleX: 0 }}
-              transition={{ duration: LOCK_DURATION_MS / 1000, ease: 'linear' }}
+              transition={{ duration: lockedState.durationMs / 1000, ease: 'linear' }}
             />
           )}
         </div>
 
+        {/* 8-Category Solid Colored Lines placed OUTSIDE & BELOW the spotlight card (1 line per icon) */}
+        <div
+          ref={segmentBarRef}
+          className="mt-2.5 flex items-center gap-1"
+          role="tablist"
+          aria-label={t('auth.heroSlideLabel')}
+        >
+          {features.map((item, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-label={item.title}
+                onClick={() => lockOnFeature(idx, CLICK_LOCK_MS)}
+                className="flex-1 py-2 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-[4px]"
+              >
+                <span
+                  className="block w-full h-[6px] rounded-full transition-transform duration-200 origin-center"
+                  style={{
+                    backgroundColor: item.solidHex,
+                    opacity: isSelected ? 1 : 0.62,
+                    transform: isSelected ? 'scaleY(1.45)' : 'scaleY(0.85)',
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact unboxed active category caption + counter synced with the 8 lines */}
+        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[#D8E2DA] truncate">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-[3px] shrink-0"
+              style={{ backgroundColor: active.solidHex }}
+            />
+            <span className="truncate">{active.shortTitle}</span>
+          </span>
+          <span className="font-mono tabular-nums text-[#9AA89D] shrink-0">
+            {counterText}
+          </span>
+        </div>
+
         {/* Clean Factual Highlights Strip */}
-        <div className="mt-3.5 grid grid-cols-3 divide-x divide-[#243027] border-b border-[#222E25] pb-3.5">
+        <div className="mt-3.5 grid grid-cols-3 divide-x divide-[#243027] border-y border-[#222E25] py-3">
           {facts.map((fact) => (
             <div key={fact.value} className="px-2 first:pl-0 last:pr-0 text-center sm:text-left">
               <p
@@ -699,40 +780,14 @@ export const AuthHeroPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Endless 3D CoverFlow Icon Carousel — borderless floating solid PNG-style emblems */}
-      <div ref={controlsWrapRef} className="flex flex-col gap-2">
+      {/* Endless 3D CoverFlow Icon Carousel — larger floating borderless PNG-style icons */}
+      <div ref={controlsWrapRef} className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11.5px] font-semibold text-[#C8D3CA]">
             {t('auth.heroSlideLabel')}
           </span>
 
           <div className="flex items-center gap-1.5">
-            {/* Solid progress tabs for all 8 app modules */}
-            <div
-              className="flex items-center gap-1 mr-1"
-              role="tablist"
-              aria-label={t('auth.heroSlideLabel')}
-            >
-              {features.map((item, idx) => {
-                const isSelected = idx === activeIndex;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    aria-label={item.title}
-                    onClick={() => lockOnFeature(idx)}
-                    className="h-1.5 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
-                    style={{
-                      width: isSelected ? 16 : 5,
-                      backgroundColor: isSelected ? item.solidHex : '#324136',
-                    }}
-                  />
-                );
-              })}
-            </div>
-
             <button
               type="button"
               aria-label={t('auth.heroPrevFeature')}
@@ -752,7 +807,7 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* 3D Perspective CoverFlow Stage — drag/swipe horizontally, tap to pause 4s */}
+        {/* 3D Perspective CoverFlow Stage — swipe holds 3s, tap holds 4s, outside click resumes immediately */}
         <div
           ref={stageRef}
           onPointerDown={handleStagePointerDown}
@@ -775,10 +830,10 @@ export const AuthHeroPanel: React.FC = () => {
             WebkitMaskImage:
               'linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%)',
           }}
-          className="relative h-[126px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          className="relative h-[144px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 pointer-events-none"
             style={{ transformStyle: 'preserve-3d' }}
           >
             {features.map((item, idx) => {
@@ -790,10 +845,16 @@ export const AuthHeroPanel: React.FC = () => {
                     itemRefs.current[idx] = el;
                   }}
                   type="button"
+                  data-feature-idx={idx}
                   aria-pressed={isSelected}
-                  onClick={() => {
-                    if (dragRef.current.moved) return;
-                    lockOnFeature(idx);
+                  onPointerDown={() => {
+                    dragRef.current.pressedIdx = idx;
+                  }}
+                  onClick={(e) => {
+                    // Pointer taps are handled deterministically in pointerup so moving icons never drop clicks
+                    if (e.detail === 0) {
+                      lockOnFeature(idx, CLICK_LOCK_MS);
+                    }
                   }}
                   style={{
                     left: '50%',
@@ -801,19 +862,19 @@ export const AuthHeroPanel: React.FC = () => {
                     willChange: 'transform, opacity',
                     transformOrigin: 'center center',
                   }}
-                  className="absolute w-[108px] bg-transparent border-0 p-0 flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
+                  className="absolute w-[114px] bg-transparent border-0 p-0 flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
                 >
-                  {/* Pure floating solid PNG-style icon — no box/card wrapper */}
+                  {/* Enlarged floating borderless solid PNG-style icon */}
                   <span
                     ref={(el) => {
                       iconWrapRefs.current[idx] = el;
                     }}
                     style={{ transformOrigin: 'center bottom', willChange: 'transform' }}
-                    className="relative flex items-center justify-center w-[70px] h-[70px] shrink-0"
+                    className="pointer-events-none relative flex items-center justify-center w-[82px] h-[82px] shrink-0"
                   >
                     <FeatureEmblem
                       featureKey={item.key}
-                      className="w-[68px] h-[68px] drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]"
+                      className="w-[80px] h-[80px] drop-shadow-[0_12px_16px_rgba(0,0,0,0.48)]"
                     />
                   </span>
 
@@ -823,7 +884,7 @@ export const AuthHeroPanel: React.FC = () => {
                       shadowRefs.current[idx] = el;
                     }}
                     aria-hidden="true"
-                    className="block w-12 h-1.5 rounded-full bg-black/55 blur-[3px] -mt-0.5 mb-1.5"
+                    className="pointer-events-none block w-14 h-1.5 rounded-full bg-black/55 blur-[3px] -mt-0.5 mb-1.5"
                   />
 
                   <span
@@ -831,17 +892,17 @@ export const AuthHeroPanel: React.FC = () => {
                       labelRefs.current[idx] = el;
                     }}
                     style={{ transformOrigin: 'center top', willChange: 'transform' }}
-                    className="block text-[12px] sm:text-[12.5px] font-bold leading-tight whitespace-nowrap"
+                    className="pointer-events-none block text-[12px] sm:text-[12.5px] font-bold leading-tight whitespace-nowrap"
                   >
                     {item.shortTitle}
                   </span>
 
-                  {/* Minimal solid color underline dot when centered */}
+                  {/* Minimal solid color underline bar when centered */}
                   <span
                     aria-hidden="true"
-                    className="mt-1 h-[2.5px] rounded-full transition-all duration-200"
+                    className="pointer-events-none mt-1 h-[2.5px] rounded-full transition-all duration-200"
                     style={{
-                      width: isSelected ? 20 : 0,
+                      width: isSelected ? 22 : 0,
                       backgroundColor: item.solidHex,
                       opacity: isSelected ? 1 : 0,
                     }}
