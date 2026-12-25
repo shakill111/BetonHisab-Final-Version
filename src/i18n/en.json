@@ -390,6 +390,8 @@
     "formulaOtOnly": "OT only",
     "formulaAbsent": "Absent (no pay)",
     "rateDetailsToggle": "Rate & entry details",
+    "daySummaryInfoTitle": "How Day Summary Works",
+    "daySummaryInfoBody": "Shows your daily earning breakdown separately: Daily Wage Share (Gross ÷ 26 for regular/general duty, Basic ÷ 30 for Friday/holiday duty, or ৳0 for OT-only/makeup days), OT Pay (payable hours × hourly OT rate), plus Snack and Night bills when earned. Tap 'Rate & entry details' to check the exact rate, entry mode, and grade used for this date.",
     "leaveAppLink": "Leaves",
     "daysLogged": "{{count}} days",
     "legendInfoTitle": "Calendar Colors & Flame Badges",

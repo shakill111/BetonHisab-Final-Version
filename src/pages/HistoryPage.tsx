@@ -2118,6 +2118,13 @@ export const HistoryPage: React.FC = () => {
         isOpen={Boolean(inspectedSummary)}
         onClose={() => setInspectedDate(null)}
         title={t('history.selectedDaySummary')}
+        titleExtra={
+          <InfoHintButton
+            title={t('history.daySummaryInfoTitle')}
+            body={t('history.daySummaryInfoBody')}
+            ariaLabel={t('history.daySummaryInfoTitle')}
+          />
+        }
         historyId="history-day-summary"
         historyMeta={inspectedDate ? { date: inspectedDate } : undefined}
         onRestore={(meta) => {
