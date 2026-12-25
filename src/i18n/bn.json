@@ -414,7 +414,15 @@
     "autoLockedToast": "আগের দিনগুলো আবার স্বয়ংক্রিয়ভাবে লক হয়েছে",
     "todayBtn": "আজ",
     "jumpToTodayAria": "আজকের তারিখে ফিরুন ({{date}})",
-    "swipeMonthsHint": "মাস পরিবর্তন করতে ক্যালেন্ডারে ডানে বা বামে সোয়াইপ করুন"
+    "swipeMonthsHint": "মাস পরিবর্তন করতে ক্যালেন্ডারে ডানে বা বামে সোয়াইপ করুন",
+    "legendTitle": "দিনের রঙ ও ফিল্টার",
+    "legendTapHint": "হাইলাইট করতে যেকোনো রঙে ক্লিক করুন",
+    "legendClearBtn": "বাদ দিন",
+    "legendActiveSummary": "{{label}} · এই মাসে {{count}} দিন",
+    "legendNoDaysThisMonth": "এই মাসে কোনো {{label}} দিন নেই",
+    "legendGroupDuty": "কাজ ও উপস্থিতি",
+    "legendGroupHolidays": "সাপ্তাহিক ও সরকারি ছুটি",
+    "legendGroupLeaves": "ছুটি"
   },
   "attendance": {
     "title": "হাজিরা ও ওভারটাইম",

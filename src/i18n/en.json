@@ -414,7 +414,15 @@
     "autoLockedToast": "Previous days automatically locked again",
     "todayBtn": "Today",
     "jumpToTodayAria": "Jump to today ({{date}})",
-    "swipeMonthsHint": "Swipe left or right on the calendar to switch months"
+    "swipeMonthsHint": "Swipe left or right on the calendar to switch months",
+    "legendTitle": "Day Legend & Filter",
+    "legendTapHint": "Tap any color to highlight",
+    "legendClearBtn": "Clear",
+    "legendActiveSummary": "{{label}} · {{count}} day(s) in this month",
+    "legendNoDaysThisMonth": "No {{label}} days in this month",
+    "legendGroupDuty": "Work & Attendance",
+    "legendGroupHolidays": "Weekly Off & Holidays",
+    "legendGroupLeaves": "Leaves"
   },
   "attendance": {
     "title": "Attendance & Overtime",

@@ -5,17 +5,26 @@ import toast from 'react-hot-toast';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Briefcase,
+  Building2,
   CalendarCheck,
   CalendarDays,
+  CalendarOff,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Coffee,
   Flame,
+  Landmark,
   Link2,
   Moon,
   Plus,
+  RefreshCw,
+  Star,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../components/BottomSheet';
@@ -85,12 +94,39 @@ import {
   resolveCompensationForDate,
   resolveWeeklyOffDayForDate,
 } from '../utils/workplaceSettingsResolver';
+import {
+  CALENDAR_LEGEND_GROUPS,
+  CALENDAR_LEGEND_ITEMS,
+  CALENDAR_LEGEND_META_BY_KEY,
+  countCalendarLegendMatches,
+  resolveCalendarLegendKey,
+  toggleCalendarLegendFilter,
+  type CalendarLegendKey,
+} from '../utils/calendarLegend';
 
 function shiftMonth(monthYear: string, delta: number): string {
   const [y, m] = monthYear.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
 }
+
+const CALENDAR_LEGEND_ICONS: Record<
+  CalendarLegendKey,
+  React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>
+> = {
+  present: CheckCircle2,
+  general_duty: Briefcase,
+  friday_ot: Flame,
+  absent: XCircle,
+  weekly_off: Coffee,
+  alt_holiday: ArrowLeftRight,
+  govt_holiday: Landmark,
+  festival_holiday: Star,
+  factory_holiday: Building2,
+  comp_weekly_holiday: RefreshCw,
+  leave: CalendarCheck,
+  unpaid_leave: CalendarOff,
+};
 
 const HoldProgressRing: React.FC<{ progress: number; size?: number; className?: string }> = ({
   progress,
@@ -175,6 +211,8 @@ export const HistoryPage: React.FC = () => {
   const [lockHintPulse, setLockHintPulse] = useState(false);
   const [bannerPromptIndex, setBannerPromptIndex] = useState<0 | 1>(0);
   const [todayPulse, setTodayPulse] = useState(false);
+  const [activeLegendFilter, setActiveLegendFilter] = useState<CalendarLegendKey | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const todayMonth = today.slice(0, 7);
   const holdProgress = Math.round(holdFraction * 100);
@@ -336,6 +374,78 @@ export const HistoryPage: React.FC = () => {
   const deduplicatedOvertimeByDate = useMemo(
     () => deduplicateOvertimeByDate(scopedOvertime),
     [scopedOvertime]
+  );
+
+  const monthLegendData = useMemo(() => {
+    const byDate = new Map<string, CalendarLegendKey | null>();
+    for (const isoDate of days) {
+      const att = deduplicatedAttendanceByDate.get(isoDate);
+      const ot = deduplicatedOvertimeByDate.get(isoDate);
+      const dateWeeklyOff = resolveWeeklyOffDayForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: isoDate,
+        defaultWeeklyOffDay: leavePolicy.weekly_off_day,
+      });
+      const linkedAltHoliday = altHolidayLinks.byHolidayDate.get(isoDate);
+      const dayLeaves = leavesByDate.get(isoDate) ?? [];
+      const dayHolidays = holidayEventsByDate.get(isoDate) ?? [];
+      const isApprovedLeave = approvedLeaveDates.has(isoDate);
+      const isWeeklyOff = isWeeklyOffDate(isoDate, dateWeeklyOff);
+      const dayClass = classifyCalendarDay({
+        isoDate,
+        att,
+        ot,
+        hasLinkedAltHoliday: Boolean(linkedAltHoliday),
+        leavesForDate: dayLeaves,
+        holidayEventsForDate: dayHolidays,
+        weeklyOffDay: dateWeeklyOff,
+      });
+      const legendKey = resolveCalendarLegendKey({
+        dayClass,
+        hasLinkedAltHoliday: Boolean(linkedAltHoliday),
+        isApprovedLeave,
+        isWeeklyOff,
+      });
+      byDate.set(isoDate, legendKey);
+    }
+    const counts = countCalendarLegendMatches(byDate.values());
+    return { byDate, counts };
+  }, [
+    altHolidayLinks.byHolidayDate,
+    approvedLeaveDates,
+    days,
+    deduplicatedAttendanceByDate,
+    deduplicatedOvertimeByDate,
+    holidayEventsByDate,
+    leavePolicy.weekly_off_day,
+    leavesByDate,
+    workplaceSettingsVersions,
+  ]);
+
+  const activeLegendMeta = activeLegendFilter
+    ? CALENDAR_LEGEND_META_BY_KEY[activeLegendFilter]
+    : null;
+  const activeLegendMatchCount = activeLegendFilter
+    ? monthLegendData.counts[activeLegendFilter]
+    : 0;
+  const isLegendHighlightActive = activeLegendFilter !== null && activeLegendMatchCount > 0;
+
+  const handleToggleLegendFilter = useCallback(
+    (key: CalendarLegendKey) => {
+      setActiveLegendFilter((prev) => {
+        const next = toggleCalendarLegendFilter(prev, key);
+        if (next && monthLegendData.counts[next] === 0) {
+          toast(
+            t('history.legendNoDaysThisMonth', {
+              label: t(CALENDAR_LEGEND_META_BY_KEY[next].labelKey),
+            }),
+            { id: 'calendar-legend-empty' }
+          );
+        }
+        return next;
+      });
+    },
+    [monthLegendData.counts, t]
   );
 
   const inspectedSummary = useMemo(() => {
@@ -1335,7 +1445,7 @@ export const HistoryPage: React.FC = () => {
             <div key={`empty-${idx}`} className="aspect-square w-full" aria-hidden="true" />
           ))}
 
-          {days.map((isoDate) => {
+          {days.map((isoDate, dayIndex) => {
             const dayNum = Number(isoDate.slice(-2));
             const att = deduplicatedAttendanceByDate.get(isoDate);
             const ot = deduplicatedOvertimeByDate.get(isoDate);
@@ -1374,6 +1484,10 @@ export const HistoryPage: React.FC = () => {
             });
             const isSelected = isoDate === inspectedDate;
             const isHoldingCell = holdingDate === isoDate;
+            const dayLegendKey = monthLegendData.byDate.get(isoDate) ?? null;
+            const isLegendMatched = isLegendHighlightActive && dayLegendKey === activeLegendFilter;
+            const isLegendDimmed = isLegendHighlightActive && !isLegendMatched;
+            const gridColumnIndex = (leadingEmptyCells + dayIndex) % 7;
 
             let cellStyle =
               'bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12';
@@ -1475,16 +1589,22 @@ export const HistoryPage: React.FC = () => {
                     ? `Locked previous day ${isoDate}. Press and hold 2 seconds to unlock`
                     : `Inspect daily log for ${isoDate}`
                 }
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border-0 flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-transform duration-150 ${cellStyle} ${
+                data-legend-hl={isLegendMatched ? activeLegendFilter ?? undefined : undefined}
+                data-hl-col={isLegendMatched ? gridColumnIndex : undefined}
+                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border-0 flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-[opacity,transform] duration-200 ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
-                    : isToday && todayPulse
-                      ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.03]'
-                      : isSelected
-                        ? 'ring-2 ring-[#090D0A] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)]'
-                        : isToday
-                          ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-1 ring-offset-[var(--bg-surface)]'
-                          : ''
+                    : isLegendMatched
+                      ? 'bh-cal-hl'
+                      : isLegendDimmed
+                        ? 'opacity-[0.26] scale-[0.96] hover:opacity-75'
+                        : isToday && todayPulse
+                          ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.03]'
+                          : isSelected
+                            ? 'ring-2 ring-[#090D0A] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)]'
+                            : isToday
+                              ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-1 ring-offset-[var(--bg-surface)]'
+                              : ''
                 }`}
               >
                 {isHoldingCell && (
@@ -1637,56 +1757,197 @@ export const HistoryPage: React.FC = () => {
           ← {t('history.swipeMonthsHint')} →
         </p>
 
-        {/* Compact Calendar State Legend */}
-        <div className="mt-2 pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] sm:text-[11px] font-semibold text-[var(--text-secondary)]">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#75E900] dark:bg-[#B8FF35]" aria-hidden="true" />
-            <span>{t('fridayDuty.legendNormalPresent')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#38BDF8]" aria-hidden="true" />
-            <span>{t('fridayDuty.legendGeneralDuty')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#FF8A24]/30 dark:bg-[#FF8A24]/40" aria-hidden="true" />
-            <span>{t('fridayDuty.legendFridayOtOnly')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#A855F7]/30 dark:bg-[#A855F7]/40" aria-hidden="true" />
-            <span>{t('fridayDuty.legendAltHoliday')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[var(--bg-surface-2)]" aria-hidden="true" />
-            <span>{t('fridayDuty.legendWeeklyOff')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#090D0A] dark:bg-[#222B24]" aria-hidden="true" />
-            <span>{t('fridayDuty.legendGovtHoliday')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#FF4545]" aria-hidden="true" />
-            <span>{t('fridayDuty.legendAbsent')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#14B8A6]/30 dark:bg-[#14B8A6]/40" aria-hidden="true" />
-            <span>{t('fridayDuty.legendLeave')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#D97706]/30 dark:bg-[#D97706]/40" aria-hidden="true" />
-            <span>{t('leaves.legendFestivalHoliday')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#4F46E5]/30 dark:bg-[#4F46E5]/40" aria-hidden="true" />
-            <span>{t('leaves.legendFactoryHoliday')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#0891B2]/30 dark:bg-[#0891B2]/40" aria-hidden="true" />
-            <span>{t('leaves.legendCompWeeklyHoliday')}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-[calc(var(--radius-chip)/2)] bg-[#E11D48]/30 dark:bg-[#E11D48]/40" aria-hidden="true" />
-            <span>{t('leaves.legendUnpaidLeave')}</span>
-          </span>
+        {/* Modern Collapsible Calendar Legend & Day-Type Filter (matches Day Summary dropdown) */}
+        <div
+          data-testid="calendar-legend-panel"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]"
+        >
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="calendar-legend-toggle-btn"
+              onClick={() => setLegendOpen((prev) => !prev)}
+              aria-expanded={legendOpen}
+              className="flex-1 min-w-0 flex items-center justify-between gap-2.5 py-1 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate">
+                    {t('history.legendTitle')}
+                  </span>
+                  {!legendOpen && !activeLegendMeta && (() => {
+                    const presentItems = CALENDAR_LEGEND_ITEMS.filter(
+                      (item) => monthLegendData.counts[item.key] > 0
+                    );
+                    if (presentItems.length === 0) return null;
+                    const visibleDots = presentItems.slice(0, 6);
+                    const overflowCount = presentItems.length - visibleDots.length;
+                    return (
+                      <span
+                        className="inline-flex items-center gap-1 shrink-0"
+                        aria-hidden="true"
+                      >
+                        {visibleDots.map((item) => (
+                          <span
+                            key={item.key}
+                            className={`h-2 w-2 rounded-[2.5px] border ${item.swatchClass}`}
+                          />
+                        ))}
+                        {overflowCount > 0 && (
+                          <span className="text-[9px] font-bold text-[var(--text-muted)] tabular-nums">
+                            +{formatNumberLocalized(overflowCount, language)}
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })()}
+                </div>
+
+                {activeLegendMeta ? (
+                  <p
+                    data-testid="calendar-legend-active-status"
+                    className={`flex items-center gap-1.5 text-[11px] font-semibold truncate ${
+                      activeLegendMatchCount > 0
+                        ? 'text-[var(--text-secondary)]'
+                        : 'text-[#C85A00] dark:text-[#FDBA74]'
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-[2.5px] border shrink-0 ${activeLegendMeta.swatchClass}`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
+                      {activeLegendMatchCount > 0
+                        ? t('history.legendActiveSummary', {
+                            label: t(activeLegendMeta.labelKey),
+                            count: formatNumberLocalized(activeLegendMatchCount, language),
+                          })
+                        : t('history.legendNoDaysThisMonth', {
+                            label: t(activeLegendMeta.labelKey),
+                          })}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-[11px] font-medium text-[var(--text-muted)] truncate">
+                    {t('history.legendTapHint')}
+                  </p>
+                )}
+              </div>
+
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-200 ${
+                  legendOpen
+                    ? 'app-btn-selected rotate-180'
+                    : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)] group-hover:border-[var(--border-strong)]'
+                }`}
+                aria-hidden="true"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </span>
+            </button>
+
+            {activeLegendFilter && (
+              <button
+                type="button"
+                data-testid="calendar-legend-clear-btn"
+                onClick={() => setActiveLegendFilter(null)}
+                aria-label={t('history.legendClearBtn')}
+                title={t('history.legendClearBtn')}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-colors"
+              >
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <AnimatePresence initial={false}>
+            {legendOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="overflow-hidden"
+              >
+                <div className="pt-3 space-y-3">
+                  {CALENDAR_LEGEND_GROUPS.map((group) => (
+                    <div key={group.key} className="space-y-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-0.5">
+                        {t(group.titleKey)}
+                      </p>
+                      <div className="rounded-card border border-[var(--border-subtle)] bg-[var(--border-subtle)]/75 grid grid-cols-2 gap-px overflow-hidden">
+                        {group.items.map((item) => {
+                          const count = monthLegendData.counts[item.key];
+                          const isActive = activeLegendFilter === item.key;
+                          const label = t(item.labelKey);
+                          const LegendIcon = CALENDAR_LEGEND_ICONS[item.key];
+                          const hasDays = count > 0;
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              data-testid={`calendar-legend-item-${item.key}`}
+                              aria-pressed={isActive}
+                              onClick={() => handleToggleLegendFilter(item.key)}
+                              className="relative min-h-[54px] w-full bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center gap-2.5 text-left transition-colors hover:bg-[var(--bg-surface-2)]/70 active:scale-[0.985] focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B8FF35]"
+                            >
+                              {isActive && (
+                                <>
+                                  <span
+                                    className={`pointer-events-none absolute inset-0 ${item.activeCellClass}`}
+                                    aria-hidden="true"
+                                  />
+                                  <span
+                                    className={`pointer-events-none absolute inset-y-3 left-[3px] w-[3px] rounded-full ${item.activeAccentBarClass}`}
+                                    aria-hidden="true"
+                                  />
+                                </>
+                              )}
+                              <span
+                                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-150 ${
+                                  isActive
+                                    ? item.activeIconTileClass
+                                    : hasDays
+                                      ? item.iconTileClass
+                                      : `${item.iconTileClass} opacity-55`
+                                }`}
+                                aria-hidden="true"
+                              >
+                                <LegendIcon className="w-4 h-4" aria-hidden="true" />
+                              </span>
+                              <span className="relative z-10 min-w-0 flex-1 flex flex-col justify-center gap-0.5">
+                                <span
+                                  className={`text-[11.5px] font-bold tracking-tight leading-tight truncate ${
+                                    isActive || hasDays
+                                      ? 'text-[var(--text-primary)]'
+                                      : 'text-[var(--text-secondary)]'
+                                  }`}
+                                >
+                                  {label}
+                                </span>
+                                <span
+                                  className={`text-[10.5px] font-semibold tabular-nums leading-none ${
+                                    isActive || hasDays
+                                      ? item.countTextClass
+                                      : 'text-[var(--text-muted)]/75'
+                                  }`}
+                                >
+                                  {t('history.daysLogged', {
+                                    count: formatNumberLocalized(count, language),
+                                  })}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
           </section>
         </div>

@@ -503,6 +503,95 @@
   border: 1px solid #C2410C;
 }
 
+/* Interactive Calendar Legend Highlight — crisp architectural ring, zero neon glow */
+@keyframes bhCalHighlightPop {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 2px color-mix(in srgb, var(--hl-ring-color) 0%, transparent);
+  }
+  45% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 5px color-mix(in srgb, var(--hl-ring-color) 32%, transparent);
+  }
+  100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 3px color-mix(in srgb, var(--hl-ring-color) 18%, transparent);
+  }
+}
+
+@keyframes bhCalHighlightPulse {
+  0%,
+  100% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 2px color-mix(in srgb, var(--hl-ring-color) 14%, transparent);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 4.5px color-mix(in srgb, var(--hl-ring-color) 28%, transparent);
+  }
+}
+
+.bh-cal-hl {
+  --hl-ring-color: #67C500;
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 0 0 2px var(--hl-ring-color), 0 0 0 3px color-mix(in srgb, var(--hl-ring-color) 20%, transparent);
+  animation:
+    bhCalHighlightPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both,
+    bhCalHighlightPulse 1.8s ease-in-out 0.42s infinite;
+  will-change: transform, box-shadow;
+}
+
+.bh-cal-hl[data-hl-col='1'] { animation-delay: 0.03s, 0.45s; }
+.bh-cal-hl[data-hl-col='2'] { animation-delay: 0.06s, 0.48s; }
+.bh-cal-hl[data-hl-col='3'] { animation-delay: 0.09s, 0.51s; }
+.bh-cal-hl[data-hl-col='4'] { animation-delay: 0.12s, 0.54s; }
+.bh-cal-hl[data-hl-col='5'] { animation-delay: 0.15s, 0.57s; }
+.bh-cal-hl[data-hl-col='6'] { animation-delay: 0.18s, 0.60s; }
+
+.bh-cal-hl[data-legend-hl='present'] { --hl-ring-color: #5DA800; }
+.dark .bh-cal-hl[data-legend-hl='present'] { --hl-ring-color: #B8FF35; }
+
+.bh-cal-hl[data-legend-hl='general_duty'] { --hl-ring-color: #0284C7; }
+.dark .bh-cal-hl[data-legend-hl='general_duty'] { --hl-ring-color: #38BDF8; }
+
+.bh-cal-hl[data-legend-hl='friday_ot'] { --hl-ring-color: #EA580C; }
+.dark .bh-cal-hl[data-legend-hl='friday_ot'] { --hl-ring-color: #FF8A24; }
+
+.bh-cal-hl[data-legend-hl='absent'] { --hl-ring-color: #E5484D; }
+.dark .bh-cal-hl[data-legend-hl='absent'] { --hl-ring-color: #F27E82; }
+
+.bh-cal-hl[data-legend-hl='weekly_off'] { --hl-ring-color: #475569; }
+.dark .bh-cal-hl[data-legend-hl='weekly_off'] { --hl-ring-color: #94A3B8; }
+
+.bh-cal-hl[data-legend-hl='alt_holiday'] { --hl-ring-color: #9333EA; }
+.dark .bh-cal-hl[data-legend-hl='alt_holiday'] { --hl-ring-color: #C084FC; }
+
+.bh-cal-hl[data-legend-hl='govt_holiday'] { --hl-ring-color: #090D0A; }
+.dark .bh-cal-hl[data-legend-hl='govt_holiday'] { --hl-ring-color: #B8FF35; }
+
+.bh-cal-hl[data-legend-hl='festival_holiday'] { --hl-ring-color: #D97706; }
+.dark .bh-cal-hl[data-legend-hl='festival_holiday'] { --hl-ring-color: #FBBF24; }
+
+.bh-cal-hl[data-legend-hl='factory_holiday'] { --hl-ring-color: #4F46E5; }
+.dark .bh-cal-hl[data-legend-hl='factory_holiday'] { --hl-ring-color: #818CF8; }
+
+.bh-cal-hl[data-legend-hl='comp_weekly_holiday'] { --hl-ring-color: #0891B2; }
+.dark .bh-cal-hl[data-legend-hl='comp_weekly_holiday'] { --hl-ring-color: #22D3EE; }
+
+.bh-cal-hl[data-legend-hl='leave'] { --hl-ring-color: #0D9488; }
+.dark .bh-cal-hl[data-legend-hl='leave'] { --hl-ring-color: #2DD4BF; }
+
+.bh-cal-hl[data-legend-hl='unpaid_leave'] { --hl-ring-color: #E11D48; }
+.dark .bh-cal-hl[data-legend-hl='unpaid_leave'] { --hl-ring-color: #FB7185; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-cal-hl {
+    animation: none;
+    transform: none;
+  }
+}
+
 /* Remove browser focus border/outline on Recharts SVG charts when clicked/tapped */
 .recharts-wrapper,
 .recharts-wrapper svg,
