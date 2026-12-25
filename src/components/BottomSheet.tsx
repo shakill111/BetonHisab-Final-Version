@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import { useOverlayLayer } from '../context/OverlayHistoryContext';
@@ -34,6 +34,12 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const isDesktop = useIsDesktopViewport();
   const autoId = useId();
   const resolvedLayerId = historyId ?? `bottom-sheet:${autoId}`;
+  const onCloseRef = useRef(onClose);
+  const prevIsOpenRef = useRef(isOpen);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useOverlayLayer({
     id: resolvedLayerId,
@@ -44,19 +50,23 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   });
 
   useEffect(() => {
+    const wasOpen = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
     if (!isOpen) {
-      closeAllFloatingOverlays();
+      if (wasOpen) {
+        closeAllFloatingOverlays();
+      }
       return;
     }
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (document.querySelector('[data-floating-overlay="true"]')) return;
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (isDesktop) return;

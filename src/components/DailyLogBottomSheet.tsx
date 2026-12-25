@@ -509,21 +509,32 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
     },
   });
 
+  const onCloseRef = useRef(onClose);
+  const prevIsOpenRef = useRef(isOpen);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // Escape key closes sheet (unless an InfoHintButton popover is open)
   useEffect(() => {
+    const wasOpen = prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
     if (!isOpen) {
-      closeAllFloatingOverlays();
+      if (wasOpen) {
+        closeAllFloatingOverlays();
+      }
       return;
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (document.querySelector('[data-floating-overlay="true"]')) return;
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const dateWeeklyOffDay = useMemo(
     () =>
