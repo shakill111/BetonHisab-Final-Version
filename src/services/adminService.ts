@@ -481,6 +481,8 @@ export async function saveAppSetting(params: {
   previousValue?: Record<string, unknown> | null;
   adminEmail: string;
   adminRole: string;
+  reason?: string;
+  actionOverride?: string;
 }): Promise<AdminServiceResult<AppSettingRecord>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -504,11 +506,12 @@ export async function saveAppSetting(params: {
 
   clearPublicPlatformConfigCache();
   await recordAdminAuditLog({
-    action: `setting_updated:${params.settingKey}`,
+    action: params.actionOverride || `setting_updated:${params.settingKey}`,
     targetTable: 'public.app_settings',
     targetId: params.settingKey,
     previousValue: params.previousValue ?? null,
     newValue: params.value,
+    reason: params.reason ?? '',
     adminEmail: params.adminEmail,
     adminRole: params.adminRole,
   });
@@ -531,11 +534,19 @@ export async function updateFeatureFlag(params: {
   isEnabled: boolean;
   adminEmail: string;
   adminRole: string;
+  reason?: string;
+  actionOverride?: string;
 }): Promise<AdminServiceResult<AppFeatureFlag>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
   const { data: sess } = await client.sb.auth.getSession();
   const uid = sess.session?.user?.id ?? null;
+
+  const { data: prevRow } = await client.sb
+    .from('app_feature_flags')
+    .select('is_enabled')
+    .eq('feature_key', params.featureKey)
+    .maybeSingle();
 
   const { data, error } = await client.sb
     .from('app_feature_flags')
@@ -546,11 +557,12 @@ export async function updateFeatureFlag(params: {
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: 'feature_flag_toggled',
+    action: params.actionOverride || 'feature_flag_toggled',
     targetTable: 'public.app_feature_flags',
     targetId: params.featureKey,
-    previousValue: { is_enabled: !params.isEnabled },
+    previousValue: { is_enabled: prevRow ? Boolean(prevRow.is_enabled) : !params.isEnabled },
     newValue: { is_enabled: params.isEnabled },
+    reason: params.reason ?? '',
     adminEmail: params.adminEmail,
     adminRole: params.adminRole,
   });
@@ -570,7 +582,7 @@ export async function fetchCompaniesAdmin(): Promise<AdminServiceResult<Company[
 
 export async function upsertCompanyAdmin(
   company: { id?: string; name: string; branches: string[]; min_wage_grade: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<Company>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -579,6 +591,15 @@ export async function upsertCompanyAdmin(
     branches: company.branches.map((b) => b.trim()).filter(Boolean),
     min_wage_grade: company.min_wage_grade.trim() || 'Grade 4',
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (company.id) {
+    const { data: prev } = await client.sb
+      .from('companies')
+      .select('name, branches, min_wage_grade')
+      .eq('id', company.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = company.id
     ? client.sb.from('companies').update(payload).eq('id', company.id).select('id, name, branches, min_wage_grade').single()
     : client.sb.from('companies').insert(payload).select('id, name, branches, min_wage_grade').single();
@@ -587,10 +608,12 @@ export async function upsertCompanyAdmin(
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: company.id ? 'company_updated' : 'company_created',
+    action: meta.actionOverride || (company.id ? 'company_updated' : 'company_created'),
     targetTable: 'public.companies',
     targetId: (data as Company).id,
+    previousValue,
     newValue: payload,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -603,6 +626,11 @@ export async function deleteCompanyAdmin(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('companies')
+    .select('name, branches, min_wage_grade')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('companies').delete().eq('id', id);
   if (error) return mapError(error);
 
@@ -610,6 +638,7 @@ export async function deleteCompanyAdmin(
     action: 'company_deleted',
     targetTable: 'public.companies',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -631,7 +660,7 @@ export async function fetchGradesAdmin(): Promise<AdminServiceResult<AdminGradeR
 export async function updateGradeAdmin(
   grade: Pick<AdminGradeRecord, 'id' | 'basic_wage' | 'house_rent' | 'medical' | 'conveyance' | 'food' | 'grade_name' | 'grade_name_bn'>,
   previous: AdminGradeRecord,
-  meta: { adminEmail: string; adminRole: string; reason: string }
+  meta: { adminEmail: string; adminRole: string; reason: string; actionOverride?: string }
 ): Promise<AdminServiceResult<AdminGradeRecord>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -655,7 +684,7 @@ export async function updateGradeAdmin(
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: 'grade_reference_updated',
+    action: meta.actionOverride || 'grade_reference_updated',
     targetTable: 'public.grades',
     targetId: grade.id,
     previousValue: previous as unknown as Record<string, unknown>,
@@ -681,7 +710,7 @@ export async function fetchDesignationsAdmin(): Promise<AdminServiceResult<Platf
 
 export async function upsertDesignationAdmin(
   item: Omit<PlatformDesignation, 'id' | 'created_at' | 'updated_at'> & { id?: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<PlatformDesignation>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -695,6 +724,15 @@ export async function upsertDesignationAdmin(
     category_bn: item.category_bn.trim(),
     is_active: item.is_active,
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (item.id) {
+    const { data: prev } = await client.sb
+      .from('platform_designations')
+      .select('designation_code, label_en, label_bn, default_grade_id, employment_category, category_en, category_bn, is_active')
+      .eq('id', item.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = item.id
     ? client.sb.from('platform_designations').update(payload).eq('id', item.id).select().single()
     : client.sb.from('platform_designations').insert(payload).select().single();
@@ -703,10 +741,12 @@ export async function upsertDesignationAdmin(
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: item.id ? 'designation_updated' : 'designation_created',
+    action: meta.actionOverride || (item.id ? 'designation_updated' : 'designation_created'),
     targetTable: 'public.platform_designations',
     targetId: (data as PlatformDesignation).id,
+    previousValue,
     newValue: payload,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -719,12 +759,18 @@ export async function deleteDesignationAdmin(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('platform_designations')
+    .select('designation_code, label_en, label_bn, default_grade_id, employment_category, category_en, category_bn, is_active')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('platform_designations').delete().eq('id', id);
   if (error) return mapError(error);
   await recordAdminAuditLog({
     action: 'designation_deleted',
     targetTable: 'public.platform_designations',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -744,7 +790,7 @@ export async function fetchPlatformHolidays(): Promise<AdminServiceResult<Platfo
 
 export async function upsertPlatformHoliday(
   item: Omit<PlatformHoliday, 'id' | 'created_at' | 'updated_at'> & { id?: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<PlatformHoliday>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -760,6 +806,15 @@ export async function upsertPlatformHoliday(
     is_active: item.is_active,
     ...(item.id ? {} : { created_by: sess.session?.user?.id ?? null }),
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (item.id) {
+    const { data: prev } = await client.sb
+      .from('platform_holidays')
+      .select('holiday_date, name_en, name_bn, holiday_type, is_paid, effective_year, source_ref, is_active')
+      .eq('id', item.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = item.id
     ? client.sb.from('platform_holidays').update(payload).eq('id', item.id).select().single()
     : client.sb.from('platform_holidays').insert(payload).select().single();
@@ -767,11 +822,14 @@ export async function upsertPlatformHoliday(
   const { data, error } = await query;
   if (error) return mapError(error);
 
+  const { created_by: _ignored, ...logPayload } = payload as Record<string, unknown>;
   await recordAdminAuditLog({
-    action: item.id ? 'holiday_updated' : 'holiday_created',
+    action: meta.actionOverride || (item.id ? 'holiday_updated' : 'holiday_created'),
     targetTable: 'public.platform_holidays',
     targetId: (data as PlatformHoliday).id,
-    newValue: payload,
+    previousValue,
+    newValue: logPayload,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -784,12 +842,18 @@ export async function deletePlatformHoliday(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('platform_holidays')
+    .select('holiday_date, name_en, name_bn, holiday_type, is_paid, effective_year, source_ref, is_active')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('platform_holidays').delete().eq('id', id);
   if (error) return mapError(error);
   await recordAdminAuditLog({
     action: 'holiday_deleted',
     targetTable: 'public.platform_holidays',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -888,7 +952,7 @@ export async function fetchContentItems(): Promise<AdminServiceResult<ContentIte
 
 export async function upsertContentItem(
   item: Omit<ContentItem, 'id' | 'created_at' | 'updated_at' | 'updated_by'> & { id?: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<ContentItem>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -905,6 +969,15 @@ export async function upsertContentItem(
     updated_by: sess.session?.user?.id ?? null,
     published_at: item.status === 'published' ? item.published_at ?? new Date().toISOString() : null,
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (item.id) {
+    const { data: prev } = await client.sb
+      .from('content_items')
+      .select('slug, content_type, title_en, title_bn, body_en, body_bn, status, version, published_at')
+      .eq('id', item.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = item.id
     ? client.sb.from('content_items').update(payload).eq('id', item.id).select().single()
     : client.sb.from('content_items').insert(payload).select().single();
@@ -912,11 +985,14 @@ export async function upsertContentItem(
   const { data, error } = await query;
   if (error) return mapError(error);
 
+  const { updated_by: _ignored, ...logSnapshot } = payload;
   await recordAdminAuditLog({
-    action: item.id ? 'content_updated' : 'content_created',
+    action: meta.actionOverride || (item.id ? 'content_updated' : 'content_created'),
     targetTable: 'public.content_items',
     targetId: (data as ContentItem).id,
-    newValue: { slug: payload.slug, status: payload.status, content_type: payload.content_type, version: payload.version },
+    previousValue,
+    newValue: logSnapshot,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -929,12 +1005,18 @@ export async function deleteContentItem(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('content_items')
+    .select('slug, content_type, title_en, title_bn, body_en, body_bn, status, version, published_at')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('content_items').delete().eq('id', id);
   if (error) return mapError(error);
   await recordAdminAuditLog({
     action: 'content_deleted',
     targetTable: 'public.content_items',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -951,7 +1033,7 @@ export async function fetchHelplinesAdmin(): Promise<AdminServiceResult<Helpline
 
 export async function upsertHelplineAdmin(
   item: { id?: string; title: string; title_bn?: string; number: string; category: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<Helpline>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -961,6 +1043,15 @@ export async function upsertHelplineAdmin(
     number: item.number.trim(),
     category: item.category.trim() || 'labor_rights',
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (item.id) {
+    const { data: prev } = await client.sb
+      .from('helplines')
+      .select('title, title_bn, number, category')
+      .eq('id', item.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = item.id
     ? client.sb.from('helplines').update(payload).eq('id', item.id).select().single()
     : client.sb.from('helplines').insert(payload).select().single();
@@ -968,10 +1059,12 @@ export async function upsertHelplineAdmin(
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: item.id ? 'helpline_updated' : 'helpline_created',
+    action: meta.actionOverride || (item.id ? 'helpline_updated' : 'helpline_created'),
     targetTable: 'public.helplines',
     targetId: (data as Helpline).id,
+    previousValue,
     newValue: payload,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -984,12 +1077,18 @@ export async function deleteHelplineAdmin(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('helplines')
+    .select('title, title_bn, number, category')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('helplines').delete().eq('id', id);
   if (error) return mapError(error);
   await recordAdminAuditLog({
     action: 'helpline_deleted',
     targetTable: 'public.helplines',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -1009,7 +1108,7 @@ export async function fetchAdsAdmin(): Promise<AdminServiceResult<AdPlacement[]>
 
 export async function upsertAdAdmin(
   item: Omit<AdPlacement, 'id'> & { id?: string },
-  meta: { adminEmail: string; adminRole: string }
+  meta: { adminEmail: string; adminRole: string; reason?: string; actionOverride?: string }
 ): Promise<AdminServiceResult<AdPlacement>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
@@ -1030,6 +1129,15 @@ export async function upsertAdAdmin(
     placement: item.placement,
     is_active: item.is_active,
   };
+  let previousValue: Record<string, unknown> | null = null;
+  if (item.id) {
+    const { data: prev } = await client.sb
+      .from('ads')
+      .select('title, description, image_url, target_url, placement, is_active')
+      .eq('id', item.id)
+      .maybeSingle();
+    if (prev) previousValue = prev as Record<string, unknown>;
+  }
   const query = item.id
     ? client.sb.from('ads').update(payload).eq('id', item.id).select().single()
     : client.sb.from('ads').insert(payload).select().single();
@@ -1037,10 +1145,12 @@ export async function upsertAdAdmin(
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: item.id ? 'ad_updated' : 'ad_created',
+    action: meta.actionOverride || (item.id ? 'ad_updated' : 'ad_created'),
     targetTable: 'public.ads',
     targetId: (data as AdPlacement).id,
+    previousValue,
     newValue: payload,
+    reason: meta.reason ?? '',
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
@@ -1053,16 +1163,49 @@ export async function deleteAdAdmin(
 ): Promise<AdminServiceResult<true>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('ads')
+    .select('title, description, image_url, target_url, placement, is_active')
+    .eq('id', id)
+    .maybeSingle();
   const { error } = await client.sb.from('ads').delete().eq('id', id);
   if (error) return mapError(error);
   await recordAdminAuditLog({
     action: 'ad_deleted',
     targetTable: 'public.ads',
     targetId: id,
+    previousValue: (prev as Record<string, unknown> | null) ?? null,
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
   return { ok: true, data: true };
+}
+
+export async function fetchEntityHistory(params: {
+  targetTable: string;
+  targetId?: string;
+  actionPrefix?: string;
+  limit?: number;
+}): Promise<AdminServiceResult<AdminAuditLog[]>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  let query = client.sb
+    .from('admin_audit_logs')
+    .select('*')
+    .eq('target_table', params.targetTable)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(120, Math.max(10, params.limit ?? 60)));
+
+  if (params.targetId) {
+    query = query.eq('target_id', params.targetId);
+  }
+  if (params.actionPrefix) {
+    query = query.ilike('action', `${params.actionPrefix.replace(/[%,()]/g, '')}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) return mapError(error);
+  return { ok: true, data: (data ?? []) as AdminAuditLog[] };
 }
 
 // ---------------------------------------------------------------------------

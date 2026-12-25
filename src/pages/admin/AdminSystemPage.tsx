@@ -373,15 +373,30 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                     { value: 'all', label: isBn ? 'সব অ্যাকশন' : 'All Actions' },
                     { value: 'admin_login', label: 'admin_login' },
                     { value: 'admin_logout', label: 'admin_logout' },
+                    { value: 'setting_updated:general', label: 'setting_updated:general' },
+                    { value: 'setting_updated:branding', label: 'setting_updated:branding' },
+                    { value: 'setting_updated:registration', label: 'setting_updated:registration' },
+                    { value: 'setting_updated:maintenance', label: 'setting_updated:maintenance' },
+                    { value: 'setting_updated:ads_config', label: 'setting_updated:ads_config' },
+                    { value: 'setting_updated:attendance_defaults', label: 'setting_updated:attendance_defaults' },
+                    { value: 'setting_updated:overtime_defaults', label: 'setting_updated:overtime_defaults' },
+                    { value: 'setting_updated:leave_defaults', label: 'setting_updated:leave_defaults' },
+                    { value: 'setting_restored', label: 'setting_restored' },
+                    { value: 'setting_reset_default', label: 'setting_reset_default' },
                     { value: 'feature_flag_toggled', label: 'feature_flag_toggled' },
+                    { value: 'grade_reference_updated', label: 'grade_reference_updated' },
+                    { value: 'company_updated', label: 'company_updated' },
+                    { value: 'designation_updated', label: 'designation_updated' },
+                    { value: 'holiday_updated', label: 'holiday_updated' },
+                    { value: 'content_updated', label: 'content_updated' },
+                    { value: 'helpline_updated', label: 'helpline_updated' },
+                    { value: 'ad_updated', label: 'ad_updated' },
                     { value: 'user_suspended', label: 'user_suspended' },
                     { value: 'user_restored', label: 'user_restored' },
                     { value: 'targeted_notification_sent', label: 'targeted_notification_sent' },
-                    { value: 'setting_updated:branding', label: 'setting_updated:branding' },
-                    { value: 'setting_updated:maintenance', label: 'setting_updated:maintenance' },
                     { value: 'admin_role_updated', label: 'admin_role_updated' },
                   ]}
-                  menuMinWidth={210}
+                  menuMinWidth={240}
                 />
                 <ModernSelect
                   variant="admin"

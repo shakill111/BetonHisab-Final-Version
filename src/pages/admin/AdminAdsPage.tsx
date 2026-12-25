@@ -1,7 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Megaphone, Pencil, Plus, PlusCircle, RefreshCw, Save, SlidersHorizontal, Trash2 } from 'lucide-react';
+import {
+  History,
+  Megaphone,
+  Pencil,
+  Plus,
+  PlusCircle,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { AdminHistoryDrawer } from '../../components/admin/AdminHistoryDrawer';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -13,6 +25,7 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { cloneSettingDefaults, settingsEqualToDefault } from '../../data/adminDefaults';
 import { sanitizeAdminSafeUrl } from '../../services/adminAuthHelpers';
 import {
   deleteAdAdmin,
@@ -21,13 +34,14 @@ import {
   saveAppSetting,
   upsertAdAdmin,
 } from '../../services/adminService';
-import type { AppSettingRecord } from '../../types/admin';
+import type { AdminAuditLog, AppSettingRecord } from '../../types/admin';
 import type { AdPlacement } from '../../types/rmg';
 
 export const AdminAdsPage: React.FC = () => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const { email: adminEmail, adminRole } = useAdminAuth();
+  const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const canManageAds = can('manage_ads');
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
   const [ads, setAds] = useState<AdPlacement[]>([]);
@@ -42,6 +56,14 @@ export const AdminAdsPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdPlacement | null>(null);
+  const [historyMode, setHistoryMode] = useState<
+    | null
+    | { kind: 'policy' }
+    | { kind: 'all_ads' }
+    | { kind: 'ad'; ad: AdPlacement }
+  >(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [confirmResetPolicy, setConfirmResetPolicy] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
 
   const [form, setForm] = useState<{
@@ -89,6 +111,14 @@ export const AdminAdsPage: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  const applyPolicyState = (cfg: Record<string, unknown>) => {
+    const freq = Number(cfg.max_frequency_per_day ?? 3);
+    setAdsEnabled(Boolean(cfg.enabled));
+    setMaxFreq(freq);
+    setSavedMaxFreq(freq);
+    setShowInDemo(Boolean(cfg.show_in_demo));
+  };
+
   const persistAdsConfig = async (overrides?: { enabled?: boolean; maxFreq?: number; showInDemo?: boolean }) => {
     const nextEnabled = overrides?.enabled ?? adsEnabled;
     const nextMax = Math.max(0, Math.min(20, Number(overrides?.maxFreq ?? maxFreq) || 0));
@@ -113,10 +143,101 @@ export const AdminAdsPage: React.FC = () => {
     if (res.ok && res.data) {
       setAdsConfigRow(res.data);
       setSavedMaxFreq(nextMax);
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'বিজ্ঞাপন কনফিগারেশন সংরক্ষিত' : 'Ad configuration saved.');
     } else {
       toast.error(res.message ?? (isBn ? 'সেটিং সংরক্ষণে মাইগ্রেশন ০১৮ প্রয়োজন।' : 'Apply Migration 018 to save global ad config.'));
     }
+  };
+
+  const handleResetPolicyDefault = async (): Promise<boolean> => {
+    const defaults = cloneSettingDefaults('ads_config');
+    setBusy(true);
+    const res = await saveAppSetting({
+      settingKey: 'ads_config',
+      isPublic: true,
+      previousValue: adsConfigRow?.value ?? null,
+      value: defaults,
+      ...meta,
+      actionOverride: 'setting_reset_default:ads_config',
+      reason: isBn ? 'বিজ্ঞাপন নীতিমালা ডিফল্টে রিসেট করা হয়েছে' : 'Reset global ad policy to defaults',
+    });
+    setBusy(false);
+    setConfirmResetPolicy(false);
+    if (res.ok && res.data) {
+      setAdsConfigRow(res.data);
+      applyPolicyState(defaults);
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(isBn ? 'বিজ্ঞাপন নীতিমালা ডিফল্টে রিসেট হয়েছে।' : 'Ad policy reset to defaults.');
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to reset ad policy.');
+    return false;
+  };
+
+  const handleRestoreFromHistory = async (log: AdminAuditLog): Promise<boolean> => {
+    if (!historyMode) return false;
+    if (historyMode.kind === 'policy') {
+      const snapshot = (log.new_value ?? null) as Record<string, unknown> | null;
+      if (!snapshot || typeof snapshot !== 'object') {
+        toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'No restorable snapshot found.');
+        return false;
+      }
+      setBusy(true);
+      const res = await saveAppSetting({
+        settingKey: 'ads_config',
+        isPublic: true,
+        previousValue: adsConfigRow?.value ?? null,
+        value: snapshot,
+        ...meta,
+        actionOverride: 'setting_restored:ads_config',
+        reason: `Restored from ${new Date(log.created_at).toLocaleString()}`,
+      });
+      setBusy(false);
+      if (res.ok && res.data) {
+        setAdsConfigRow(res.data);
+        applyPolicyState(snapshot);
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'বিজ্ঞাপন নীতিমালা রিস্টোর হয়েছে।' : 'Ad policy revision restored.');
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore ad policy.');
+      return false;
+    }
+
+    const isDeleted = log.action.toLowerCase().includes('deleted');
+    const snapshot = (isDeleted ? log.previous_value : log.new_value) as Record<string, unknown> | null;
+    if (!snapshot || typeof snapshot !== 'object' || !snapshot.target_url) {
+      toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো বিজ্ঞাপন ডেটা নেই।' : 'No restorable ad placement data.');
+      return false;
+    }
+    const existing = !isDeleted && ads.some((item) => item.id === log.target_id);
+    setBusy(true);
+    const res = await upsertAdAdmin(
+      {
+        id: existing ? log.target_id : undefined,
+        title: String(snapshot.title ?? ''),
+        description: String(snapshot.description ?? ''),
+        image_url: String(snapshot.image_url ?? ''),
+        target_url: String(snapshot.target_url ?? '/info'),
+        placement: String(snapshot.placement ?? 'dashboard') as AdPlacement['placement'],
+        is_active: Boolean(snapshot.is_active),
+      },
+      {
+        ...meta,
+        actionOverride: 'ad_restored',
+        reason: `${isDeleted ? 'Recreated' : 'Restored'} from ${new Date(log.created_at).toLocaleString()}`,
+      }
+    );
+    setBusy(false);
+    if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(isBn ? 'বিজ্ঞাপন প্লেসমেন্ট রিস্টোর হয়েছে।' : 'Ad placement restored.');
+      void loadData();
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to restore ad placement.');
+    return false;
   };
 
   const resetForm = () =>
@@ -144,6 +265,7 @@ export const AdminAdsPage: React.FC = () => {
     const res = await upsertAdAdmin(form, meta);
     setBusy(false);
     if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(
         form.id
           ? isBn ? 'প্লেসমেন্ট আপডেট হয়েছে' : 'Ad placement updated.'
@@ -165,11 +287,18 @@ export const AdminAdsPage: React.FC = () => {
 
   const maxFreqDirty = Number(maxFreq) !== savedMaxFreq;
   const previewImageUrl = sanitizeAdminSafeUrl(form.image_url, true);
+  const policyAtDefault = settingsEqualToDefault('ads_config', {
+    enabled: adsEnabled,
+    max_frequency_per_day: Number(maxFreq) || 0,
+    allowed_devices: ['mobile', 'tablet', 'desktop'],
+    show_in_demo: showInDemo,
+  });
 
   const handleToggleAd = async (ad: AdPlacement, next: boolean) => {
     const res = await upsertAdAdmin({ ...ad, is_active: next }, meta);
     if (res.ok) {
       setAds((prev) => prev.map((item) => (item.id === ad.id ? { ...item, is_active: next } : item)));
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(next ? (isBn ? 'প্লেসমেন্ট সক্রিয়' : 'Placement activated.') : (isBn ? 'প্লেসমেন্ট বন্ধ' : 'Placement paused.'));
     } else toast.error(res.message ?? 'Failed to update placement.');
   };
@@ -181,6 +310,7 @@ export const AdminAdsPage: React.FC = () => {
     setBusy(false);
     setDeleteTarget(null);
     if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'প্লেসমেন্ট মুছে ফেলা হয়েছে' : 'Ad placement deleted.');
       void loadData();
     } else toast.error(res.message ?? 'Failed to delete placement.');
@@ -215,6 +345,29 @@ export const AdminAdsPage: React.FC = () => {
         title={isBn ? 'গ্লোবাল বিজ্ঞাপন নীতিমালা' : 'Global Advertisement Policy'}
         icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
         iconAccent="amber"
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageAds && (
+              <button
+                type="button"
+                disabled={busy || policyAtDefault}
+                onClick={() => setConfirmResetPolicy(true)}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{isBn ? 'ডিফল্টে রিসেট' : 'Reset Default'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setHistoryMode({ kind: 'policy' })}
+              className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+            </button>
+          </div>
+        }
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
@@ -328,6 +481,16 @@ export const AdminAdsPage: React.FC = () => {
         title={`${isBn ? 'প্লেসমেন্ট তালিকা' : 'Placements'} (${filteredAds.length})`}
         icon={<Megaphone className="h-3.5 w-3.5" />}
         iconAccent="blue"
+        right={
+          <button
+            type="button"
+            onClick={() => setHistoryMode({ kind: 'all_ads' })}
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>{isBn ? 'সব হিস্ট্রি' : 'History'}</span>
+          </button>
+        }
       >
         <div className="mb-3.5 grid grid-cols-2 gap-2.5 max-w-md">
           <ModernSelect
@@ -402,6 +565,15 @@ export const AdminAdsPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    aria-label={isBn ? 'হিস্ট্রি' : 'Placement history'}
+                    title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                    onClick={() => setHistoryMode({ kind: 'ad', ad })}
+                    className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     aria-label={isBn ? 'মুছুন' : 'Delete placement'}
                     onClick={() => setDeleteTarget(ad)}
                     className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
@@ -429,6 +601,49 @@ export const AdminAdsPage: React.FC = () => {
         busy={busy}
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <AdminConfirmDialog
+        open={confirmResetPolicy}
+        title={isBn ? 'বিজ্ঞাপন নীতিমালা ডিফল্টে রিসেট করবেন?' : 'Reset Ad Policy to Default?'}
+        description={
+          isBn
+            ? 'গ্লোবাল বিজ্ঞাপন নীতিমালা মূল ডিফল্টে ফিরে যাবে (বিজ্ঞাপন বন্ধ, দৈনিক সর্বোচ্চ ৩ বার, ডেমো মোডে বন্ধ)। আগের সব ইতিহাস সংরক্ষিত থাকবে।'
+            : 'Global ad policy resets to original defaults (disabled, max 3/day, off in demo mode). Previous values remain in revision history.'
+        }
+        confirmLabel={isBn ? 'ডিফল্টে রিসেট করুন' : 'Reset Policy'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        danger
+        busy={busy}
+        onConfirm={() => void handleResetPolicyDefault()}
+        onCancel={() => setConfirmResetPolicy(false)}
+      />
+
+      <AdminHistoryDrawer
+        open={Boolean(historyMode)}
+        onClose={() => setHistoryMode(null)}
+        title={
+          historyMode?.kind === 'policy'
+            ? isBn ? 'বিজ্ঞাপন নীতিমালার ইতিহাস' : 'Ad Policy History'
+            : historyMode?.kind === 'ad'
+              ? `${historyMode.ad.title || historyMode.ad.target_url} — ${isBn ? 'হিস্ট্রি' : 'History'}`
+              : isBn ? 'সব বিজ্ঞাপন প্লেসমেন্ট ইতিহাস' : 'All Ad Placements History'
+        }
+        targetTable={historyMode?.kind === 'policy' ? 'public.app_settings' : 'public.ads'}
+        targetId={
+          historyMode?.kind === 'policy'
+            ? 'ads_config'
+            : historyMode?.kind === 'ad'
+              ? historyMode.ad.id
+              : undefined
+        }
+        canRestore={canManageAds}
+        factoryDefault={
+          historyMode?.kind === 'policy' ? cloneSettingDefaults('ads_config') : null
+        }
+        refreshKey={historyRefreshKey}
+        onRestoreSnapshot={handleRestoreFromHistory}
+        onResetDefault={historyMode?.kind === 'policy' ? handleResetPolicyDefault : undefined}
       />
     </div>
   );

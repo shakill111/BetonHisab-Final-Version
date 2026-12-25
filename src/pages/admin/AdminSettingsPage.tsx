@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  History,
   MailCheck,
   Palette,
   RefreshCw,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { AdminHistoryDrawer } from '../../components/admin/AdminHistoryDrawer';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -26,6 +28,12 @@ import {
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import {
+  cloneSettingDefaults,
+  FACTORY_FEATURE_FLAG_DEFAULTS,
+  FACTORY_SETTING_DEFAULTS,
+  settingsEqualToDefault,
+} from '../../data/adminDefaults';
 import { sanitizeAdminSafeUrl } from '../../services/adminAuthHelpers';
 import {
   fetchAppSettings,
@@ -33,14 +41,20 @@ import {
   saveAppSetting,
   updateFeatureFlag,
 } from '../../services/adminService';
-import type { AppFeatureFlag, AppSettingKey, AppSettingRecord } from '../../types/admin';
+import type {
+  AdminAuditLog,
+  AppFeatureFlag,
+  AppSettingKey,
+  AppSettingRecord,
+} from '../../types/admin';
 
 type SettingsTab = 'general' | 'branding' | 'features' | 'registration' | 'maintenance';
 
 export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ initialTab = 'general' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const { email: adminEmail, adminRole } = useAdminAuth();
+  const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const canManageSettings = can('manage_settings');
 
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [settingsMap, setSettingsMap] = useState<Record<string, AppSettingRecord>>({});
@@ -51,6 +65,10 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pendingTab, setPendingTab] = useState<SettingsTab | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [confirmResetDefault, setConfirmResetDefault] = useState(false);
+  const [confirmResetFlags, setConfirmResetFlags] = useState(false);
 
   useEffect(() => {
     setTab(initialTab);
@@ -120,9 +138,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           return;
         }
       }
-      const color = String(draft.primary_color ?? '').trim();
-      if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) {
-        toast.error(isBn ? 'সঠিক হেক্স রঙ কোড দিন (যেমন #B8FF35)।' : 'Use a valid 6-digit hex color (e.g. #B8FF35).');
+      const primaryColor = String(draft.primary_color ?? '').trim();
+      if (primaryColor && !/^#[0-9a-fA-F]{6}$/.test(primaryColor)) {
+        toast.error(isBn ? 'সঠিক প্রাইমারি হেক্স রঙ কোড দিন (যেমন #B8FF35)।' : 'Use a valid 6-digit hex color for Worker Accent (e.g. #B8FF35).');
+        return;
+      }
+      const adminAccent = String(draft.admin_accent_color ?? '').trim();
+      if (adminAccent && !/^#[0-9a-fA-F]{6}$/.test(adminAccent)) {
+        toast.error(isBn ? 'সঠিক অ্যাডমিন অ্যাক্সেন্ট হেক্স রঙ কোড দিন (যেমন #FF303B)।' : 'Use a valid 6-digit hex color for Admin Accent (e.g. #FF303B).');
         return;
       }
     }
@@ -140,10 +163,145 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     if (res.ok && res.data) {
       setSettingsMap((prev) => ({ ...prev, [settingKey]: res.data! }));
       setDirty(false);
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'সেটিংস সংরক্ষিত হয়েছে' : 'Settings saved successfully.');
     } else {
       toast.error(res.message ?? 'Failed to save settings.');
     }
+  };
+
+  const handleResetTabToDefault = async (): Promise<boolean> => {
+    if (tab === 'features') return false;
+    const settingKey = tab as AppSettingKey;
+    const defaults = cloneSettingDefaults(settingKey);
+    setSaving(true);
+    const res = await saveAppSetting({
+      settingKey,
+      value: defaults,
+      isPublic: true,
+      previousValue: settingsMap[settingKey]?.value ?? null,
+      adminEmail: adminEmail ?? '',
+      adminRole: adminRole ?? '',
+      actionOverride: `setting_reset_default:${settingKey}`,
+      reason: isBn
+        ? 'মূল সিগনেচার ডিফল্টে রিসেট করা হয়েছে'
+        : 'Reset to original BetonHisab factory defaults',
+    });
+    setSaving(false);
+    setConfirmResetDefault(false);
+    if (res.ok && res.data) {
+      setSettingsMap((prev) => ({ ...prev, [settingKey]: res.data! }));
+      setDraft({ ...defaults });
+      setDirty(false);
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(
+        isBn
+          ? 'মূল ডিফল্ট অবস্থায় ফিরিয়ে আনা হয়েছে (হিস্ট্রিতে সংরক্ষিত)।'
+          : 'Restored to original factory defaults (saved to history).'
+      );
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to reset defaults.');
+    return false;
+  };
+
+  const handleRestoreSettingRevision = async (log: AdminAuditLog): Promise<boolean> => {
+    if (tab === 'features') {
+      const featureKey = log.target_id;
+      const snapshot = (log.new_value ?? null) as { is_enabled?: boolean } | null;
+      if (!featureKey || typeof snapshot?.is_enabled !== 'boolean') {
+        toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'This revision has no restorable flag state.');
+        return false;
+      }
+      setSaving(true);
+      const res = await updateFeatureFlag({
+        featureKey,
+        isEnabled: snapshot.is_enabled,
+        adminEmail: adminEmail ?? '',
+        adminRole: adminRole ?? '',
+        actionOverride: 'feature_flag_restored',
+        reason: `Restored from ${new Date(log.created_at).toLocaleString()}`,
+      });
+      setSaving(false);
+      if (res.ok && res.data) {
+        setFlags((prev) => prev.map((f) => (f.feature_key === featureKey ? res.data! : f)));
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'ফিচার ফ্ল্যাগ রিস্টোর হয়েছে।' : `Restored ${featureKey}.`);
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore feature flag.');
+      return false;
+    }
+
+    const settingKey = tab as AppSettingKey;
+    const snapshot = (log.new_value ?? null) as Record<string, unknown> | null;
+    if (!snapshot || typeof snapshot !== 'object') {
+      toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'This revision has no restorable snapshot.');
+      return false;
+    }
+    setSaving(true);
+    const res = await saveAppSetting({
+      settingKey,
+      value: snapshot,
+      isPublic: true,
+      previousValue: settingsMap[settingKey]?.value ?? null,
+      adminEmail: adminEmail ?? '',
+      adminRole: adminRole ?? '',
+      actionOverride: `setting_restored:${settingKey}`,
+      reason: `Restored from ${new Date(log.created_at).toLocaleString()}`,
+    });
+    setSaving(false);
+    if (res.ok && res.data) {
+      setSettingsMap((prev) => ({ ...prev, [settingKey]: res.data! }));
+      setDraft({ ...snapshot });
+      setDirty(false);
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(isBn ? 'পূর্ববর্তী ভার্সন রিস্টোর হয়েছে।' : 'Previous revision restored.');
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to restore revision.');
+    return false;
+  };
+
+  const handleResetAllFlagsToDefault = async (): Promise<boolean> => {
+    setSaving(true);
+    let updatedCount = 0;
+    let firstError: string | null = null;
+    for (const flag of flags) {
+      const targetVal = FACTORY_FEATURE_FLAG_DEFAULTS[flag.feature_key] ?? true;
+      if (flag.is_enabled === targetVal) continue;
+      const res = await updateFeatureFlag({
+        featureKey: flag.feature_key,
+        isEnabled: targetVal,
+        adminEmail: adminEmail ?? '',
+        adminRole: adminRole ?? '',
+        actionOverride: 'feature_flag_reset_default',
+        reason: isBn ? 'সব ফিচার ফ্ল্যাগ ডিফল্টে রিসেট করা হয়েছে' : 'Reset all feature flags to factory defaults',
+      });
+      if (res.ok && res.data) {
+        updatedCount += 1;
+        setFlags((prev) => prev.map((f) => (f.feature_key === flag.feature_key ? res.data! : f)));
+      } else if (!firstError) {
+        firstError = res.message ?? 'Failed to reset feature flag.';
+      }
+    }
+    setSaving(false);
+    setConfirmResetFlags(false);
+    if (firstError) {
+      toast.error(firstError);
+      return false;
+    }
+    setHistoryRefreshKey((k) => k + 1);
+    toast.success(
+      updatedCount > 0
+        ? isBn
+          ? `${updatedCount}টি ফিচার ফ্ল্যাগ ডিফল্টে রিসেট হয়েছে।`
+          : `Reset ${updatedCount} feature flag(s) to default.`
+        : isBn
+          ? 'সব ফিচার ফ্ল্যাগ আগে থেকেই ডিফল্ট অবস্থায় আছে।'
+          : 'All feature flags are already at factory defaults.'
+    );
+    return true;
   };
 
   const handleToggleFlag = async (flag: AppFeatureFlag, next: boolean) => {
@@ -155,6 +313,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     });
     if (res.ok && res.data) {
       setFlags((prev) => prev.map((f) => (f.feature_key === flag.feature_key ? res.data! : f)));
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'ফিচার স্ট্যাটাস আপডেট হয়েছে' : `${flag.label_en} updated.`);
     } else {
       toast.error(res.message ?? 'Could not update feature flag.');
@@ -170,6 +329,11 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
   };
 
   const lastUpdated = tab !== 'features' ? settingsMap[tab]?.updated_at : undefined;
+  const isAtFactoryDefault =
+    tab !== 'features' ? settingsEqualToDefault(tab as AppSettingKey, draft) : false;
+  const nonDefaultFlagCount = flags.filter(
+    (f) => f.is_enabled !== (FACTORY_FEATURE_FLAG_DEFAULTS[f.feature_key] ?? true)
+  ).length;
 
   return (
     <div className="space-y-5">
@@ -228,6 +392,29 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               ? 'কোনো ফিচার বন্ধ করলেও পুরনো ডেটা মুছে যাবে না বা হিসাব নষ্ট হবে না।'
               : 'Disabling a feature never deletes historical records or corrupts calculations.'
           }
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              {canManageSettings && flags.length > 0 && (
+                <button
+                  type="button"
+                  disabled={saving || nonDefaultFlagCount === 0}
+                  onClick={() => setConfirmResetFlags(true)}
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{isBn ? 'সব চালু করুন' : 'Reset Defaults'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            </div>
+          }
         >
           {flags.length === 0 ? (
             <AdminEmptyState
@@ -280,6 +467,29 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             lastUpdated
               ? `${isBn ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${new Date(lastUpdated).toLocaleString()}`
               : undefined
+          }
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              {canManageSettings && (
+                <button
+                  type="button"
+                  disabled={saving || isAtFactoryDefault}
+                  onClick={() => setConfirmResetDefault(true)}
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{isBn ? 'মূল ডিফল্টে রিসেট' : 'Reset Default'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            </div>
           }
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -396,6 +606,59 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                     <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
                   </div>
                 </Field>
+                <Field label={isBn ? 'অ্যাডমিন প্যানেল অ্যাক্সেন্ট রঙ' : 'Admin Panel Accent'}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={isBn ? 'অ্যাডমিন রঙ নির্বাচন' : 'Pick admin accent color'}
+                      value={/^#[0-9a-fA-F]{6}$/.test(String(draft.admin_accent_color ?? '')) ? String(draft.admin_accent_color) : '#FF303B'}
+                      onChange={(e) => updateField('admin_accent_color', e.target.value.toUpperCase())}
+                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] p-0.5 cursor-pointer shrink-0"
+                    />
+                    <input className="admin-input font-mono" value={String(draft.admin_accent_color ?? '#FF303B')} onChange={(e) => updateField('admin_accent_color', e.target.value)} />
+                  </div>
+                </Field>
+                <div className="md:col-span-2 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-xs font-semibold text-[#F4F4F5]">
+                      {isBn ? 'মূল সিগনেচার ডিজাইন সিস্টেম (Original Default)' : 'Original BetonHisab Signature Theme'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#A1A1AA] font-mono">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className="h-3.5 w-3.5 rounded-sm border border-white/25"
+                          style={{ backgroundColor: String(FACTORY_SETTING_DEFAULTS.branding.primary_color) }}
+                          aria-hidden="true"
+                        />
+                        Worker: {String(FACTORY_SETTING_DEFAULTS.branding.primary_color)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className="h-3.5 w-3.5 rounded-sm border border-white/25"
+                          style={{ backgroundColor: String(FACTORY_SETTING_DEFAULTS.branding.admin_accent_color) }}
+                          aria-hidden="true"
+                        />
+                        Admin: {String(FACTORY_SETTING_DEFAULTS.branding.admin_accent_color)}
+                      </span>
+                      <span className={isAtFactoryDefault ? 'text-[#5DC491] font-sans font-semibold' : 'text-[#F0B429] font-sans font-semibold'}>
+                        {isAtFactoryDefault
+                          ? isBn ? 'মূল ডিফল্ট সক্রিয়' : 'Using Original Default'
+                          : isBn ? 'কাস্টমাইজড' : 'Customized'}
+                      </span>
+                    </div>
+                  </div>
+                  {canManageSettings && (
+                    <button
+                      type="button"
+                      disabled={saving || isAtFactoryDefault}
+                      onClick={() => setConfirmResetDefault(true)}
+                      className="btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#E5A000] px-3 py-1.5 font-semibold text-[#09090B] hover:bg-[#F0B429] transition-colors disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{isBn ? 'মূল থিম ফিরিয়ে আনুন' : 'Restore Signature Default'}</span>
+                    </button>
+                  )}
+                </div>
                 <Field label={isBn ? 'লগইন ঘোষণা (EN)' : 'Login Announcement (EN)'}>
                   <input className="admin-input" value={String(draft.login_announcement_en ?? '')} onChange={(e) => updateField('login_announcement_en', e.target.value)} />
                 </Field>
@@ -561,6 +824,64 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           setPendingTab(null);
         }}
         onCancel={() => setPendingTab(null)}
+      />
+
+      <AdminConfirmDialog
+        open={confirmResetDefault}
+        title={isBn ? 'মূল সিগনেচার ডিফল্টে রিসেট করবেন?' : 'Reset to Original Default?'}
+        description={
+          isBn
+            ? `"${tabTitles[tab]}" সেকশনের সব মান মূল BetonHisab ফ্যাক্টরি ডিফল্টে ফিরে যাবে। আগের সব পরিবর্তন হিস্ট্রিতে নিরাপদ থাকবে এবং চাইলে আবার রিস্টোর করতে পারবেন।`
+            : `All fields in "${tabTitles[tab]}" will revert to original BetonHisab factory defaults. Your current values stay recorded in history so you can revert anytime.`
+        }
+        confirmLabel={isBn ? 'হ্যাঁ, রিসেট করুন' : 'Reset to Default'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        danger
+        busy={saving}
+        onConfirm={() => void handleResetTabToDefault()}
+        onCancel={() => setConfirmResetDefault(false)}
+      />
+
+      <AdminConfirmDialog
+        open={confirmResetFlags}
+        title={isBn ? 'সব ফিচার ফ্ল্যাগ ডিফল্টে চালু করবেন?' : 'Reset All Feature Flags?'}
+        description={
+          isBn
+            ? `${nonDefaultFlagCount}টি পরিবর্তিত ফিচার ফ্ল্যাগ মূল ডিফল্ট (চালু) অবস্থায় ফিরিয়ে আনা হবে।`
+            : `${nonDefaultFlagCount} modified feature flag(s) will be restored to their factory default (enabled) state.`
+        }
+        confirmLabel={isBn ? 'সব রিসেট করুন' : 'Reset All Flags'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        danger={false}
+        busy={saving}
+        onConfirm={() => void handleResetAllFlagsToDefault()}
+        onCancel={() => setConfirmResetFlags(false)}
+      />
+
+      <AdminHistoryDrawer
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title={`${tabTitles[tab]} — ${isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision History'}`}
+        targetTable={tab === 'features' ? 'public.app_feature_flags' : 'public.app_settings'}
+        targetId={tab === 'features' ? undefined : tab}
+        canRestore={canManageSettings}
+        factoryDefault={
+          tab === 'features'
+            ? FACTORY_FEATURE_FLAG_DEFAULTS
+            : cloneSettingDefaults(tab as AppSettingKey)
+        }
+        factoryDefaultLabel={
+          tab === 'branding'
+            ? isBn
+              ? 'মূল সিগনেচার থিম: Worker #B8FF35 · Admin #FF303B'
+              : 'Original signature theme: Worker #B8FF35 · Admin #FF303B'
+            : undefined
+        }
+        refreshKey={historyRefreshKey}
+        onRestoreSnapshot={handleRestoreSettingRevision}
+        onResetDefault={
+          tab === 'features' ? handleResetAllFlagsToDefault : handleResetTabToDefault
+        }
       />
     </div>
   );

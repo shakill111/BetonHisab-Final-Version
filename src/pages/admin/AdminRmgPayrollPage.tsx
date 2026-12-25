@@ -8,9 +8,11 @@ import {
   Clock,
   Database,
   Download,
+  History,
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Scale,
   Trash2,
@@ -19,6 +21,7 @@ import {
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ModernSelect } from '../../components/ModernSelect';
+import { AdminHistoryDrawer } from '../../components/admin/AdminHistoryDrawer';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -30,6 +33,11 @@ import {
   AdminToggle,
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import {
+  cloneSettingDefaults,
+  FACTORY_SETTING_DEFAULTS,
+  settingsEqualToDefault,
+} from '../../data/adminDefaults';
 import { WAGE_SCHEDULE_REGISTRY } from '../../data/rmgReference';
 import { buildCsvDocument } from '../../services/adminAuthHelpers';
 import {
@@ -48,6 +56,7 @@ import {
   upsertPlatformHoliday,
 } from '../../services/adminService';
 import type {
+  AdminAuditLog,
   AdminGradeRecord,
   AppSettingKey,
   AppSettingRecord,
@@ -62,38 +71,23 @@ type RmgTab = 'companies' | 'designations' | 'grades' | 'policies' | 'holidays';
 const GRADE_OPTIONS = ['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7'];
 const GRADE_ID_OPTIONS = ['grade-1', 'grade-2', 'grade-3', 'grade-4', 'grade-5', 'grade-6', 'grade-7'];
 
-const POLICY_DEFAULT_TEMPLATES: Partial<Record<AppSettingKey, Record<string, unknown>>> = {
-  attendance_defaults: {
-    weekly_off_day: 5,
-    normal_daily_hours: 8,
-    default_break_minutes: 60,
-    allow_friday_duty: true,
-    allow_holiday_duty: true,
-    default_duty_types: ['normal', 'general_duty', 'holiday_duty'],
-  },
-  overtime_defaults: {
-    statutory_divisor: 208,
-    ot_multiplier: 2,
-    max_daily_ot_hours: 2,
-    default_snack_bill: 40,
-    default_night_bill: 100,
-    enforce_historical_snapshots: true,
-  },
-  leave_defaults: {
-    default_casual_days: 10,
-    default_sick_days: 14,
-    default_festival_holidays: 13,
-    default_maternity_days: 112,
-    earned_leave_divisor: 14,
-    earned_leave_max_cap: 40,
-    leave_year_type: 'calendar',
-  },
-};
+type RmgHistoryMode =
+  | null
+  | { kind: 'companies' }
+  | { kind: 'company'; id: string; label: string }
+  | { kind: 'designations' }
+  | { kind: 'designation'; id: string; label: string }
+  | { kind: 'grades' }
+  | { kind: 'grade'; id: string; label: string }
+  | { kind: 'holidays' }
+  | { kind: 'holiday'; id: string; label: string }
+  | { kind: 'policy'; key: AppSettingKey; label: string };
 
 export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initialTab = 'companies' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const { email: adminEmail, adminRole } = useAdminAuth();
+  const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const canManageRef = can('manage_reference_data');
 
   const [tab, setTab] = useState<RmgTab>(initialTab);
   const [loading, setLoading] = useState(true);
@@ -154,6 +148,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
   });
 
   const [policySettings, setPolicySettings] = useState<Record<string, AppSettingRecord>>({});
+  const [historyMode, setHistoryMode] = useState<RmgHistoryMode>(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [resetPolicyTarget, setResetPolicyTarget] = useState<{ key: AppSettingKey; label: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     kind: 'company' | 'designation' | 'holiday';
     id: string;
@@ -372,8 +369,192 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     });
     if (res.ok && res.data) {
       setPolicySettings((prev) => ({ ...prev, [key]: res.data! }));
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'ডিফল্ট নীতিমালা সংরক্ষিত' : 'Default policy saved.');
     } else toast.error(res.message ?? 'Failed to save policy.');
+  };
+
+  const handleResetPolicyDefault = async (key: AppSettingKey): Promise<boolean> => {
+    const defaults = cloneSettingDefaults(key);
+    setBusy(true);
+    const res = await saveAppSetting({
+      settingKey: key,
+      value: defaults,
+      isPublic: false,
+      previousValue: policySettings[key]?.value ?? null,
+      ...meta,
+      actionOverride: `setting_reset_default:${key}`,
+      reason: isBn ? 'নীতিমালা মূল ডিফল্টে রিসেট করা হয়েছে' : 'Reset policy to factory defaults',
+    });
+    setBusy(false);
+    setResetPolicyTarget(null);
+    if (res.ok && res.data) {
+      setPolicySettings((prev) => ({ ...prev, [key]: res.data! }));
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(isBn ? 'নীতিমালা মূল ডিফল্টে রিসেট হয়েছে।' : 'Policy reset to factory defaults.');
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to reset policy.');
+    return false;
+  };
+
+  const handleRestoreFromHistory = async (log: AdminAuditLog): Promise<boolean> => {
+    if (!historyMode) return false;
+    const isDeleted = log.action.toLowerCase().includes('deleted');
+    const rawSnapshot = (isDeleted ? log.previous_value : log.new_value) as Record<string, unknown> | null;
+    if (!rawSnapshot || typeof rawSnapshot !== 'object') {
+      toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'This revision has no restorable snapshot.');
+      return false;
+    }
+    const reason = `${isDeleted ? 'Recreated' : 'Restored'} from ${new Date(log.created_at).toLocaleString()}`;
+
+    if (historyMode.kind === 'policy') {
+      setBusy(true);
+      const res = await saveAppSetting({
+        settingKey: historyMode.key,
+        value: rawSnapshot,
+        isPublic: false,
+        previousValue: policySettings[historyMode.key]?.value ?? null,
+        ...meta,
+        actionOverride: `setting_restored:${historyMode.key}`,
+        reason,
+      });
+      setBusy(false);
+      if (res.ok && res.data) {
+        setPolicySettings((prev) => ({ ...prev, [historyMode.key]: res.data! }));
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'নীতিমালা রিস্টোর হয়েছে।' : 'Policy revision restored.');
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore policy.');
+      return false;
+    }
+
+    if (historyMode.kind === 'companies' || historyMode.kind === 'company') {
+      const existing = !isDeleted && companies.some((c) => c.id === log.target_id);
+      const branches = Array.isArray(rawSnapshot.branches)
+        ? rawSnapshot.branches.map((b) => String(b))
+        : [];
+      setBusy(true);
+      const res = await upsertCompanyAdmin(
+        {
+          id: existing ? log.target_id : undefined,
+          name: String(rawSnapshot.name ?? ''),
+          branches,
+          min_wage_grade: String(rawSnapshot.min_wage_grade ?? 'Grade 4'),
+        },
+        { ...meta, actionOverride: 'company_restored', reason }
+      );
+      setBusy(false);
+      if (res.ok) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'কারখানা রিস্টোর হয়েছে।' : 'Company restored.');
+        void loadTab();
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore company.');
+      return false;
+    }
+
+    if (historyMode.kind === 'designations' || historyMode.kind === 'designation') {
+      const existing = !isDeleted && designations.some((d) => d.id === log.target_id);
+      setBusy(true);
+      const res = await upsertDesignationAdmin(
+        {
+          id: existing ? log.target_id : undefined,
+          designation_code: String(rawSnapshot.designation_code ?? ''),
+          label_en: String(rawSnapshot.label_en ?? ''),
+          label_bn: String(rawSnapshot.label_bn ?? ''),
+          default_grade_id: String(rawSnapshot.default_grade_id ?? 'grade-4'),
+          employment_category: rawSnapshot.employment_category === 'employee' ? 'employee' : 'worker',
+          category_en: String(rawSnapshot.category_en ?? ''),
+          category_bn: String(rawSnapshot.category_bn ?? ''),
+          is_active: rawSnapshot.is_active !== false,
+        },
+        { ...meta, actionOverride: 'designation_restored', reason }
+      );
+      setBusy(false);
+      if (res.ok) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'পদবি রিস্টোর হয়েছে।' : 'Designation restored.');
+        void loadTab();
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore designation.');
+      return false;
+    }
+
+    if (historyMode.kind === 'grades' || historyMode.kind === 'grade') {
+      const current = grades.find((g) => g.id === log.target_id);
+      if (!current) {
+        toast.error(isBn ? 'এই গ্রেডটি বর্তমানে পাওয়া যায়নি।' : 'Grade record not found.');
+        return false;
+      }
+      const basicWage = Number(rawSnapshot.basic_wage);
+      if (!Number.isFinite(basicWage) || basicWage <= 0) {
+        toast.error(isBn ? 'এই ভার্সনে বৈধ basic_wage নেই।' : 'Snapshot missing valid basic_wage.');
+        return false;
+      }
+      setBusy(true);
+      const res = await updateGradeAdmin(
+        {
+          id: current.id,
+          grade_name: String(rawSnapshot.grade_name ?? current.grade_name),
+          grade_name_bn: String(rawSnapshot.grade_name_bn ?? current.grade_name_bn),
+          basic_wage: basicWage,
+          house_rent: Number(rawSnapshot.house_rent ?? current.house_rent),
+          medical: Number(rawSnapshot.medical ?? current.medical),
+          conveyance: Number(rawSnapshot.conveyance ?? current.conveyance),
+          food: Number(rawSnapshot.food ?? current.food),
+        },
+        current,
+        { ...meta, actionOverride: 'grade_reference_restored', reason }
+      );
+      setBusy(false);
+      if (res.ok) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'গ্রেড রিস্টোর হয়েছে।' : 'Grade reference restored.');
+        void loadTab();
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore grade.');
+      return false;
+    }
+
+    if (historyMode.kind === 'holidays' || historyMode.kind === 'holiday') {
+      const existing = !isDeleted && holidays.some((h) => h.id === log.target_id);
+      const hDate = String(rawSnapshot.holiday_date ?? '');
+      if (!hDate) {
+        toast.error(isBn ? 'এই ভার্সনে ছুটির তারিখ নেই।' : 'Snapshot missing holiday_date.');
+        return false;
+      }
+      setBusy(true);
+      const res = await upsertPlatformHoliday(
+        {
+          id: existing ? log.target_id : undefined,
+          holiday_date: hDate,
+          name_en: String(rawSnapshot.name_en ?? ''),
+          name_bn: String(rawSnapshot.name_bn ?? ''),
+          holiday_type: String(rawSnapshot.holiday_type ?? 'government_holiday') as PlatformHolidayType,
+          is_paid: rawSnapshot.is_paid !== false,
+          effective_year: Number(rawSnapshot.effective_year) || Number(hDate.slice(0, 4)),
+          source_ref: String(rawSnapshot.source_ref ?? ''),
+          is_active: rawSnapshot.is_active !== false,
+        },
+        { ...meta, actionOverride: 'holiday_restored', reason }
+      );
+      setBusy(false);
+      if (res.ok) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'ছুটির দিন রিস্টোর হয়েছে।' : 'Holiday restored.');
+        void loadTab();
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore holiday.');
+      return false;
+    }
+
+    return false;
   };
 
   const handleConfirmDelete = async () => {
@@ -388,6 +569,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     setBusy(false);
     setDeleteTarget(null);
     if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'মুছে ফেলা হয়েছে' : 'Entry deleted.');
       void loadTab();
     } else toast.error(res.message ?? 'Delete failed.');
@@ -478,6 +660,16 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             title={`${isBn ? 'সংরক্ষিত কারখানা' : 'Companies'} (${companies.length})`}
             icon={<Building2 className="h-3.5 w-3.5" />}
             iconAccent="blue"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'companies' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            }
           >
             {companies.length === 0 ? (
               <AdminEmptyState
@@ -509,6 +701,15 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                     >
                       <Pencil className="h-3 w-3" />
                       <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isBn ? 'হিস্ট্রি' : 'Company history'}
+                      title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                      onClick={() => setHistoryMode({ kind: 'company', id: c.id, label: c.name })}
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                    >
+                      <History className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
@@ -583,6 +784,16 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             title={`${isBn ? 'পদবি তালিকা' : 'Designations'} (${designations.length})`}
             icon={<Briefcase className="h-3.5 w-3.5" />}
             iconAccent="blue"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'designations' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            }
           >
             {designations.length === 0 ? (
               <AdminEmptyState
@@ -620,6 +831,15 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       >
                         <Pencil className="h-3 w-3" />
                         <span className="hidden sm:inline">{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'হিস্ট্রি' : 'Designation history'}
+                        title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                        onClick={() => setHistoryMode({ kind: 'designation', id: d.id, label: d.label_en })}
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      >
+                        <History className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
@@ -708,6 +928,16 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             title={`${isBn ? 'ডাটাবেস গ্রেড তালিকা' : 'Database Wage Grades'} (${grades.length})`}
             icon={<Database className="h-3.5 w-3.5" />}
             iconAccent="blue"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'grades' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            }
           >
             <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
               <table className="w-full min-w-[740px] text-left border-collapse text-[13px]">
@@ -740,18 +970,29 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         <td className="py-2.5 pr-4 text-right text-[#A1A1AA]">৳{Number(g.medical) + Number(g.conveyance) + Number(g.food)}</td>
                         <td className="py-2.5 pr-4 text-right text-[#F4F4F5] font-medium">৳{gross.toLocaleString()}</td>
                         <td className="py-2.5 pr-4 text-right text-[#F27E82] font-medium">৳{g.default_ot_rate}</td>
-                        <td className="py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingGrade({ ...g });
-                              setGradeReason('');
-                              setTimeout(() => gradeFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
-                            }}
-                            className="admin-secondary-btn px-2.5 py-1"
-                          >
-                            {isBn ? 'সম্পাদনা' : 'Edit'}
-                          </button>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label={isBn ? 'হিস্ট্রি' : 'Grade history'}
+                              title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                              onClick={() => setHistoryMode({ kind: 'grade', id: g.id, label: `${g.schedule_id} / ${g.grade_code}` })}
+                              className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                            >
+                              <History className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingGrade({ ...g });
+                                setGradeReason('');
+                                setTimeout(() => gradeFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+                              }}
+                              className="admin-secondary-btn px-2.5 py-1"
+                            >
+                              {isBn ? 'সম্পাদনা' : 'Edit'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -765,16 +1006,16 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {(['attendance_defaults', 'overtime_defaults', 'leave_defaults'] as AppSettingKey[]).map((key) => {
             const val = policySettings[key]?.value ?? {};
+            const cardLabel =
+              key === 'attendance_defaults'
+                ? isBn ? 'হাজিরা ডিফল্ট' : 'Attendance Defaults'
+                : key === 'overtime_defaults'
+                  ? isBn ? 'ওভারটাইম ডিফল্ট' : 'Overtime Defaults'
+                  : isBn ? 'ছুটির ডিফল্ট' : 'Leave Defaults';
             return (
               <PolicyEditorCard
                 key={key}
-                title={
-                  key === 'attendance_defaults'
-                    ? isBn ? 'হাজিরা ডিফল্ট' : 'Attendance Defaults'
-                    : key === 'overtime_defaults'
-                      ? isBn ? 'ওভারটাইম ডিফল্ট' : 'Overtime Defaults'
-                      : isBn ? 'ছুটির ডিফল্ট' : 'Leave Defaults'
-                }
+                title={cardLabel}
                 icon={
                   key === 'attendance_defaults' ? (
                     <CalendarCheck className="h-3.5 w-3.5" />
@@ -794,6 +1035,9 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 isBn={isBn}
                 settingKey={key}
                 initial={val}
+                canReset={canManageRef}
+                onOpenHistory={() => setHistoryMode({ kind: 'policy', key, label: cardLabel })}
+                onRequestResetDefault={() => setResetPolicyTarget({ key, label: cardLabel })}
                 onSave={(next) => void handleSavePolicyGroup(key, next)}
               />
             );
@@ -865,20 +1109,30 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             icon={<Calendar className="h-3.5 w-3.5" />}
             iconAccent="blue"
             right={
-              holidayYears.length > 0 ? (
-                <ModernSelect
-                  variant="admin"
-                  ariaLabel={isBn ? 'বছর ফিল্টার' : 'Filter by year'}
-                  className="w-28 min-h-[32px] py-1 text-xs"
-                  value={holidayYearFilter}
-                  onChange={(val) => setHolidayYearFilter(val)}
-                  options={[
-                    { value: 'all', label: isBn ? 'সব বছর' : 'All years' },
-                    ...holidayYears.map((y) => ({ value: y, label: y })),
-                  ]}
-                  menuMinWidth={130}
-                />
-              ) : undefined
+              <div className="flex items-center gap-2">
+                {holidayYears.length > 0 && (
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'বছর ফিল্টার' : 'Filter by year'}
+                    className="w-28 min-h-[32px] py-1 text-xs"
+                    value={holidayYearFilter}
+                    onChange={(val) => setHolidayYearFilter(val)}
+                    options={[
+                      { value: 'all', label: isBn ? 'সব বছর' : 'All years' },
+                      ...holidayYears.map((y) => ({ value: y, label: y })),
+                    ]}
+                    menuMinWidth={130}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHistoryMode({ kind: 'holidays' })}
+                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs shrink-0"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+                </button>
+              </div>
             }
           >
             {visibleHolidays.length === 0 ? (
@@ -919,6 +1173,15 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       </button>
                       <button
                         type="button"
+                        aria-label={isBn ? 'হিস্ট্রি' : 'Holiday history'}
+                        title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                        onClick={() => setHistoryMode({ kind: 'holiday', id: h.id, label: h.name_en })}
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      >
+                        <History className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete holiday'}
                         onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
                         className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
@@ -944,6 +1207,76 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      <AdminConfirmDialog
+        open={Boolean(resetPolicyTarget)}
+        title={isBn ? 'নীতিমালা মূল ডিফল্টে রিসেট করবেন?' : 'Reset Policy to Default?'}
+        description={
+          resetPolicyTarget
+            ? isBn
+              ? `"${resetPolicyTarget.label}" মূল BetonHisab ফ্যাক্টরি ডিফল্টে রিসেট হবে। আগের সব মান হিস্ট্রিতে নিরাপদ থাকবে।`
+              : `"${resetPolicyTarget.label}" will reset to original BetonHisab factory defaults. Previous values stay recorded in revision history.`
+            : ''
+        }
+        confirmLabel={isBn ? 'ডিফল্টে রিসেট করুন' : 'Reset Policy'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        danger
+        busy={busy}
+        onConfirm={() => {
+          if (resetPolicyTarget) void handleResetPolicyDefault(resetPolicyTarget.key);
+        }}
+        onCancel={() => setResetPolicyTarget(null)}
+      />
+
+      <AdminHistoryDrawer
+        open={Boolean(historyMode)}
+        onClose={() => setHistoryMode(null)}
+        title={
+          historyMode?.kind === 'policy'
+            ? `${historyMode.label} — ${isBn ? 'হিস্ট্রি' : 'History'}`
+            : historyMode?.kind === 'company' ||
+                historyMode?.kind === 'designation' ||
+                historyMode?.kind === 'grade' ||
+                historyMode?.kind === 'holiday'
+              ? `${historyMode.label} — ${isBn ? 'হিস্ট্রি' : 'History'}`
+              : historyMode?.kind === 'companies'
+                ? isBn ? 'সব কারখানার ইতিহাস' : 'Companies Revision History'
+                : historyMode?.kind === 'designations'
+                  ? isBn ? 'সব পদবির ইতিহাস' : 'Designations Revision History'
+                  : historyMode?.kind === 'grades'
+                    ? isBn ? 'সব গ্রেড ও মজুরির ইতিহাস' : 'Wage Grades Revision History'
+                    : isBn ? 'সব ছুটির দিনের ইতিহাস' : 'Holidays Revision History'
+        }
+        targetTable={
+          historyMode?.kind === 'policy'
+            ? 'public.app_settings'
+            : historyMode?.kind === 'companies' || historyMode?.kind === 'company'
+              ? 'public.companies'
+              : historyMode?.kind === 'designations' || historyMode?.kind === 'designation'
+                ? 'public.platform_designations'
+                : historyMode?.kind === 'grades' || historyMode?.kind === 'grade'
+                  ? 'public.grades'
+                  : 'public.platform_holidays'
+        }
+        targetId={
+          historyMode?.kind === 'policy'
+            ? historyMode.key
+            : historyMode && 'id' in historyMode
+              ? historyMode.id
+              : undefined
+        }
+        canRestore={canManageRef}
+        factoryDefault={
+          historyMode?.kind === 'policy' ? cloneSettingDefaults(historyMode.key) : null
+        }
+        refreshKey={historyRefreshKey}
+        onRestoreSnapshot={handleRestoreFromHistory}
+        onResetDefault={
+          historyMode?.kind === 'policy'
+            ? () => handleResetPolicyDefault(historyMode.key)
+            : undefined
+        }
+      />
     </div>
   );
 };
@@ -968,8 +1301,22 @@ const PolicyEditorCard: React.FC<{
   isBn: boolean;
   settingKey: AppSettingKey;
   initial: Record<string, unknown>;
+  canReset: boolean;
+  onOpenHistory: () => void;
+  onRequestResetDefault: () => void;
   onSave: (next: Record<string, unknown>) => void;
-}> = ({ title, icon, iconAccent, isBn, settingKey, initial, onSave }) => {
+}> = ({
+  title,
+  icon,
+  iconAccent,
+  isBn,
+  settingKey,
+  initial,
+  canReset,
+  onOpenHistory,
+  onRequestResetDefault,
+  onSave,
+}) => {
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...initial });
   const [jsonDrafts, setJsonDrafts] = useState<Record<string, string>>({});
   const [rawMode, setRawMode] = useState(false);
@@ -988,11 +1335,12 @@ const PolicyEditorCard: React.FC<{
   }, [initial]);
 
   const entries = Object.entries(draft);
+  const atDefault = settingsEqualToDefault(settingKey, draft);
 
   const handleLoadDefaults = () => {
-    const tpl = POLICY_DEFAULT_TEMPLATES[settingKey];
+    const tpl = FACTORY_SETTING_DEFAULTS[settingKey];
     if (!tpl) return;
-    const cloned = JSON.parse(JSON.stringify(tpl)) as Record<string, unknown>;
+    const cloned = cloneSettingDefaults(settingKey);
     setDraft(cloned);
     setRawText(JSON.stringify(cloned, null, 2));
     const nextJsonDrafts: Record<string, string> = {};
@@ -1035,35 +1383,46 @@ const PolicyEditorCard: React.FC<{
       icon={icon}
       iconAccent={iconAccent}
       right={
-        <button
-          type="button"
-          onClick={() => {
-            if (!rawMode) {
-              setRawText(JSON.stringify(draft, null, 2));
-              setRawMode(true);
-            } else {
-              try {
-                const parsed = JSON.parse(rawText) as Record<string, unknown>;
-                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-                  toast.error(isBn ? 'ফর্ম ভিউতে ফিরতে বৈধ JSON অবজেক্ট প্রয়োজন।' : 'Enter a valid JSON object before switching to Form view.');
-                  return;
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={isBn ? 'হিস্ট্রি' : 'Policy history'}
+            title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+            onClick={onOpenHistory}
+            className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+          >
+            <History className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!rawMode) {
+                setRawText(JSON.stringify(draft, null, 2));
+                setRawMode(true);
+              } else {
+                try {
+                  const parsed = JSON.parse(rawText) as Record<string, unknown>;
+                  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    toast.error(isBn ? 'ফর্ম ভিউতে ফিরতে বৈধ JSON অবজেক্ট প্রয়োজন।' : 'Enter a valid JSON object before switching to Form view.');
+                    return;
+                  }
+                  setDraft(parsed);
+                  const nextJsonDrafts: Record<string, string> = {};
+                  for (const [k, v] of Object.entries(parsed)) {
+                    if (v !== null && typeof v === 'object') nextJsonDrafts[k] = JSON.stringify(v);
+                  }
+                  setJsonDrafts(nextJsonDrafts);
+                  setRawMode(false);
+                } catch {
+                  toast.error(isBn ? 'অবৈধ JSON — ফর্ম ভিউতে ফেরার আগে ঠিক করুন।' : 'Invalid JSON — fix syntax before switching back to Form view.');
                 }
-                setDraft(parsed);
-                const nextJsonDrafts: Record<string, string> = {};
-                for (const [k, v] of Object.entries(parsed)) {
-                  if (v !== null && typeof v === 'object') nextJsonDrafts[k] = JSON.stringify(v);
-                }
-                setJsonDrafts(nextJsonDrafts);
-                setRawMode(false);
-              } catch {
-                toast.error(isBn ? 'অবৈধ JSON — ফর্ম ভিউতে ফেরার আগে ঠিক করুন।' : 'Invalid JSON — fix syntax before switching back to Form view.');
               }
-            }
-          }}
-          className="text-[11px] font-medium text-[#D4D4D8] hover:text-white transition-colors"
-        >
-          {rawMode ? (isBn ? 'ফর্ম ভিউ' : 'Form') : 'JSON'}
-        </button>
+            }}
+            className="text-[11px] font-medium text-[#D4D4D8] hover:text-white transition-colors px-1.5"
+          >
+            {rawMode ? (isBn ? 'ফর্ম ভিউ' : 'Form') : 'JSON'}
+          </button>
+        </div>
       }
     >
       {rawMode ? (
@@ -1078,7 +1437,7 @@ const PolicyEditorCard: React.FC<{
           <p className="text-xs text-[#A1A1AA]">
             {isBn ? 'কোনো নীতিমালা কী পাওয়া যায়নি।' : 'No policy keys seeded yet.'}
           </p>
-          {POLICY_DEFAULT_TEMPLATES[settingKey] && (
+          {FACTORY_SETTING_DEFAULTS[settingKey] && (
             <button
               type="button"
               onClick={handleLoadDefaults}
@@ -1147,14 +1506,27 @@ const PolicyEditorCard: React.FC<{
           })}
         </div>
       )}
-      <button
-        type="button"
-        onClick={handleSave}
-        className="mt-4 admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
-      >
-        <Save className="h-3.5 w-3.5" />
-        <span>{isBn ? 'সংরক্ষণ' : 'Save'}</span>
-      </button>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleSave}
+          className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
+        >
+          <Save className="h-3.5 w-3.5" />
+          <span>{isBn ? 'সংরক্ষণ' : 'Save'}</span>
+        </button>
+        {canReset && (
+          <button
+            type="button"
+            disabled={atDefault}
+            onClick={onRequestResetDefault}
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-2 text-xs disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{isBn ? 'ডিফল্ট' : 'Reset Default'}</span>
+          </button>
+        )}
+      </div>
     </AdminCard>
   );
 };

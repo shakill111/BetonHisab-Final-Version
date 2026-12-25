@@ -868,6 +868,7 @@
 .admin-theme[data-admin-view="desktop"] .sm\:justify-between { justify-content: space-between; }
 .admin-theme[data-admin-view="desktop"] .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .admin-theme[data-admin-view="desktop"] .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-theme[data-admin-view="desktop"] .sm\:grid-cols-\[130px_1fr\] { grid-template-columns: 130px 1fr; }
 .admin-theme[data-admin-view="desktop"] .sm\:col-span-2 { grid-column: span 2 / span 2; }
 .admin-theme[data-admin-view="desktop"] .sm\:p-5 { padding: 1.25rem; }
 .admin-theme[data-admin-view="desktop"] .sm\:p-6 { padding: 1.5rem; }
@@ -918,6 +919,7 @@
 .admin-theme[data-admin-view="mobile"] .sm\:justify-between { justify-content: flex-start; }
 .admin-theme[data-admin-view="mobile"] .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 .admin-theme[data-admin-view="mobile"] .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-theme[data-admin-view="mobile"] .sm\:grid-cols-\[130px_1fr\] { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 .admin-theme[data-admin-view="mobile"] .sm\:p-5 { padding: 1rem; }
 .admin-theme[data-admin-view="mobile"] .sm\:p-6 { padding: 1.25rem; }
 .admin-theme[data-admin-view="mobile"] .sm\:px-3 { padding-inline: 0.625rem; }

@@ -9,6 +9,7 @@ import {
   HardHat,
   HeartPulse,
   HelpCircle,
+  History,
   Megaphone,
   Pencil,
   PhoneCall,
@@ -22,6 +23,7 @@ import {
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ModernSelect } from '../../components/ModernSelect';
+import { AdminHistoryDrawer } from '../../components/admin/AdminHistoryDrawer';
 import {
   AdminCard,
   AdminConfirmDialog,
@@ -43,7 +45,12 @@ import {
   upsertContentItem,
   upsertHelplineAdmin,
 } from '../../services/adminService';
-import type { ContentItem, ContentItemStatus, ContentItemType } from '../../types/admin';
+import type {
+  AdminAuditLog,
+  ContentItem,
+  ContentItemStatus,
+  ContentItemType,
+} from '../../types/admin';
 import type { AppNotification, Helpline } from '../../types/rmg';
 
 type CommMode = 'notifications' | 'content' | 'helplines';
@@ -79,7 +86,8 @@ function getHelplineCategoryIcon(category: string) {
 export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = 'notifications' }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const { email: adminEmail, adminRole } = useAdminAuth();
+  const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const canManageContent = can('manage_content');
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
   const [tab, setTab] = useState<CommMode>(mode);
@@ -132,6 +140,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     number: string;
     category: string;
   }>({ title: '', title_bn: '', number: '', category: 'labor_rights' });
+
+  const [historyMode, setHistoryMode] = useState<
+    | null
+    | { kind: 'notifications' }
+    | { kind: 'contents' }
+    | { kind: 'content'; id: string; label: string }
+    | { kind: 'helplines' }
+    | { kind: 'helpline'; id: string; label: string }
+  >(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   const [deleteTarget, setDeleteTarget] = useState<{
     kind: 'notification' | 'content' | 'helpline';
@@ -251,11 +269,82 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     setBusy(false);
     setDeleteTarget(null);
     if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
       toast.success(isBn ? 'মুছে ফেলা হয়েছে' : 'Entry deleted.');
       void loadData();
     } else {
       toast.error(res.message ?? (isBn ? 'মুছে ফেলা ব্যর্থ হয়েছে।' : 'Failed to delete entry.'));
     }
+  };
+
+  const handleRestoreFromHistory = async (log: AdminAuditLog): Promise<boolean> => {
+    if (!historyMode || historyMode.kind === 'notifications') return false;
+    const isDeleted = log.action.toLowerCase().includes('deleted');
+    const snapshot = (isDeleted ? log.previous_value : log.new_value) as Record<string, unknown> | null;
+    if (!snapshot || typeof snapshot !== 'object') {
+      toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'This revision has no restorable snapshot.');
+      return false;
+    }
+    const reason = `${isDeleted ? 'Recreated' : 'Restored'} from ${new Date(log.created_at).toLocaleString()}`;
+
+    if (historyMode.kind === 'contents' || historyMode.kind === 'content') {
+      const existing = !isDeleted && contents.some((item) => item.id === log.target_id);
+      if (!snapshot.slug || !snapshot.title_en) {
+        toast.error(isBn ? 'এই ভার্সনে সম্পূর্ণ কনটেন্ট স্ন্যাপশট নেই।' : 'Snapshot is missing slug or title_en.');
+        return false;
+      }
+      setBusy(true);
+      const res = await upsertContentItem(
+        {
+          id: existing ? log.target_id : undefined,
+          slug: String(snapshot.slug),
+          content_type: String(snapshot.content_type ?? 'notice') as ContentItemType,
+          title_en: String(snapshot.title_en),
+          title_bn: String(snapshot.title_bn ?? ''),
+          body_en: String(snapshot.body_en ?? ''),
+          body_bn: String(snapshot.body_bn ?? ''),
+          status: String(snapshot.status ?? 'draft') as ContentItemStatus,
+          version: Number(snapshot.version ?? 1),
+          published_at: snapshot.published_at ? String(snapshot.published_at) : null,
+        },
+        { ...meta, actionOverride: 'content_restored', reason }
+      );
+      setBusy(false);
+      if (res.ok) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'কনটেন্ট রিস্টোর হয়েছে।' : 'Content item restored.');
+        void loadData();
+        return true;
+      }
+      toast.error(res.message ?? 'Failed to restore content item.');
+      return false;
+    }
+
+    const existing = !isDeleted && helplines.some((item) => item.id === log.target_id);
+    if (!snapshot.title || !snapshot.number) {
+      toast.error(isBn ? 'এই ভার্সনে হেল্পলাইন নম্বর নেই।' : 'Snapshot is missing title or phone number.');
+      return false;
+    }
+    setBusy(true);
+    const res = await upsertHelplineAdmin(
+      {
+        id: existing ? log.target_id : undefined,
+        title: String(snapshot.title),
+        title_bn: String(snapshot.title_bn ?? ''),
+        number: String(snapshot.number),
+        category: String(snapshot.category ?? 'labor_rights'),
+      },
+      { ...meta, actionOverride: 'helpline_restored', reason }
+    );
+    setBusy(false);
+    if (res.ok) {
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(isBn ? 'হেল্পলাইন রিস্টোর হয়েছে।' : 'Helpline restored.');
+      void loadData();
+      return true;
+    }
+    toast.error(res.message ?? 'Failed to restore helpline.');
+    return false;
   };
 
   return (
@@ -365,6 +454,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             title={`${isBn ? 'নোটিফিকেশন ইতিহাস' : 'Notification History'} (${notifications.length})`}
             icon={<Bell className="h-3.5 w-3.5" />}
             iconAccent="amber"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'notifications' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'অডিট লগ' : 'Audit Log'}</span>
+              </button>
+            }
           >
             <div className="mb-3.5 grid grid-cols-2 gap-2.5 max-w-md">
               <ModernSelect
@@ -501,6 +600,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             title={`${isBn ? 'CMS তালিকা' : 'CMS Items'} (${contents.length})`}
             icon={<FileText className="h-3.5 w-3.5" />}
             iconAccent="blue"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'contents' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            }
           >
             {contents.length === 0 ? (
               <AdminEmptyState icon={<FileText className="h-4 w-4" />} title={isBn ? 'কোনো CMS এন্ট্রি নেই' : 'No CMS entries yet'} description={isBn ? 'উপর থেকে নীতিমালা, FAQ বা সহায়তা কনটেন্ট তৈরি করুন।' : 'Create Privacy Policy, FAQ, Help, or bilingual announcement entries above.'} />
@@ -540,6 +649,15 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                       >
                         <Pencil className="h-3 w-3" />
                         <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'হিস্ট্রি' : 'Content history'}
+                        title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                        onClick={() => setHistoryMode({ kind: 'content', id: item.id, label: item.title_en })}
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      >
+                        <History className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
@@ -597,6 +715,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             title={`${isBn ? 'হেল্পলাইন তালিকা' : 'Helplines'} (${helplines.length})`}
             icon={<HelpCircle className="h-3.5 w-3.5" />}
             iconAccent="blue"
+            right={
+              <button
+                type="button"
+                onClick={() => setHistoryMode({ kind: 'helplines' })}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
+              </button>
+            }
           >
             {helplines.length === 0 ? (
               <AdminEmptyState icon={<HelpCircle className="h-4 w-4" />} title={isBn ? 'কোনো হেল্পলাইন নেই' : 'No helplines in database'} description={isBn ? 'উপর থেকে যাচাইকৃত সরকারি হেল্পলাইন যোগ করুন।' : 'Add verified Bangladesh worker helplines above.'} />
@@ -639,6 +767,15 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                       >
                         <Pencil className="h-3 w-3" />
                         <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isBn ? 'হিস্ট্রি' : 'Helpline history'}
+                        title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
+                        onClick={() => setHistoryMode({ kind: 'helpline', id: h.id, label: h.title })}
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      >
+                        <History className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
@@ -687,6 +824,33 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
         busy={busy}
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <AdminHistoryDrawer
+        open={Boolean(historyMode)}
+        onClose={() => setHistoryMode(null)}
+        title={
+          historyMode?.kind === 'notifications'
+            ? isBn ? 'নোটিফিকেশন অডিট লগ' : 'Notification Audit History'
+            : historyMode?.kind === 'content' || historyMode?.kind === 'helpline'
+              ? `${historyMode.label} — ${isBn ? 'হিস্ট্রি' : 'History'}`
+              : historyMode?.kind === 'contents'
+                ? isBn ? 'সব কনটেন্ট CMS ইতিহাস' : 'Content CMS Revision History'
+                : isBn ? 'সব হেল্পলাইন ইতিহাস' : 'Helplines Revision History'
+        }
+        targetTable={
+          historyMode?.kind === 'notifications'
+            ? 'public.notifications'
+            : historyMode?.kind === 'contents' || historyMode?.kind === 'content'
+              ? 'public.content_items'
+              : 'public.helplines'
+        }
+        targetId={historyMode && 'id' in historyMode ? historyMode.id : undefined}
+        canRestore={historyMode?.kind !== 'notifications' && canManageContent}
+        refreshKey={historyRefreshKey}
+        onRestoreSnapshot={
+          historyMode?.kind === 'notifications' ? undefined : handleRestoreFromHistory
+        }
       />
     </div>
   );
