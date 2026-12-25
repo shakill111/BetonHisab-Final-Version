@@ -72,7 +72,11 @@ export const FACTORY_SETTING_DEFAULTS: Record<AppSettingKey, Record<string, unkn
     enabled: false,
     max_frequency_per_day: 3,
     allowed_devices: ['mobile', 'tablet', 'desktop'],
+    allowed_slots: ['dashboard', 'history', 'payslip'],
+    rotation_mode: 'priority',
+    allow_dismiss: false,
     show_in_demo: false,
+    placement_meta: {},
   },
 };
 

@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { clearPublicPlatformConfigCache } from './platformConfigService';
+import { clearLiveAdsCache, clearPublicPlatformConfigCache } from './platformConfigService';
 import type {
   AdminAuditLog,
   AdminContextState,
@@ -1144,6 +1144,7 @@ export async function upsertAdAdmin(
   const { data, error } = await query;
   if (error) return mapError(error);
 
+  clearLiveAdsCache();
   await recordAdminAuditLog({
     action: meta.actionOverride || (item.id ? 'ad_updated' : 'ad_created'),
     targetTable: 'public.ads',
@@ -1155,6 +1156,69 @@ export async function upsertAdAdmin(
     adminRole: meta.adminRole,
   });
   return { ok: true, data: data as AdPlacement };
+}
+
+const ALLOWED_AD_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_AD_IMAGE_BYTES = 3 * 1024 * 1024;
+
+export async function uploadAdImageAdmin(file: File): Promise<AdminServiceResult<{ publicUrl: string; path: string }>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+
+  if (!ALLOWED_AD_IMAGE_TYPES.has(file.type)) {
+    return {
+      ok: false,
+      errorCode: 'VALIDATION_ERROR',
+      message: 'Only JPG, PNG, WebP, or GIF images are supported.',
+    };
+  }
+  if (file.size <= 0 || file.size > MAX_AD_IMAGE_BYTES) {
+    return {
+      ok: false,
+      errorCode: 'VALIDATION_ERROR',
+      message: 'Image size must be under 3 MB.',
+    };
+  }
+
+  const extMap: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+  };
+  const ext = extMap[file.type] ?? 'png';
+  const safeBase = file.name
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32) || 'banner';
+  const path = `banners/${Date.now()}-${safeBase}.${ext}`;
+
+  const { error } = await client.sb.storage
+    .from('ads')
+    .upload(path, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) return mapError(error);
+
+  const { data } = client.sb.storage.from('ads').getPublicUrl(path);
+  if (!data?.publicUrl) {
+    return {
+      ok: false,
+      errorCode: 'ERROR',
+      message: 'Uploaded image but could not generate its public URL.',
+    };
+  }
+  return { ok: true, data: { publicUrl: data.publicUrl, path } };
 }
 
 export async function deleteAdAdmin(
@@ -1170,6 +1234,7 @@ export async function deleteAdAdmin(
     .maybeSingle();
   const { error } = await client.sb.from('ads').delete().eq('id', id);
   if (error) return mapError(error);
+  clearLiveAdsCache();
   await recordAdminAuditLog({
     action: 'ad_deleted',
     targetTable: 'public.ads',

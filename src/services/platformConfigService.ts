@@ -1,11 +1,11 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { AdPlacement } from '../types/rmg';
+import {
+  type NormalizedAdsConfig,
+  normalizeAdsConfig,
+} from '../utils/adDeliveryHelpers';
 
-export interface PublicAdsConfig {
-  enabled: boolean;
-  max_frequency_per_day: number;
-  allowed_devices: string[];
-  show_in_demo: boolean;
-}
+export type PublicAdsConfig = NormalizedAdsConfig;
 
 export interface PublicMaintenanceConfig {
   enabled: boolean;
@@ -48,6 +48,10 @@ let cachedConfig: PublicPlatformConfig | null = null;
 let cachedAt = 0;
 let inflightPromise: Promise<PublicPlatformConfig | null> | null = null;
 
+let cachedLiveAds: AdPlacement[] | null = null;
+let cachedLiveAdsAt = 0;
+let inflightLiveAds: Promise<AdPlacement[] | null> | null = null;
+
 /**
  * Fetches public platform settings (is_public = true) from public.app_settings.
  * Strictly fail-open: returns null when Supabase is unconfigured, offline, or
@@ -88,12 +92,7 @@ export async function fetchPublicPlatformConfig(forceRefresh = false): Promise<P
         const val = row.value as Record<string, unknown> | null;
         if (!val || typeof val !== 'object') continue;
         if (row.setting_key === 'ads_config') {
-          result.ads_config = {
-            enabled: Boolean(val.enabled),
-            max_frequency_per_day: Number(val.max_frequency_per_day ?? 3),
-            allowed_devices: Array.isArray(val.allowed_devices) ? val.allowed_devices.map(String) : ['mobile', 'tablet', 'desktop'],
-            show_in_demo: Boolean(val.show_in_demo),
-          };
+          result.ads_config = normalizeAdsConfig(val);
         } else if (row.setting_key === 'maintenance') {
           result.maintenance = {
             enabled: Boolean(val.enabled),
@@ -141,4 +140,47 @@ export async function fetchPublicPlatformConfig(forceRefresh = false): Promise<P
 export function clearPublicPlatformConfigCache(): void {
   cachedConfig = null;
   cachedAt = 0;
+}
+
+export async function fetchLiveActiveAds(forceRefresh = false): Promise<AdPlacement[] | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
+
+  const now = Date.now();
+  if (!forceRefresh && cachedLiveAds !== null && now - cachedLiveAdsAt < CACHE_TTL_MS) {
+    return cachedLiveAds;
+  }
+
+  if (inflightLiveAds && !forceRefresh) {
+    return inflightLiveAds;
+  }
+
+  inflightLiveAds = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ads')
+        .select('id, title, description, image_url, target_url, placement, is_active, created_at')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error || !Array.isArray(data)) {
+        return null;
+      }
+
+      const rows = data as AdPlacement[];
+      cachedLiveAds = rows;
+      cachedLiveAdsAt = Date.now();
+      return rows;
+    } catch {
+      return null;
+    } finally {
+      inflightLiveAds = null;
+    }
+  })();
+
+  return inflightLiveAds;
+}
+
+export function clearLiveAdsCache(): void {
+  cachedLiveAds = null;
+  cachedLiveAdsAt = 0;
 }

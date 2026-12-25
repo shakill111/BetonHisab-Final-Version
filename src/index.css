@@ -887,6 +887,7 @@
 .admin-theme[data-admin-view="desktop"] .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .admin-theme[data-admin-view="desktop"] .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .admin-theme[data-admin-view="desktop"] .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.admin-theme[data-admin-view="desktop"] .md\:col-span-1 { grid-column: span 1 / span 1; }
 .admin-theme[data-admin-view="desktop"] .md\:col-span-2 { grid-column: span 2 / span 2; }
 .admin-theme[data-admin-view="desktop"] .md\:col-span-3 { grid-column: span 3 / span 3; }
 
@@ -928,6 +929,7 @@
 .admin-theme[data-admin-view="mobile"] .sm\:mx-6 { margin-inline: 1rem; }
 .admin-theme[data-admin-view="mobile"] .sm\:-mx-5 { margin-inline: -1rem; }
 .admin-theme[data-admin-view="mobile"] .sm\:col-span-2,
+.admin-theme[data-admin-view="mobile"] .md\:col-span-1,
 .admin-theme[data-admin-view="mobile"] .md\:col-span-2,
 .admin-theme[data-admin-view="mobile"] .md\:col-span-3,
 .admin-theme[data-admin-view="mobile"] .lg\:col-span-2,
