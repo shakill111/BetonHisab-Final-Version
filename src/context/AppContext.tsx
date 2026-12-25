@@ -158,7 +158,11 @@ import {
   hasUrlPasswordRecoverySignal,
   isDemoUserId,
   isSupabaseSameUser,
+  isTransientAuthError,
+  readNonSensitiveLanguage,
+  resolveHydratedLanguagePref,
   shouldClearOnSupabaseSignedOut,
+  shouldSkipDuplicateHydration,
   stripPasswordsFromAccount,
 } from '../utils/authSessionHelpers';
 import {
@@ -665,7 +669,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (autostart === '1' && !loaded.user && !hasUrlPasswordRecoverySignal(window.location.search, window.location.hash)) {
         return buildDemoSessionState(
           loaded,
-          'bn',
+          readNonSensitiveLanguage(window.localStorage) ?? 'bn',
           getCurrentMonthYear(),
           getTodayIsoDate()
         );
@@ -699,6 +703,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pendingProfileSyncUidRef = useRef<string | null>(null);
   const hydrationEpochRef = useRef<number>(0);
   const lastHydratedUidRef = useRef<string | null>(null);
+  const inFlightHydrationRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
+  const languageMutationSeqRef = useRef<number>(0);
 
   const notifyNetworkFailure = useCallback(() => {
     recordCloudFailure();
@@ -1030,9 +1036,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const language: LanguagePref = state.user?.language_pref ?? (i18n.language === 'en' ? 'en' : 'bn');
 
   useEffect(() => {
-    i18n.changeLanguage(language);
+    if (i18n.language !== language) {
+      i18n.changeLanguage(language);
+    }
     document.documentElement.lang = language;
-    writeNonSensitiveLanguage(language);
   }, [language, i18n]);
 
   // Persist ONLY under user-scoped cache key; never write private records or passwords into a shared key.
@@ -1056,11 +1063,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (active) {
         setAuthLoading(false);
       }
-    }, 8000);
+    }, 15000);
+    const deferredAuthTimers: number[] = [];
 
     const clearAuthenticatedState = (prevUid?: string | null) => {
       // Invalidate any in-flight hydration, queued profile writes, or retry requests from the previous session
       hydrationEpochRef.current += 1;
+      inFlightHydrationRef.current = null;
       profileWriteCoordinatorRef.current.invalidateAll();
       companyPersistenceCoordinatorRef.current.invalidateAll();
       profileMutationSeqRef.current += 1;
@@ -1087,7 +1096,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     };
 
-    const hydrateFromSession = async (
+    const runHydration = async (
       uid: string,
       email: string,
       userMetadata?: unknown,
@@ -1095,6 +1104,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ) => {
       const epoch = ++hydrationEpochRef.current;
       const startSeq = profileMutationSeqRef.current;
+      const startLangSeq = languageMutationSeqRef.current;
       const prevActiveUid = stateRef.current.user?.id;
       const isAccountSwitch = Boolean(prevActiveUid && prevActiveUid !== uid);
 
@@ -1342,6 +1352,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         lastHydratedUidRef.current = uid;
 
+        const prevSnapshot = stateRef.current;
+        const isSameUserForLang = isSupabaseSameUser(prevSnapshot.user?.id, prevSnapshot.profile?.id, uid);
+        const fallbackForLang = isSameUserForLang ? prevSnapshot : scopedCache;
+        const resolvedHydratedLang = resolveHydratedLanguagePref({
+          dbLanguage: userRow?.language_pref,
+          cachedLanguage: fallbackForLang?.user?.language_pref,
+          persistedPrefLanguage:
+            typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null,
+          fallbackLanguage: i18nConfig.language === 'en' ? 'en' : 'bn',
+          mutatedDuringFetch: languageMutationSeqRef.current !== startLangSeq,
+          currentLanguage:
+            prevSnapshot.user?.language_pref ?? (i18nConfig.language === 'en' ? 'en' : 'bn'),
+        });
+        writeNonSensitiveLanguage(resolvedHydratedLang);
+
         setState((prev) => {
           const dbPrefs = prefRow as {
             push_enabled?: boolean;
@@ -1468,10 +1493,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               id: uid,
               email,
               role: resolvedRole,
-              language_pref:
-                (userRow?.language_pref as LanguagePref) ??
-                fallbackUserState?.user?.language_pref ??
-                language,
+              language_pref: resolvedHydratedLang,
               ...(hydratedPublicId ? { public_id: hydratedPublicId } : {}),
             },
             hasCompletedProfile: hasProfile,
@@ -1598,15 +1620,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
+    const hydrateFromSession = (
+      uid: string,
+      email: string,
+      userMetadata?: unknown,
+      identities?: ReadonlyArray<{ provider?: string }> | null
+    ): Promise<void> => {
+      // Reuse in-flight hydration for the same user so overlapping mount/auth events never cancel each other.
+      if (inFlightHydrationRef.current && inFlightHydrationRef.current.uid === uid) {
+        return inFlightHydrationRef.current.promise;
+      }
+      const promise = runHydration(uid, email, userMetadata, identities).finally(() => {
+        if (inFlightHydrationRef.current?.promise === promise) {
+          inFlightHydrationRef.current = null;
+        }
+      });
+      inFlightHydrationRef.current = { uid, promise };
+      return promise;
+    };
+
     const bootstrapSession = async () => {
       try {
         const { data, error } = await sb.auth.getSession();
         if (error) {
-          // Never leave stale authenticated data visible on expired/invalid session error
-          if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
-            clearAuthenticatedState(stateRef.current.user?.id);
+          // Do not force-logout an already-hydrated session on transient network/server hiccups.
+          if (!isTransientAuthError(error) || !lastHydratedUidRef.current) {
+            if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+              clearAuthenticatedState(stateRef.current.user?.id);
+            }
+            setIsPasswordRecovery(false);
           }
-          setIsPasswordRecovery(false);
           notifyNetworkFailure();
           return;
         }
@@ -1618,6 +1661,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             sessionUser.user_metadata,
             sessionUser.identities
           );
+          // If an account switch replaced the hydration mid-flight, wait for the latest one before unlocking routes.
+          while (active && inFlightHydrationRef.current) {
+            await inFlightHydrationRef.current.promise;
+          }
         } else {
           if (
             typeof window !== 'undefined' &&
@@ -1629,9 +1676,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             clearAuthenticatedState(stateRef.current.user?.id);
           }
         }
-      } catch {
-        if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
-          clearAuthenticatedState(stateRef.current.user?.id);
+      } catch (err) {
+        if (!isTransientAuthError(err) || !lastHydratedUidRef.current) {
+          if (shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
+            clearAuthenticatedState(stateRef.current.user?.id);
+          }
         }
         notifyNetworkFailure();
       } finally {
@@ -1644,21 +1693,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     bootstrapSession();
 
-    const { data: authSub } = sb.auth.onAuthStateChange(async (event, session) => {
+    const { data: authSub } = sb.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordRecovery(true);
-        if (session?.user) {
-          await hydrateFromSession(
-            session.user.id,
-            session.user.email ?? '',
-            session.user.user_metadata,
-            session.user.identities
-          );
-        }
-        return;
-      }
 
       if (event === 'SIGNED_OUT') {
         if (!shouldClearOnSupabaseSignedOut(stateRef.current.user?.id)) {
@@ -1669,35 +1705,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      if (session?.user) {
-        // Avoid redundant full DB re-hydrations on routine token refreshes for the same user
-        if (
-          event === 'TOKEN_REFRESHED' &&
-          lastHydratedUidRef.current === session.user.id
-        ) {
-          setHasEmailIdentity(hasEmailPasswordIdentity(session.user.identities));
-          return;
-        }
-        if (
-          (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') &&
-          lastHydratedUidRef.current === session.user.id &&
-          stateRef.current.user?.id === session.user.id
-        ) {
-          setHasEmailIdentity(hasEmailPasswordIdentity(session.user.identities));
-          return;
-        }
-        await hydrateFromSession(
-          session.user.id,
-          session.user.email ?? '',
-          session.user.user_metadata,
-          session.user.identities
-        );
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
       }
+
+      const sessionUser = session?.user;
+      if (!sessionUser) return;
+
+      // Defer async Supabase queries outside the auth callback to avoid v2 auth lock deadlocks.
+      const timerId = window.setTimeout(() => {
+        if (!active) return;
+        const idx = deferredAuthTimers.indexOf(timerId);
+        if (idx >= 0) deferredAuthTimers.splice(idx, 1);
+
+        if (event === 'PASSWORD_RECOVERY') {
+          void hydrateFromSession(
+            sessionUser.id,
+            sessionUser.email ?? '',
+            sessionUser.user_metadata,
+            sessionUser.identities
+          );
+          return;
+        }
+
+        const shouldSkip = shouldSkipDuplicateHydration({
+          event,
+          sessionUid: sessionUser.id,
+          lastHydratedUid: lastHydratedUidRef.current,
+          currentUserId: stateRef.current.user?.id,
+          inFlightUid: inFlightHydrationRef.current?.uid ?? null,
+        });
+
+        if (shouldSkip) {
+          setHasEmailIdentity(hasEmailPasswordIdentity(sessionUser.identities));
+          if (
+            event === 'USER_UPDATED' &&
+            sessionUser.email &&
+            stateRef.current.user?.id === sessionUser.id &&
+            stateRef.current.user.email !== sessionUser.email
+          ) {
+            setState((prev) =>
+              prev.user && prev.user.id === sessionUser.id
+                ? { ...prev, user: { ...prev.user, email: sessionUser.email! } }
+                : prev
+            );
+          }
+          return;
+        }
+
+        void hydrateFromSession(
+          sessionUser.id,
+          sessionUser.email ?? '',
+          sessionUser.user_metadata,
+          sessionUser.identities
+        );
+      }, 0);
+      deferredAuthTimers.push(timerId);
     });
 
     return () => {
       active = false;
       window.clearTimeout(safetyTimer);
+      for (const timerId of deferredAuthTimers) {
+        window.clearTimeout(timerId);
+      }
       authSub.subscription.unsubscribe();
     };
   }, [notifyNetworkFailure]);
@@ -1761,9 +1832,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const uid = data.user.id;
         const meta = parseProfileMeta(data.user.user_metadata);
 
+        const signInStartLangSeq = languageMutationSeqRef.current;
         const [{ data: userRow, error: userErr }, { data: prof, error: profErr }] =
           await Promise.all([
-            supabase.from('users').select('role, is_banned, public_id').eq('id', uid).maybeSingle(),
+            supabase.from('users').select('role, is_banned, language_pref, public_id').eq('id', uid).maybeSingle(),
             supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
           ]);
 
@@ -1806,7 +1878,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         profileMutationSeqRef.current += 1;
         setIsPasswordRecovery(false);
         setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
-        lastHydratedUidRef.current = null;
+        if (inFlightHydrationRef.current?.uid !== uid) {
+          lastHydratedUidRef.current = null;
+        }
 
         let resolvedSignInRole: UserRole =
           (userRow as { role?: string } | null)?.role === 'admin' ? 'admin' : 'worker';
@@ -1824,6 +1898,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             // Migration 018 RPC optional fallback
           }
         }
+
+        const resolvedSignInLanguage = resolveHydratedLanguagePref({
+          dbLanguage: (userRow as { language_pref?: unknown } | null)?.language_pref,
+          cachedLanguage: stateRef.current.user?.id === uid ? stateRef.current.user.language_pref : null,
+          persistedPrefLanguage:
+            typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null,
+          fallbackLanguage: language,
+          mutatedDuringFetch: languageMutationSeqRef.current !== signInStartLangSeq,
+          currentLanguage: i18nConfig.language === 'en' ? 'en' : 'bn',
+        });
+        writeNonSensitiveLanguage(resolvedSignInLanguage);
 
         setState((prev) => {
           const isSameUser = isSupabaseSameUser(prev.user?.id, prev.profile?.id, uid);
@@ -1853,7 +1938,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               id: uid,
               email: cleanEmail,
               role: resolvedSignInRole,
-              language_pref: language,
+              language_pref: resolvedSignInLanguage,
               ...(signInPublicId ? { public_id: signInPublicId } : {}),
             },
             hasCompletedProfile: hasProfile,
@@ -2112,10 +2197,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setLanguage = useCallback(
     (lang: LanguagePref) => {
+      languageMutationSeqRef.current += 1;
       i18n.changeLanguage(lang);
       document.documentElement.lang = lang;
       writeNonSensitiveLanguage(lang);
-      const uid = state.user?.id;
+      const uid = stateRef.current.user?.id;
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
         supabase
           .from('users')
@@ -2130,7 +2216,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         user: prev.user ? { ...prev.user, language_pref: lang } : prev.user,
       }));
     },
-    [i18n, notifyNetworkFailure, state.user?.id]
+    [i18n, notifyNetworkFailure]
   );
 
   const createSupabasePersistenceClient = useCallback((): ProfilePersistenceClient | null => {

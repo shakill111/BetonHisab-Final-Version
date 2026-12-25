@@ -13,8 +13,13 @@ import {
   hasUrlPasswordRecoverySignal,
   isDemoUserId,
   isSupabaseSameUser,
+  isTransientAuthError,
+  normalizeLanguagePref,
+  readNonSensitiveLanguage,
+  resolveHydratedLanguagePref,
   sanitizeAndMigrateLegacyState,
   shouldClearOnSupabaseSignedOut,
+  shouldSkipDuplicateHydration,
 } from './authSessionHelpers';
 
 test('default persisted state contains no hardcoded plaintext password or demo credentials', () => {
@@ -360,4 +365,156 @@ test('shouldClearOnSupabaseSignedOut protects active Demo Worker session and cle
   assert.equal(shouldClearOnSupabaseSignedOut('11111111-1111-4111-8111-111111111111'), true);
   assert.equal(shouldClearOnSupabaseSignedOut('worker-corrupted-id'), true);
   assert.equal(shouldClearOnSupabaseSignedOut(null), true);
+});
+
+test('readNonSensitiveLanguage restores persisted en/bn and ignores corrupt or invalid values', () => {
+  const mkStorage = (value: string | null, shouldThrow = false) => ({
+    getItem: () => {
+      if (shouldThrow) throw new Error('blocked');
+      return value;
+    },
+  });
+
+  assert.equal(readNonSensitiveLanguage(mkStorage(JSON.stringify({ language: 'en' }))), 'en');
+  assert.equal(readNonSensitiveLanguage(mkStorage(JSON.stringify({ language: 'bn' }))), 'bn');
+  assert.equal(readNonSensitiveLanguage(mkStorage(JSON.stringify({ language: 'fr' }))), null);
+  assert.equal(readNonSensitiveLanguage(mkStorage('{bad json')), null);
+  assert.equal(readNonSensitiveLanguage(mkStorage(null)), null);
+  assert.equal(readNonSensitiveLanguage(mkStorage(null, true)), null);
+  assert.equal(readNonSensitiveLanguage(null), null);
+  assert.equal(normalizeLanguagePref('en'), 'en');
+  assert.equal(normalizeLanguagePref('de'), null);
+});
+
+test('resolveHydratedLanguagePref preserves explicit user toggle during in-flight hydration', () => {
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'bn',
+      cachedLanguage: 'bn',
+      persistedPrefLanguage: 'bn',
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: true,
+      currentLanguage: 'en',
+    }),
+    'en'
+  );
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'en',
+      cachedLanguage: 'bn',
+      persistedPrefLanguage: 'bn',
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'bn',
+    }),
+    'en'
+  );
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: null,
+      cachedLanguage: 'en',
+      persistedPrefLanguage: 'bn',
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'bn',
+    }),
+    'en'
+  );
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'invalid',
+      cachedLanguage: null,
+      persistedPrefLanguage: 'en',
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'bn',
+    }),
+    'en'
+  );
+});
+
+test('shouldSkipDuplicateHydration blocks overlapping same-user hydrations and permits real account switches', () => {
+  const userA = '11111111-1111-4111-8111-111111111111';
+  const userB = '22222222-2222-4222-8222-222222222222';
+
+  // Overlapping INITIAL_SESSION while bootstrapSession is already hydrating userA
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'INITIAL_SESSION',
+      sessionUid: userA,
+      lastHydratedUid: null,
+      currentUserId: null,
+      inFlightUid: userA,
+    }),
+    true
+  );
+
+  // Overlapping SIGNED_IN while userA is already hydrated
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'SIGNED_IN',
+      sessionUid: userA,
+      lastHydratedUid: userA,
+      currentUserId: userA,
+      inFlightUid: null,
+    }),
+    true
+  );
+
+  // Routine USER_UPDATED after profile metadata sync for already-hydrated userA
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'USER_UPDATED',
+      sessionUid: userA,
+      lastHydratedUid: userA,
+      currentUserId: userA,
+      inFlightUid: null,
+    }),
+    true
+  );
+
+  // Routine TOKEN_REFRESHED for already-hydrated userA
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'TOKEN_REFRESHED',
+      sessionUid: userA,
+      lastHydratedUid: userA,
+      currentUserId: userA,
+      inFlightUid: null,
+    }),
+    true
+  );
+
+  // Account switch from userA -> userB MUST hydrate
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'SIGNED_IN',
+      sessionUid: userB,
+      lastHydratedUid: userA,
+      currentUserId: userA,
+      inFlightUid: userA,
+    }),
+    false
+  );
+
+  // Cold start with no in-flight hydration MUST hydrate
+  assert.equal(
+    shouldSkipDuplicateHydration({
+      event: 'INITIAL_SESSION',
+      sessionUid: userA,
+      lastHydratedUid: null,
+      currentUserId: null,
+      inFlightUid: null,
+    }),
+    false
+  );
+});
+
+test('isTransientAuthError separates network/server failures from revoked/invalid credentials', () => {
+  assert.equal(isTransientAuthError(new Error('Failed to fetch')), true);
+  assert.equal(isTransientAuthError({ message: 'Request timed out', status: 408 }), true);
+  assert.equal(isTransientAuthError({ message: 'Service unavailable', status: 503 }), true);
+  assert.equal(isTransientAuthError({ message: 'Invalid Refresh Token', status: 400 }), false);
+  assert.equal(isTransientAuthError({ message: 'JWT expired', status: 401 }), false);
+  assert.equal(isTransientAuthError(null), false);
 });

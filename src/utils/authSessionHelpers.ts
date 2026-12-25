@@ -901,3 +901,112 @@ export function shouldClearOnSupabaseSignedOut(userId: string | null | undefined
 export function isValidAuthenticatedUuid(userId: string | null | undefined): userId is string {
   return Boolean(userId && isUuid(userId));
 }
+
+export function normalizeLanguagePref(value: unknown): LanguagePref | null {
+  return value === 'bn' || value === 'en' ? value : null;
+}
+
+/**
+ * Safely reads the persisted non-sensitive UI language preference.
+ * Returns null if missing, malformed, or storage is inaccessible.
+ */
+export function readNonSensitiveLanguage(
+  storage: Pick<StorageLike, 'getItem'> | null | undefined
+): LanguagePref | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(NON_SENSITIVE_PREFS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { language?: unknown } | null;
+    return normalizeLanguagePref(parsed?.language);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves the authoritative UI language after session hydration without
+ * clobbering an explicit toggle made by the user while hydration was in flight.
+ */
+export function resolveHydratedLanguagePref(params: {
+  dbLanguage: unknown;
+  cachedLanguage: unknown;
+  persistedPrefLanguage?: unknown;
+  fallbackLanguage: LanguagePref;
+  mutatedDuringFetch: boolean;
+  currentLanguage: LanguagePref;
+}): LanguagePref {
+  if (params.mutatedDuringFetch) {
+    return params.currentLanguage;
+  }
+  return (
+    normalizeLanguagePref(params.dbLanguage) ??
+    normalizeLanguagePref(params.cachedLanguage) ??
+    normalizeLanguagePref(params.persistedPrefLanguage) ??
+    params.fallbackLanguage
+  );
+}
+
+/**
+ * Prevents duplicate full DB hydrations when Supabase emits overlapping
+ * INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, or USER_UPDATED events
+ * for the same authenticated user.
+ */
+export function shouldSkipDuplicateHydration(params: {
+  event: string;
+  sessionUid: string;
+  lastHydratedUid: string | null;
+  currentUserId: string | null | undefined;
+  inFlightUid: string | null;
+}): boolean {
+  if (!params.sessionUid) return true;
+
+  // Never cancel an already-running hydration for the exact same user.
+  if (params.inFlightUid === params.sessionUid) {
+    return true;
+  }
+
+  if (
+    params.event === 'TOKEN_REFRESHED' &&
+    params.lastHydratedUid === params.sessionUid
+  ) {
+    return true;
+  }
+
+  if (
+    (params.event === 'INITIAL_SESSION' ||
+      params.event === 'SIGNED_IN' ||
+      params.event === 'USER_UPDATED') &&
+    params.lastHydratedUid === params.sessionUid &&
+    params.currentUserId === params.sessionUid
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Distinguishes transient network/server outages from genuine invalid/revoked
+ * auth sessions so flaky mobile connections do not force-logout active users.
+ */
+export function isTransientAuthError(error: unknown): boolean {
+  if (!error) return false;
+  const msg =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message ?? '')
+        : String(error);
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error
+      ? Number((error as { status?: unknown }).status)
+      : NaN;
+  if (status === 0 || status === 408 || status === 429 || status >= 500) {
+    return true;
+  }
+  return /failed to fetch|networkerror|network request failed|load failed|timeout|timed out|abort|err_internet_disconnected|retryable/i.test(
+    msg
+  );
+}
+

@@ -1,13 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { AdminContextState, AdminRole } from '../types/admin';
 import { hasAdminPermission, type AdminPermission } from '../services/adminAuthHelpers';
 import { fetchMyAdminContext, recordAdminAuditLog } from '../services/adminService';
+import { isTransientAuthError } from '../utils/authSessionHelpers';
 
 interface AdminAuthContextValue extends AdminContextState {
   loading: boolean;
   error: string | null;
-  refreshAdminContext: () => Promise<AdminContextState>;
+  refreshAdminContext: (options?: { silent?: boolean }) => Promise<AdminContextState>;
   can: (permission: AdminPermission) => boolean;
   signOutAdmin: () => Promise<void>;
   signOutOtherSessions: () => Promise<{ ok: boolean; error?: string }>;
@@ -30,37 +31,62 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [state, setState] = useState<AdminContextState>(DEFAULT_STATE);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const stateRef = useRef<AdminContextState>(state);
+  stateRef.current = state;
 
-  const refreshAdminContext = useCallback(async (): Promise<AdminContextState> => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchMyAdminContext();
-      if (res.ok && res.data) {
-        setState(res.data);
-        return res.data;
+  const refreshAdminContext = useCallback(
+    async (options?: { silent?: boolean }): Promise<AdminContextState> => {
+      const silent = Boolean(options?.silent);
+      if (!silent) {
+        setLoading(true);
       }
-      setState(DEFAULT_STATE);
-      if (res.errorCode !== 'NOT_CONFIGURED') {
-        setError(res.message ?? 'Unable to verify admin authorization.');
+      setError(null);
+      try {
+        const res = await fetchMyAdminContext();
+        if (res.ok && res.data) {
+          setState(res.data);
+          return res.data;
+        }
+        // Keep currently verified admin active during silent background refreshes on transient outages.
+        if (
+          silent &&
+          stateRef.current.isAdmin &&
+          res.errorCode !== 'UNAUTHORIZED' &&
+          isTransientAuthError(res.message)
+        ) {
+          setError(res.message ?? 'Unable to refresh admin authorization.');
+          return stateRef.current;
+        }
+        setState(DEFAULT_STATE);
+        if (res.errorCode !== 'NOT_CONFIGURED') {
+          setError(res.message ?? 'Unable to verify admin authorization.');
+        }
+        return DEFAULT_STATE;
+      } catch (err) {
+        if (silent && stateRef.current.isAdmin && isTransientAuthError(err)) {
+          setError(err instanceof Error ? err.message : 'Unable to refresh admin authorization.');
+          return stateRef.current;
+        }
+        setState(DEFAULT_STATE);
+        setError(err instanceof Error ? err.message : 'Unable to verify admin authorization.');
+        return DEFAULT_STATE;
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
       }
-      return DEFAULT_STATE;
-    } catch (err) {
-      setState(DEFAULT_STATE);
-      setError(err instanceof Error ? err.message : 'Unable to verify admin authorization.');
-      return DEFAULT_STATE;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     let active = true;
+    const deferredTimers: number[] = [];
     void refreshAdminContext();
 
     if (!isSupabaseConfigured || !supabase) return;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'SIGNED_OUT') {
         setState(DEFAULT_STATE);
@@ -68,12 +94,27 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        void refreshAdminContext();
+        const sameVerifiedUser =
+          Boolean(session?.user?.id) && stateRef.current.userId === session?.user?.id;
+        const shouldSilent =
+          sameVerifiedUser &&
+          (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'SIGNED_IN');
+        // Defer async Supabase check outside the auth callback to avoid lock deadlocks.
+        const timerId = window.setTimeout(() => {
+          if (!active) return;
+          const idx = deferredTimers.indexOf(timerId);
+          if (idx >= 0) deferredTimers.splice(idx, 1);
+          void refreshAdminContext({ silent: shouldSilent });
+        }, 0);
+        deferredTimers.push(timerId);
       }
     });
 
     return () => {
       active = false;
+      for (const timerId of deferredTimers) {
+        window.clearTimeout(timerId);
+      }
       subscription.subscription.unsubscribe();
     };
   }, [refreshAdminContext]);

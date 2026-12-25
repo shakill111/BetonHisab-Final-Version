@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="bn" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -34,6 +34,16 @@
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', isDark ? '#090D0A' : '#F7F9F4');
+          var rawPrefs = localStorage.getItem('betonhisab_prefs_v1');
+          var savedLang = 'bn';
+          if (rawPrefs) {
+            var parsedPrefs = JSON.parse(rawPrefs);
+            if (parsedPrefs && (parsedPrefs.language === 'en' || parsedPrefs.language === 'bn')) {
+              savedLang = parsedPrefs.language;
+            }
+          }
+          root.lang = savedLang;
+          window.__bhInitialLang = savedLang;
         } catch (e) {}
         try {
           window.__pwaInstallPrompt = null;
@@ -168,7 +178,17 @@
         <div class="bh-boot-track" aria-hidden="true">
           <div class="bh-boot-beam"></div>
         </div>
-        <p class="bh-boot-status">Verifying secure session...</p>
+        <p class="bh-boot-status" id="bh-boot-status">নিরাপদ সেশন যাচাই করা হচ্ছে...</p>
+        <script>
+          (function () {
+            try {
+              var el = document.getElementById('bh-boot-status');
+              if (el && window.__bhInitialLang === 'en') {
+                el.textContent = 'Verifying secure session...';
+              }
+            } catch (e) {}
+          })();
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
