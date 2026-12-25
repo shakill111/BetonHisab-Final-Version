@@ -227,6 +227,7 @@ export const AdminShell: React.FC = () => {
       if (originalContent) {
         meta.setAttribute('content', originalContent);
         meta.removeAttribute('data-bh-orig-viewport');
+        window.scrollTo({ left: 0 });
       }
     };
   }, []);
@@ -411,7 +412,11 @@ export const AdminShell: React.FC = () => {
     <div
       data-admin-view={adminViewAttr}
       className={`admin-theme min-h-screen flex bg-[#09090B] text-[#F4F4F5] ${
-        useForcedDesktopCanvas ? 'w-[1280px]' : useMobilePreviewFrame ? 'w-full max-w-[430px] mx-auto border-x border-[#232329] overflow-x-hidden' : 'overflow-x-hidden'
+        useForcedDesktopCanvas
+          ? 'min-h-dvh w-[1280px]'
+          : useMobilePreviewFrame
+            ? 'w-full max-w-[430px] mx-auto border-x border-[#232329] overflow-x-clip'
+            : 'overflow-x-clip'
       }`}
     >
       {/* Desktop Fixed Sidebar */}
@@ -419,7 +424,9 @@ export const AdminShell: React.FC = () => {
         className={
           useMobileShellLayout
             ? 'hidden'
-            : `block w-60 shrink-0 sticky top-0 ${useForcedDesktopCanvas ? 'h-dvh' : 'h-screen'}`
+            : useForcedDesktopCanvas
+              ? 'block w-60 shrink-0 sticky top-0 h-dvh z-30'
+              : 'block w-60 shrink-0 fixed inset-y-0 left-0 z-30'
         }
       >
         {SidebarContent}
@@ -450,7 +457,11 @@ export const AdminShell: React.FC = () => {
       </AnimatePresence>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div
+        className={`flex-1 min-w-0 flex flex-col ${
+          !useMobileShellLayout && !useForcedDesktopCanvas ? 'ml-60' : ''
+        }`}
+      >
         {/* Clean Single-Row Top Header */}
         <header
           className={`sticky top-0 z-30 h-14 flex items-center justify-between border-b border-[#232329] bg-[#09090B]/90 backdrop-blur-md ${
