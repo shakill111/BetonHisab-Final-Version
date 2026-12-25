@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -18,12 +18,14 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  Monitor,
   Palette,
   Search,
   Settings,
   Shield,
   ShieldAlert,
   SlidersHorizontal,
+  Smartphone,
   ToggleLeft,
   UserCheck,
   UserCog,
@@ -133,6 +135,31 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+const ADMIN_DESKTOP_MODE_STORAGE_KEY = 'betonhisab_admin_desktop_mode_v1';
+const DESKTOP_VIEWPORT_CONTENT = 'width=1280, viewport-fit=cover';
+const FALLBACK_MOBILE_VIEWPORT_CONTENT = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+const DESKTOP_BREAKPOINT_PX = 1024;
+
+function readStoredDesktopMode(): boolean {
+  try {
+    return window.localStorage.getItem(ADMIN_DESKTOP_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredDesktopMode(enabled: boolean): void {
+  try {
+    if (enabled) {
+      window.localStorage.setItem(ADMIN_DESKTOP_MODE_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(ADMIN_DESKTOP_MODE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage failures (e.g. private browsing restrictions).
+  }
+}
+
 export const AdminShell: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -142,6 +169,103 @@ export const AdminShell: React.FC = () => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
+  const [forcedDesktopMode, setForcedDesktopMode] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? readStoredDesktopMode() : false
+  );
+  const [mobilePreviewOnDesktop, setMobilePreviewOnDesktop] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : DESKTOP_BREAKPOINT_PX
+  );
+
+  // Track live viewport width for responsive vs forced-desktop layout handling.
+  useEffect(() => {
+    const syncWidth = () => setViewportWidth(window.innerWidth);
+    syncWidth();
+    window.addEventListener('resize', syncWidth);
+    window.addEventListener('orientationchange', syncWidth);
+    return () => {
+      window.removeEventListener('resize', syncWidth);
+      window.removeEventListener('orientationchange', syncWidth);
+    };
+  }, []);
+
+  // Update <meta name="viewport"> when forced desktop mode is active on mobile browsers,
+  // and always restore the original content when toggling off or leaving /admin.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    if (!meta) return;
+
+    const originalContent = meta.getAttribute('data-bh-orig-viewport') ?? meta.getAttribute('content') ?? FALLBACK_MOBILE_VIEWPORT_CONTENT;
+    if (!meta.hasAttribute('data-bh-orig-viewport')) {
+      meta.setAttribute('data-bh-orig-viewport', originalContent);
+    }
+
+    if (forcedDesktopMode) {
+      meta.setAttribute('content', DESKTOP_VIEWPORT_CONTENT);
+    } else {
+      meta.setAttribute('content', originalContent);
+    }
+
+    const rafId = window.requestAnimationFrame(() => setViewportWidth(window.innerWidth));
+    const timerId = window.setTimeout(() => setViewportWidth(window.innerWidth), 120);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [forcedDesktopMode]);
+
+  // Restore original viewport meta on unmount (navigating outside /admin).
+  useEffect(() => {
+    return () => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (!meta) return;
+      const originalContent = meta.getAttribute('data-bh-orig-viewport');
+      if (originalContent) {
+        meta.setAttribute('content', originalContent);
+        meta.removeAttribute('data-bh-orig-viewport');
+      }
+    };
+  }, []);
+
+  const isNarrowViewport = viewportWidth < DESKTOP_BREAKPOINT_PX;
+  const isDesktopView = forcedDesktopMode ? true : !isNarrowViewport && !mobilePreviewOnDesktop;
+  const useForcedDesktopCanvas = forcedDesktopMode && isNarrowViewport;
+  const useMobilePreviewFrame = !forcedDesktopMode && !isNarrowViewport && mobilePreviewOnDesktop;
+  const useMobileShellLayout = !isDesktopView;
+
+  const adminViewAttr: 'desktop' | 'mobile' | undefined = useForcedDesktopCanvas
+    ? 'desktop'
+    : useMobilePreviewFrame
+      ? 'mobile'
+      : undefined;
+
+  const handleToggleViewMode = () => {
+    if (isDesktopView) {
+      // Currently in desktop view → switch to mobile view.
+      if (forcedDesktopMode) {
+        // Exiting forced desktop mode (real mobile or narrow iframe/WebView):
+        // restore original viewport meta without triggering desktop mobile-preview frame.
+        setForcedDesktopMode(false);
+        writeStoredDesktopMode(false);
+        setMobilePreviewOnDesktop(false);
+      } else if (!isNarrowViewport) {
+        // Real desktop viewport: enable session-only mobile preview.
+        setMobilePreviewOnDesktop(true);
+      }
+    } else {
+      // Currently in mobile view → switch to desktop view.
+      setMobileOpen(false);
+      if (mobilePreviewOnDesktop) {
+        // Returning from desktop's mobile preview back to native desktop.
+        setMobilePreviewOnDesktop(false);
+      } else {
+        // Entering forced desktop mode from a real mobile or narrow viewport.
+        setForcedDesktopMode(true);
+        writeStoredDesktopMode(true);
+      }
+    }
+  };
 
   const filteredGroups = useMemo(() => {
     const q = navSearch.trim().toLowerCase();
@@ -193,7 +317,7 @@ export const AdminShell: React.FC = () => {
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label={isBn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-          className="lg:hidden rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]"
+          className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]`}
         >
           <X className="h-4 w-4" />
         </button>
@@ -280,17 +404,28 @@ export const AdminShell: React.FC = () => {
     </div>
   );
 
-  return (
-    <div className="admin-theme min-h-screen flex bg-[#09090B] text-[#F4F4F5] overflow-x-hidden">
+  const shellElement = (
+    <div
+      data-admin-view={adminViewAttr}
+      className={`admin-theme min-h-screen flex bg-[#09090B] text-[#F4F4F5] ${
+        useForcedDesktopCanvas ? 'w-[1280px]' : useMobilePreviewFrame ? 'w-full max-w-[430px] mx-auto border-x border-[#232329] overflow-x-hidden' : 'overflow-x-hidden'
+      }`}
+    >
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block lg:w-60 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
+      <aside
+        className={
+          useMobileShellLayout
+            ? 'hidden'
+            : 'block w-60 shrink-0 sticky top-0 h-screen'
+        }
+      >
         {SidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
       <AnimatePresence>
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
+        {mobileOpen && useMobileShellLayout && (
+          <div className="fixed inset-0 z-50 flex">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -314,13 +449,17 @@ export const AdminShell: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Single-Row Top Header */}
-        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-[#232329] bg-[#09090B]/90 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header
+          className={`sticky top-0 z-30 h-14 flex items-center justify-between border-b border-[#232329] bg-[#09090B]/90 backdrop-blur-md ${
+            useMobileShellLayout ? 'px-3 gap-2' : 'px-6 gap-4'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={isBn ? 'মেনু খুলুন' : 'Open menu'}
-              className="lg:hidden rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0"
+              className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#141418] hover:text-[#F4F4F5] shrink-0`}
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
@@ -330,17 +469,68 @@ export const AdminShell: React.FC = () => {
                   className: 'h-3.5 w-3.5',
                 })}
               </span>
-              <span className="hidden sm:inline text-[#71717A] truncate">{currentBreadcrumb.group}</span>
-              <span className="hidden sm:inline text-[#32323B]">/</span>
+              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#71717A] truncate`}>
+                {currentBreadcrumb.group}
+              </span>
+              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#32323B]`}>/</span>
               <span className="font-medium text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleViewMode}
+              aria-pressed={isDesktopView}
+              aria-label={
+                isDesktopView
+                  ? isBn
+                    ? 'মোবাইল ভিউয়ে পরিবর্তন করুন'
+                    : 'Switch to mobile view'
+                  : isBn
+                    ? 'ডেস্কটপ ভিউয়ে পরিবর্তন করুন'
+                    : 'Switch to desktop view'
+              }
+              title={
+                isDesktopView
+                  ? isBn
+                    ? 'মোবাইল ভিউয়ে ফিরুন'
+                    : 'Switch to mobile view'
+                  : isBn
+                    ? 'ডেস্কটপ ভিউ চালু করুন'
+                    : 'Switch to desktop view'
+              }
+              className={`btn-sm px-2.5 sm:px-3 rounded-[var(--admin-radius-control)] border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                isDesktopView
+                  ? 'border-[#E5484D]/45 bg-[#E5484D]/[0.12] text-[#F4F4F5] hover:border-[#E5484D]/70 hover:bg-[#E5484D]/[0.18]'
+                  : 'border-[#232329] bg-[#141418] text-[#F4F4F5] hover:border-[#32323B] hover:bg-[#1A1A20]'
+              }`}
+            >
+              {isDesktopView ? (
+                <Monitor className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
+              ) : (
+                <Smartphone className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" aria-hidden="true" />
+              )}
+              <motion.span
+                key={isDesktopView ? 'desktop' : 'mobile'}
+                initial={{ opacity: 0, y: -2 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.07 }}
+                className="inline-block"
+              >
+                {isDesktopView
+                  ? isBn
+                    ? 'ডেস্কটপ'
+                    : 'Desktop'
+                  : isBn
+                    ? 'মোবাইল'
+                    : 'Mobile'}
+              </motion.span>
+            </button>
             <LanguageToggle />
             <Link
               to="/admin/account/profile"
-              className="hidden sm:flex items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors"
+              className={`${useMobileShellLayout ? 'hidden' : 'flex'} items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-2.5 py-1 hover:border-[#32323B] transition-colors`}
             >
               <Shield className="h-3.5 w-3.5 shrink-0 text-[#E5484D]" aria-hidden="true" />
               <span className="text-xs font-medium text-[#F4F4F5] max-w-[160px] truncate">{email}</span>
@@ -373,4 +563,31 @@ export const AdminShell: React.FC = () => {
       </div>
     </div>
   );
+
+  if (useForcedDesktopCanvas) {
+    return (
+      <div className="admin-theme min-h-screen w-full overflow-x-auto admin-scroll-area bg-[#09090B]">
+        {shellElement}
+        <button
+          type="button"
+          onClick={handleToggleViewMode}
+          aria-label={isBn ? 'মোবাইল ভিউয়ে ফিরুন' : 'Return to mobile view'}
+          className="fixed bottom-4 right-4 z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#141418]/95 backdrop-blur-md text-[#F4F4F5] hover:border-[#E5484D]/75 hover:bg-[#1A1A20] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+        >
+          <Smartphone className="w-3.5 h-3.5 text-[#E5484D] shrink-0" aria-hidden="true" />
+          <span>{isBn ? 'মোবাইল ভিউ' : 'Mobile View'}</span>
+        </button>
+      </div>
+    );
+  }
+
+  if (useMobilePreviewFrame) {
+    return (
+      <div className="min-h-screen w-full bg-[#050507]">
+        {shellElement}
+      </div>
+    );
+  }
+
+  return shellElement;
 };
