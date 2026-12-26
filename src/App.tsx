@@ -100,6 +100,9 @@ const SalaryPage = lazy(() =>
 const SupportCenterPage = lazy(() =>
   import('./pages/SupportCenterPage').then((m) => ({ default: m.SupportCenterPage }))
 );
+const WorkerToolsPage = lazy(() =>
+  import('./pages/WorkerToolsPage').then((m) => ({ default: m.WorkerToolsPage }))
+);
 
 const AdminDashboardPage = lazy(() =>
   import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
@@ -299,6 +302,11 @@ export default function App() {
                           <Route path="/support" element={<SupportCenterPage />} />
                           <Route path="/feedback" element={<Navigate to="/support?tab=feedback" replace />} />
                           <Route path="/bug-report" element={<Navigate to="/support?tab=bug_report" replace />} />
+                          <Route path="/tools" element={<WorkerToolsPage defaultTab="loans" />} />
+                          <Route path="/vault" element={<Navigate to="/tools?tab=vault" replace />} />
+                          <Route path="/disputes" element={<Navigate to="/tools?tab=disputes" replace />} />
+                          <Route path="/loans" element={<Navigate to="/tools?tab=loans" replace />} />
+                          <Route path="/milestones" element={<Navigate to="/tools?tab=milestones" replace />} />
                         </Route>
                       </Route>
                     </Route>

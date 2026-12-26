@@ -133,6 +133,11 @@ import {
 } from '../utils/attendancePersistenceCoordinator';
 import { recordCloudFailure } from '../utils/pwaLifecycle';
 import {
+  enqueueOfflineSyncOp,
+  isLikelyNetworkError,
+} from '../utils/offlineSyncQueue';
+import { replayOfflineSyncQueue } from '../services/offlineSyncService';
+import {
   type CompanyCloudClient,
   type CompanyWithProvenance,
   createCompanyPersistenceCoordinator,
@@ -2836,47 +2841,99 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const resolvedDutyType: AttendanceDutyType =
         params.status === 'holiday_duty' ? 'holiday_duty' : 'normal';
 
+      const attPayload = {
+        user_id: userId,
+        date: params.date,
+        status: params.status,
+        note: preservedNote,
+        is_holiday_adjustment: isHolidayAdj,
+        duty_type: resolvedDutyType,
+        alternative_holiday_date: null,
+        holiday_reason: '',
+      };
+
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        const { error: attErr } = await supabase.from('attendance').upsert(
-          {
-            user_id: userId,
-            date: params.date,
-            status: params.status,
-            note: preservedNote,
-            is_holiday_adjustment: isHolidayAdj,
-            duty_type: resolvedDutyType,
-            alternative_holiday_date: null,
-            holiday_reason: '',
-          },
-          { onConflict: 'user_id,date' }
-        );
-        let finalAttErr = attErr;
-        if (attErr && /column|schema cache/i.test(attErr.message)) {
-          const fallbackRes = await supabase.from('attendance').upsert(
-            {
-              user_id: userId,
-              date: params.date,
-              status: params.status,
-              note: preservedNote,
-              is_holiday_adjustment: isHolidayAdj,
-            },
-            { onConflict: 'user_id,date' }
-          );
-          finalAttErr = fallbackRes.error;
-        }
-        if (finalAttErr) {
-          notifyNetworkFailure();
-          throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
-        }
-        if (params.status === 'absent') {
-          const { error: otDelErr } = await supabase
-            .from('overtime')
-            .delete()
-            .eq('user_id', userId)
-            .eq('date', params.date);
-          if (otDelErr) {
-            notifyNetworkFailure();
-            throw new Error(extractSupabaseErrorMessage(otDelErr, 'Failed to clear overtime'));
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline) {
+          enqueueOfflineSyncOp({
+            userId,
+            type: 'upsert_attendance',
+            dedupeKey: `att:${params.date}`,
+            payload: attPayload,
+          });
+          if (params.status === 'absent') {
+            enqueueOfflineSyncOp({
+              userId,
+              type: 'delete_overtime',
+              dedupeKey: `ot:${params.date}`,
+              payload: { date: params.date },
+            });
+          }
+        } else {
+          let attErr: { message?: string } | null = null;
+          try {
+            const res = await supabase
+              .from('attendance')
+              .upsert(attPayload, { onConflict: 'user_id,date' });
+            attErr = res.error;
+          } catch (err) {
+            attErr = { message: err instanceof Error ? err.message : 'Network error' };
+          }
+          let finalAttErr = attErr;
+          if (attErr && /column|schema cache/i.test(String(attErr.message ?? ''))) {
+            const fallbackRes = await supabase.from('attendance').upsert(
+              {
+                user_id: userId,
+                date: params.date,
+                status: params.status,
+                note: preservedNote,
+                is_holiday_adjustment: isHolidayAdj,
+              },
+              { onConflict: 'user_id,date' }
+            );
+            finalAttErr = fallbackRes.error;
+          }
+          if (finalAttErr) {
+            if (isLikelyNetworkError(finalAttErr)) {
+              enqueueOfflineSyncOp({
+                userId,
+                type: 'upsert_attendance',
+                dedupeKey: `att:${params.date}`,
+                payload: attPayload,
+              });
+              if (params.status === 'absent') {
+                enqueueOfflineSyncOp({
+                  userId,
+                  type: 'delete_overtime',
+                  dedupeKey: `ot:${params.date}`,
+                  payload: { date: params.date },
+                });
+              }
+              notifyNetworkFailure();
+            } else {
+              notifyNetworkFailure();
+              throw new Error(extractSupabaseErrorMessage(finalAttErr, 'Failed to save attendance'));
+            }
+          } else if (params.status === 'absent') {
+            const { error: otDelErr } = await supabase
+              .from('overtime')
+              .delete()
+              .eq('user_id', userId)
+              .eq('date', params.date);
+            if (otDelErr) {
+              if (isLikelyNetworkError(otDelErr)) {
+                enqueueOfflineSyncOp({
+                  userId,
+                  type: 'delete_overtime',
+                  dedupeKey: `ot:${params.date}`,
+                  payload: { date: params.date },
+                });
+                notifyNetworkFailure();
+              } else {
+                notifyNetworkFailure();
+                throw new Error(extractSupabaseErrorMessage(otDelErr, 'Failed to clear overtime'));
+              }
+            }
           }
         }
       }
@@ -3143,17 +3200,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userId = stateRef.current.user?.id ?? stateRef.current.profile.id;
       const startEpoch = hydrationEpochRef.current;
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
-        const [attDelRes, otDelRes] = await Promise.all([
-          supabase.from('attendance').delete().eq('user_id', userId).eq('date', date),
-          supabase.from('overtime').delete().eq('user_id', userId).eq('date', date),
-        ]);
-        if (attDelRes.error || otDelRes.error) {
-          if (isSessionEpochActive(userId, startEpoch)) {
-            notifyNetworkFailure();
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline) {
+          enqueueOfflineSyncOp({
+            userId,
+            type: 'delete_day_log',
+            dedupeKey: `del_day:${date}`,
+            payload: { date },
+          });
+        } else {
+          const [attDelRes, otDelRes] = await Promise.all([
+            supabase.from('attendance').delete().eq('user_id', userId).eq('date', date),
+            supabase.from('overtime').delete().eq('user_id', userId).eq('date', date),
+          ]);
+          const err = attDelRes.error ?? otDelRes.error;
+          if (err) {
+            if (isLikelyNetworkError(err)) {
+              enqueueOfflineSyncOp({
+                userId,
+                type: 'delete_day_log',
+                dedupeKey: `del_day:${date}`,
+                payload: { date },
+              });
+              if (isSessionEpochActive(userId, startEpoch)) {
+                notifyNetworkFailure();
+              }
+            } else {
+              if (isSessionEpochActive(userId, startEpoch)) {
+                notifyNetworkFailure();
+              }
+              throw new Error(extractSupabaseErrorMessage(err, 'Failed to delete log'));
+            }
           }
-          throw new Error(
-            extractSupabaseErrorMessage(attDelRes.error ?? otDelRes.error, 'Failed to delete log')
-          );
         }
       }
       if (!isSessionEpochActive(userId, startEpoch)) return;
@@ -4473,46 +4551,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (isSupabaseConfigured && supabase && isUuid(userId)) {
         const generatedAt = slip.generated_at ?? new Date().toISOString();
-        const { data, error } = await supabase
-          .from('pay_slips')
-          .upsert(
-            {
-              user_id: userId,
-              month_year: slip.month_year,
-              basic_salary: slip.basic_salary,
-              ot_amount: slip.ot_amount,
-              allowances: slip.allowances,
-              festival_bonus: slip.festival_bonus,
-              attendance_bonus: slip.attendance_bonus,
-              target_bonus: slip.target_bonus ?? 0,
-              advance_deduction: slip.advance_deduction ?? 0,
-              other_deduction: slip.other_deduction ?? 0,
-              deductions: slip.deductions,
-              net_salary: slip.net_salary,
-              ot_hours: slip.ot_hours ?? 0,
-              present_days: slip.present_days ?? 26,
-              absent_days: slip.absent_days ?? 0,
-              company_name: slip.company_name ?? '',
-              worker_name: slip.worker_name ?? '',
-              worker_id: slip.worker_id ?? '',
-              grade_name: slip.grade_name ?? '',
-              designation: slip.designation ?? '',
-              join_date: slip.join_date ?? '',
-              locked: slip.locked ?? true,
-              generated_at: generatedAt,
-            },
-            { onConflict: 'user_id,month_year' }
-          )
-          .select('id')
-          .single();
-        if (error) {
-          if (isSessionEpochActive(userId, startEpoch)) {
-            notifyNetworkFailure();
+        const psPayload = {
+          user_id: userId,
+          month_year: slip.month_year,
+          basic_salary: slip.basic_salary,
+          ot_amount: slip.ot_amount,
+          allowances: slip.allowances,
+          festival_bonus: slip.festival_bonus,
+          attendance_bonus: slip.attendance_bonus,
+          target_bonus: slip.target_bonus ?? 0,
+          advance_deduction: slip.advance_deduction ?? 0,
+          other_deduction: slip.other_deduction ?? 0,
+          deductions: slip.deductions,
+          net_salary: slip.net_salary,
+          ot_hours: slip.ot_hours ?? 0,
+          present_days: slip.present_days ?? 26,
+          absent_days: slip.absent_days ?? 0,
+          company_name: slip.company_name ?? '',
+          worker_name: slip.worker_name ?? '',
+          worker_id: slip.worker_id ?? '',
+          grade_name: slip.grade_name ?? '',
+          designation: slip.designation ?? '',
+          join_date: slip.join_date ?? '',
+          locked: slip.locked ?? true,
+          generated_at: generatedAt,
+        };
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline) {
+          enqueueOfflineSyncOp({
+            userId,
+            type: 'upsert_payslip',
+            dedupeKey: `payslip:${slip.month_year}`,
+            payload: psPayload,
+          });
+        } else {
+          let psErr: { message?: string } | null = null;
+          let psData: { id?: string } | null = null;
+          try {
+            const res = await supabase
+              .from('pay_slips')
+              .upsert(psPayload, { onConflict: 'user_id,month_year' })
+              .select('id')
+              .single();
+            psData = res.data;
+            psErr = res.error;
+          } catch (err) {
+            psErr = { message: err instanceof Error ? err.message : 'Network error' };
           }
-          throw new Error(extractSupabaseErrorMessage(error, 'Failed to save pay slip'));
-        }
-        if (data && typeof data.id === 'string') {
-          resolvedId = data.id;
+          if (psErr) {
+            if (isLikelyNetworkError(psErr)) {
+              enqueueOfflineSyncOp({
+                userId,
+                type: 'upsert_payslip',
+                dedupeKey: `payslip:${slip.month_year}`,
+                payload: psPayload,
+              });
+              if (isSessionEpochActive(userId, startEpoch)) {
+                notifyNetworkFailure();
+              }
+            } else {
+              if (isSessionEpochActive(userId, startEpoch)) {
+                notifyNetworkFailure();
+              }
+              throw new Error(extractSupabaseErrorMessage(psErr, 'Failed to save pay slip'));
+            }
+          } else if (psData && typeof psData.id === 'string') {
+            resolvedId = psData.id;
+          }
         }
       }
 
@@ -4748,6 +4853,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [state.user?.email, state.user?.id]
   );
+
+  useEffect(() => {
+    const uid = state.user?.id;
+    if (!uid || !isSupabaseConfigured || !supabase || !isUuid(uid) || isDemoUserId(uid)) {
+      return;
+    }
+
+    const runReplay = () => {
+      void replayOfflineSyncQueue(uid);
+    };
+
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      runReplay();
+    }
+
+    window.addEventListener('online', runReplay);
+    return () => {
+      window.removeEventListener('online', runReplay);
+    };
+  }, [state.user?.id]);
 
   const value = useMemo<AppContextValue>(
     () => ({

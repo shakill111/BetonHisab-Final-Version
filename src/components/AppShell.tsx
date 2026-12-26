@@ -16,6 +16,7 @@ import {
   Copy,
   Download,
   FileLock2,
+  FolderLock,
   Globe,
   Headphones,
   Home,
@@ -60,6 +61,7 @@ import {
   type PublicPlatformConfig,
 } from '../services/platformConfigService';
 import { fetchMySupportUnreadSummary } from '../services/supportService';
+import { useSupportRealtimeSync } from '../hooks/useSupportRealtimeSync';
 import {
   SUPPORT_COUNTS_UPDATED_EVENT,
   getFeatureFlagKeyForWorkerPath,
@@ -157,6 +159,11 @@ export const AppShell: React.FC = () => {
     void loadPlatformState(false);
   }, []);
 
+  useSupportRealtimeSync({
+    userId: user?.id,
+    enabled: Boolean(!isDemoAccount && user?.id),
+  });
+
   useEffect(() => {
     if (isDemoAccount || !user?.id) {
       setSupportUnreadCount(0);
@@ -242,6 +249,11 @@ export const AppShell: React.FC = () => {
   ];
 
   const toolsNavItems = [
+    {
+      to: '/tools',
+      label: language === 'bn' ? 'ভল্ট, লোন ও মাইলফলক' : 'Vault, Loans & Milestones',
+      icon: FolderLock,
+    },
     { to: '/calculator', label: t('nav.calculator'), icon: Calculator },
     { to: '/settlement', label: t('nav.settlement'), icon: Scale },
     { to: '/reports', label: t('nav.reports'), icon: BarChart3 },

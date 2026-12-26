@@ -21,6 +21,9 @@ import {
   Pencil,
   Scale,
   ShieldCheck,
+  Smartphone,
+  Trash2,
+  TrendingUp,
   UserPlus,
   UserRound,
   XCircle,
@@ -95,6 +98,16 @@ import {
   validateJobProfileInput,
   validatePersonalProfileInput,
 } from '../utils/profileValidation';
+import {
+  signOutOtherDevices,
+  submitAccountDeletionRequest,
+} from '../services/accountSecurityService';
+import {
+  getWebPushState,
+  subscribeToWebPush,
+  unsubscribeFromWebPush,
+  type WebPushState,
+} from '../utils/webPushManager';
 
 
 
@@ -184,6 +197,27 @@ export const ProfilePage: React.FC = () => {
   const [showPasswords, setShowPasswords] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [revokingSessions, setRevokingSessions] = useState(false);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [webPushState, setWebPushState] = useState<WebPushState>({
+    status: 'unsupported',
+    permission: 'unsupported',
+    syncedToCloud: false,
+  });
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getWebPushState().then((st) => {
+      if (active) setWebPushState(st);
+    });
+    return () => {
+      active = false;
+    };
+  }, [remindersSheetOpen]);
 
   const securitySectionRef = useRef<HTMLElement | null>(null);
   const newEmailInputRef = useRef<HTMLInputElement | null>(null);
@@ -1637,7 +1671,23 @@ export const ProfilePage: React.FC = () => {
               </div>
             )}
 
-            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
+            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] space-y-2">
+              <Link
+                to="/tools?tab=milestones"
+                className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                    <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
+                    {language === 'bn'
+                      ? 'ইনক্রিমেন্ট, লোন ও ডকুমেন্ট ভল্ট'
+                      : 'Increment, Loans & Document Vault'}
+                  </span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+              </Link>
               <Link
                 to="/settlement"
                 className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
@@ -1833,6 +1883,70 @@ export const ProfilePage: React.FC = () => {
             <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-[var(--text-secondary)]">
               {t('profile.backupContentsHint')}
             </p>
+
+            {/* Row 5: Multi-Device Session Security & Account Deletion Request */}
+            {!isDemoAccount && (
+              <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] space-y-2">
+                <button
+                  type="button"
+                  disabled={revokingSessions}
+                  onClick={async () => {
+                    setRevokingSessions(true);
+                    const res = await signOutOtherDevices(isDemoAccount);
+                    setRevokingSessions(false);
+                    if (res.ok) {
+                      toast.success(
+                        language === 'bn'
+                          ? 'অন্য সব ডিভাইস থেকে সফলভাবে লগআউট করা হয়েছে।'
+                          : 'Signed out from all other devices.'
+                      );
+                    } else {
+                      toast.error(
+                        res.message ||
+                          (language === 'bn'
+                            ? 'অন্যান্য সেশন বন্ধ করা যায়নি।'
+                            : 'Could not revoke other sessions.')
+                      );
+                    }
+                  }}
+                  className="btn-sm w-full min-h-[42px] rounded-control glossy-subcard px-3.5 flex items-center justify-between gap-2 text-[var(--text-primary)] hover:border-[#75E900]/50 disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Smartphone className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
+                    <span className="truncate text-xs font-bold">
+                      {revokingSessions
+                        ? language === 'bn'
+                          ? 'লগআউট হচ্ছে...'
+                          : 'Signing out others...'
+                        : language === 'bn'
+                          ? 'অন্যান্য সব ডিভাইস থেকে লগআউট'
+                          : 'Sign Out All Other Devices'}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteConfirmText('');
+                    setDeleteReason('');
+                    setDeleteSheetOpen(true);
+                  }}
+                  className="btn-sm w-full min-h-[42px] rounded-control border border-[#FF4545]/35 bg-[#FF4545]/[0.07] px-3.5 flex items-center justify-between gap-2 text-[#C81E1E] dark:text-[#FF7070] hover:bg-[#FF4545]/15"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate text-xs font-bold">
+                      {language === 'bn'
+                        ? 'অ্যাকাউন্ট ডিলিট করার অনুরোধ'
+                        : 'Request Account Deletion'}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
+            )}
           </motion.section>
 
           {/* 5. Personal Date-Effective Workplace Settings (Phase 4.4) */}
@@ -3087,6 +3201,70 @@ export const ProfilePage: React.FC = () => {
               </button>
             </div>
           ))}
+
+          {/* Honest Web Push (VAPID) Background Subscription Card */}
+          <div className="pt-3 mt-1 space-y-2.5">
+            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
+              <p className="text-xs font-bold text-[var(--text-primary)]">
+                {language === 'bn'
+                  ? 'ব্যাকগ্রাউন্ড ওয়েব পুশ (Web Push / VAPID)'
+                  : 'Background Web Push (VAPID)'}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                {webPushState.status === 'subscribed'
+                  ? language === 'bn'
+                    ? 'এই ডিভাইসে ব্যাকগ্রাউন্ড পুশ নোটিফিকেশন সক্রিয় আছে।'
+                    : 'Background push notifications are active on this device.'
+                  : webPushState.status === 'vapid_missing'
+                    ? language === 'bn'
+                      ? 'অ্যাপ খোলা থাকলে রিয়েল-টাইম আপডেট চালু থাকবে। অ্যাপ বন্ধ থাকা অবস্থায় পুশ পেতে সার্ভারে VAPID কী সেট করা প্রয়োজন।'
+                      : 'Live in-app updates work automatically. Add VITE_VAPID_PUBLIC_KEY to enable closed-app push delivery.'
+                    : webPushState.status === 'permission_denied'
+                      ? language === 'bn'
+                        ? 'ব্রাউজার সেটিংস থেকে নোটিফিকেশন অনুমতি ব্লক করা আছে।'
+                        : 'Notification permission is blocked in browser settings.'
+                      : webPushState.status === 'unsupported'
+                        ? language === 'bn'
+                          ? 'এই ব্রাউজারে ব্যাকগ্রাউন্ড ওয়েব পুশ সমর্থিত নয়।'
+                          : 'Web Push is not supported on this browser.'
+                        : language === 'bn'
+                          ? 'অ্যাপ বন্ধ থাকলেও সাপোর্ট উত্তর ও রিমাইন্ডার পেতে পুশ সক্রিয় করুন।'
+                          : 'Enable push to receive support replies and reminders while closed.'}
+              </p>
+              {(webPushState.status === 'ready_unsubscribed' ||
+                webPushState.status === 'subscribed') && (
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={async () => {
+                    setPushBusy(true);
+                    const next =
+                      webPushState.status === 'subscribed'
+                        ? await unsubscribeFromWebPush({ userId: user?.id, isDemo: isDemoAccount })
+                        : await subscribeToWebPush({ userId: user?.id, isDemo: isDemoAccount });
+                    setWebPushState(next);
+                    setPushBusy(false);
+                    if (next.status === 'subscribed') {
+                      toast.success(
+                        language === 'bn' ? 'ব্যাকগ্রাউন্ড পুশ সক্রিয় হয়েছে!' : 'Web Push enabled!'
+                      );
+                    }
+                  }}
+                  className="btn-xs w-full min-h-[38px] liquid-neon-btn px-3 disabled:opacity-50"
+                >
+                  {pushBusy
+                    ? '...'
+                    : webPushState.status === 'subscribed'
+                      ? language === 'bn'
+                        ? 'পুশ বন্ধ করুন'
+                        : 'Disable Web Push'
+                      : language === 'bn'
+                        ? 'ব্যাকগ্রাউন্ড পুশ চালু করুন'
+                        : 'Enable Web Push'}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </BottomSheet>
 
@@ -3117,6 +3295,104 @@ export const ProfilePage: React.FC = () => {
           >
             {t('profile.confirmLogoutBtn')}
           </button>
+        </div>
+      </BottomSheet>
+
+      {/* BottomSheet: Delete Account Request */}
+      <BottomSheet
+        isOpen={deleteSheetOpen}
+        onClose={() => setDeleteSheetOpen(false)}
+        title={
+          language === 'bn'
+            ? 'অ্যাকাউন্ট ডিলিট করার অনুরোধ'
+            : 'Request Account Deletion'
+        }
+        subtitle={
+          language === 'bn'
+            ? 'নিরাপত্তার জন্য নিচে DELETE লিখুন। আপনার অ্যাকাউন্ট ও ডেটা মুছে ফেলার অনুরোধ আমাদের টিমের কাছে যাবে।'
+            : 'Type DELETE below to confirm. Your request will be processed for permanent account removal.'
+        }
+        historyId="profile-delete-account"
+        onRestore={() => setDeleteSheetOpen(true)}
+      >
+        <div className="space-y-3.5">
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-[var(--text-secondary)]">
+              {language === 'bn' ? 'কারণ (ঐচ্ছিক)' : 'Reason (Optional)'}
+            </label>
+            <textarea
+              rows={2}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder={
+                language === 'bn'
+                  ? 'কেন অ্যাকাউন্ট মুছতে চান...'
+                  : 'Optional feedback before leaving...'
+              }
+              className="app-input py-2.5"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-[var(--text-secondary)]">
+              {language === 'bn' ? 'নিশ্চিত করতে লিখুন: DELETE' : 'Type DELETE to confirm'}
+            </label>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              className="app-input font-mono uppercase"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setDeleteSheetOpen(false)}
+              className="btn-md rounded-control glossy-subcard px-4 text-[var(--text-primary)]"
+            >
+              {t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={isDeletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+              onClick={async () => {
+                if (!user?.id) return;
+                setIsDeletingAccount(true);
+                const res = await submitAccountDeletionRequest({
+                  userId: user.id,
+                  userEmail: user.email,
+                  publicId: user.public_id,
+                  reason: deleteReason,
+                  isDemo: isDemoAccount,
+                });
+                setIsDeletingAccount(false);
+                if (res.ok) {
+                  setDeleteSheetOpen(false);
+                  toast.success(
+                    language === 'bn'
+                      ? 'আপনার অ্যাকাউন্ট ডিলিটের অনুরোধ সফলভাবে জমা হয়েছে।'
+                      : 'Account deletion request submitted successfully.'
+                  );
+                } else {
+                  toast.error(
+                    res.message ||
+                      (language === 'bn'
+                        ? 'অনুরোধ জমা দেওয়া যায়নি।'
+                        : 'Failed to submit deletion request.')
+                  );
+                }
+              }}
+              className="btn-md liquid-red-btn px-4 disabled:opacity-45"
+            >
+              {isDeletingAccount
+                ? language === 'bn'
+                  ? 'জমা হচ্ছে...'
+                  : 'Submitting...'
+                : language === 'bn'
+                  ? 'অনুরোধ পাঠান'
+                  : 'Submit Request'}
+            </button>
+          </div>
         </div>
       </BottomSheet>
     </div>

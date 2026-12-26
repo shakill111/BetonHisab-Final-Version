@@ -260,3 +260,79 @@ export async function fetchMySupportTicketsForNotifications(params?: {
     return [];
   }
 }
+
+export interface UploadedSupportAttachment {
+  name: string;
+  path: string;
+  signedUrl?: string | null;
+}
+
+/**
+ * Uploads compressed screenshot blobs to the `support-attachments` Storage bucket
+ * under `<uid>/<ticketId>/<filename>`. Gracefully returns an empty list with
+ * `bucketUnavailable: true` if Migration 019 has not been applied yet.
+ */
+export async function uploadSupportAttachments(params: {
+  ticketId: string;
+  files: ReadonlyArray<{ name: string; blob: Blob; contentType: string }>;
+  isDemo?: boolean;
+}): Promise<{
+  uploaded: UploadedSupportAttachment[];
+  failedCount: number;
+  bucketUnavailable: boolean;
+}> {
+  if (params.isDemo || !isSupabaseConfigured || !supabase || params.files.length === 0) {
+    return { uploaded: [], failedCount: 0, bucketUnavailable: false };
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const uid = sessionData?.session?.user?.id;
+    if (!uid) {
+      return { uploaded: [], failedCount: params.files.length, bucketUnavailable: false };
+    }
+
+    const uploaded: UploadedSupportAttachment[] = [];
+    let failedCount = 0;
+    let bucketUnavailable = false;
+
+    for (let i = 0; i < Math.min(3, params.files.length); i++) {
+      const f = params.files[i];
+      const safeName = (f.name || `screenshot_${i + 1}.jpg`)
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .slice(0, 60);
+      const path = `${uid}/${params.ticketId}/${Date.now()}_${i}_${safeName}`;
+      const { error } = await supabase.storage
+        .from('support-attachments')
+        .upload(path, f.blob, {
+          contentType: f.contentType || 'image/jpeg',
+          upsert: false,
+        });
+
+      if (error) {
+        const msg = String(error.message || '').toLowerCase();
+        if (msg.includes('bucket') || msg.includes('not found')) {
+          bucketUnavailable = true;
+          break;
+        }
+        failedCount += 1;
+        continue;
+      }
+
+      const { data: signed } = await supabase.storage
+        .from('support-attachments')
+        .createSignedUrl(path, 60 * 60 * 24 * 7);
+
+      uploaded.push({
+        name: safeName,
+        path,
+        signedUrl: signed?.signedUrl ?? null,
+      });
+    }
+
+    return { uploaded, failedCount, bucketUnavailable };
+  } catch {
+    return { uploaded: [], failedCount: params.files.length, bucketUnavailable: true };
+  }
+}
+

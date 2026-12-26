@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   AlertCircle,
@@ -14,6 +14,7 @@ import {
   FileLock2,
   Gauge,
   Headphones,
+  ImagePlus,
   Inbox,
   KeyRound,
   Languages,
@@ -51,8 +52,14 @@ import {
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory } from '../context/OverlayHistoryContext';
 import {
+  compressImageToDataUrl,
+  dataUrlToBlob,
+  formatFileSize,
+} from '../services/documentVaultService';
+import {
   createMySupportTicket,
   fetchMySupportTickets,
+  uploadSupportAttachments,
 } from '../services/supportService';
 import type {
   SupportTicket,
@@ -139,6 +146,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
   const { user, isDemoAccount, language, signOut } = useApp();
   const isBn = language === 'bn';
   const overlayHistory = useOverlayHistory();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const paramTab = searchParams.get('tab');
@@ -172,8 +180,25 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTicket, setActiveTicket] = useState<SupportTicket | null>(null);
   const [seenMap, setSeenMap] = useState<Record<string, string>>({});
+  const [attachments, setAttachments] = useState<
+    Array<{ id: string; name: string; dataUrl: string; sizeBytes: number; mimeType: string }>
+  >([]);
+  const attachInputRef = useRef<HTMLInputElement | null>(null);
   const followUpPendingRef = useRef(false);
   const lastOpenedDeepLinkRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const state = location.state as
+      | { prefillSubject?: string; prefillMessage?: string; prefillPriority?: SupportTicketPriority }
+      | null;
+    if (!state?.prefillSubject && !state?.prefillMessage) return;
+    if (state.prefillSubject) setSubject(state.prefillSubject.slice(0, SUPPORT_SUBJECT_MAX));
+    if (state.prefillMessage) setMessage(state.prefillMessage.slice(0, SUPPORT_MESSAGE_MAX));
+    if (state.prefillPriority) setPriority(state.prefillPriority);
+    followUpPendingRef.current = true;
+    setActiveTab('support');
+    setCategory('support');
+  }, [location.state]);
 
   useEffect(() => {
     setSeenMap(getWorkerSeenRepliesMap(user?.id));
@@ -594,15 +619,41 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
       userEmail: user?.email ?? null,
       isDemo: isDemoAccount,
     });
-    setSubmitting(false);
 
     if (!res.ok || !res.data) {
+      setSubmitting(false);
       toast.error(
         res.message ?? (isBn ? 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Failed to submit request.')
       );
       return;
     }
 
+    let uploadNote = '';
+    if (attachments.length > 0) {
+      const prepared = await Promise.all(
+        attachments.map(async (att) => ({
+          name: att.name,
+          blob: await dataUrlToBlob(att.dataUrl),
+          contentType: att.mimeType,
+        }))
+      );
+      const upRes = await uploadSupportAttachments({
+        ticketId: res.data.id,
+        files: prepared,
+        isDemo: isDemoAccount,
+      });
+      if (upRes.bucketUnavailable) {
+        uploadNote = isBn
+          ? ' (টিকেট সেভ হয়েছে; স্ক্রিনশট স্টোরেজ সক্রিয় করতে Migration 019 চালু করুন)'
+          : ' (Ticket saved; enable Migration 019 for screenshot storage)';
+      } else if (upRes.uploaded.length > 0) {
+        uploadNote = isBn
+          ? ` (${formatNumberLocalized(upRes.uploaded.length, language)}টি স্ক্রিনশট যুক্ত)`
+          : ` (${upRes.uploaded.length} screenshot${upRes.uploaded.length > 1 ? 's' : ''} attached)`;
+      }
+    }
+
+    setSubmitting(false);
     setTickets((prev) => [res.data!, ...prev]);
     if (user?.id && res.data) {
       setSeenMap(markTicketReplySeen(user.id, res.data));
@@ -612,13 +663,15 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
     setAffectedPage('');
     setSubject('');
     setMessage('');
+    setAttachments([]);
+    if (attachInputRef.current) attachInputRef.current.value = '';
     setPriority('normal');
     setCategoryFilter('all');
     setStatusFilter('all');
     setQuickFilter('all');
     setSearchQuery('');
     toast.success(
-      activeTab === 'bug_report'
+      (activeTab === 'bug_report'
         ? isBn
           ? 'বাগ রিপোর্ট সফলভাবে পাঠানো হয়েছে!'
           : 'Bug report submitted successfully!'
@@ -628,7 +681,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             : 'Thank you for your feedback!'
           : isBn
             ? 'সাপোর্ট টিকেট সফলভাবে তৈরি হয়েছে!'
-            : 'Support ticket created successfully!'
+            : 'Support ticket created successfully!') + uploadNote
     );
     setActiveTab('my_tickets');
     setSearchParams({ tab: 'my_tickets' });
@@ -1323,6 +1376,78 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                   <span>{formErrors.message}</span>
                 </p>
+              )}
+            </div>
+
+            {/* Optional Screenshot Attachments (up to 3 compressed images) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[var(--text-secondary)] flex items-center gap-1.5">
+                  <ImagePlus className="h-3.5 w-3.5 text-accent-neon" />
+                  <span>
+                    {isBn ? 'স্ক্রিনশট সংযুক্ত করুন (ঐচ্ছিক, সর্বোচ্চ ৩টি)' : 'Attach Screenshots (Optional, max 3)'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={attachments.length >= 3}
+                  onClick={() => attachInputRef.current?.click()}
+                  className="btn-xs glossy-subcard px-2.5 py-1.5 text-[var(--text-primary)] disabled:opacity-45"
+                >
+                  {isBn ? 'ছবি বাছুন' : 'Add Image'}
+                </button>
+                <input
+                  ref={attachInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files ?? []).slice(0, Math.max(0, 3 - attachments.length));
+                    if (files.length === 0) return;
+                    const added: typeof attachments = [];
+                    for (const f of files) {
+                      try {
+                        const c = await compressImageToDataUrl(f, { maxDimension: 1280, quality: 0.76 });
+                        added.push({
+                          id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                          name: f.name,
+                          dataUrl: c.dataUrl,
+                          sizeBytes: c.sizeBytes,
+                          mimeType: c.mimeType,
+                        });
+                      } catch {
+                        toast.error(isBn ? 'ছবিটি পড়া যায়নি।' : 'Could not read image.');
+                      }
+                    }
+                    if (added.length > 0) setAttachments((prev) => [...prev, ...added].slice(0, 3));
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+
+              {attachments.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {attachments.map((att) => (
+                    <div
+                      key={att.id}
+                      className="relative rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[#090D0A]"
+                    >
+                      <img src={att.dataUrl} alt={att.name} className="h-20 w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setAttachments((prev) => prev.filter((x) => x.id !== att.id))}
+                        aria-label={isBn ? 'ছবি সরান' : 'Remove screenshot'}
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-[#090D0A]/85 text-white flex items-center justify-center"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="block px-1.5 py-0.5 text-[10px] text-white/80 truncate tabular-nums">
+                        {formatFileSize(att.sizeBytes)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 
