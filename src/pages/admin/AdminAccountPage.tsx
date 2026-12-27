@@ -303,7 +303,12 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             icon={<Shield className="h-3.5 w-3.5" />}
             iconAccent="blue"
             right={
-              <button type="button" onClick={() => void loadRoles()} className="admin-secondary-btn p-1.5">
+              <button
+                type="button"
+                onClick={() => void loadRoles()}
+                aria-label={isBn ? 'অ্যাডমিন তালিকা রিফ্রেশ করুন' : 'Refresh authorized admins'}
+                className="admin-secondary-btn p-1.5"
+              >
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingRoles ? 'animate-spin' : ''}`} />
               </button>
             }

@@ -153,6 +153,7 @@ export const AdminAdsPage: React.FC = () => {
   const [ads, setAds] = useState<AdPlacement[]>([]);
   const [adAnalytics, setAdAnalytics] = useState<AdAnalyticsSummary | null>(null);
   const [analyticsMissing, setAnalyticsMissing] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
   const [adsConfigRow, setAdsConfigRow] = useState<AppSettingRecord | null>(null);
   const [policy, setPolicy] = useState<NormalizedAdsConfig>(DEFAULT_POLICY);
   const [savedPolicy, setSavedPolicy] = useState<NormalizedAdsConfig>(DEFAULT_POLICY);
@@ -216,6 +217,7 @@ export const AdminAdsPage: React.FC = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
+    setAnalyticsError(null);
     const [adsRes, setRes, analyticsRes] = await Promise.all([
       fetchAdsAdmin(),
       fetchAppSettings(),
@@ -230,6 +232,13 @@ export const AdminAdsPage: React.FC = () => {
     } else if (analyticsRes.errorCode === 'MIGRATION_REQUIRED') {
       setAdAnalytics(null);
       setAnalyticsMissing(true);
+    } else {
+      setAdAnalytics(null);
+      setAnalyticsMissing(false);
+      setAnalyticsError(
+        analyticsRes.message ??
+          (isBn ? 'বিজ্ঞাপনের অ্যানালিটিক্স লোড করা যায়নি।' : 'Failed to load ad analytics.')
+      );
     }
 
     if (setRes.ok && setRes.data) {
@@ -863,6 +872,13 @@ export const AdminAdsPage: React.FC = () => {
       </div>
 
       {/* Real 30-Day Ad Performance Analytics */}
+      {analyticsError && (
+        <AdminErrorBanner
+          variant="warning"
+          title={isBn ? 'অ্যানালিটিক্স লোড ব্যর্থ' : 'Ad Analytics Unavailable'}
+          message={analyticsError}
+        />
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <AdminStatCard
           label={isBn ? 'মোট প্রদর্শন (৩০ দিন)' : 'Impressions (30d)'}

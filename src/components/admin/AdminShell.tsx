@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Clock,
   Database,
+  FileCode2,
   FileText,
   HelpCircle,
   KeyRound,
@@ -47,6 +48,8 @@ import { useApp } from '../../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../../context/OverlayHistoryContext';
 import { getAdminRoleLabel, type AdminPermission } from '../../services/adminAuthHelpers';
 import { fetchAdminSupportCounts } from '../../services/adminService';
+import { fetchQuickMigrationAlertSummary } from '../../services/migrationDiagnosticsService';
+import { MIGRATION_STATUS_UPDATED_EVENT } from '../../utils/migrationDiagnostics';
 import {
   SUPPORT_COUNTS_UPDATED_EVENT,
   type AdminSupportCounts,
@@ -131,6 +134,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/system/health', labelKey: 'admin.nav.systemHealth', icon: Activity, permission: 'view_system_health' },
       { to: '/admin/system/database', labelKey: 'admin.nav.databaseStatus', icon: Database, permission: 'view_system_health' },
+      { to: '/admin/system/migrations', labelKey: 'admin.nav.migrations', icon: FileCode2, permission: 'view_system_health' },
       { to: '/admin/system/security', labelKey: 'admin.nav.security', icon: Shield, permission: 'view_system_health' },
       { to: '/admin/system/audit', labelKey: 'admin.nav.auditLogs', icon: ClipboardList, permission: 'view_audit_logs' },
     ],
@@ -194,6 +198,27 @@ export const AdminShell: React.FC = () => {
   const currentScrollKeyRef = useRef<string>(location.key || `${location.pathname}${location.search}`);
   const isRestoringScrollRef = useRef<boolean>(false);
   const [supportCounts, setSupportCounts] = useState<AdminSupportCounts | null>(null);
+  const [pendingMigrations, setPendingMigrations] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!can('view_system_health')) {
+      setPendingMigrations([]);
+      return;
+    }
+    let cancelled = false;
+    const refreshMigrations = async () => {
+      const res = await fetchQuickMigrationAlertSummary();
+      if (!cancelled && res.checked) {
+        setPendingMigrations(res.pendingNumbers);
+      }
+    };
+    void refreshMigrations();
+    window.addEventListener(MIGRATION_STATUS_UPDATED_EVENT, refreshMigrations);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(MIGRATION_STATUS_UPDATED_EVENT, refreshMigrations);
+    };
+  }, [can]);
 
   useEffect(() => {
     if (!can('view_support')) {
@@ -920,22 +945,45 @@ export const AdminShell: React.FC = () => {
           </div>
         </header>
 
-        {/* Honest Migration 018 Banner if DB migration not applied yet */}
-        {!migrationReady && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/55 bg-[#1C170D] px-4 py-2.5 text-xs text-[#FDE047] flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]" aria-hidden="true">
-              <AlertTriangle className="h-3.5 w-3.5" />
-            </span>
-            <div>
-              <strong className="text-[#F4F4F5] font-semibold">
-                {isBn ? 'ডাটাবেস মাইগ্রেশন ০১৮ বাকি আছে: ' : 'Database Migration 018 Pending: '}
-              </strong>
-              {isBn
-                ? 'কোর অ্যাডমিন লগইন ও কোম্পানি/গ্রেড/হেল্পলাইন/অ্যাড চালু আছে। অডিট লগ, অ্যাপ সেটিংস, সাপোর্ট টিকেট, কনটেন্ট CMS ও মাল্টি-রোল RBAC সক্রিয় করতে Supabase SQL Editor-এ supabase/migrations/20261224_018_super_admin_platform.sql চালান।'
-                : 'Core admin auth and companies/grades/helplines/ads are live. Apply supabase/migrations/20261224_018_super_admin_platform.sql in Supabase SQL Editor to enable Audit Logs, App Settings, Feature Flags, Support Tickets, Content CMS, and RBAC roles.'}
+        {/* Live Pending Migrations Alert Banner with 1-click link to SQL & Migrations Center */}
+        {(!migrationReady || (can('view_system_health') && pendingMigrations.length > 0)) && (() => {
+          const alertNumbers = Array.from(
+            new Set([
+              ...(!migrationReady ? ['018'] : []),
+              ...pendingMigrations,
+            ])
+          ).sort();
+          return (
+            <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/55 bg-[#1C170D] px-4 py-2.5 text-xs text-[#FDE047] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]" aria-hidden="true">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <strong className="text-[#F4F4F5] font-semibold">
+                    {isBn
+                      ? `ডাটাবেস মাইগ্রেশন বাকি আছে (${alertNumbers.join(', ')}): `
+                      : `Database Migration(s) Pending (${alertNumbers.join(', ')}): `}
+                  </strong>
+                  <span>
+                    {isBn
+                      ? 'সব ফিচার সঠিকভাবে চালু করতে SQL কপি করে Supabase SQL Editor-এ চালান।'
+                      : 'Open SQL & Migrations Center to inspect status and copy pending SQL in one click.'}
+                  </span>
+                </div>
+              </div>
+              {can('view_system_health') && location.pathname !== '/admin/system/migrations' && (
+                <Link
+                  to="/admin/system/migrations"
+                  className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#E5A000] px-3 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-[#F0B429] transition-colors whitespace-nowrap"
+                >
+                  <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isBn ? 'SQL সেন্টার খুলুন' : 'Open SQL Center'}</span>
+                </Link>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
           <Outlet />

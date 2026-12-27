@@ -82,7 +82,9 @@ const TOOLTIP_STYLE: React.CSSProperties = {
 export const AdminDashboardPage: React.FC = () => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
-  const { can } = useAdminAuth();
+  const { can, adminRole } = useAdminAuth();
+  const canViewAnalytics =
+    adminRole === 'super_admin' || adminRole === 'admin' || adminRole === 'auditor';
 
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
@@ -108,7 +110,7 @@ export const AdminDashboardPage: React.FC = () => {
     setNotifError(null);
     const [statsRes, analyticsRes, logsRes, ticketsRes, notifRes, countsRes] = await Promise.all([
       fetchPlatformStats(),
-      fetchAnalyticsSummary(analyticsDays),
+      canViewAnalytics ? fetchAnalyticsSummary(analyticsDays) : Promise.resolve(null),
       can('view_audit_logs') ? fetchAuditLogs({ limit: 6 }) : Promise.resolve({ ok: true, data: [] }),
       can('view_support') ? fetchSupportTickets({ openOnly: true }) : Promise.resolve({ ok: true, data: [] }),
       can('manage_notifications') ? fetchNotificationsAdmin({ scope: 'global' }) : Promise.resolve({ ok: true, data: [] }),
@@ -120,7 +122,10 @@ export const AdminDashboardPage: React.FC = () => {
     } else {
       setErrorMsg(statsRes.message ?? 'Unable to load platform metrics.');
     }
-    if (analyticsRes.ok && analyticsRes.data) {
+    if (!canViewAnalytics || analyticsRes === null) {
+      setAnalytics(null);
+      setAnalyticsMissing(false);
+    } else if (analyticsRes.ok && analyticsRes.data) {
       setAnalytics(analyticsRes.data);
       setAnalyticsMissing(false);
     } else if (analyticsRes.errorCode === 'MIGRATION_REQUIRED') {
@@ -139,7 +144,7 @@ export const AdminDashboardPage: React.FC = () => {
     else if (!notifRes.ok) setNotifError(('message' in notifRes ? notifRes.message : undefined) ?? 'Failed to load announcements.');
     if (countsRes.ok && countsRes.data) setSupportCounts(countsRes.data);
     setLoading(false);
-  }, [analyticsDays, can]);
+  }, [analyticsDays, can, canViewAnalytics]);
 
   useEffect(() => {
     void loadAll();
@@ -427,6 +432,7 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Retention & Engagement Analytics (Migration 022) */}
+      {canViewAnalytics && (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -675,6 +681,7 @@ export const AdminDashboardPage: React.FC = () => {
           </AdminCard>
         </div>
       </div>
+      )}
 
       {/* Recent Admin Activity */}
       <div className="grid grid-cols-1 gap-4">

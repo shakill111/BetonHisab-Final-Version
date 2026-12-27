@@ -160,6 +160,16 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     if (settingKey === 'app_version_policy') {
       const latest = String(draft.latest_version ?? '').trim();
       const minVer = String(draft.min_supported_version ?? '').trim();
+      const isEnabled = Boolean(draft.enabled);
+      const isForce = Boolean(draft.force_update);
+      if (isEnabled && !latest) {
+        toast.error(isBn ? 'ভার্সন কন্ট্রোল চালু রাখতে Latest Version দিন।' : 'Latest Version is required when version control is enabled.');
+        return;
+      }
+      if (isEnabled && isForce && !minVer) {
+        toast.error(isBn ? 'ফোর্স আপডেট চালু রাখতে Min Supported Version দিন।' : 'Minimum Supported Version is required when force update is enabled.');
+        return;
+      }
       if (latest && !isValidSemver(latest)) {
         toast.error(isBn ? 'সঠিক Latest Version দিন (যেমন 1.2.0)।' : 'Enter a valid SemVer for Latest Version (e.g. 1.2.0).');
         return;

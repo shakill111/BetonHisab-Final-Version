@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Database,
   Download,
+  FileCode2,
   Gauge,
   KeyRound,
   RefreshCw,
@@ -28,6 +29,7 @@ import {
   AdminStatCard,
   AdminTabs,
 } from '../../components/admin/AdminUI';
+import { AdminMigrationsPanel } from '../../components/admin/AdminMigrationsPanel';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { buildCsvDocument } from '../../services/adminAuthHelpers';
 import {
@@ -37,11 +39,12 @@ import {
 } from '../../services/adminService';
 import type { AdminAuditLog, SystemErrorLog, SystemHealthReport } from '../../types/admin';
 
-type SystemTab = 'health' | 'database' | 'security' | 'audit';
+type SystemTab = 'health' | 'database' | 'migrations' | 'security' | 'audit';
 
 const SYSTEM_TAB_ROUTES: Record<SystemTab, string> = {
   health: '/admin/system/health',
   database: '/admin/system/database',
+  migrations: '/admin/system/migrations',
   security: '/admin/system/security',
   audit: '/admin/system/audit',
 };
@@ -64,6 +67,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
   const [auditActionFilter, setAuditActionFilter] = useState('all');
   const [auditResultFilter, setAuditResultFilter] = useState<'all' | 'success' | 'denied' | 'failed'>('all');
   const [loading, setLoading] = useState(true);
+  const [migrationRefreshKey, setMigrationRefreshKey] = useState(0);
   const [swStatus, setSwStatus] = useState<string>(isBn ? 'পরীক্ষা চলছে...' : 'Checking...');
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
       ['Timestamp', 'Action', 'Admin Email', 'Role', 'Target Table', 'Target ID', 'Reason', 'Result'],
       auditLogs.map((l) => [l.created_at, l.action, l.admin_email, l.admin_role, l.target_table, l.target_id, l.reason, l.result])
     );
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -171,6 +175,8 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         icon={
           tab === 'database' ? (
             <Database className="h-4.5 w-4.5" />
+          ) : tab === 'migrations' ? (
+            <FileCode2 className="h-4.5 w-4.5" />
           ) : tab === 'security' ? (
             <Shield className="h-4.5 w-4.5" />
           ) : tab === 'audit' ? (
@@ -182,13 +188,19 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         iconAccent={tab === 'security' ? 'green' : tab === 'database' ? 'blue' : 'red'}
         description={
           isBn
-            ? 'সরাসরি Supabase সংযোগ পরীক্ষা, টেবিল স্ট্যাটাস এবং অপরিবর্তনীয় অ্যাডমিন অডিট লগ।'
-            : 'Live connectivity diagnostics, table reachability, and append-only administrative audit trail.'
+            ? 'সরাসরি Supabase সংযোগ পরীক্ষা, SQL মাইগ্রেশন সেন্টার, টেবিল স্ট্যাটাস এবং অপরিবর্তনীয় অ্যাডমিন অডিট লগ।'
+            : 'Live connectivity diagnostics, SQL migrations center, table reachability, and append-only administrative audit trail.'
         }
         actions={
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={() => {
+              if (tab === 'migrations') {
+                setMigrationRefreshKey((k) => k + 1);
+              } else {
+                void loadData();
+              }
+            }}
             className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -201,6 +213,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         items={[
           { key: 'health', label: isBn ? 'সিস্টেম স্বাস্থ্য' : 'Health', icon: <Activity className="h-3.5 w-3.5" /> },
           { key: 'database', label: isBn ? 'ডাটাবেস টেবিল' : 'Database', count: totalTables || undefined, icon: <Database className="h-3.5 w-3.5" /> },
+          { key: 'migrations', label: isBn ? 'SQL ও মাইগ্রেশন' : 'Migrations', icon: <FileCode2 className="h-3.5 w-3.5" /> },
           { key: 'security', label: isBn ? 'নিরাপত্তা' : 'Security', icon: <Shield className="h-3.5 w-3.5" /> },
           ...(can('view_audit_logs')
             ? [{ key: 'audit', label: isBn ? 'অডিট লগ' : 'Audit Logs', count: auditLogs.length || undefined, icon: <ClipboardList className="h-3.5 w-3.5" /> }]
@@ -218,7 +231,9 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         }}
       />
 
-      {loading && !health ? (
+      {tab === 'migrations' ? (
+        <AdminMigrationsPanel externalRefreshKey={migrationRefreshKey} />
+      ) : loading && !health ? (
         <AdminCard><AdminLoadingRows rows={6} /></AdminCard>
       ) : tab === 'health' ? (
         <div className="space-y-4">
@@ -395,6 +410,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                     { value: 'setting_updated:branding', label: 'setting_updated:branding' },
                     { value: 'setting_updated:registration', label: 'setting_updated:registration' },
                     { value: 'setting_updated:maintenance', label: 'setting_updated:maintenance' },
+                    { value: 'setting_updated:app_version_policy', label: 'setting_updated:app_version_policy' },
                     { value: 'setting_updated:ads_config', label: 'setting_updated:ads_config' },
                     { value: 'setting_updated:attendance_defaults', label: 'setting_updated:attendance_defaults' },
                     { value: 'setting_updated:overtime_defaults', label: 'setting_updated:overtime_defaults' },
@@ -404,14 +420,29 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                     { value: 'feature_flag_toggled', label: 'feature_flag_toggled' },
                     { value: 'grade_reference_updated', label: 'grade_reference_updated' },
                     { value: 'company_updated', label: 'company_updated' },
+                    { value: 'company_deleted', label: 'company_deleted' },
                     { value: 'designation_updated', label: 'designation_updated' },
+                    { value: 'designation_deleted', label: 'designation_deleted' },
                     { value: 'holiday_updated', label: 'holiday_updated' },
+                    { value: 'holiday_deleted', label: 'holiday_deleted' },
                     { value: 'content_updated', label: 'content_updated' },
+                    { value: 'content_deleted', label: 'content_deleted' },
                     { value: 'helpline_updated', label: 'helpline_updated' },
+                    { value: 'helpline_deleted', label: 'helpline_deleted' },
                     { value: 'ad_updated', label: 'ad_updated' },
+                    { value: 'ad_deleted', label: 'ad_deleted' },
                     { value: 'user_suspended', label: 'user_suspended' },
                     { value: 'user_restored', label: 'user_restored' },
+                    { value: 'user_password_reset_sent', label: 'user_password_reset_sent' },
+                    { value: 'user_note_added', label: 'user_note_added' },
+                    { value: 'account_deletion_request_updated', label: 'account_deletion_request_updated' },
+                    { value: 'global_notification_sent', label: 'global_notification_sent' },
                     { value: 'targeted_notification_sent', label: 'targeted_notification_sent' },
+                    { value: 'notification_deleted', label: 'notification_deleted' },
+                    { value: 'support_ticket_updated', label: 'support_ticket_updated' },
+                    { value: 'support_ticket_assigned', label: 'support_ticket_assigned' },
+                    { value: 'support_ticket_unassigned', label: 'support_ticket_unassigned' },
+                    { value: 'support_tickets_bulk_updated', label: 'support_tickets_bulk_updated' },
                     { value: 'admin_role_updated', label: 'admin_role_updated' },
                   ]}
                   menuMinWidth={240}

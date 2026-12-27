@@ -1862,6 +1862,7 @@
       "bugReports": "Bug Reports",
       "systemHealth": "System Health",
       "databaseStatus": "Database Status",
+      "migrations": "SQL & Migrations",
       "security": "Security Overview",
       "auditLogs": "Audit Logs",
       "adminProfile": "Admin Profile",

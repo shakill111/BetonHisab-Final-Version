@@ -361,7 +361,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
       ['Date', 'Name (EN)', 'Name (BN)', 'Type', 'Paid', 'Source'],
       visibleHolidays.map((h) => [h.holiday_date, h.name_en, h.name_bn, h.holiday_type, h.is_paid, h.source_ref])
     );
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

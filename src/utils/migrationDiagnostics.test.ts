@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import {
+  buildMigrationSummary,
+  buildVerificationSqlQuery,
+  classifyPostgrestProbeError,
+  evaluateMigrationStatus,
+  formatBytesCompact,
+  formatPendingSqlBundle,
+  MIGRATION_REGISTRY,
+  type MigrationProbeResult,
+} from './migrationDiagnostics.ts';
+
+describe('MIGRATION_REGISTRY disk parity', () => {
+  it('matches every .sql file in supabase/migrations/ exactly in ascending order', () => {
+    const dir = path.resolve(process.cwd(), 'supabase/migrations');
+    const diskFiles = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort();
+    const registeredFiles = MIGRATION_REGISTRY.map((m) => m.filename);
+
+    assert.deepEqual([...registeredFiles].sort(), diskFiles);
+    assert.deepEqual(registeredFiles, diskFiles);
+  });
+
+  it('has unique migration numbers and valid dependency references', () => {
+    const seen = new Set<string>();
+    for (const meta of MIGRATION_REGISTRY) {
+      assert.equal(seen.has(meta.number), false, `Duplicate number ${meta.number}`);
+      seen.add(meta.number);
+    }
+    for (const meta of MIGRATION_REGISTRY) {
+      for (const dep of meta.dependsOn) {
+        assert.equal(seen.has(dep), true, `Missing dependency ${dep} in ${meta.number}`);
+      }
+      if (meta.verifyMethod === 'direct_schema') {
+        assert.ok(meta.probes.length > 0, `Migration ${meta.number} requires at least 1 probe`);
+      }
+    }
+  });
+});
+
+describe('classifyPostgrestProbeError', () => {
+  it('classifies missing table/column/function codes honestly as missing', () => {
+    assert.equal(classifyPostgrestProbeError(null), 'ok');
+    assert.equal(classifyPostgrestProbeError({ code: '42P01', message: 'relation does not exist' }), 'missing');
+    assert.equal(classifyPostgrestProbeError({ code: 'PGRST205', message: 'Could not find the table in schema cache' }), 'missing');
+    assert.equal(classifyPostgrestProbeError({ code: '42703', message: 'column does not exist' }), 'missing');
+    assert.equal(classifyPostgrestProbeError({ code: 'PGRST204', message: 'Could not find the column' }), 'missing');
+    assert.equal(classifyPostgrestProbeError({ code: '42883', message: 'function does not exist' }), 'missing');
+    assert.equal(classifyPostgrestProbeError({ code: 'PGRST202', message: 'Could not find the function' }), 'missing');
+  });
+
+  it('never misclassifies permission or network errors as missing migrations', () => {
+    assert.equal(classifyPostgrestProbeError({ code: '42501', message: 'permission denied' }), 'permission_denied');
+    assert.equal(classifyPostgrestProbeError({ code: 'PGRST301', message: 'JWT expired' }), 'permission_denied');
+    assert.equal(classifyPostgrestProbeError({ message: 'Unauthorized: admin access required' }), 'permission_denied');
+    assert.equal(classifyPostgrestProbeError({ message: 'TypeError: Failed to fetch' }), 'error');
+  });
+});
+
+describe('evaluateMigrationStatus & buildMigrationSummary', () => {
+  const m022 = MIGRATION_REGISTRY.find((m) => m.number === '022')!;
+  const m020 = MIGRATION_REGISTRY.find((m) => m.number === '020')!;
+
+  it('marks applied when all direct probes succeed', () => {
+    const probes: MigrationProbeResult[] = m022.probes.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      label: p.label,
+      outcome: 'ok',
+    }));
+    const res = evaluateMigrationStatus(m022, probes);
+    assert.equal(res.status, 'applied');
+    assert.equal(res.passedCount, m022.probes.length);
+  });
+
+  it('marks partial when some probes pass and some are missing', () => {
+    const probes: MigrationProbeResult[] = m022.probes.map((p, idx) => ({
+      id: p.id,
+      kind: p.kind,
+      label: p.label,
+      outcome: idx === 0 ? 'missing' : 'ok',
+    }));
+    const res = evaluateMigrationStatus(m022, probes);
+    assert.equal(res.status, 'partial');
+    assert.equal(res.missingItems.length, 1);
+  });
+
+  it('marks missing when all probes report missing', () => {
+    const probes: MigrationProbeResult[] = m022.probes.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      label: p.label,
+      outcome: 'missing',
+    }));
+    const res = evaluateMigrationStatus(m022, probes);
+    assert.equal(res.status, 'missing');
+  });
+
+  it('marks error when probes fail with permission/network error and none are missing', () => {
+    const probes: MigrationProbeResult[] = m022.probes.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      label: p.label,
+      outcome: 'permission_denied',
+    }));
+    const res = evaluateMigrationStatus(m022, probes);
+    assert.equal(res.status, 'error');
+  });
+
+  it('marks policy_only migrations as manual_verify', () => {
+    const res = evaluateMigrationStatus(m020, []);
+    assert.equal(res.status, 'manual_verify');
+  });
+
+  it('summarizes counts and overall health accurately', () => {
+    const m001 = MIGRATION_REGISTRY.find((m) => m.number === '001')!;
+    const summary = buildMigrationSummary([
+      evaluateMigrationStatus(m001, [{ id: 't:users', kind: 'table', label: 'users', outcome: 'ok' }]),
+      evaluateMigrationStatus(m020, []),
+      evaluateMigrationStatus(
+        m022,
+        m022.probes.map((p) => ({ id: p.id, kind: p.kind, label: p.label, outcome: 'missing' }))
+      ),
+    ]);
+    assert.equal(summary.total, 3);
+    assert.equal(summary.applied, 1);
+    assert.equal(summary.manualVerify, 1);
+    assert.equal(summary.missing, 1);
+    assert.equal(summary.actionNeeded, 1);
+    assert.equal(summary.overallHealth, 'critical');
+    assert.deepEqual(summary.pendingNumbers, ['022']);
+    assert.equal(summary.nextRecommended?.meta.number, '022');
+  });
+});
+
+describe('SQL helpers', () => {
+  it('bundles multiple pending SQL migrations cleanly in order', () => {
+    const out = formatPendingSqlBundle([
+      { number: '020', filename: 'a.sql', sql: 'select 1;' },
+      { number: '022', filename: 'b.sql', sql: 'select 2;' },
+    ]);
+    assert.ok(out.includes('Included (2): 020, 022'));
+    assert.ok(out.includes('Migration 020: a.sql'));
+    assert.ok(out.includes('Migration 022: b.sql'));
+    assert.ok(out.indexOf('select 1;') < out.indexOf('select 2;'));
+  });
+
+  it('keeps Verification SQL strictly read-only', () => {
+    const sql = buildVerificationSqlQuery().toLowerCase();
+    assert.ok(sql.includes('information_schema.tables'));
+    assert.ok(sql.includes('pg_policies'));
+    assert.equal(/\b(drop|truncate|delete\s+from|update\s+public|insert\s+into|alter\s+table)\b/.test(sql), false);
+  });
+
+  it('formats byte sizes compactly', () => {
+    assert.equal(formatBytesCompact(512), '512 B');
+    assert.equal(formatBytesCompact(2048), '2.0 KB');
+  });
+});
