@@ -810,7 +810,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   return (
                     <div key={key} className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="truncate text-[10px] font-bold uppercase tracking-wider text-white/60">
+                        <span className="truncate text-[11px] font-semibold text-white/65">
                           {label}
                         </span>
                         {renderEyeButton(key, label)}

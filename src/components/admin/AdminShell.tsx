@@ -565,10 +565,8 @@ export const AdminShell: React.FC = () => {
             <span className="block text-[13px] font-semibold text-[#F4F4F5] tracking-tight truncate">
               BetonHisab
             </span>
-            <span className="block text-[10px] font-medium text-[#E5484D] tracking-wide uppercase truncate tabular-nums">
-              {isBn
-                ? `অ্যাডমিন · ${totalSectionCount} সেকশন`
-                : `Admin · ${totalSectionCount} Sections`}
+            <span className="block text-[11px] font-medium text-[#E5484D] truncate">
+              {isBn ? 'অ্যাডমিন কনসোল' : 'Admin Console'}
             </span>
           </div>
         </Link>
@@ -618,13 +616,10 @@ export const AdminShell: React.FC = () => {
       <nav className="flex-1 overflow-y-auto admin-scroll-area px-2.5 py-2 space-y-4">
         {filteredGroups.map((group) => (
           <div key={group.groupKey}>
-            <div className="px-2.5 mb-1 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] truncate">
+            <div className="px-2.5 mb-1">
+              <p className="text-[11px] font-semibold text-[#71717A] truncate">
                 {t(group.groupKey)}
               </p>
-              <span className="text-[10px] font-mono tabular-nums text-[#71717A] shrink-0">
-                {group.items.length}
-              </span>
             </div>
             <div className="space-y-0.5">
               {group.items.map((item) => {

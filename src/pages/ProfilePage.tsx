@@ -2108,7 +2108,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           <div className="border-t border-[var(--border-subtle)] pt-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+            <p className="text-xs font-bold text-[var(--text-muted)] mb-2">
               {t('profile.emergencyHeading')}
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2757,7 +2757,7 @@ export const ProfilePage: React.FC = () => {
           <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2">
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="text-xs font-bold text-[var(--text-muted)]">
                   {t('profile.factoryPolicyHeading')}
                 </p>
                 <InfoHintButton

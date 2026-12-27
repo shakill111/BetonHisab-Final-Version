@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Bell, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   INITIAL_COMPANIES,
@@ -3593,7 +3594,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const localized = getNotificationLocalizedText(item, language);
         toast(localized.message, {
           id: item.id,
-          icon: item.type === 'salary' ? '💰' : '⏰',
+          icon:
+            item.type === 'salary' ? (
+              <Wallet className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
+            ) : (
+              <Bell className="h-4 w-4 text-[#FFB36B] shrink-0" aria-hidden="true" />
+            ),
           duration: 5000,
         });
 

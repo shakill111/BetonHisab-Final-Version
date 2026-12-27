@@ -311,11 +311,6 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
     >
       {/* Hero Resolution & Category Distribution Card */}
       <div className="relative overflow-hidden rounded-card bg-[#090D0A] border border-[#B8FF35]/20 p-4 sm:p-5 text-white shadow-sm">
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#B8FF35]/[0.08] blur-2xl"
-          aria-hidden="true"
-        />
-
         <div className="relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
           {/* Left: Ring + Overview Text */}
           <div className="flex items-center gap-3.5 min-w-0 lg:flex-1">

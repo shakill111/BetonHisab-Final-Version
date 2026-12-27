@@ -768,16 +768,11 @@ export const AuthHeroPanel: React.FC = () => {
         </div>
 
         {/* Compact unboxed active category caption + counter synced with the 8 lines */}
-        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1.5 text-[#D8E2DA] truncate">
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 rounded-[3px] shrink-0"
-              style={{ backgroundColor: active.solidHex }}
-            />
-            <span className="truncate">{active.shortTitle}</span>
+        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11.5px] font-medium">
+          <span className="text-[#D8E2DA] truncate">
+            {active.shortTitle}
           </span>
-          <span className="font-mono tabular-nums text-[#9AA89D] shrink-0">
+          <span className="tabular-nums text-[#9AA89D] shrink-0">
             {counterText}
           </span>
         </div>

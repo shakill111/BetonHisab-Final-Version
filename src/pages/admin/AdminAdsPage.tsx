@@ -709,7 +709,7 @@ export const AdminAdsPage: React.FC = () => {
     return (
       <div className="rounded-xl border border-[#2C2C35] bg-[#101411] p-4 max-w-md w-full">
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+          <span className="text-[11px] font-semibold text-[#A1A1AA]">
             {badge}
           </span>
           <div className="flex items-center gap-1.5">

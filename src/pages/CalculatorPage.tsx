@@ -560,7 +560,7 @@ export const CalculatorPage: React.FC = () => {
           {/* Wage Schedule Reference & Switcher */}
           <div className="rounded-card glossy-subcard px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <p className="text-xs font-semibold text-[var(--text-muted)]">
                 {t('calculator.schedulePreset')}
               </p>
               <span
@@ -1207,7 +1207,7 @@ export const CalculatorPage: React.FC = () => {
           ) : (
             <>
               <div className="relative z-10">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#B8FF35]">
+                <p className="text-xs font-semibold text-[#B8FF35]">
                   {t('calculator.monthlyResultTitle')}
                 </p>
                 {monthlyPreview.valid && monthlyPreview.summary ? (

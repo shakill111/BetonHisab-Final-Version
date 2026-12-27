@@ -961,7 +961,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
               <table className="w-full min-w-[740px] text-left border-collapse text-[13px]">
                 <thead>
-                  <tr className="border-b border-[#232329] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                  <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
                     <th className="py-2.5 pr-4">Schedule</th>
                     <th className="py-2.5 pr-4">Grade</th>
                     <th className="py-2.5 pr-4 text-right">Basic</th>

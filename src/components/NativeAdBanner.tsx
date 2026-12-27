@@ -164,7 +164,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
   const content = (
     <div className="rounded-card glossy-card p-4 hover:border-[#75E900]/45 dark:hover:border-[#B8FF35]/40 transition-colors">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="text-[11px] font-semibold text-[var(--text-muted)]">
           {badgeLabel}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">

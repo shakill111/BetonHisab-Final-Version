@@ -290,7 +290,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[640px] text-left text-[13px] border-collapse">
               <thead>
-                <tr className="border-b border-[#232329] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
                   <th className="py-2.5 pr-4">Table</th>
                   <th className="py-2.5 pr-4">Exists</th>
                   <th className="py-2.5 pr-4">Accessible</th>
@@ -441,7 +441,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
               <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
                 <table className="w-full min-w-[860px] text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#232329] text-[11px] text-[#A1A1AA] uppercase tracking-wider font-medium">
+                    <tr className="border-b border-[#232329] text-xs text-[#A1A1AA] font-medium">
                       <th className="py-2.5 pr-4 w-[170px]">Time</th>
                       <th className="py-2.5 pr-4 w-[200px]">Action</th>
                       <th className="py-2.5 pr-4 w-[190px]">Admin</th>

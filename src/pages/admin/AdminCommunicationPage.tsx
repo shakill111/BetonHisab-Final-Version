@@ -465,7 +465,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
             {showPreview && (notifForm.title || notifForm.title_bn) && (
               <div className="mt-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
-                <p className="text-[11px] font-medium text-[#F27E82] uppercase tracking-wide">
+                <p className="text-xs font-medium text-[#F27E82]">
                   {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type}
                 </p>
                 <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>

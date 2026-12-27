@@ -330,13 +330,13 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       {/* Details Row: Grade & Join Date */}
       <div className="relative z-10 mt-4 grid grid-cols-2 gap-3 border-t border-white/12 pt-3.5">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
+          <p className="text-[11px] font-medium text-white/60">
             {t('profile.grade')}
           </p>
           <p className="mt-0.5 truncate text-xs font-semibold text-white">{gradeName}</p>
         </div>
         <div className="min-w-0 text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
+          <p className="text-[11px] font-medium text-white/60">
             {t('profile.joinDate')}
           </p>
           <p className="mt-0.5 truncate text-xs font-semibold text-white tabular-nums">
@@ -362,8 +362,8 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
 
         {/* Barcode & Pass ID */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-[#5C675E] uppercase">
-            <span>BETONHISAB RMG PASS</span>
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C675E]">
+            <span>BetonHisab RMG Pass</span>
             <span className="rounded-chip bg-[#090D0A] px-1.5 py-0.5 tabular-nums text-[#B8FF35]">
               {displayWorkerId}
             </span>

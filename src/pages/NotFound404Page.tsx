@@ -13,7 +13,7 @@ export const NotFound404Page: React.FC = () => {
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
           <FileWarning className="h-7 w-7" aria-hidden="true" />
         </div>
-        <p className="text-xs font-bold uppercase tracking-widest text-accent-neon tabular-nums">
+        <p className="text-xs font-bold text-accent-neon tabular-nums">
           404
         </p>
         <h1 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">

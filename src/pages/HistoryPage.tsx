@@ -19,10 +19,12 @@ import {
   Flame,
   Landmark,
   Link2,
+  Lock,
   Moon,
   Plus,
   RefreshCw,
   Star,
+  Unlock,
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -637,7 +639,10 @@ export const HistoryPage: React.FC = () => {
 
           if (params.mode === 'all') {
             setIsAllPastUnlocked(true);
-            toast.success(t('history.unlockedToast'), { id: 'history-lock-toast', icon: '🔓' });
+            toast.success(t('history.unlockedToast'), {
+              id: 'history-lock-toast',
+              icon: <Unlock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
+            });
           } else if (params.isoDate) {
             const targetDate = params.isoDate;
             setUnlockedDates((prev) => {
@@ -651,7 +656,10 @@ export const HistoryPage: React.FC = () => {
               t('history.unlockedSingleToast', {
                 date: formatDateLocalized(targetDate, language),
               }),
-              { id: 'history-lock-toast', icon: '🔓' }
+              {
+                id: 'history-lock-toast',
+                icon: <Unlock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
+              }
             );
           }
 
@@ -779,7 +787,10 @@ export const HistoryPage: React.FC = () => {
         window.clearInterval(timerId);
         setIsAllPastUnlocked(false);
         setUnlockedDates(new Set());
-        toast(t('history.autoLockedToast'), { id: 'history-lock-toast', icon: '🔒' });
+        toast(t('history.autoLockedToast'), {
+          id: 'history-lock-toast',
+          icon: <Lock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
+        });
       }
     }, 1000);
 
@@ -813,7 +824,10 @@ export const HistoryPage: React.FC = () => {
         window.clearTimeout(pulseTimerRef.current);
       }
       pulseTimerRef.current = window.setTimeout(() => setLockHintPulse(false), 750);
-      toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
+      toast(t('history.lockedTapToast'), {
+        id: 'history-lock-toast',
+        icon: <Lock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
+      });
       return;
     }
     setInspectedDate(isoDate);
@@ -1238,7 +1252,10 @@ export const HistoryPage: React.FC = () => {
                     e.preventDefault();
                     return;
                   }
-                  toast(t('history.lockedTapToast'), { id: 'history-lock-toast', icon: '🔒' });
+                  toast(t('history.lockedTapToast'), {
+                    id: 'history-lock-toast',
+                    icon: <Lock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
+                  });
                 }}
                 className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
                   holdingTarget === 'banner'
@@ -1638,11 +1655,15 @@ export const HistoryPage: React.FC = () => {
                         />
                       </span>
                     ) : (
-                      <EmbossedLockIcon
-                        variant={isLockedDay ? 'locked' : 'unlocked'}
-                        size={13}
-                        className="w-[11px] h-[11px] sm:w-[13px] sm:h-[13px]"
-                      />
+                      <span className="inline-flex items-center justify-center rounded-full bg-[#090D0A]/78 p-[2px]">
+                        <EmbossedLockIcon
+                          variant={isLockedDay ? 'locked' : 'unlocked'}
+                          size={10}
+                          className={`w-[9px] h-[9px] sm:w-[10px] sm:h-[10px] ${
+                            isLockedDay ? 'text-[#FFB36B]' : 'text-[#B8FF35]'
+                          }`}
+                        />
+                      </span>
                     )}
                   </span>
                 )}
@@ -1876,7 +1897,7 @@ export const HistoryPage: React.FC = () => {
                 <div className="pt-3 space-y-3">
                   {CALENDAR_LEGEND_GROUPS.map((group) => (
                     <div key={group.key} className="space-y-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] px-0.5">
+                      <p className="text-[11px] font-semibold text-[var(--text-muted)] px-0.5">
                         {t(group.titleKey)}
                       </p>
                       <div className="rounded-card border border-[var(--border-subtle)] bg-[var(--border-subtle)]/75 grid grid-cols-2 gap-px overflow-hidden">
@@ -2080,7 +2101,7 @@ export const HistoryPage: React.FC = () => {
 
                     <div className="relative z-10 flex items-center gap-2.5 shrink-0">
                       <div className="text-right">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-white/65">
+                        <p className="text-[11px] font-medium text-white/70">
                           {t('history.earnedLabel')}
                         </p>
                         <p

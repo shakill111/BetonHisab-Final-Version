@@ -430,7 +430,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[860px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#232329] text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                <tr className="border-b border-[#232329] text-xs font-semibold text-[#A1A1AA]">
                   <th className="py-2.5 pl-0 pr-4 w-[240px] whitespace-nowrap">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
                   <th className="py-2.5 px-3 w-[125px] whitespace-nowrap">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
                   <th className="py-2.5 px-3 w-[120px] whitespace-nowrap">{isBn ? 'ধরন' : 'Role'}</th>

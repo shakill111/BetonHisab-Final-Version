@@ -127,16 +127,6 @@ export const AdminStatCard: React.FC<{
   icon?: React.ReactNode;
   accent?: AdminAccent;
 }> = ({ label, value, hint, icon, accent = 'neutral' }) => {
-  const dotClass =
-    accent === 'red'
-      ? 'bg-[#E5484D]'
-      : accent === 'green'
-        ? 'bg-[#30A46C]'
-        : accent === 'amber'
-          ? 'bg-[#E5A000]'
-          : accent === 'blue'
-            ? 'bg-[#5E9EF5]'
-            : 'bg-[#52525B]';
   const valueClass =
     accent === 'red'
       ? 'text-[#F27E82]'
@@ -151,15 +141,13 @@ export const AdminStatCard: React.FC<{
     <div className="admin-card p-4 transition-colors hover:border-[#32323B]">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-[#A1A1AA] truncate">{label}</p>
-        {icon ? (
+        {icon && (
           <span
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[accent]}`}
             aria-hidden="true"
           >
             {icon}
           </span>
-        ) : (
-          <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
         )}
       </div>
       <p className={`mt-2 text-2xl font-semibold tabular-nums tracking-tight ${valueClass}`}>

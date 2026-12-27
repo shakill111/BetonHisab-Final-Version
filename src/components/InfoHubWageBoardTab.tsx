@@ -79,7 +79,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
         </p>
 
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">
             {t('infoHub.sourceLabel')}
           </p>
           <p className="mt-0.5 text-xs sm:text-[13px] font-bold text-[var(--text-primary)]">

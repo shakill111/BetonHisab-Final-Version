@@ -1024,7 +1024,7 @@ export const LeavesPage: React.FC = () => {
           t('leaves.belowStatutoryMinWarn', {
             min: formatNumberLocalized(statutoryMin, language),
           }),
-          { icon: '⚠️' }
+          { icon: <AlertTriangle className="h-4 w-4 text-[#F59E0B] shrink-0" aria-hidden="true" /> }
         );
       } else {
         toast.success(t('leaves.ruleSavedToast'));
@@ -1187,11 +1187,7 @@ export const LeavesPage: React.FC = () => {
                   className={`rounded-card p-4 space-y-2.5 transition-all ${theme.cardClass}`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${theme.cardDotClass}`}
-                        aria-hidden="true"
-                      />
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-[var(--text-primary)] leading-snug truncate">
                         {getRuleLabel(rule)}
                       </p>

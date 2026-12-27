@@ -518,7 +518,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
       {/* Version History */}
       {workplaceSettingsVersions.length > 0 && (
         <div className="space-y-2 pt-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+          <p className="text-xs font-semibold text-[var(--text-muted)]">
             {bn ? 'তারিখভিত্তিক সংস্করণ ইতিহাস' : 'Effective-Dated History'}
           </p>
           <ul className="divide-y divide-[var(--border-subtle)] text-xs">

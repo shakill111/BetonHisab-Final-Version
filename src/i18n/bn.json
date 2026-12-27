@@ -229,7 +229,7 @@
   },
   "dashboard": {
     "greeting": "আসসালামু আলাইকুম",
-    "hiName": "হ্যালো, {{name}} 👋",
+    "hiName": "হ্যালো, {{name}}",
     "welcomeBack": "স্বাগতম",
     "good_morning": "শুভ সকাল",
     "good_afternoon": "শুভ দুপুর",

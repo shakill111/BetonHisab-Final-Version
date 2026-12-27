@@ -1221,7 +1221,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-accent-neon">
+                    <span className="text-xs font-semibold text-accent-neon">
                       {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
                     </span>
                     {isWeeklyOff && (

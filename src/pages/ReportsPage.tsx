@@ -840,7 +840,7 @@ export const ReportsPage: React.FC = () => {
 
                 {/* Center Ring KPI Summary */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] max-w-[92px] truncate">
+                  <span className="text-[11px] font-semibold text-[var(--text-muted)] max-w-[92px] truncate">
                     {activeSlice ? activeSlice.name : localizedYear}
                   </span>
                   <span className="mt-0.5 text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
