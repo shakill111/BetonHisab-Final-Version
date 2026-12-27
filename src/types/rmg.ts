@@ -610,6 +610,14 @@ export interface AppNotification {
   type: NotificationType;
   is_read: boolean;
   is_global?: boolean;
+  target_scope?: 'global' | 'user' | 'company' | 'grade' | 'area';
+  target_filter?: {
+    user_label?: string;
+    company_id?: string;
+    company_name?: string;
+    grade_code?: string;
+    area?: string;
+  };
   created_at: string;
 }
 

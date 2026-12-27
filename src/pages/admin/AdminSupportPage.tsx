@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
   Copy,
   Download,
+  ExternalLink,
   History,
   Inbox,
   LifeBuoy,
@@ -17,6 +18,7 @@ import {
   Smartphone,
   StickyNote,
   Tag,
+  UserCheck,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -37,6 +39,8 @@ import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 import { buildCsvDocument } from '../../services/adminAuthHelpers';
 import {
   addTicketNote,
+  assignSupportTicket,
+  bulkUpdateSupportTickets,
   fetchSupportTickets,
   fetchTicketNotes,
   updateSupportTicket,
@@ -48,6 +52,12 @@ import type {
   SupportTicketPriority,
   SupportTicketStatus,
 } from '../../types/admin';
+import {
+  computeSupportSlaSummary,
+  computeTicketSlaStatus,
+  formatDurationHours,
+  type TicketSlaState,
+} from '../../utils/adminOperationsHelpers';
 import {
   ADMIN_REPLY_TEMPLATES,
   computeAdminSupportCounts,
@@ -102,7 +112,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const isBn = i18n.language === 'bn';
   const location = useLocation();
   const navigate = useNavigate();
-  const { email: adminEmail, adminRole, can } = useAdminAuth();
+  const { email: adminEmail, adminRole, userId: currentAdminUid, can } = useAdminAuth();
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
   const [category, setCategory] = useState<CategoryFilter>(defaultCategory);
@@ -112,6 +122,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const [quickFilter, setQuickFilter] = useState<QuickMetricFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -119,6 +131,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const [responseText, setResponseText] = useState('');
   const [nextStatus, setNextStatus] = useState<SupportTicketStatus>('open');
   const [nextPriority, setNextPriority] = useState<SupportTicketPriority>('normal');
+  const [slaTargetDraft, setSlaTargetDraft] = useState('24');
   const [replyLang, setReplyLang] = useState<'bn' | 'en'>(isBn ? 'bn' : 'en');
   const [notes, setNotes] = useState<SupportTicketNote[]>([]);
   const [notesError, setNotesError] = useState<string | null>(null);
@@ -175,6 +188,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   );
 
   useEffect(() => {
+    setSelectedIds(new Set());
     void loadTickets();
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -192,6 +206,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   }, [loadTickets]);
 
   const metrics = useMemo(() => computeSupportMetrics(tickets), [tickets]);
+  const slaSummary = useMemo(() => computeSupportSlaSummary(tickets), [tickets]);
   const categoryBreakdown = useMemo(() => computeAdminSupportCounts(tickets), [tickets]);
 
   const openTicket = useCallback(
@@ -201,6 +216,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
       setResponseText(t.admin_response);
       setNextStatus(t.status);
       setNextPriority(t.priority);
+      setSlaTargetDraft(String(t.sla_target_hours ?? 24));
       setReplyLang(isBn ? 'bn' : 'en');
       setNewNote('');
       setNotesError(null);
@@ -339,6 +355,122 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     });
   }, [tickets, searchQuery, statusFilter, priorityFilter, quickFilter, sortBy]);
 
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleToggleSelectAllVisible = () => {
+    const visibleIds = filteredTickets.map((t) => t.id);
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of visibleIds) next.delete(id);
+      } else {
+        for (const id of visibleIds) next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleBulkAction = async (opts: { status?: SupportTicketStatus; assignToMe?: boolean }) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    const res = await bulkUpdateSupportTickets(
+      {
+        ids,
+        status: opts.status,
+        assignedTo: opts.assignToMe ? currentAdminUid ?? null : undefined,
+        assignedEmail: opts.assignToMe ? adminEmail ?? '' : undefined,
+      },
+      meta
+    );
+    setBulkBusy(false);
+    if (res.ok && res.data) {
+      toast.success(
+        isBn
+          ? `${res.data.updatedCount}টি টিকেট আপডেট হয়েছে।`
+          : `Updated ${res.data.updatedCount} tickets.`
+      );
+      setSelectedIds(new Set());
+      void loadTickets();
+    } else {
+      toast.error(res.message ?? (isBn ? 'বাল্ক আপডেট ব্যর্থ।' : 'Bulk update failed.'));
+    }
+  };
+
+  const handleAssignTicket = async (assignedTo: string | null, assignedEmail: string, slaHours?: number) => {
+    if (!activeTicket) return;
+    let validatedSla = slaHours;
+    if (slaHours !== undefined) {
+      if (!Number.isFinite(slaHours) || !Number.isInteger(slaHours) || slaHours < 1 || slaHours > 720) {
+        toast.error(
+          isBn
+            ? 'SLA লক্ষ্যমাত্রা ১ থেকে ৭২০ ঘণ্টার মধ্যে পূর্ণসংখ্যা হতে হবে।'
+            : 'SLA target must be a whole number between 1 and 720 hours.'
+        );
+        return;
+      }
+      validatedSla = slaHours;
+    }
+    setBusy(true);
+    const res = await assignSupportTicket(
+      {
+        id: activeTicket.id,
+        assignedTo,
+        assignedEmail,
+        slaTargetHours: validatedSla,
+      },
+      meta
+    );
+    setBusy(false);
+    if (res.ok && res.data) {
+      const updated = res.data;
+      setActiveTicket(updated);
+      setSlaTargetDraft(String(updated.sla_target_hours ?? 24));
+      setTickets((prev) => prev.map((tk) => (tk.id === updated.id ? updated : tk)));
+      setHistoryRefreshKey((k) => k + 1);
+      toast.success(
+        assignedTo
+          ? isBn ? 'টিকেট অ্যাসাইন ও SLA আপডেট হয়েছে।' : 'Assignee & SLA updated.'
+          : isBn ? 'টিকেট আনঅ্যাসাইন করা হয়েছে।' : 'Ticket unassigned.'
+      );
+    } else {
+      toast.error(res.message ?? (isBn ? 'অ্যাসাইন ব্যর্থ।' : 'Failed to update assignment.'));
+    }
+  };
+
+  const slaBadgeMeta = (state: TicketSlaState) => {
+    if (state === 'met') {
+      return {
+        label: isBn ? 'SLA পূরণ' : 'SLA Met',
+        cls: 'bg-[#30A46C]/20 border border-[#30A46C]/45 text-[#86EFAC]',
+      };
+    }
+    if (state === 'breached') {
+      return {
+        label: isBn ? 'SLA অতিক্রান্ত' : 'SLA Breached',
+        cls: 'bg-[#E5484D]/20 border border-[#E5484D]/50 text-[#FCA5A5]',
+      };
+    }
+    if (state === 'at_risk') {
+      return {
+        label: isBn ? 'SLA ঝুঁকিপূর্ণ' : 'SLA At Risk',
+        cls: 'bg-[#E5A000]/20 border border-[#E5A000]/50 text-[#FCD34D]',
+      };
+    }
+    return {
+      label: isBn ? 'SLA স্বাভাবিক' : 'SLA On Track',
+      cls: 'bg-[#18181B] border border-[#2D2D35] text-[#A1A1AA]',
+    };
+  };
+
   const handleExportCsv = () => {
     if (filteredTickets.length === 0) {
       toast.error(isBn ? 'এক্সপোর্ট করার মতো টিকেট নেই।' : 'No tickets to export.');
@@ -351,6 +483,9 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
       'Category',
       'Priority',
       'Status',
+      'Assigned To',
+      'SLA Target (Hours)',
+      'First Responded At',
       'Template',
       'Affected Page',
       'Subject',
@@ -369,6 +504,9 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         tk.category,
         tk.priority,
         tk.status,
+        tk.assigned_email ?? '',
+        tk.sla_target_hours ?? 24,
+        tk.first_responded_at ?? '',
         parsed.preset ?? '',
         parsed.affectedPage ?? '',
         tk.subject,
@@ -556,6 +694,28 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         })}
       </div>
 
+      {/* SLA & Ownership Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
+          <p className="text-[#A1A1AA]">{isBn ? 'গড় প্রথম উত্তর' : 'Avg First Response'}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#F4F4F5] tabular-nums">
+            {formatDurationHours(slaSummary.avgFirstResponseHours, isBn)}
+          </p>
+        </div>
+        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
+          <p className="text-[#A1A1AA]">{isBn ? 'SLA অতিক্রান্ত / ঝুঁকি' : 'Breached / At Risk'}</p>
+          <p className={`mt-0.5 text-sm font-semibold tabular-nums ${slaSummary.breachedOpenCount > 0 ? 'text-[#FCA5A5]' : slaSummary.atRiskOpenCount > 0 ? 'text-[#FCD34D]' : 'text-[#86EFAC]'}`}>
+            {slaSummary.breachedOpenCount} / {slaSummary.atRiskOpenCount}
+          </p>
+        </div>
+        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
+          <p className="text-[#A1A1AA]">{isBn ? 'আনঅ্যাসাইনড খোলা' : 'Unassigned Open'}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#F4F4F5] tabular-nums">
+            {slaSummary.unassignedOpenCount}
+          </p>
+        </div>
+      </div>
+
       {/* Live Incoming Breakdown Strip (when viewing all categories) */}
       {category === 'all' && !loading && tickets.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -714,6 +874,58 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         </div>
       </div>
 
+      {/* Bulk Action Bar */}
+      {can('manage_support') && selectedIds.size > 0 && (
+        <div className="rounded-[var(--admin-radius-control)] border border-[#3B82F6]/45 bg-[#101827] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-semibold text-[#BFDBFE] tabular-nums">
+            {isBn ? `${selectedIds.size}টি টিকেট নির্বাচিত` : `${selectedIds.size} selected`}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction({ assignToMe: true })}
+              className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+            >
+              <UserCheck className="h-3 w-3" />
+              <span>{isBn ? 'আমাকে অ্যাসাইন' : 'Assign to Me'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction({ status: 'in_progress' })}
+              className="admin-secondary-btn px-2.5 py-1 text-[11px]"
+            >
+              {isBn ? 'চলমান' : 'In Progress'}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction({ status: 'resolved' })}
+              className="rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#2B9361] disabled:opacity-50"
+            >
+              {isBn ? 'সমাধান' : 'Mark Resolved'}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkAction({ status: 'closed' })}
+              className="admin-secondary-btn px-2.5 py-1 text-[11px]"
+            >
+              {isBn ? 'বন্ধ' : 'Close'}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => setSelectedIds(new Set())}
+              className="px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-white"
+            >
+              {isBn ? 'বাতিল' : 'Clear'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <AdminCard
         title={`${isBn ? 'টিকেট তালিকা' : 'Tickets'} (${filteredTickets.length})${
           metrics.newCount > 0 ? ` · ${metrics.newCount} ${isBn ? 'নতুন' : 'new'}` : ''
@@ -721,21 +933,34 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         icon={<Inbox className="h-3.5 w-3.5" />}
         iconAccent="amber"
         right={
-          hasActiveFilters ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setStatusFilter('all');
-                setPriorityFilter('all');
-                setQuickFilter('all');
-              }}
-              className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
-            >
-              <X className="h-3 w-3" />
-              <span>{isBn ? 'ফিল্টার মুছুন' : 'Reset'}</span>
-            </button>
-          ) : undefined
+          <div className="flex items-center gap-2">
+            {can('manage_support') && filteredTickets.length > 0 && (
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={filteredTickets.every((t) => selectedIds.has(t.id))}
+                  onChange={handleToggleSelectAllVisible}
+                  className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D]"
+                />
+                <span>{isBn ? 'সব নির্বাচন' : 'Select all'}</span>
+              </label>
+            )}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                  setPriorityFilter('all');
+                  setQuickFilter('all');
+                }}
+                className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+              >
+                <X className="h-3 w-3" />
+                <span>{isBn ? 'ফিল্টার মুছুন' : 'Reset'}</span>
+              </button>
+            )}
+          </div>
         }
       >
         {loading ? (
@@ -756,66 +981,89 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               const parsed = parseTicketMessage(tk.message);
               const ageText = formatTicketAge(tk.created_at, isBn);
               const hasReply = Boolean(tk.admin_response?.trim());
+              const sla = computeTicketSlaStatus(tk);
+              const slaMeta = slaBadgeMeta(sla.state);
+              const isChecked = selectedIds.has(tk.id);
               return (
-                <button
+                <div
                   key={tk.id}
-                  type="button"
-                  onClick={() => void openTicket(tk)}
-                  className={`w-full py-3.5 text-left flex flex-col gap-2 -mx-2 px-2 rounded-[var(--admin-radius-control)] transition-colors ${
+                  className={`py-3 flex items-start gap-2.5 -mx-2 px-2 rounded-[var(--admin-radius-control)] transition-colors ${
                     tk.status === 'new'
                       ? 'bg-[#E5484D]/[0.07] hover:bg-[#E5484D]/[0.13]'
                       : 'hover:bg-[#1A1A20]/55'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-[#F4F4F5] truncate">
-                        {tk.subject}
-                      </p>
-                      <p className="text-xs text-[#A1A1AA] line-clamp-1 mt-0.5">
-                        {parsed.body || tk.message}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(tk.status)}`}
-                    >
-                      {getTicketStatusMeta(tk.status, isBn).label}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  {can('manage_support') && (
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => handleToggleSelect(tk.id)}
+                      aria-label={isBn ? `নির্বাচন করুন: ${tk.subject}` : `Select ticket ${tk.subject}`}
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D] cursor-pointer"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void openTicket(tk)}
+                    className="min-w-0 flex-1 text-left flex flex-col gap-2"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold text-[#F4F4F5] truncate">
+                          {tk.subject}
+                        </p>
+                        <p className="text-xs text-[#A1A1AA] line-clamp-1 mt-0.5">
+                          {parsed.body || tk.message}
+                        </p>
+                      </div>
                       <span
-                        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(tk.priority)}`}
+                        className={`shrink-0 inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(tk.status)}`}
                       >
-                        {getTicketPriorityLabel(tk.priority, isBn)}
+                        {getTicketStatusMeta(tk.status, isBn).label}
                       </span>
-                      <span className="inline-flex items-center rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
-                        {getTicketCategoryLabel(tk.category, isBn)}
-                      </span>
-                      {parsed.affectedPage && (
-                        <span className="inline-flex items-center gap-1 rounded bg-[#18181B] border border-[#2D2D35] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
-                          <MapPin className="h-2.5 w-2.5 text-[#5E9EF5]" />
-                          {getAffectedPageLabel(parsed.affectedPage, isBn)}
-                        </span>
-                      )}
-                      {hasReply && (
-                        <span className="inline-flex items-center gap-1 rounded bg-[#30A46C]/20 border border-[#30A46C]/45 px-1.5 py-0.5 text-[10px] font-semibold text-[#86EFAC]">
-                          <CheckCircle2 className="h-2.5 w-2.5" />
-                          {isBn ? 'উত্তর দেওয়া হয়েছে' : 'Replied'}
-                        </span>
-                      )}
-                      <span className="truncate max-w-[200px]">{tk.user_email}</span>
-                      {tk.public_id && (
-                        <span className="font-mono text-[10px] text-[#71717A]">{tk.public_id}</span>
-                      )}
                     </div>
-                    <span className="inline-flex items-center gap-1 tabular-nums text-[#71717A] shrink-0">
-                      <Clock3 className="h-3 w-3" />
-                      {ageText || new Date(tk.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                </button>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span
+                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(tk.priority)}`}
+                        >
+                          {getTicketPriorityLabel(tk.priority, isBn)}
+                        </span>
+                        <span className="inline-flex items-center rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
+                          {getTicketCategoryLabel(tk.category, isBn)}
+                        </span>
+                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${slaMeta.cls}`}>
+                          {slaMeta.label}
+                        </span>
+                        {parsed.affectedPage && (
+                          <span className="inline-flex items-center gap-1 rounded bg-[#18181B] border border-[#2D2D35] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
+                            <MapPin className="h-2.5 w-2.5 text-[#5E9EF5]" />
+                            {getAffectedPageLabel(parsed.affectedPage, isBn)}
+                          </span>
+                        )}
+                        {hasReply && (
+                          <span className="inline-flex items-center gap-1 rounded bg-[#30A46C]/20 border border-[#30A46C]/45 px-1.5 py-0.5 text-[10px] font-semibold text-[#86EFAC]">
+                            <CheckCircle2 className="h-2.5 w-2.5" />
+                            {isBn ? 'উত্তর দেওয়া হয়েছে' : 'Replied'}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[#D4D4D8]">
+                          <UserCheck className="h-2.5 w-2.5 text-[#A1A1AA]" />
+                          {tk.assigned_email ? tk.assigned_email : isBn ? 'আনঅ্যাসাইনড' : 'Unassigned'}
+                        </span>
+                        <span className="truncate max-w-[200px]">{tk.user_email}</span>
+                        {tk.public_id && (
+                          <span className="font-mono text-[10px] text-[#71717A]">{tk.public_id}</span>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1 tabular-nums text-[#71717A] shrink-0">
+                        <Clock3 className="h-3 w-3" />
+                        {ageText || new Date(tk.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -890,6 +1138,17 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                     <History className="h-3 w-3" />
                     <span>{isBn ? 'হিস্ট্রি' : 'History'}</span>
                   </button>
+                  {can('view_users') && (activeTicket.public_id || activeTicket.user_email) && (
+                    <Link
+                      to={`/admin/users?search=${encodeURIComponent(
+                        activeTicket.public_id || activeTicket.user_email
+                      )}`}
+                      className="admin-secondary-btn inline-flex items-center gap-1 px-2 py-1 text-[10.5px] text-[#93C5FD] border-[#3B82F6]/45"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      <span>{isBn ? 'ব্যবহারকারী প্রোফাইল' : 'View User'}</span>
+                    </Link>
+                  )}
                 </div>
               </div>
               <button
@@ -964,6 +1223,88 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             {/* Admin Actions */}
             {can('manage_support') && (
               <div className="space-y-3 border-t border-[#232329] pt-4">
+                {/* Assignee & SLA Target */}
+                {(() => {
+                  const activeSla = computeTicketSlaStatus(activeTicket);
+                  const activeSlaMeta = slaBadgeMeta(activeSla.state);
+                  return (
+                    <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <UserCheck className="h-3.5 w-3.5 text-[#5E9EF5] shrink-0" />
+                          <span className="text-[#E4E4E7] truncate">
+                            {activeTicket.assigned_email
+                              ? activeTicket.assigned_email
+                              : isBn ? 'কাউকে অ্যাসাইন করা হয়নি' : 'Unassigned'}
+                          </span>
+                        </div>
+                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${activeSlaMeta.cls}`}>
+                          {activeSlaMeta.label} ·{' '}
+                          {activeSla.firstResponseHours !== null
+                            ? formatDurationHours(activeSla.firstResponseHours, isBn)
+                            : `${formatDurationHours(activeSla.elapsedHours, isBn)} / ${activeSla.targetHours}h`}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busy || !currentAdminUid || activeTicket.assigned_to === currentAdminUid}
+                          onClick={() => {
+                            const parsedSla = Number(slaTargetDraft.trim());
+                            void handleAssignTicket(currentAdminUid ?? null, adminEmail ?? '', parsedSla);
+                          }}
+                          className="admin-secondary-btn px-2.5 py-1 text-[11px]"
+                        >
+                          {isBn ? 'আমাকে অ্যাসাইন করুন' : 'Assign to Me'}
+                        </button>
+                        {activeTicket.assigned_to && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              const parsedSla = Number(slaTargetDraft.trim());
+                              void handleAssignTicket(null, '', parsedSla);
+                            }}
+                            className="admin-secondary-btn px-2.5 py-1 text-[11px]"
+                          >
+                            {isBn ? 'আনঅ্যাসাইন' : 'Unassign'}
+                          </button>
+                        )}
+                        <div className="ml-auto flex items-center gap-1.5">
+                          <label className="text-[11px] text-[#A1A1AA]" htmlFor="sla-hours-input">
+                            {isBn ? 'SLA (ঘণ্টা)' : 'SLA (h)'}
+                          </label>
+                          <input
+                            id="sla-hours-input"
+                            type="number"
+                            min={1}
+                            max={720}
+                            step={1}
+                            value={slaTargetDraft}
+                            onChange={(e) => setSlaTargetDraft(e.target.value)}
+                            className="admin-input w-16 py-1 px-2 text-xs tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              const parsedSla = Number(slaTargetDraft.trim());
+                              void handleAssignTicket(
+                                activeTicket.assigned_to ?? null,
+                                activeTicket.assigned_email ?? '',
+                                parsedSla
+                              );
+                            }}
+                            className="admin-secondary-btn px-2 py-1 text-[11px]"
+                          >
+                            {isBn ? 'সেভ' : 'Set'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-medium text-[#A1A1AA]">
                     {isBn ? 'দ্রুত স্ট্যাটাস পরিবর্তন (এক-ক্লিকে সেভ)' : 'Quick Status Actions (saves immediately)'}

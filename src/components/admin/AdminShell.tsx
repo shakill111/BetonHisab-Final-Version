@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } fr
 import {
   Activity,
   AlertTriangle,
+  ArrowUpCircle,
   Bell,
   Briefcase,
   Building2,
@@ -27,6 +28,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   ToggleLeft,
+  Trash2,
   UserCheck,
   UserCog,
   Users,
@@ -78,6 +80,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/users', labelKey: 'admin.nav.allUsers', icon: Users, permission: 'view_users', end: true },
       { to: '/admin/users/active', labelKey: 'admin.nav.activeUsers', icon: UserCheck, permission: 'view_users' },
       { to: '/admin/users/suspended', labelKey: 'admin.nav.suspendedUsers', icon: UserX, permission: 'view_users' },
+      { to: '/admin/users/deletions', labelKey: 'admin.nav.deletionQueue', icon: Trash2, permission: 'view_users' },
     ],
   },
   {
@@ -88,6 +91,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/settings/features', labelKey: 'admin.nav.featureControls', icon: ToggleLeft, permission: 'manage_settings' },
       { to: '/admin/settings/registration', labelKey: 'admin.nav.registration', icon: UserCog, permission: 'manage_settings' },
       { to: '/admin/settings/maintenance', labelKey: 'admin.nav.maintenance', icon: Wrench, permission: 'manage_settings' },
+      { to: '/admin/settings/version', labelKey: 'admin.nav.versionControl', icon: ArrowUpCircle, permission: 'manage_settings' },
     ],
   },
   {

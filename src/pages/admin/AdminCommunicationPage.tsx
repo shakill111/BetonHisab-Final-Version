@@ -42,16 +42,23 @@ import {
   fetchContentItems,
   fetchHelplinesAdmin,
   fetchNotificationsAdmin,
+  fetchNotificationTargetOptions,
+  findUserForNotificationTarget,
   sendNotificationAdmin,
   upsertContentItem,
   upsertHelplineAdmin,
 } from '../../services/adminService';
 import type {
   AdminAuditLog,
+  AdminUserSummary,
   ContentItem,
   ContentItemStatus,
   ContentItemType,
+  NotificationTargetFilter,
+  NotificationTargetOptions,
+  NotificationTargetScope,
 } from '../../types/admin';
+import { formatNotificationTargetLabel } from '../../utils/adminOperationsHelpers';
 import type { AppNotification, Helpline } from '../../types/rmg';
 
 type CommMode = 'notifications' | 'content' | 'helplines';
@@ -115,6 +122,19 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     message_bn: '',
     type: 'general' as AppNotification['type'],
   });
+  const [targetScope, setTargetScope] = useState<NotificationTargetScope>('global');
+  const [targetOptions, setTargetOptions] = useState<NotificationTargetOptions>({
+    companies: [],
+    grades: [],
+    areas: [],
+  });
+  const [targetCompanyId, setTargetCompanyId] = useState('');
+  const [targetGradeCode, setTargetGradeCode] = useState('');
+  const [targetArea, setTargetArea] = useState('');
+  const [targetUserQuery, setTargetUserQuery] = useState('');
+  const [matchedUser, setMatchedUser] = useState<AdminUserSummary | null>(null);
+  const [lookingUpUser, setLookingUpUser] = useState(false);
+  const [userLookupMsg, setUserLookupMsg] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [confirmBroadcast, setConfirmBroadcast] = useState(false);
 
@@ -178,12 +198,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     setLoading(true);
     setErrorMsg(null);
     if (tab === 'notifications') {
-      const res = await fetchNotificationsAdmin({
-        scope: notifScopeFilter,
-        type: notifTypeFilter === 'all' ? undefined : notifTypeFilter,
-      });
+      const [res, optRes] = await Promise.all([
+        fetchNotificationsAdmin({
+          scope: notifScopeFilter,
+          type: notifTypeFilter === 'all' ? undefined : notifTypeFilter,
+        }),
+        fetchNotificationTargetOptions(),
+      ]);
       if (res.ok && res.data) setNotifications(res.data);
       else setErrorMsg(res.message ?? 'Failed to load notifications.');
+      if (optRes.ok && optRes.data) setTargetOptions(optRes.data);
     } else if (tab === 'content') {
       const res = await fetchContentItems();
       if (res.ok && res.data) setContents(res.data);
@@ -200,14 +224,77 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
     void loadData();
   }, [loadData]);
 
+  const handleLookupTargetUser = async () => {
+    if (!targetUserQuery.trim()) return;
+    setLookingUpUser(true);
+    setUserLookupMsg(null);
+    const res = await findUserForNotificationTarget(targetUserQuery);
+    setLookingUpUser(false);
+    if (res.ok && res.data) {
+      setMatchedUser(res.data);
+    } else if (res.ok) {
+      setMatchedUser(null);
+      setUserLookupMsg(isBn ? 'এই ইমেইল বা পাবলিক আইডিতে কোনো ব্যবহারকারী পাওয়া যায়নি।' : 'No user found for that email, Public ID, or UUID.');
+    } else {
+      setMatchedUser(null);
+      setUserLookupMsg(res.message ?? 'Lookup failed.');
+    }
+  };
+
+  const buildActiveTargetFilter = (): NotificationTargetFilter => {
+    if (targetScope === 'user' && matchedUser) {
+      return { user_label: matchedUser.public_id || matchedUser.email };
+    }
+    if (targetScope === 'company') {
+      const matchedCompany = targetOptions.companies.find((c) => c.id === targetCompanyId);
+      return {
+        company_id: targetCompanyId || undefined,
+        company_name: matchedCompany?.name || undefined,
+      };
+    }
+    if (targetScope === 'grade') {
+      return { grade_code: targetGradeCode.trim() };
+    }
+    if (targetScope === 'area') {
+      return { area: targetArea.trim() };
+    }
+    return {};
+  };
+
+  const isTargetReady =
+    targetScope === 'global' ||
+    (targetScope === 'user' && Boolean(matchedUser)) ||
+    (targetScope === 'company' && Boolean(targetCompanyId)) ||
+    (targetScope === 'grade' && Boolean(targetGradeCode.trim())) ||
+    (targetScope === 'area' && Boolean(targetArea.trim()));
+
   const handleBroadcastConfirm = async () => {
     setConfirmBroadcast(false);
+    const targetFilter = buildActiveTargetFilter();
     setBusy(true);
-    const res = await sendNotificationAdmin({ ...notifForm, is_global: true }, meta);
+    const res = await sendNotificationAdmin(
+      {
+        ...notifForm,
+        is_global: targetScope !== 'user',
+        target_user_id: targetScope === 'user' ? matchedUser?.id ?? null : null,
+        target_scope: targetScope,
+        target_filter: targetFilter,
+      },
+      meta
+    );
     setBusy(false);
     if (res.ok) {
-      toast.success(isBn ? 'গ্লোবাল ঘোষণা প্রকাশিত হয়েছে' : 'Global notification published.');
+      toast.success(
+        targetScope === 'global'
+          ? isBn ? 'গ্লোবাল ঘোষণা প্রকাশিত হয়েছে' : 'Global notification published.'
+          : isBn ? 'টার্গেটেড নোটিফিকেশন পাঠানো হয়েছে' : 'Targeted notification published.'
+      );
       setNotifForm({ title: '', title_bn: '', message: '', message_bn: '', type: 'general' });
+      setTargetUserQuery('');
+      setMatchedUser(null);
+      setTargetCompanyId('');
+      setTargetGradeCode('');
+      setTargetArea('');
       setShowPreview(false);
       void loadData();
     } else toast.error(res.message ?? 'Failed to publish notification.');
@@ -419,54 +506,161 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
       ) : tab === 'notifications' ? (
         <div className="space-y-4">
           <AdminCard
-            title={isBn ? 'নতুন গ্লোবাল ঘোষণা তৈরি করুন' : 'Create Global Announcement'}
+            title={isBn ? 'নতুন ঘোষণা বা টার্গেটেড নোটিফিকেশন' : 'Create Global or Targeted Notification'}
             icon={<Megaphone className="h-3.5 w-3.5" />}
             iconAccent="red"
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input className="admin-input" placeholder="Title (English)" value={notifForm.title} onChange={(e) => setNotifForm((p) => ({ ...p, title: e.target.value }))} />
-              <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={notifForm.title_bn} onChange={(e) => setNotifForm((p) => ({ ...p, title_bn: e.target.value }))} />
-              <textarea rows={2} className="admin-input resize-none" placeholder="Message (English)" value={notifForm.message} onChange={(e) => setNotifForm((p) => ({ ...p, message: e.target.value }))} />
-              <textarea rows={2} className="admin-input resize-none" placeholder="বার্তা (বাংলা)" value={notifForm.message_bn} onChange={(e) => setNotifForm((p) => ({ ...p, message_bn: e.target.value }))} />
-              <ModernSelect
-                variant="admin"
-                ariaLabel={isBn ? 'ঘোষণার ধরন' : 'Notification type'}
-                value={notifForm.type}
-                onChange={(val) => setNotifForm((p) => ({ ...p, type: val as AppNotification['type'] }))}
-                options={[
-                  { value: 'general', label: 'General Announcement' },
-                  { value: 'holiday', label: 'Holiday / Maintenance' },
-                  { value: 'salary', label: 'Salary Update' },
-                  { value: 'ot', label: 'Overtime Update' },
-                  { value: 'attendance', label: 'Attendance Notice' },
-                ]}
-                menuMinWidth={210}
-              />
-              <div className="flex items-center gap-2 justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowPreview((v) => !v)}
-                  className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{isBn ? 'প্রিভিউ' : 'Preview'}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || !notifForm.title.trim() || !notifForm.message.trim()}
-                  onClick={() => setConfirmBroadcast(true)}
-                  className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>{isBn ? 'সবাইকে পাঠান' : 'Publish to All'}</span>
-                </button>
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'প্রাপকের ধরন' : 'Target audience'}
+                  value={targetScope}
+                  onChange={(val) => {
+                    setTargetScope(val as NotificationTargetScope);
+                    setUserLookupMsg(null);
+                  }}
+                  options={[
+                    { value: 'global', label: isBn ? 'সকল ব্যবহারকারী (Global)' : 'All Users (Global)' },
+                    { value: 'user', label: isBn ? 'নির্দিষ্ট ব্যবহারকারী (ID / ইমেইল)' : 'Specific User (ID / Email)' },
+                    { value: 'company', label: isBn ? 'নির্দিষ্ট কারখানা / কোম্পানি' : 'Factory / Company' },
+                    { value: 'grade', label: isBn ? 'নির্দিষ্ট মজুরি গ্রেড' : 'Wage Grade' },
+                    { value: 'area', label: isBn ? 'নির্দিষ্ট এলাকা / শাখা' : 'Area / Branch' },
+                  ]}
+                  menuMinWidth={220}
+                />
+
+                {targetScope === 'user' && (
+                  <div className="flex gap-2">
+                    <input
+                      className="admin-input flex-1 min-w-0"
+                      placeholder={isBn ? 'পাবলিক আইডি, ইমেইল বা UUID...' : 'Public ID, email, or UUID...'}
+                      value={targetUserQuery}
+                      onChange={(e) => {
+                        setTargetUserQuery(e.target.value);
+                        setMatchedUser(null);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={lookingUpUser || !targetUserQuery.trim()}
+                      onClick={() => void handleLookupTargetUser()}
+                      className="admin-secondary-btn px-3 shrink-0"
+                    >
+                      {lookingUpUser ? (isBn ? 'খুঁজছি...' : 'Finding...') : (isBn ? 'খুঁজুন' : 'Find')}
+                    </button>
+                  </div>
+                )}
+
+                {targetScope === 'company' && (
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'কারখানা নির্বাচন' : 'Select factory'}
+                    value={targetCompanyId}
+                    onChange={(val) => setTargetCompanyId(val)}
+                    options={[
+                      { value: '', label: isBn ? 'কারখানা নির্বাচন করুন...' : 'Select a factory...' },
+                      ...targetOptions.companies.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                    menuMinWidth={220}
+                  />
+                )}
+
+                {targetScope === 'grade' && (
+                  <ModernSelect
+                    variant="admin"
+                    ariaLabel={isBn ? 'গ্রেড নির্বাচন' : 'Select wage grade'}
+                    value={targetGradeCode}
+                    onChange={(val) => setTargetGradeCode(val)}
+                    options={[
+                      { value: '', label: isBn ? 'মজুরি গ্রেড নির্বাচন করুন...' : 'Select wage grade...' },
+                      ...targetOptions.grades.map((g) => ({
+                        value: g.grade_code,
+                        label: `${g.grade_name} (${g.grade_code})`,
+                      })),
+                    ]}
+                    menuMinWidth={220}
+                  />
+                )}
+
+                {targetScope === 'area' && (
+                  <input
+                    list="bh-area-suggestions"
+                    className="admin-input"
+                    placeholder={isBn ? 'যেমন: Gazipur, Ashulia, Narayanganj...' : 'e.g. Gazipur, Ashulia, Narayanganj...'}
+                    value={targetArea}
+                    onChange={(e) => setTargetArea(e.target.value)}
+                  />
+                )}
+              </div>
+
+              {targetScope === 'area' && targetOptions.areas.length > 0 && (
+                <datalist id="bh-area-suggestions">
+                  {targetOptions.areas.map((a) => (
+                    <option key={a} value={a} />
+                  ))}
+                </datalist>
+              )}
+
+              {targetScope === 'user' && matchedUser && (
+                <p className="text-xs font-medium text-[#5DC491]">
+                  {isBn ? 'পাওয়া গেছে:' : 'Matched:'} {matchedUser.full_name || matchedUser.email}
+                  {matchedUser.public_id ? ` · ID ${matchedUser.public_id}` : ''} · {matchedUser.email}
+                </p>
+              )}
+              {targetScope === 'user' && userLookupMsg && (
+                <p className="text-xs font-medium text-[#F0B429]">{userLookupMsg}</p>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input className="admin-input" placeholder="Title (English)" value={notifForm.title} onChange={(e) => setNotifForm((p) => ({ ...p, title: e.target.value }))} />
+                <input className="admin-input" placeholder="শিরোনাম (বাংলা)" value={notifForm.title_bn} onChange={(e) => setNotifForm((p) => ({ ...p, title_bn: e.target.value }))} />
+                <textarea rows={2} className="admin-input resize-none" placeholder="Message (English)" value={notifForm.message} onChange={(e) => setNotifForm((p) => ({ ...p, message: e.target.value }))} />
+                <textarea rows={2} className="admin-input resize-none" placeholder="বার্তা (বাংলা)" value={notifForm.message_bn} onChange={(e) => setNotifForm((p) => ({ ...p, message_bn: e.target.value }))} />
+                <ModernSelect
+                  variant="admin"
+                  ariaLabel={isBn ? 'ঘোষণার ধরন' : 'Notification type'}
+                  value={notifForm.type}
+                  onChange={(val) => setNotifForm((p) => ({ ...p, type: val as AppNotification['type'] }))}
+                  options={[
+                    { value: 'general', label: 'General Announcement' },
+                    { value: 'holiday', label: 'Holiday / Maintenance' },
+                    { value: 'salary', label: 'Salary Update' },
+                    { value: 'ot', label: 'Overtime Update' },
+                    { value: 'attendance', label: 'Attendance Notice' },
+                  ]}
+                  menuMinWidth={210}
+                />
+                <div className="flex items-center gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowPreview((v) => !v)}
+                    className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{isBn ? 'প্রিভিউ' : 'Preview'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || !notifForm.title.trim() || !notifForm.message.trim() || !isTargetReady}
+                    onClick={() => setConfirmBroadcast(true)}
+                    className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>
+                      {targetScope === 'global'
+                        ? isBn ? 'সবাইকে পাঠান' : 'Publish to All'
+                        : isBn ? 'টার্গেটে পাঠান' : 'Send Targeted'}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {showPreview && (notifForm.title || notifForm.title_bn) && (
               <div className="mt-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
                 <p className="text-xs font-medium text-[#F27E82]">
-                  {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type}
+                  {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type} · {formatNotificationTargetLabel(targetScope, buildActiveTargetFilter(), isBn)}
                 </p>
                 <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>
                 <p className="text-xs text-[#A1A1AA]">{isBn && notifForm.message_bn ? notifForm.message_bn : notifForm.message}</p>
@@ -536,12 +730,16 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         </p>
                         <span
                           className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            n.is_global
+                            (n.target_scope ?? (n.is_global ? 'global' : 'user')) === 'global'
                               ? 'bg-[#30A46C] text-white'
                               : 'bg-[#3B82F6] text-white'
                           }`}
                         >
-                          {n.is_global ? (isBn ? 'গ্লোবাল' : 'Global') : (isBn ? 'নির্দিষ্ট' : 'Targeted')}
+                          {formatNotificationTargetLabel(
+                            n.target_scope ?? (n.is_global ? 'global' : 'user'),
+                            n.target_filter,
+                            isBn
+                          )}
                         </span>
                       </div>
                       <p className="text-xs text-[#A1A1AA]">{isBn && n.message_bn ? n.message_bn : n.message}</p>
@@ -821,11 +1019,19 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
 
       <AdminConfirmDialog
         open={confirmBroadcast}
-        title={isBn ? 'সবাইকে ঘোষণা পাঠাবেন?' : 'Publish Global Notification?'}
+        title={
+          targetScope === 'global'
+            ? isBn ? 'সবাইকে ঘোষণা পাঠাবেন?' : 'Publish Global Notification?'
+            : isBn ? 'টার্গেটেড ঘোষণা পাঠাবেন?' : 'Publish Targeted Notification?'
+        }
         description={
-          isBn
-            ? 'এই ঘোষণাটি সকল ব্যবহারকারীর ইন-অ্যাপ নোটিফিকেশন তালিকায় প্রকাশিত হবে।'
-            : 'This saves a global announcement record readable by all authenticated users. Delivery confirmation reflects database acceptance only.'
+          targetScope === 'global'
+            ? isBn
+              ? 'এই ঘোষণাটি সকল ব্যবহারকারীর ইন-অ্যাপ নোটিফিকেশন তালিকায় প্রকাশিত হবে।'
+              : 'This saves a global announcement record readable by all authenticated users.'
+            : isBn
+              ? `প্রাপক: ${formatNotificationTargetLabel(targetScope, buildActiveTargetFilter(), true)}। শুধুমাত্র মিল থাকা ব্যবহারকারীরাই এই বার্তা দেখবেন।`
+              : `Audience: ${formatNotificationTargetLabel(targetScope, buildActiveTargetFilter(), false)}. Only matching users will see this notice.`
         }
         confirmLabel={isBn ? 'প্রকাশ করুন' : 'Publish Now'}
         cancelLabel={isBn ? 'বাতিল' : 'Cancel'}

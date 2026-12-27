@@ -78,6 +78,17 @@ export const FACTORY_SETTING_DEFAULTS: Record<AppSettingKey, Record<string, unkn
     show_in_demo: false,
     placement_meta: {},
   },
+  app_version_policy: {
+    enabled: false,
+    latest_version: '1.0.0',
+    min_supported_version: '1.0.0',
+    force_update: false,
+    message_en:
+      'A new version of BetonHisab is available. Please update for the latest fixes and improvements.',
+    message_bn:
+      'বেতন হিসাবের নতুন ভার্সন এসেছে। সর্বশেষ সুবিধা ও সংশোধনের জন্য আপডেট করুন।',
+    update_url: '',
+  },
 };
 
 export const FACTORY_FEATURE_FLAG_DEFAULTS: Record<string, boolean> = {

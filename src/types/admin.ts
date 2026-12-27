@@ -112,7 +112,8 @@ export type AppSettingKey =
   | 'attendance_defaults'
   | 'overtime_defaults'
   | 'leave_defaults'
-  | 'ads_config';
+  | 'ads_config'
+  | 'app_version_policy';
 
 export interface AppSettingRecord<T = Record<string, unknown>> {
   setting_key: AppSettingKey;
@@ -191,6 +192,10 @@ export interface SupportTicket {
   admin_response: string;
   resolved_by: string | null;
   resolved_at: string | null;
+  assigned_to?: string | null;
+  assigned_email?: string;
+  first_responded_at?: string | null;
+  sla_target_hours?: number;
   created_at: string;
   updated_at: string;
 }
@@ -279,4 +284,90 @@ export interface AdminGradeRecord {
   conveyance: number;
   food: number;
   default_ot_rate: number;
+}
+
+export type NotificationTargetScope = 'global' | 'user' | 'company' | 'grade' | 'area';
+
+export interface NotificationTargetFilter {
+  user_label?: string;
+  company_id?: string;
+  company_name?: string;
+  grade_code?: string;
+  area?: string;
+}
+
+export interface AdAnalyticsRow {
+  ad_id: string;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+}
+
+export interface AdAnalyticsSummary {
+  days: number;
+  totals: {
+    impressions: number;
+    clicks: number;
+    ctr: number;
+  };
+  by_ad: AdAnalyticsRow[];
+  collected_at: string;
+}
+
+export interface AnalyticsFeatureUsageItem {
+  key: 'attendance' | 'overtime' | 'leaves' | 'payslips' | 'tickets' | 'disputes' | 'loans';
+  count: number;
+}
+
+export interface AnalyticsBreakdownItem {
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsDailyActivePoint {
+  day: string;
+  active_users: number;
+}
+
+export interface AdminAnalyticsSummary {
+  days: number;
+  dau: number;
+  wau: number;
+  mau: number;
+  stickiness_pct: number;
+  retention_ratio_pct: number;
+  feature_usage: AnalyticsFeatureUsageItem[];
+  grade_breakdown: AnalyticsBreakdownItem[];
+  area_breakdown: AnalyticsBreakdownItem[];
+  daily_active_series: AnalyticsDailyActivePoint[];
+  collected_at: string;
+}
+
+export interface AppVersionPolicy {
+  enabled: boolean;
+  latest_version: string;
+  min_supported_version: string;
+  force_update: boolean;
+  message_en: string;
+  message_bn: string;
+  update_url: string;
+}
+
+export type DeletionRequestStatus = 'pending' | 'processing' | 'completed' | 'cancelled';
+
+export interface AccountDeletionRequestRecord {
+  id: string;
+  user_id: string;
+  public_id: string | null;
+  user_email: string;
+  reason: string;
+  status: DeletionRequestStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationTargetOptions {
+  companies: Array<{ id: string; name: string; branches: string[] }>;
+  grades: Array<{ grade_code: string; grade_name: string }>;
+  areas: string[];
 }

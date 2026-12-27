@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import {
   fetchLiveActiveAds,
   fetchPublicPlatformConfig,
+  recordAdEvent,
   type PublicAdsConfig,
 } from '../services/platformConfigService';
 import type { AdPlacement, AdPlacementSlot } from '../types/rmg';
@@ -117,7 +118,10 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
     countedAdIdRef.current = selectedAd.id;
     incrementDailyImpressionCount(placement);
     setCappedOut(false);
-  }, [adsPolicy, selectedAd, placement]);
+    if (!isDemoAccount) {
+      void recordAdEvent({ adId: selectedAd.id, eventType: 'impression', placement });
+    }
+  }, [adsPolicy, selectedAd, placement, isDemoAccount]);
 
   // Never flash ads before policy is confirmed enabled.
   if (!adsPolicy || !adsPolicy.enabled || !selectedAd || cappedOut) {
@@ -233,9 +237,19 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
     </div>
   );
 
+  const handleAdClick = () => {
+    if (!isDemoAccount) {
+      void recordAdEvent({ adId: selectedAd.id, eventType: 'click', placement });
+    }
+  };
+
   if (isInternal) {
     return (
-      <Link to={targetUrl} className="block active:scale-[0.99] transition-transform">
+      <Link
+        to={targetUrl}
+        onClick={handleAdClick}
+        className="block active:scale-[0.99] transition-transform"
+      >
         {content}
       </Link>
     );
@@ -246,6 +260,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
       href={targetUrl}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={handleAdClick}
       className="block active:scale-[0.99] transition-transform"
     >
       {content}

@@ -8,6 +8,7 @@ import {
   RMG_2026_GRADES,
   getDefaultDesignationIdForGrade,
 } from '../data/rmgReference';
+import { matchesNotificationTarget } from '../utils/adminOperationsHelpers';
 import i18nConfig from '../i18n';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
@@ -241,6 +242,20 @@ function normalizeNotification(raw: unknown): AppNotification | null {
           ? row.read
           : false,
     is_global: Boolean(row.is_global),
+    target_scope:
+      row.target_scope === 'global' ||
+      row.target_scope === 'user' ||
+      row.target_scope === 'company' ||
+      row.target_scope === 'grade' ||
+      row.target_scope === 'area'
+        ? row.target_scope
+        : Boolean(row.is_global)
+          ? 'global'
+          : 'user',
+    target_filter:
+      row.target_filter && typeof row.target_filter === 'object' && !Array.isArray(row.target_filter)
+        ? (row.target_filter as AppNotification['target_filter'])
+        : undefined,
     created_at: createdAt,
   };
 }
@@ -1519,6 +1534,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ]
               : baseCompanies;
 
+          const matchedCompanyName =
+            mergedCompanies.find((c) => c.id === nextProfile.company_id)?.name ??
+            nextProfile.custom_company_name ??
+            '';
+          const resolvedWorkerGradeCode = (() => {
+            const fromDb = dbProfileWithResolvedGrade?.grade_code;
+            if (typeof fromDb === 'string' && fromDb.trim().length > 0) {
+              return fromDb.trim();
+            }
+            const candidate = nextProfile.grade_id ?? '';
+            if (candidate && Array.isArray(gradeData)) {
+              const row = (gradeData as Array<{ id?: string; grade_code?: string }>).find(
+                (g) => g.id === candidate || g.grade_code === candidate
+              );
+              if (row?.grade_code) return row.grade_code.trim();
+            }
+            return candidate;
+          })();
+          const visibleHydratedNotifs = hydratedNotifs
+            ? hydratedNotifs.filter((n) =>
+                matchesNotificationTarget(n, {
+                  userId: uid,
+                  companyId: nextProfile.company_id,
+                  companyName: matchedCompanyName,
+                  gradeCode: resolvedWorkerGradeCode,
+                  branch: nextProfile.branch,
+                  address: nextProfile.address,
+                })
+              )
+            : null;
+
           const defaultPrefs = createDefaultNotificationPrefs();
 
           const hydratedPublicId =
@@ -1609,8 +1655,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             dismissedNotificationIds: Array.from(dismissedSet),
             readGlobalNotificationIds: Array.from(readGlobalSet),
             notifications:
-              hydratedNotifs !== null
-                ? hydratedNotifs
+              visibleHydratedNotifs !== null
+                ? visibleHydratedNotifs
                 : fallbackUserState
                   ? fallbackUserState.notifications
                   : [],

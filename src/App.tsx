@@ -9,6 +9,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import { AppShell } from './components/AppShell';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 import { AdminShell } from './components/admin/AdminShell';
+import { AppVersionGate } from './components/AppVersionGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
@@ -295,6 +296,7 @@ export default function App() {
               )}
             </Toaster>
             <BrowserRouter>
+              <AppVersionGate />
               <OverlayHistoryProvider>
                 <Suspense fallback={<AuthLoadingScreen showStatus={false} />}>
                   <Routes>
@@ -343,6 +345,7 @@ export default function App() {
                             <Route path="/admin/users" element={<AdminUsersPage defaultFilter="all" />} />
                             <Route path="/admin/users/active" element={<AdminUsersPage defaultFilter="active" />} />
                             <Route path="/admin/users/suspended" element={<AdminUsersPage defaultFilter="banned" />} />
+                            <Route path="/admin/users/deletions" element={<AdminUsersPage defaultFilter="deletions" />} />
                           </Route>
 
                           <Route element={<AdminProtectedRoute requiredPermission="manage_settings" />}>
@@ -351,6 +354,7 @@ export default function App() {
                             <Route path="/admin/settings/features" element={<AdminSettingsPage initialTab="features" />} />
                             <Route path="/admin/settings/registration" element={<AdminSettingsPage initialTab="registration" />} />
                             <Route path="/admin/settings/maintenance" element={<AdminSettingsPage initialTab="maintenance" />} />
+                            <Route path="/admin/settings/version" element={<AdminSettingsPage initialTab="version" />} />
                           </Route>
 
                           <Route element={<AdminProtectedRoute requiredPermission="manage_reference_data" />}>

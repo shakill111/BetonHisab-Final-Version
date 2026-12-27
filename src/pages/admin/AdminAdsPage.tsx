@@ -46,13 +46,15 @@ import { cloneSettingDefaults, settingsEqualToDefault } from '../../data/adminDe
 import { sanitizeAdminSafeUrl } from '../../services/adminAuthHelpers';
 import {
   deleteAdAdmin,
+  fetchAdAnalytics,
   fetchAdsAdmin,
   fetchAppSettings,
   saveAppSetting,
   uploadAdImageAdmin,
   upsertAdAdmin,
 } from '../../services/adminService';
-import type { AdminAuditLog, AppSettingRecord } from '../../types/admin';
+import type { AdAnalyticsSummary, AdminAuditLog, AppSettingRecord } from '../../types/admin';
+import { extractAdAnalyticsMap } from '../../utils/adminOperationsHelpers';
 import type { AdPlacement, AdPlacementSlot } from '../../types/rmg';
 import {
   ALL_AD_DEVICES,
@@ -149,6 +151,8 @@ export const AdminAdsPage: React.FC = () => {
   const meta = { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' };
 
   const [ads, setAds] = useState<AdPlacement[]>([]);
+  const [adAnalytics, setAdAnalytics] = useState<AdAnalyticsSummary | null>(null);
+  const [analyticsMissing, setAnalyticsMissing] = useState(false);
   const [adsConfigRow, setAdsConfigRow] = useState<AppSettingRecord | null>(null);
   const [policy, setPolicy] = useState<NormalizedAdsConfig>(DEFAULT_POLICY);
   const [savedPolicy, setSavedPolicy] = useState<NormalizedAdsConfig>(DEFAULT_POLICY);
@@ -212,9 +216,21 @@ export const AdminAdsPage: React.FC = () => {
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
-    const [adsRes, setRes] = await Promise.all([fetchAdsAdmin(), fetchAppSettings()]);
+    const [adsRes, setRes, analyticsRes] = await Promise.all([
+      fetchAdsAdmin(),
+      fetchAppSettings(),
+      fetchAdAnalytics(30),
+    ]);
     if (adsRes.ok && adsRes.data) setAds(adsRes.data);
     else setErrorMsg(adsRes.message ?? 'Failed to load ads.');
+
+    if (analyticsRes.ok && analyticsRes.data) {
+      setAdAnalytics(analyticsRes.data);
+      setAnalyticsMissing(false);
+    } else if (analyticsRes.errorCode === 'MIGRATION_REQUIRED') {
+      setAdAnalytics(null);
+      setAnalyticsMissing(true);
+    }
 
     if (setRes.ok && setRes.data) {
       const row = setRes.data.find((s) => s.setting_key === 'ads_config') ?? null;
@@ -234,6 +250,8 @@ export const AdminAdsPage: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const adMetricsMap = useMemo(() => extractAdAnalyticsMap(adAnalytics), [adAnalytics]);
 
   const persistAdsConfig = async (
     nextPartial: Partial<NormalizedAdsConfig>,
@@ -841,6 +859,39 @@ export const AdminAdsPage: React.FC = () => {
           }
           icon={<PauseCircle className="h-3.5 w-3.5" />}
           accent="neutral"
+        />
+      </div>
+
+      {/* Real 30-Day Ad Performance Analytics */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <AdminStatCard
+          label={isBn ? 'মোট প্রদর্শন (৩০ দিন)' : 'Impressions (30d)'}
+          value={loading ? '—' : analyticsMissing ? '—' : (adAnalytics?.totals.impressions ?? 0).toLocaleString()}
+          hint={
+            analyticsMissing
+              ? isBn ? 'মাইগ্রেশন ০২২ প্রয়োজন' : 'Apply Migration 022'
+              : isBn ? 'আসল ইউজার ভিউ' : 'Real non-demo views'
+          }
+          icon={<Eye className="h-3.5 w-3.5" />}
+          accent="blue"
+        />
+        <AdminStatCard
+          label={isBn ? 'মোট ক্লিক (৩০ দিন)' : 'Clicks (30d)'}
+          value={loading ? '—' : analyticsMissing ? '—' : (adAnalytics?.totals.clicks ?? 0).toLocaleString()}
+          hint={
+            analyticsMissing
+              ? isBn ? 'মাইগ্রেশন ০২২ প্রয়োজন' : 'Apply Migration 022'
+              : isBn ? 'ব্যানার ও CTA ক্লিক' : 'Banner & CTA clicks'
+          }
+          icon={<ArrowUpRight className="h-3.5 w-3.5" />}
+          accent="green"
+        />
+        <AdminStatCard
+          label={isBn ? 'গড় CTR (৩০ দিন)' : 'Average CTR (30d)'}
+          value={loading ? '—' : analyticsMissing ? '—' : `${adAnalytics?.totals.ctr ?? 0}%`}
+          hint={isBn ? 'ক্লিক / প্রদর্শন × ১০০' : 'Clicks ÷ Impressions × 100'}
+          icon={<Layers className="h-3.5 w-3.5" />}
+          accent={(adAnalytics?.totals.ctr ?? 0) > 0 ? 'amber' : 'neutral'}
         />
       </div>
 
@@ -1503,6 +1554,7 @@ export const AdminAdsPage: React.FC = () => {
               const status = getAdScheduleStatus(ad, adMeta);
               const priority = adMeta?.priority ?? 10;
               const devices = adMeta?.devices?.length ? adMeta.devices : ALL_AD_DEVICES;
+              const adMetrics = adMetricsMap[ad.id];
 
               return (
                 <div
@@ -1540,6 +1592,15 @@ export const AdminAdsPage: React.FC = () => {
                         {adMeta?.start_at ? ` · from ${adMeta.start_at.slice(0, 10)}` : ''}
                         {adMeta?.end_at ? ` · until ${adMeta.end_at.slice(0, 10)}` : ''}
                       </p>
+                      {!analyticsMissing && (
+                        <p className="text-[11px] tabular-nums text-[#D4D4D8] mt-1">
+                          {isBn ? 'ইমপ্রেশন' : 'Imp'}: {(adMetrics?.impressions ?? 0).toLocaleString()} ·{' '}
+                          {isBn ? 'ক্লিক' : 'Clicks'}: {(adMetrics?.clicks ?? 0).toLocaleString()} ·{' '}
+                          <span className={(adMetrics?.ctr ?? 0) > 0 ? 'text-[#5DC491] font-medium' : 'text-[#A1A1AA]'}>
+                            CTR: {adMetrics?.ctr ?? 0}%
+                          </span>
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">

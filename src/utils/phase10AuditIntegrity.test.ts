@@ -341,14 +341,14 @@ test('Phase 10 (5): Deployment config, env template, and source tree contain no 
   }
 });
 
-test('Phase 10 (6): Full SQL migration replay produces 123 clean policies across 34 tables with zero anon is_admin() exposure', () => {
+test('Phase 10 (6): Full SQL migration replay produces 125 clean policies across 35 tables with zero anon is_admin() exposure', () => {
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
   assert.equal(
     migrationFiles.length,
-    20,
-    'Expected exact 20 migrations (001-005, 007-021 including worker upgrades, signup language, and admin RLS hardening)'
+    21,
+    'Expected exact 21 migrations (001-005, 007-022 including worker upgrades, signup language, admin RLS hardening, and admin operations upgrade)'
   );
-  assert.equal(activePolicies.size, 123, `Expected 123 final active RLS policies, got ${activePolicies.size}`);
+  assert.equal(activePolicies.size, 125, `Expected 125 final active RLS policies, got ${activePolicies.size}`);
 
   const tables = new Set<string>();
   for (const policy of activePolicies.values()) {
@@ -422,6 +422,7 @@ test('Phase 10 (6): Full SQL migration replay produces 123 clean policies across
     'public.salary_disputes',
     'public.push_subscriptions',
     'public.account_deletion_requests',
+    'public.ad_events',
     'storage.objects',
   ];
   assert.equal(tables.size, expectedTables.length, `Expected ${expectedTables.length} tables with policies, got ${tables.size}`);
@@ -476,6 +477,29 @@ test('Phase 10 (6): Full SQL migration replay produces 123 clean policies across
     assert.deepEqual(dp.roles, ['authenticated']);
   }
 
+  // Migration 022: ad_events authenticated insert + admin read RLS enforcement
+  const adEventPolicies = [...activePolicies.values()].filter(
+    (p) => p.table === 'public.ad_events'
+  );
+  assert.equal(adEventPolicies.length, 2, 'Expected 2 policies (insert own + admin select) on ad_events');
+  assert.ok(activePolicies.has('public.ad_events::Authenticated inserts own ad event'));
+  assert.ok(activePolicies.has('public.ad_events::Admins read ad events'));
+  for (const aep of adEventPolicies) {
+    assert.deepEqual(aep.roles, ['authenticated']);
+  }
+
+  // Migration 022: app_settings CHECK constraint must allow 'app_version_policy' before seeding
+  const m22 = stripSqlComments(readMigration('20261226_022_admin_operations_upgrade.sql'));
+  const constraintIdx = m22.search(/add\s+constraint\s+app_settings_setting_key_check[\s\S]*?'app_version_policy'/i);
+  const seedIdx = m22.search(/insert\s+into\s+public\.app_settings[\s\S]*?'app_version_policy'/i);
+  assert.ok(constraintIdx !== -1, 'Migration 022 must recreate app_settings_setting_key_check including app_version_policy');
+  assert.ok(seedIdx !== -1, 'Migration 022 must seed app_version_policy');
+  assert.ok(constraintIdx < seedIdx, 'app_settings_setting_key_check must be updated BEFORE inserting app_version_policy');
+  assert.ok(
+    /coalesce\(nullif\(trim\(branch\),\s*''\),\s*nullif\(trim\(address\),\s*''\),\s*'unspecified'\)/i.test(m22),
+    'Migration 022 area_breakdown must fall back from branch to address'
+  );
+
   // All SECURITY DEFINER functions must lock search_path = public
   for (const fnName of [
     'handle_new_auth_user',
@@ -486,6 +510,10 @@ test('Phase 10 (6): Full SQL migration replay produces 123 clean policies across
     'admin_get_platform_stats',
     'admin_set_user_status',
     'prevent_user_privilege_escalation',
+    'record_ad_event',
+    'admin_get_ad_analytics',
+    'admin_get_analytics_summary',
+    'handle_support_ticket_first_response',
   ]) {
     const fnRe = new RegExp(
       `create\\s+or\\s+replace\\s+function\\s+public\\.${fnName}\\b[\\s\\S]*?security\\s+definer[\\s\\S]*?set\\s+search_path\\s*=\\s*public`,

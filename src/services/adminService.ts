@@ -6,6 +6,9 @@ import {
 } from './platformConfigService';
 import { computeAdminSupportCounts, type AdminSupportCounts } from '../utils/supportHelpers';
 import type {
+  AccountDeletionRequestRecord,
+  AdAnalyticsSummary,
+  AdminAnalyticsSummary,
   AdminAuditLog,
   AdminContextState,
   AdminGradeRecord,
@@ -18,6 +21,10 @@ import type {
   AppSettingKey,
   AppSettingRecord,
   ContentItem,
+  DeletionRequestStatus,
+  NotificationTargetFilter,
+  NotificationTargetOptions,
+  NotificationTargetScope,
   PlatformDesignation,
   PlatformHoliday,
   PlatformStats,
@@ -897,36 +904,158 @@ export async function sendNotificationAdmin(
     type: AppNotification['type'];
     is_global: boolean;
     target_user_id?: string | null;
+    target_scope?: NotificationTargetScope;
+    target_filter?: NotificationTargetFilter;
   },
   meta: { adminEmail: string; adminRole: string }
 ): Promise<AdminServiceResult<AppNotification>> {
   const client = ensureClient();
   if (!client.ok) return client.res;
-  const { data, error } = await client.sb
+  const scope: NotificationTargetScope = payload.target_scope ?? (payload.is_global ? 'global' : 'user');
+  const isGlobalRow = scope !== 'user';
+  const baseRow = {
+    user_id: isGlobalRow ? null : payload.target_user_id || null,
+    title: payload.title.trim(),
+    title_bn: payload.title_bn.trim() || null,
+    message: payload.message.trim(),
+    message_bn: payload.message_bn.trim() || null,
+    type: payload.type,
+    is_read: false,
+    is_global: isGlobalRow,
+  };
+  const extendedRow = {
+    ...baseRow,
+    target_scope: scope,
+    target_filter: payload.target_filter ?? {},
+  };
+
+  let { data, error } = await client.sb
     .from('notifications')
-    .insert({
-      user_id: payload.is_global ? null : payload.target_user_id || null,
-      title: payload.title.trim(),
-      title_bn: payload.title_bn.trim() || null,
-      message: payload.message.trim(),
-      message_bn: payload.message_bn.trim() || null,
-      type: payload.type,
-      is_read: false,
-      is_global: payload.is_global,
-    })
+    .insert(extendedRow)
     .select()
     .single();
+
+  // Fail-gracefully to legacy schema only for global/single-user when Migration 022 is pending
+  if (error && (scope === 'global' || scope === 'user') && /target_scope|target_filter|column/i.test(error.message ?? '')) {
+    const retry = await client.sb.from('notifications').insert(baseRow).select().single();
+    data = retry.data;
+    error = retry.error;
+  } else if (error && /target_scope|target_filter|column/i.test(error.message ?? '')) {
+    return {
+      ok: false,
+      errorCode: 'MIGRATION_REQUIRED',
+      message: 'Apply Migration 022 to send factory, grade, or area targeted notifications.',
+    };
+  }
   if (error) return mapError(error);
 
   await recordAdminAuditLog({
-    action: payload.is_global ? 'global_notification_sent' : 'targeted_notification_sent',
+    action: scope === 'global' ? 'global_notification_sent' : `targeted_notification_sent:${scope}`,
     targetTable: 'public.notifications',
     targetId: (data as AppNotification).id,
-    newValue: { title: payload.title, type: payload.type, is_global: payload.is_global, target_user_id: payload.target_user_id ?? null },
+    newValue: {
+      title: payload.title,
+      type: payload.type,
+      is_global: isGlobalRow,
+      target_scope: scope,
+      target_filter: payload.target_filter ?? {},
+      target_user_id: payload.target_user_id ?? null,
+    },
     adminEmail: meta.adminEmail,
     adminRole: meta.adminRole,
   });
   return { ok: true, data: data as AppNotification };
+}
+
+export async function fetchNotificationTargetOptions(): Promise<AdminServiceResult<NotificationTargetOptions>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const [compRes, gradeRes] = await Promise.all([
+    client.sb.from('companies').select('id, name, branches').order('name').limit(200),
+    client.sb.from('grades').select('grade_code, grade_name').order('grade_code').limit(50),
+  ]);
+  if (compRes.error) return mapError(compRes.error);
+
+  const companies = (compRes.data ?? []).map((c) => ({
+    id: String(c.id),
+    name: String(c.name ?? ''),
+    branches: Array.isArray(c.branches) ? c.branches.map((b) => String(b).trim()).filter(Boolean) : [],
+  }));
+
+  const seenGrades = new Set<string>();
+  const grades: Array<{ grade_code: string; grade_name: string }> = [];
+  for (const g of gradeRes.data ?? []) {
+    const code = String(g.grade_code ?? '').trim();
+    if (!code || seenGrades.has(code)) continue;
+    seenGrades.add(code);
+    grades.push({ grade_code: code, grade_name: String(g.grade_name ?? code) });
+  }
+
+  const areaSet = new Set<string>();
+  for (const c of companies) {
+    for (const b of c.branches) {
+      if (b) areaSet.add(b);
+    }
+  }
+  return {
+    ok: true,
+    data: {
+      companies,
+      grades,
+      areas: Array.from(areaSet).sort((a, b) => a.localeCompare(b)),
+    },
+  };
+}
+
+export async function findUserForNotificationTarget(
+  rawQuery: string
+): Promise<AdminServiceResult<AdminUserSummary | null>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const q = rawQuery.trim().replace(/[%,()]/g, '');
+  if (!q) return { ok: true, data: null };
+
+  const isUuidQuery = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q);
+  let query = client.sb
+    .from('users')
+    .select('id, email, public_id, role, language_pref, is_banned, created_at, updated_at')
+    .limit(1);
+
+  if (isUuidQuery) {
+    query = query.eq('id', q);
+  } else {
+    query = query.or(`public_id.eq.${q},email.ilike.${q}`);
+  }
+
+  const { data, error } = await query;
+  if (error) return mapError(error);
+  const row = data?.[0];
+  if (!row) return { ok: true, data: null };
+
+  const { data: prof } = await client.sb
+    .from('profiles')
+    .select('full_name, branch, designation, company_id')
+    .eq('id', row.id)
+    .maybeSingle();
+
+  return {
+    ok: true,
+    data: {
+      id: String(row.id),
+      email: String(row.email ?? ''),
+      public_id: (row.public_id as string | null) ?? null,
+      role: row.role === 'admin' ? 'admin' : 'worker',
+      language_pref: row.language_pref === 'en' ? 'en' : 'bn',
+      is_banned: Boolean(row.is_banned),
+      created_at: String(row.created_at),
+      updated_at: String(row.updated_at),
+      full_name: prof?.full_name ? String(prof.full_name) : undefined,
+      branch: prof?.branch ? String(prof.branch) : undefined,
+      designation: prof?.designation ? String(prof.designation) : undefined,
+      company_id: (prof?.company_id as string | null) ?? null,
+      profile_completed: Boolean(prof),
+    },
+  };
 }
 
 export async function deleteNotificationAdmin(
@@ -1556,12 +1685,14 @@ const MONITORED_TABLES = [
   'notifications',
   'helplines',
   'ads',
+  'ad_events',
   'admin_roles',
   'admin_audit_logs',
   'app_settings',
   'app_feature_flags',
   'content_items',
   'support_tickets',
+  'account_deletion_requests',
   'platform_holidays',
   'platform_designations',
   'system_error_logs',
@@ -1607,4 +1738,191 @@ export async function runSystemHealthCheck(): Promise<SystemHealthReport> {
     checkedAt: new Date().toISOString(),
     tables: checks,
   };
+}
+
+// ---------------------------------------------------------------------------
+// 11. Migration 022 Upgrades: Ad Analytics, Retention Analytics, Support SLA/Bulk,
+//     Account Deletion Queue & Bulk User Tools
+// ---------------------------------------------------------------------------
+export async function fetchAdAnalytics(days = 30): Promise<AdminServiceResult<AdAnalyticsSummary>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const { data, error } = await client.sb.rpc('admin_get_ad_analytics', { p_days: days });
+  if (error) return mapError(error);
+  return { ok: true, data: data as AdAnalyticsSummary };
+}
+
+export async function fetchAnalyticsSummary(days = 30): Promise<AdminServiceResult<AdminAnalyticsSummary>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const { data, error } = await client.sb.rpc('admin_get_analytics_summary', { p_days: days });
+  if (error) return mapError(error);
+  return { ok: true, data: data as AdminAnalyticsSummary };
+}
+
+export async function assignSupportTicket(
+  params: {
+    id: string;
+    assignedTo: string | null;
+    assignedEmail: string;
+    slaTargetHours?: number;
+  },
+  meta: { adminEmail: string; adminRole: string }
+): Promise<AdminServiceResult<SupportTicket>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const patch: Record<string, unknown> = {
+    assigned_to: params.assignedTo,
+    assigned_email: params.assignedTo ? params.assignedEmail : '',
+  };
+  if (typeof params.slaTargetHours === 'number' && Number.isFinite(params.slaTargetHours)) {
+    patch.sla_target_hours = Math.max(1, Math.min(720, Math.round(params.slaTargetHours)));
+  }
+
+  const { data, error } = await client.sb
+    .from('support_tickets')
+    .update(patch)
+    .eq('id', params.id)
+    .select()
+    .single();
+  if (error) return mapError(error);
+
+  await recordAdminAuditLog({
+    action: params.assignedTo ? 'support_ticket_assigned' : 'support_ticket_unassigned',
+    targetTable: 'public.support_tickets',
+    targetId: params.id,
+    newValue: patch,
+    adminEmail: meta.adminEmail,
+    adminRole: meta.adminRole,
+  });
+  return { ok: true, data: data as SupportTicket };
+}
+
+export async function bulkUpdateSupportTickets(
+  params: {
+    ids: string[];
+    status?: SupportTicketStatus;
+    assignedTo?: string | null;
+    assignedEmail?: string;
+  },
+  meta: { adminEmail: string; adminRole: string }
+): Promise<AdminServiceResult<{ updatedCount: number }>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const uniqueIds = Array.from(new Set(params.ids.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { ok: false, errorCode: 'VALIDATION_ERROR', message: 'Select at least one ticket.' };
+  }
+
+  const patch: Record<string, unknown> = {};
+  if (params.status) {
+    patch.status = params.status;
+    if (params.status === 'resolved' || params.status === 'closed') {
+      const { data: sess } = await client.sb.auth.getSession();
+      patch.resolved_by = sess.session?.user?.id ?? null;
+      patch.resolved_at = new Date().toISOString();
+    } else {
+      patch.resolved_by = null;
+      patch.resolved_at = null;
+    }
+  }
+  if (params.assignedTo !== undefined) {
+    patch.assigned_to = params.assignedTo;
+    patch.assigned_email = params.assignedTo ? (params.assignedEmail ?? '') : '';
+  }
+
+  const { error } = await client.sb.from('support_tickets').update(patch).in('id', uniqueIds);
+  if (error) return mapError(error);
+
+  await recordAdminAuditLog({
+    action: 'support_tickets_bulk_updated',
+    targetTable: 'public.support_tickets',
+    targetId: `${uniqueIds.length} tickets`,
+    newValue: { ids: uniqueIds.slice(0, 20), ...patch },
+    adminEmail: meta.adminEmail,
+    adminRole: meta.adminRole,
+  });
+  return { ok: true, data: { updatedCount: uniqueIds.length } };
+}
+
+export async function fetchAccountDeletionRequests(
+  statusFilter: 'all' | DeletionRequestStatus = 'all'
+): Promise<AdminServiceResult<AccountDeletionRequestRecord[]>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  let query = client.sb
+    .from('account_deletion_requests')
+    .select('id, user_id, public_id, user_email, reason, status, created_at, updated_at')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (statusFilter !== 'all') {
+    query = query.eq('status', statusFilter);
+  }
+  const { data, error } = await query;
+  if (error) return mapError(error);
+  return { ok: true, data: (data ?? []) as AccountDeletionRequestRecord[] };
+}
+
+export async function updateAccountDeletionRequestStatus(
+  params: {
+    id: string;
+    status: DeletionRequestStatus;
+    reason?: string;
+  },
+  meta: { adminEmail: string; adminRole: string }
+): Promise<AdminServiceResult<AccountDeletionRequestRecord>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  const { data: prev } = await client.sb
+    .from('account_deletion_requests')
+    .select('status')
+    .eq('id', params.id)
+    .maybeSingle();
+
+  const { data, error } = await client.sb
+    .from('account_deletion_requests')
+    .update({ status: params.status, updated_at: new Date().toISOString() })
+    .eq('id', params.id)
+    .select('id, user_id, public_id, user_email, reason, status, created_at, updated_at')
+    .single();
+  if (error) return mapError(error);
+
+  await recordAdminAuditLog({
+    action: 'account_deletion_request_updated',
+    targetTable: 'public.account_deletion_requests',
+    targetId: params.id,
+    previousValue: prev ? { status: prev.status } : null,
+    newValue: { status: params.status },
+    reason: params.reason ?? '',
+    adminEmail: meta.adminEmail,
+    adminRole: meta.adminRole,
+  });
+  return { ok: true, data: data as AccountDeletionRequestRecord };
+}
+
+export async function bulkSetAdminUserStatus(params: {
+  targetUserIds: string[];
+  isBanned: boolean;
+  reason: string;
+}): Promise<AdminServiceResult<{ succeeded: number; failed: number; errors: string[] }>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  let succeeded = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  for (const targetUserId of params.targetUserIds) {
+    const res = await setAdminUserStatus({
+      targetUserId,
+      isBanned: params.isBanned,
+      reason: params.reason,
+    });
+    if (res.ok) succeeded += 1;
+    else {
+      failed += 1;
+      if (res.message && errors.length < 3) errors.push(res.message);
+    }
+  }
+
+  return { ok: true, data: { succeeded, failed, errors } };
 }

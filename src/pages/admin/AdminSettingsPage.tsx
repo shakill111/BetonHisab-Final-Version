@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowUpCircle,
   History,
   MailCheck,
   Palette,
@@ -29,6 +30,7 @@ import {
   AdminToggle,
 } from '../../components/admin/AdminUI';
 import { ModernSelect } from '../../components/ModernSelect';
+import { APP_VERSION } from '../../config/appVersion';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useOverlayHistory } from '../../context/OverlayHistoryContext';
 import {
@@ -50,8 +52,9 @@ import type {
   AppSettingKey,
   AppSettingRecord,
 } from '../../types/admin';
+import { compareSemver, isValidSemver } from '../../utils/adminOperationsHelpers';
 
-type SettingsTab = 'general' | 'branding' | 'features' | 'registration' | 'maintenance';
+type SettingsTab = 'general' | 'branding' | 'features' | 'registration' | 'maintenance' | 'version';
 
 const SETTINGS_TAB_ROUTES: Record<SettingsTab, string> = {
   general: '/admin/settings',
@@ -59,7 +62,11 @@ const SETTINGS_TAB_ROUTES: Record<SettingsTab, string> = {
   features: '/admin/settings/features',
   registration: '/admin/settings/registration',
   maintenance: '/admin/settings/maintenance',
+  version: '/admin/settings/version',
 };
+
+const tabToSettingKey = (tab: Exclude<SettingsTab, 'features'>): AppSettingKey =>
+  tab === 'version' ? 'app_version_policy' : tab;
 
 export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ initialTab = 'general' }) => {
   const { i18n } = useTranslation();
@@ -115,7 +122,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
   useEffect(() => {
     if (tab === 'features') return;
-    setDraft({ ...(settingsMap[tab]?.value ?? {}) });
+    const key = tabToSettingKey(tab);
+    setDraft({ ...(settingsMap[key]?.value ?? {}) });
     setDirty(false);
   }, [settingsMap, tab]);
 
@@ -140,12 +148,37 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
   const handleSave = async () => {
     if (tab === 'features') return;
-    const settingKey = tab as AppSettingKey;
+    const settingKey = tabToSettingKey(tab);
 
     if (settingKey === 'general') {
       const email = String(draft.support_email ?? '').trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         toast.error(isBn ? 'সঠিক সাপোর্ট ইমেইল দিন।' : 'Enter a valid support email address.');
+        return;
+      }
+    }
+    if (settingKey === 'app_version_policy') {
+      const latest = String(draft.latest_version ?? '').trim();
+      const minVer = String(draft.min_supported_version ?? '').trim();
+      if (latest && !isValidSemver(latest)) {
+        toast.error(isBn ? 'সঠিক Latest Version দিন (যেমন 1.2.0)।' : 'Enter a valid SemVer for Latest Version (e.g. 1.2.0).');
+        return;
+      }
+      if (minVer && !isValidSemver(minVer)) {
+        toast.error(isBn ? 'সঠিক Min Supported Version দিন (যেমন 1.0.0)।' : 'Enter a valid SemVer for Minimum Supported Version (e.g. 1.0.0).');
+        return;
+      }
+      if (latest && minVer && compareSemver(minVer, latest) === 1) {
+        toast.error(
+          isBn
+            ? 'Minimum Supported Version কখনো Latest Version-এর চেয়ে বড় হতে পারবে না।'
+            : 'Minimum Supported Version cannot be higher than Latest Version.'
+        );
+        return;
+      }
+      const updateUrl = String(draft.update_url ?? '').trim();
+      if (updateUrl && !sanitizeAdminSafeUrl(updateUrl, false)) {
+        toast.error(isBn ? 'সঠিক Update URL দিন (https://...)।' : 'Enter a valid Update URL starting with https:// or http://.');
         return;
       }
     }
@@ -191,7 +224,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
   const handleResetTabToDefault = async (): Promise<boolean> => {
     if (tab === 'features') return false;
-    const settingKey = tab as AppSettingKey;
+    const settingKey = tabToSettingKey(tab);
     const defaults = cloneSettingDefaults(settingKey);
     setSaving(true);
     const res = await saveAppSetting({
@@ -252,7 +285,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       return false;
     }
 
-    const settingKey = tab as AppSettingKey;
+    const settingKey = tabToSettingKey(tab);
     const snapshot = (log.new_value ?? null) as Record<string, unknown> | null;
     if (!snapshot || typeof snapshot !== 'object') {
       toast.error(isBn ? 'এই ভার্সনে রিস্টোর করার মতো ডেটা নেই।' : 'This revision has no restorable snapshot.');
@@ -345,11 +378,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     features: isBn ? 'ফিচার কন্ট্রোল' : 'Feature Controls',
     registration: isBn ? 'নিবন্ধন নীতিমালা' : 'Registration Settings',
     maintenance: isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Maintenance Mode',
+    version: isBn ? 'ভার্সন কন্ট্রোল ও ফোর্স আপডেট' : 'App Version & Force Update',
   };
 
-  const lastUpdated = tab !== 'features' ? settingsMap[tab]?.updated_at : undefined;
-  const isAtFactoryDefault =
-    tab !== 'features' ? settingsEqualToDefault(tab as AppSettingKey, draft) : false;
+  const activeSettingKey = tab !== 'features' ? tabToSettingKey(tab) : null;
+  const lastUpdated = activeSettingKey ? settingsMap[activeSettingKey]?.updated_at : undefined;
+  const isAtFactoryDefault = activeSettingKey
+    ? settingsEqualToDefault(activeSettingKey, draft)
+    : false;
   const nonDefaultFlagCount = flags.filter(
     (f) => f.is_enabled !== (FACTORY_FEATURE_FLAG_DEFAULTS[f.feature_key] ?? true)
   ).length;
@@ -392,6 +428,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
           { key: 'features', label: isBn ? 'ফিচার কন্ট্রোল' : 'Features', count: flags.length || undefined, icon: <ToggleLeft className="h-3.5 w-3.5" /> },
           { key: 'registration', label: isBn ? 'নিবন্ধন' : 'Registration', icon: <UserCog className="h-3.5 w-3.5" /> },
           { key: 'maintenance', label: isBn ? 'রক্ষণাবেক্ষণ' : 'Maintenance', icon: <Wrench className="h-3.5 w-3.5" /> },
+          { key: 'version', label: isBn ? 'ভার্সন ও আপডেট' : 'App Version', icon: <ArrowUpCircle className="h-3.5 w-3.5" /> },
         ]}
         activeKey={tab}
         onChange={(k) => handleRequestTab(k as SettingsTab)}
@@ -477,11 +514,13 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               <UserCog className="h-3.5 w-3.5" />
             ) : tab === 'maintenance' ? (
               <Wrench className="h-3.5 w-3.5" />
+            ) : tab === 'version' ? (
+              <ArrowUpCircle className="h-3.5 w-3.5" />
             ) : (
               <Settings className="h-3.5 w-3.5" />
             )
           }
-          iconAccent={tab === 'maintenance' ? 'amber' : tab === 'branding' ? 'blue' : 'red'}
+          iconAccent={tab === 'maintenance' ? 'amber' : tab === 'branding' ? 'blue' : tab === 'version' ? 'green' : 'red'}
           subtitle={
             lastUpdated
               ? `${isBn ? 'সর্বশেষ আপডেট:' : 'Last updated:'} ${new Date(lastUpdated).toLocaleString()}`
@@ -790,6 +829,94 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 </div>
               </>
             )}
+            {tab === 'version' && (
+              <>
+                <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white" aria-hidden="true">
+                      <ArrowUpCircle className="h-3.5 w-3.5" />
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-semibold text-[#F4F4F5]">
+                        {isBn ? 'ভার্সন গেট ও আপডেট নোটিশ চালু করুন' : 'Enable Version Check Policy'}
+                      </p>
+                      <p className="text-xs text-[#A1A1AA] mt-0.5 tabular-nums">
+                        {isBn
+                          ? `চলমান অ্যাপ ভার্সন: v${APP_VERSION} · মাইগ্রেশন ০২২ প্রয়োজন।`
+                          : `Running app version: v${APP_VERSION} · Backed by app_version_policy (Migration 022).`}
+                      </p>
+                    </div>
+                  </div>
+                  <AdminToggle checked={Boolean(draft.enabled)} onChange={(v) => updateField('enabled', v)} />
+                </div>
+
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/50 bg-[#1B1113] px-4 py-3.5">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white" aria-hidden="true">
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-semibold text-[#F4F4F5]">
+                        {isBn ? 'ফোর্স আপডেট (বাধ্যতামূলক)' : 'Force Update (Blocking)'}
+                      </p>
+                      <p className="text-xs text-[#FCA5A5] mt-0.5 leading-relaxed">
+                        {isBn
+                          ? 'চালু করলে নিচে উল্লিখিত সর্বনিম্ন ভার্সনের পুরনো অ্যাপ ব্যবহারকারীদের আপডেট না করা পর্যন্ত ব্লক করবে (অ্যাডমিন ও লগইন রাউট সুরক্ষিত থাকবে)।'
+                          : 'Blocks worker screens when current version is below Minimum Supported Version. /admin, /login, and /privacy-policy are never blocked.'}
+                      </p>
+                    </div>
+                  </div>
+                  <AdminToggle checked={Boolean(draft.force_update)} onChange={(v) => updateField('force_update', v)} />
+                </div>
+
+                <Field label={isBn ? 'সর্বশেষ ভার্সন (Latest SemVer)' : 'Latest Version (SemVer)'}>
+                  <input
+                    className="admin-input font-mono"
+                    placeholder="1.0.0"
+                    value={String(draft.latest_version ?? '1.0.0')}
+                    onChange={(e) => updateField('latest_version', e.target.value)}
+                  />
+                </Field>
+                <Field label={isBn ? 'সর্বনিম্ন সমর্থিত ভার্সন (Min Supported)' : 'Minimum Supported Version'}>
+                  <input
+                    className="admin-input font-mono"
+                    placeholder="1.0.0"
+                    value={String(draft.min_supported_version ?? '1.0.0')}
+                    onChange={(e) => updateField('min_supported_version', e.target.value)}
+                  />
+                </Field>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'আপডেট লিংক (ঐচ্ছিক https://)' : 'Update URL (Optional https:// Play Store / APK)'}>
+                    <input
+                      className="admin-input"
+                      placeholder="https://play.google.com/store/apps/details?id=..."
+                      value={String(draft.update_url ?? '')}
+                      onChange={(e) => updateField('update_url', e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'আপডেট বার্তা (English)' : 'Update Message (EN)'}>
+                    <textarea
+                      rows={2}
+                      className="admin-input resize-none"
+                      value={String(draft.message_en ?? '')}
+                      onChange={(e) => updateField('message_en', e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="md:col-span-2">
+                  <Field label={isBn ? 'আপডেট বার্তা (বাংলা)' : 'Update Message (BN)'}>
+                    <textarea
+                      rows={2}
+                      className="admin-input resize-none"
+                      value={String(draft.message_bn ?? '')}
+                      onChange={(e) => updateField('message_bn', e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="mt-5 pt-4 border-t border-[#232329] flex flex-wrap items-center justify-between gap-3">
@@ -803,7 +930,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                 type="button"
                 disabled={!dirty || saving}
                 onClick={() => {
-                  setDraft({ ...(settingsMap[tab]?.value ?? {}) });
+                  const key = tabToSettingKey(tab);
+                  setDraft({ ...(settingsMap[key]?.value ?? {}) });
                   setDirty(false);
                 }}
                 className="admin-secondary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
@@ -897,12 +1025,12 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
         onClose={() => setHistoryOpen(false)}
         title={`${tabTitles[tab]} — ${isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision History'}`}
         targetTable={tab === 'features' ? 'public.app_feature_flags' : 'public.app_settings'}
-        targetId={tab === 'features' ? undefined : tab}
+        targetId={tab === 'features' ? undefined : tabToSettingKey(tab)}
         canRestore={canManageSettings}
         factoryDefault={
           tab === 'features'
             ? FACTORY_FEATURE_FLAG_DEFAULTS
-            : cloneSettingDefaults(tab as AppSettingKey)
+            : cloneSettingDefaults(tabToSettingKey(tab))
         }
         factoryDefaultLabel={
           tab === 'branding'

@@ -16,6 +16,7 @@ import {
   Shield,
   ShieldBan,
   ShieldCheck,
+  Trash2,
   UserCheck,
   Users,
   UserX,
@@ -36,26 +37,46 @@ import {
 } from '../../components/admin/AdminUI';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useOverlayLayer } from '../../context/OverlayHistoryContext';
-import { buildCsvDocument, getAdminRoleLabel } from '../../services/adminAuthHelpers';
+import { getAdminRoleLabel } from '../../services/adminAuthHelpers';
 import {
   addUserNote,
+  bulkSetAdminUserStatus,
+  fetchAccountDeletionRequests,
   fetchAdminUsers,
   fetchAuditLogs,
   fetchUserNotes,
   sendNotificationAdmin,
   setAdminUserStatus,
   triggerUserPasswordReset,
+  updateAccountDeletionRequestStatus,
 } from '../../services/adminService';
-import type { AdminAuditLog, AdminUserNote, AdminUserSummary } from '../../types/admin';
+import type {
+  AccountDeletionRequestRecord,
+  AdminAuditLog,
+  AdminUserNote,
+  AdminUserSummary,
+  DeletionRequestStatus,
+} from '../../types/admin';
+import { buildAdminUsersCsv, filterBulkEligibleUserIds } from '../../utils/adminOperationsHelpers';
 
 interface AdminUsersPageProps {
-  defaultFilter?: 'all' | 'active' | 'banned';
+  defaultFilter?: 'all' | 'active' | 'banned' | 'deletions';
 }
 
-const USER_FILTER_ROUTES: Record<'all' | 'active' | 'banned', string> = {
+type UsersTabKey = 'all' | 'active' | 'banned' | 'deletions';
+
+const USER_FILTER_ROUTES: Record<UsersTabKey, string> = {
   all: '/admin/users',
   active: '/admin/users/active',
   banned: '/admin/users/suspended',
+  deletions: '/admin/users/deletions',
+};
+
+const getDeletionStatusLabel = (status: DeletionRequestStatus, isBn: boolean): string => {
+  if (status === 'completed') return isBn ? 'সম্পন্ন' : 'Completed';
+  if (status === 'processing') return isBn ? 'চলমান' : 'Processing';
+  if (status === 'cancelled') return isBn ? 'বাতিল' : 'Cancelled';
+  return isBn ? 'অপেক্ষমাণ' : 'Pending';
 };
 
 export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 'all' }) => {
@@ -65,18 +86,34 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   const navigate = useNavigate();
   const { email: adminEmail, adminRole, userId: currentAdminUid, can } = useAdminAuth();
 
-  const [filter, setFilter] = useState<'all' | 'active' | 'banned'>(defaultFilter);
+  const [filter, setFilter] = useState<'all' | 'active' | 'banned'>(
+    defaultFilter === 'deletions' ? 'all' : defaultFilter
+  );
+  const [activeTab, setActiveTab] = useState<UsersTabKey>(defaultFilter);
   const [roleFilter, setRoleFilter] = useState<'all' | 'worker' | 'admin'>('all');
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams(location.search).get('search') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => new URLSearchParams(location.search).get('search') ?? '');
   const [sortBy, setSortBy] = useState<'created_at' | 'email' | 'updated_at'>('created_at');
   const [page, setPage] = useState(1);
   const pageSize = 15;
 
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [total, setTotal] = useState(0);
+  const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(() => new Set());
+  const [bulkConfirm, setBulkConfirm] = useState<{ open: boolean; nextBanned: boolean }>({ open: false, nextBanned: true });
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [deletionRequests, setDeletionRequests] = useState<AccountDeletionRequestRecord[]>([]);
+  const [deletionStatusFilter, setDeletionStatusFilter] = useState<'all' | DeletionRequestStatus>('all');
+  const [deletionLoading, setDeletionLoading] = useState(false);
+  const [deletionError, setDeletionError] = useState<string | null>(null);
+  const [deletionMissingMigration, setDeletionMissingMigration] = useState(false);
+  const [deletionConfirm, setDeletionConfirm] = useState<{
+    open: boolean;
+    req: AccountDeletionRequestRecord | null;
+    nextStatus: DeletionRequestStatus;
+  }>({ open: false, req: null, nextStatus: 'processing' });
 
   const [selected, setSelected] = useState<AdminUserSummary | null>(null);
   const [notes, setNotes] = useState<AdminUserNote[]>([]);
@@ -99,9 +136,22 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   }>({ open: false, target: null, nextBanned: true });
 
   useEffect(() => {
-    setFilter(defaultFilter);
-    setPage(1);
+    setActiveTab(defaultFilter);
+    if (defaultFilter !== 'deletions') {
+      setFilter(defaultFilter);
+      setPage(1);
+    }
+    setSelectedUserIds(new Set());
   }, [defaultFilter]);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('search');
+    if (q !== null) {
+      setSearch(q);
+      setDebouncedSearch(q);
+      setPage(1);
+    }
+  }, [location.search]);
 
   useOverlayLayer({
     id: 'admin-user-detail-drawer',
@@ -147,27 +197,124 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
   }, [debouncedSearch, filter, page, roleFilter, sortBy]);
 
   useEffect(() => {
+    if (activeTab === 'deletions') return;
     void loadUsers();
-  }, [loadUsers]);
+  }, [activeTab, loadUsers]);
+
+  const loadDeletionRequests = useCallback(async () => {
+    setDeletionLoading(true);
+    setDeletionError(null);
+    setDeletionMissingMigration(false);
+    const res = await fetchAccountDeletionRequests(deletionStatusFilter);
+    if (res.ok && res.data) {
+      setDeletionRequests(res.data);
+    } else if (res.errorCode === 'MIGRATION_REQUIRED') {
+      setDeletionRequests([]);
+      setDeletionMissingMigration(true);
+    } else {
+      setDeletionError(res.message ?? 'Unable to load deletion requests.');
+    }
+    setDeletionLoading(false);
+  }, [deletionStatusFilter]);
+
+  useEffect(() => {
+    if (activeTab === 'deletions') {
+      void loadDeletionRequests();
+    }
+  }, [activeTab, loadDeletionRequests]);
+
+  const { eligibleIds: eligibleBulkIds } = filterBulkEligibleUserIds(
+    users,
+    users.map((u) => u.id),
+    currentAdminUid
+  );
+  const { eligibleIds: selectedEligibleIds } = filterBulkEligibleUserIds(
+    users,
+    Array.from(selectedUserIds),
+    currentAdminUid
+  );
+
+  const handleToggleUserSelect = (id: string) => {
+    setSelectedUserIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleToggleSelectAllUsers = () => {
+    const allSelected =
+      eligibleBulkIds.length > 0 && eligibleBulkIds.every((id) => selectedUserIds.has(id));
+    setSelectedUserIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        for (const id of eligibleBulkIds) next.delete(id);
+      } else {
+        for (const id of eligibleBulkIds) next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const handleConfirmBulkStatus = async (reason: string) => {
+    const targetUserIds = selectedEligibleIds;
+    if (targetUserIds.length === 0) return;
+    setBusyAction(true);
+    const res = await bulkSetAdminUserStatus({
+      targetUserIds,
+      isBanned: bulkConfirm.nextBanned,
+      reason,
+    });
+    setBusyAction(false);
+    setBulkConfirm({ open: false, nextBanned: true });
+    if (res.ok && res.data) {
+      const { succeeded, failed } = res.data;
+      if (failed > 0) {
+        toast.error(
+          isBn
+            ? `${succeeded}টি সফল, ${failed}টি ব্যর্থ হয়েছে।`
+            : `${succeeded} updated, ${failed} failed.`
+        );
+      } else {
+        toast.success(
+          bulkConfirm.nextBanned
+            ? isBn ? `${succeeded}টি অ্যাকাউন্ট স্থগিত হয়েছে।` : `Suspended ${succeeded} account(s).`
+            : isBn ? `${succeeded}টি অ্যাকাউন্ট সক্রিয় হয়েছে।` : `Restored ${succeeded} account(s).`
+        );
+      }
+      setSelectedUserIds(new Set());
+      void loadUsers();
+    } else {
+      toast.error(res.message ?? 'Bulk action failed.');
+    }
+  };
+
+  const handleConfirmDeletionStatus = async (reason: string) => {
+    if (!deletionConfirm.req) return;
+    setBusyAction(true);
+    const res = await updateAccountDeletionRequestStatus(
+      {
+        id: deletionConfirm.req.id,
+        status: deletionConfirm.nextStatus,
+        reason,
+      },
+      { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' }
+    );
+    setBusyAction(false);
+    setDeletionConfirm({ open: false, req: null, nextStatus: 'processing' });
+    if (res.ok && res.data) {
+      toast.success(isBn ? 'ডিলিট রিকোয়েস্ট স্ট্যাটাস আপডেট হয়েছে।' : 'Deletion request updated.');
+      void loadDeletionRequests();
+    } else {
+      toast.error(res.message ?? 'Failed to update deletion request.');
+    }
+  };
 
   const handleExportCsv = () => {
     if (users.length === 0) return;
-    const csv = buildCsvDocument(
-      ['Public ID', 'Name', 'Email', 'Role', 'Status', 'Designation', 'Branch', 'Language', 'Profile Completed', 'Joined'],
-      users.map((u) => [
-        u.public_id || '',
-        u.full_name || '',
-        u.email,
-        u.admin_role || 'worker',
-        u.is_banned ? 'suspended' : 'active',
-        u.designation || '',
-        u.branch || '',
-        u.language_pref || '',
-        u.profile_completed ? 'yes' : 'no',
-        u.created_at,
-      ])
-    );
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = buildAdminUsersCsv(users);
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -271,6 +418,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         type: notifType,
         is_global: false,
         target_user_id: selected.id,
+        target_scope: 'user',
+        target_filter: { user_label: selected.public_id || selected.email },
       },
       { adminEmail: adminEmail ?? '', adminRole: adminRole ?? '' }
     );
@@ -351,104 +500,304 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
           { key: 'all', label: isBn ? 'সব' : 'All', icon: <Users className="h-3.5 w-3.5" /> },
           { key: 'active', label: isBn ? 'সক্রিয়' : 'Active', icon: <UserCheck className="h-3.5 w-3.5" /> },
           { key: 'banned', label: isBn ? 'স্থগিত' : 'Suspended', icon: <UserX className="h-3.5 w-3.5" /> },
+          { key: 'deletions', label: isBn ? 'ডিলিট রিকোয়েস্ট' : 'Deletion Queue', icon: <Trash2 className="h-3.5 w-3.5" /> },
         ]}
-        activeKey={filter}
+        activeKey={activeTab}
         onChange={(k) => {
-          const nextFilter = k as 'all' | 'active' | 'banned';
-          const targetPath = USER_FILTER_ROUTES[nextFilter];
+          const next = k as UsersTabKey;
+          setActiveTab(next);
+          setSelectedUserIds(new Set());
+          const targetPath = USER_FILTER_ROUTES[next];
           if (targetPath !== location.pathname) {
             navigate(targetPath);
-          } else {
-            setFilter(nextFilter);
+          } else if (next !== 'deletions') {
+            setFilter(next);
             setPage(1);
           }
         }}
       />
 
-      {/* Search & Filter Toolbar (2 dropdowns per row) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
-        <AdminSearchInput
-          value={search}
-          onChange={(val) => {
-            setSearch(val);
-            setPage(1);
-          }}
-          placeholder={isBn ? 'নাম, ইমেইল বা আইডি...' : 'Search name, email or Public ID...'}
-          ariaLabel={isBn ? 'ব্যবহারকারী খুঁজুন' : 'Search users'}
-          clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
-        />
-        <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:max-w-md lg:ml-auto lg:w-full">
-          <ModernSelect
-            variant="admin"
-            ariaLabel={isBn ? 'রোল ফিল্টার' : 'Filter by role'}
-            value={roleFilter}
-            onChange={(val) => {
-              setRoleFilter(val as 'all' | 'worker' | 'admin');
-              setPage(1);
-            }}
-            options={[
-              { value: 'all', label: isBn ? 'সব রোল' : 'All roles' },
-              { value: 'worker', label: isBn ? 'শ্রমিক' : 'Workers' },
-              { value: 'admin', label: isBn ? 'অ্যাডমিন' : 'Admins' },
-            ]}
-            menuMinWidth={160}
-          />
-          <ModernSelect
-            variant="admin"
-            ariaLabel={isBn ? 'সাজানোর ক্রম' : 'Sort users'}
-            value={sortBy}
-            onChange={(val) => setSortBy(val as 'created_at' | 'email' | 'updated_at')}
-            options={[
-              { value: 'created_at', label: isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first' },
-              { value: 'updated_at', label: isBn ? 'সর্বশেষ আপডেট' : 'Recently updated' },
-              { value: 'email', label: isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)' },
-            ]}
-            menuMinWidth={180}
-          />
-        </div>
-      </div>
+      {activeTab === 'deletions' ? (
+        <div className="space-y-4">
+          {deletionMissingMigration && (
+            <AdminErrorBanner
+              variant="warning"
+              title={isBn ? 'মাইগ্রেশন ০২১ প্রয়োজন' : 'Migration 021 Required'}
+              message={
+                isBn
+                  ? 'অ্যাকাউন্ট ডিলিট রিকোয়েস্ট দেখতে ও পরিচালনা করতে Supabase-এ মাইগ্রেশন ০২১ প্রয়োগ করুন।'
+                  : 'Apply Migration 021 in Supabase to grant admins read/update access to account_deletion_requests.'
+              }
+            />
+          )}
+          {deletionError && (
+            <AdminErrorBanner
+              variant="error"
+              title={isBn ? 'রিকোয়েস্ট লোড ব্যর্থ' : 'Failed to load requests'}
+              message={deletionError}
+            />
+          )}
 
-      {/* Users Table */}
-      <AdminCard
-        title={isBn ? 'নিবন্ধিত অ্যাকাউন্ট তালিকা' : 'Registered Accounts Directory'}
-        icon={<Users className="h-3.5 w-3.5" />}
-        iconAccent="blue"
-      >
-        {loading ? (
-          <AdminLoadingRows rows={6} />
-        ) : users.length === 0 ? (
-          <AdminEmptyState
-            icon={<Users className="h-4 w-4" />}
-            title={isBn ? 'কোনো ব্যবহারকারী পাওয়া যায়নি' : 'No users found'}
-            description={
-              isBn
-                ? 'ফিল্টার বা সার্চ পরিবর্তন করে আবার চেষ্টা করুন।'
-                : 'Try adjusting your search query or account status filter.'
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
-            <table className="w-full min-w-[860px] text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#232329] text-xs font-semibold text-[#A1A1AA]">
-                  <th className="py-2.5 pl-0 pr-4 w-[240px] whitespace-nowrap">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
-                  <th className="py-2.5 px-3 w-[125px] whitespace-nowrap">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
-                  <th className="py-2.5 px-3 w-[120px] whitespace-nowrap">{isBn ? 'ধরন' : 'Role'}</th>
-                  <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
-                  <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
-                  <th className="py-2.5 px-3 w-[110px] whitespace-nowrap">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
-                  <th className="py-2.5 pl-3 pr-0 w-[160px] text-right whitespace-nowrap">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1D1D22] text-[13px]">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#1A1A20]/55 transition-colors">
-                    <td className="py-3 pl-0 pr-4 align-middle min-w-0">
-                      <p className="font-medium text-[#F4F4F5] truncate max-w-[230px]">
-                        {u.full_name || u.email}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="w-48">
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'ডিলিট স্ট্যাটাস ফিল্টার' : 'Filter deletion requests'}
+                value={deletionStatusFilter}
+                onChange={(val) => setDeletionStatusFilter(val as 'all' | DeletionRequestStatus)}
+                options={[
+                  { value: 'all', label: isBn ? 'সব স্ট্যাটাস' : 'All Statuses' },
+                  { value: 'pending', label: isBn ? 'অপেক্ষমাণ' : 'Pending' },
+                  { value: 'processing', label: isBn ? 'চলমান' : 'Processing' },
+                  { value: 'completed', label: isBn ? 'সম্পন্ন' : 'Completed' },
+                  { value: 'cancelled', label: isBn ? 'বাতিল' : 'Cancelled' },
+                ]}
+                menuMinWidth={170}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadDeletionRequests()}
+              className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${deletionLoading ? 'animate-spin' : ''}`} />
+              <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
+            </button>
+          </div>
+
+          <AdminCard
+            title={`${isBn ? 'অ্যাকাউন্ট ডিলিট রিকোয়েস্ট কিউ' : 'Account Deletion Requests'} (${deletionRequests.length})`}
+            icon={<Trash2 className="h-3.5 w-3.5" />}
+            iconAccent="red"
+          >
+            {deletionLoading ? (
+              <AdminLoadingRows rows={4} />
+            ) : deletionRequests.length === 0 ? (
+              <AdminEmptyState
+                icon={<Trash2 className="h-4 w-4" />}
+                title={isBn ? 'কোনো ডিলিট রিকোয়েস্ট নেই' : 'No deletion requests found'}
+                description={
+                  isBn
+                    ? 'ব্যবহারকারীরা অ্যাকাউন্ট মুছে ফেলার অনুরোধ করলে এখানে দেখা যাবে।'
+                    : 'Requests submitted by users from Profile & Privacy will appear here.'
+                }
+              />
+            ) : (
+              <div className="divide-y divide-[#232329]">
+                {deletionRequests.map((req) => (
+                  <div key={req.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-[#F4F4F5] truncate">{req.user_email}</p>
+                        {req.public_id && (
+                          <span className="font-mono text-[10.5px] text-[#A1A1AA]">{req.public_id}</span>
+                        )}
+                        <span
+                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${
+                            req.status === 'completed'
+                              ? 'bg-[#30A46C] text-white'
+                              : req.status === 'processing'
+                                ? 'bg-[#E5A000] text-[#09090B]'
+                                : req.status === 'cancelled'
+                                  ? 'bg-[#27272A] text-[#A1A1AA]'
+                                  : 'bg-[#E5484D] text-white'
+                          }`}
+                        >
+                          {getDeletionStatusLabel(req.status, isBn)}
+                        </span>
+                      </div>
+                      <p className="text-[#D4D4D8] leading-relaxed">
+                        {req.reason || (isBn ? 'কোনো কারণ উল্লেখ করা হয়নি।' : 'No reason provided.')}
                       </p>
-                      <p className="text-xs text-[#A1A1AA] truncate max-w-[230px]">{u.email}</p>
-                    </td>
+                      <p className="text-[#71717A] tabular-nums">
+                        {new Date(req.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    {can('manage_users') && (
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {(['processing', 'completed', 'cancelled'] as DeletionRequestStatus[])
+                          .filter((s) => s !== req.status)
+                          .map((nextSt) => (
+                            <button
+                              key={nextSt}
+                              type="button"
+                              disabled={busyAction}
+                              onClick={() =>
+                                setDeletionConfirm({ open: true, req, nextStatus: nextSt })
+                              }
+                              className={
+                                nextSt === 'completed'
+                                  ? 'btn-xs rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-white hover:bg-[#2B9361]'
+                                  : 'admin-secondary-btn px-2.5 py-1 text-[11px]'
+                              }
+                            >
+                              {nextSt === 'processing'
+                                ? isBn ? 'চলমান করুন' : 'Process'
+                                : nextSt === 'completed'
+                                  ? isBn ? 'সম্পন্ন' : 'Complete'
+                                  : isBn ? 'বাতিল' : 'Cancel'}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </AdminCard>
+        </div>
+      ) : (
+        <>
+          {/* Search & Filter Toolbar (2 dropdowns per row) */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+            <AdminSearchInput
+              value={search}
+              onChange={(val) => {
+                setSearch(val);
+                setPage(1);
+              }}
+              placeholder={isBn ? 'নাম, ইমেইল বা আইডি...' : 'Search name, email or Public ID...'}
+              ariaLabel={isBn ? 'ব্যবহারকারী খুঁজুন' : 'Search users'}
+              clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+            />
+            <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:max-w-md lg:ml-auto lg:w-full">
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'রোল ফিল্টার' : 'Filter by role'}
+                value={roleFilter}
+                onChange={(val) => {
+                  setRoleFilter(val as 'all' | 'worker' | 'admin');
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: isBn ? 'সব রোল' : 'All roles' },
+                  { value: 'worker', label: isBn ? 'শ্রমিক' : 'Workers' },
+                  { value: 'admin', label: isBn ? 'অ্যাডমিন' : 'Admins' },
+                ]}
+                menuMinWidth={160}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'সাজানোর ক্রম' : 'Sort users'}
+                value={sortBy}
+                onChange={(val) => setSortBy(val as 'created_at' | 'email' | 'updated_at')}
+                options={[
+                  { value: 'created_at', label: isBn ? 'সর্বশেষ নিবন্ধিত' : 'Newest first' },
+                  { value: 'updated_at', label: isBn ? 'সর্বশেষ আপডেট' : 'Recently updated' },
+                  { value: 'email', label: isBn ? 'ইমেইল (A–Z)' : 'Email (A–Z)' },
+                ]}
+                menuMinWidth={180}
+              />
+            </div>
+          </div>
+
+          {/* Bulk User Actions Bar */}
+          {can('manage_users') && selectedEligibleIds.length > 0 && (
+            <div className="rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#1B1113] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[#FCA5A5] tabular-nums">
+                {isBn
+                  ? `${selectedEligibleIds.length}টি অ্যাকাউন্ট নির্বাচিত`
+                  : `${selectedEligibleIds.length} eligible user(s) selected`}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => setBulkConfirm({ open: true, nextBanned: true })}
+                  className="btn-xs rounded-[var(--admin-radius-control)] bg-[#E5484D] px-2.5 py-1 text-white hover:bg-[#EE5B60]"
+                >
+                  {isBn ? 'একসাথে স্থগিত' : 'Bulk Suspend'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => setBulkConfirm({ open: true, nextBanned: false })}
+                  className="btn-xs rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-white hover:bg-[#2B9361]"
+                >
+                  {isBn ? 'একসাথে সক্রিয়' : 'Bulk Restore'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => setSelectedUserIds(new Set())}
+                  className="px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-white"
+                >
+                  {isBn ? 'বাতিল' : 'Clear'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Users Table */}
+          <AdminCard
+            title={isBn ? 'নিবন্ধিত অ্যাকাউন্ট তালিকা' : 'Registered Accounts Directory'}
+            icon={<Users className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
+            {loading ? (
+              <AdminLoadingRows rows={6} />
+            ) : users.length === 0 ? (
+              <AdminEmptyState
+                icon={<Users className="h-4 w-4" />}
+                title={isBn ? 'কোনো ব্যবহারকারী পাওয়া যায়নি' : 'No users found'}
+                description={
+                  isBn
+                    ? 'ফিল্টার বা সার্চ পরিবর্তন করে আবার চেষ্টা করুন।'
+                    : 'Try adjusting your search query or account status filter.'
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
+                <table className="w-full min-w-[900px] text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#232329] text-xs font-semibold text-[#A1A1AA]">
+                      {can('manage_users') && (
+                        <th className="py-2.5 pl-0 pr-2 w-[36px]">
+                          <input
+                            type="checkbox"
+                            disabled={eligibleBulkIds.length === 0}
+                            checked={
+                              eligibleBulkIds.length > 0 &&
+                              eligibleBulkIds.every((id) => selectedUserIds.has(id))
+                            }
+                            onChange={handleToggleSelectAllUsers}
+                            aria-label={isBn ? 'সব যোগ্য ব্যবহারকারী নির্বাচন' : 'Select all eligible users'}
+                            className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D]"
+                          />
+                        </th>
+                      )}
+                      <th className="py-2.5 pl-0 pr-4 w-[240px] whitespace-nowrap">{isBn ? 'ব্যবহারকারী' : 'Account'}</th>
+                      <th className="py-2.5 px-3 w-[125px] whitespace-nowrap">{isBn ? 'পাবলিক আইডি' : 'Public ID'}</th>
+                      <th className="py-2.5 px-3 w-[120px] whitespace-nowrap">{isBn ? 'ধরন' : 'Role'}</th>
+                      <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                      <th className="py-2.5 px-3 w-[105px] whitespace-nowrap">{isBn ? 'প্রোফাইল' : 'Profile'}</th>
+                      <th className="py-2.5 px-3 w-[110px] whitespace-nowrap">{isBn ? 'নিবন্ধন' : 'Joined'}</th>
+                      <th className="py-2.5 pl-3 pr-0 w-[160px] text-right whitespace-nowrap">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1D1D22] text-[13px]">
+                    {users.map((u) => {
+                      const canBulk = u.id !== currentAdminUid && u.admin_role !== 'super_admin';
+                      return (
+                      <tr key={u.id} className="hover:bg-[#1A1A20]/55 transition-colors">
+                        {can('manage_users') && (
+                          <td className="py-3 pl-0 pr-2 align-middle">
+                            <input
+                              type="checkbox"
+                              disabled={!canBulk}
+                              checked={selectedUserIds.has(u.id)}
+                              onChange={() => handleToggleUserSelect(u.id)}
+                              aria-label={isBn ? `নির্বাচন করুন: ${u.email}` : `Select ${u.email}`}
+                              className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D] disabled:opacity-35"
+                            />
+                          </td>
+                        )}
+                        <td className="py-3 pl-0 pr-4 align-middle min-w-0">
+                          <p className="font-medium text-[#F4F4F5] truncate max-w-[230px]">
+                            {u.full_name || u.email}
+                          </p>
+                          <p className="text-xs text-[#A1A1AA] truncate max-w-[230px]">{u.email}</p>
+                        </td>
                     <td className="py-3 px-3 align-middle whitespace-nowrap font-mono text-xs text-[#D4D4D8] tabular-nums">
                       {u.public_id || '—'}
                     </td>
@@ -501,7 +850,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                       </div>
                     </td>
                   </tr>
-                ))}
+                      );
+                    })}
               </tbody>
             </table>
           </div>
@@ -534,6 +884,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
           </div>
         </div>
       </AdminCard>
+        </>
+      )}
 
       {/* Account Detail Drawer */}
       {selected && (
@@ -824,6 +1176,58 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         busy={busyAction}
         onConfirm={(reason) => void handleConfirmStatus(reason)}
         onCancel={() => setConfirmState({ open: false, target: null, nextBanned: true })}
+      />
+
+      <AdminConfirmDialog
+        open={bulkConfirm.open}
+        title={
+          bulkConfirm.nextBanned
+            ? isBn ? `${selectedEligibleIds.length}টি অ্যাকাউন্ট স্থগিত করবেন?` : `Suspend ${selectedEligibleIds.length} account(s)?`
+            : isBn ? `${selectedEligibleIds.length}টি অ্যাকাউন্ট সক্রিয় করবেন?` : `Restore ${selectedEligibleIds.length} account(s)?`
+        }
+        description={
+          bulkConfirm.nextBanned
+            ? isBn
+              ? 'নির্বাচিত অ্যাকাউন্টগুলো স্থগিত হলে লগইন বন্ধ হবে; কোনো ব্যক্তিগত ডেটা মুছে যাবে না। (নিজের ও সুপার অ্যাডমিন অ্যাকাউন্ট বাদ দেওয়া হয়েছে।)'
+              : 'Selected accounts will be blocked from signing in without deleting payroll records. (Your own account and super admins are excluded.)'
+            : isBn
+              ? 'নির্বাচিত অ্যাকাউন্টগুলো পুনরায় সক্রিয় করা হবে।'
+              : 'Selected accounts will be allowed to sign in again.'
+        }
+        confirmLabel={
+          bulkConfirm.nextBanned
+            ? isBn ? 'একসাথে স্থগিত' : 'Bulk Suspend'
+            : isBn ? 'একসাথে সক্রিয়' : 'Bulk Restore'
+        }
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        requireReason
+        reasonLabel={isBn ? 'কারণ (অডিট লগে সংরক্ষিত হবে)' : 'Reason (recorded in audit log)'}
+        danger={bulkConfirm.nextBanned}
+        busy={busyAction}
+        onConfirm={(reason) => void handleConfirmBulkStatus(reason)}
+        onCancel={() => setBulkConfirm({ open: false, nextBanned: true })}
+      />
+
+      <AdminConfirmDialog
+        open={deletionConfirm.open}
+        title={
+          isBn
+            ? `ডিলিট রিকোয়েস্ট স্ট্যাটাস: ${deletionConfirm.nextStatus}?`
+            : `Update request to "${deletionConfirm.nextStatus}"?`
+        }
+        description={
+          isBn
+            ? `${deletionConfirm.req?.user_email} এর অ্যাকাউন্ট ডিলিট রিকোয়েস্ট আপডেট হবে। এটি স্বয়ংক্রিয়ভাবে ডাটাবেস রেকর্ড মুছে ফেলে না।`
+            : `Updates the workflow status for ${deletionConfirm.req?.user_email}. Actual account data purge must follow your verified retention procedure.`
+        }
+        confirmLabel={isBn ? 'আপডেট করুন' : 'Update Status'}
+        cancelLabel={isBn ? 'বাতিল' : 'Cancel'}
+        requireReason
+        reasonLabel={isBn ? 'নোট / কারণ (অডিট লগে সংরক্ষিত হবে)' : 'Note / Reason (recorded in audit log)'}
+        danger={deletionConfirm.nextStatus === 'completed'}
+        busy={busyAction}
+        onConfirm={(reason) => void handleConfirmDeletionStatus(reason)}
+        onCancel={() => setDeletionConfirm({ open: false, req: null, nextStatus: 'processing' })}
       />
     </div>
   );

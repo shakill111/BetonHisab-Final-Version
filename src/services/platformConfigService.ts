@@ -1,9 +1,12 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { APP_VERSION } from '../config/appVersion';
+import type { AppVersionPolicy } from '../types/admin';
 import type { AdPlacement } from '../types/rmg';
 import {
   type NormalizedAdsConfig,
   normalizeAdsConfig,
 } from '../utils/adDeliveryHelpers';
+import { normalizeAppVersionPolicy } from '../utils/adminOperationsHelpers';
 
 export type PublicAdsConfig = NormalizedAdsConfig;
 
@@ -40,6 +43,7 @@ export interface PublicPlatformConfig {
   maintenance: PublicMaintenanceConfig | null;
   registration: PublicRegistrationConfig | null;
   branding: PublicBrandingConfig | null;
+  app_version_policy: AppVersionPolicy | null;
 }
 
 const CACHE_TTL_MS = 60_000;
@@ -75,7 +79,13 @@ export async function fetchPublicPlatformConfig(forceRefresh = false): Promise<P
         .from('app_settings')
         .select('setting_key, value')
         .eq('is_public', true)
-        .in('setting_key', ['ads_config', 'maintenance', 'registration', 'branding']);
+        .in('setting_key', [
+          'ads_config',
+          'maintenance',
+          'registration',
+          'branding',
+          'app_version_policy',
+        ]);
 
       if (error || !Array.isArray(data)) {
         return null;
@@ -86,6 +96,7 @@ export async function fetchPublicPlatformConfig(forceRefresh = false): Promise<P
         maintenance: null,
         registration: null,
         branding: null,
+        app_version_policy: null,
       };
 
       for (const row of data) {
@@ -121,6 +132,8 @@ export async function fetchPublicPlatformConfig(forceRefresh = false): Promise<P
             login_announcement_bn: String(val.login_announcement_bn ?? ''),
             footer_text: String(val.footer_text ?? ''),
           };
+        } else if (row.setting_key === 'app_version_policy') {
+          result.app_version_policy = normalizeAppVersionPolicy(val);
         }
       }
 
@@ -353,10 +366,42 @@ export async function logSanitizedClientError(params: {
       source: params.source.slice(0, 60),
       message: sanitizeClientErrorMessage(params.message),
       route,
-      app_version: 'web',
+      app_version: APP_VERSION,
     });
   } catch {
     // Strictly fail-silent so error reporting never disrupts the user
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Real Ad Analytics Event Recorder (impression / click — fail-silent)
+// -----------------------------------------------------------------------------
+const SESSION_IMP_KEY_PREFIX = 'bh_ad_imp_sent_';
+
+export async function recordAdEvent(params: {
+  adId: string;
+  eventType: 'impression' | 'click';
+  placement: 'dashboard' | 'history' | 'payslip';
+}): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || !params.adId) return;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const uid = sessionData?.session?.user?.id;
+    if (!uid) return;
+
+    if (params.eventType === 'impression' && typeof window !== 'undefined') {
+      const dedupeKey = `${SESSION_IMP_KEY_PREFIX}${params.placement}_${params.adId}`;
+      if (window.sessionStorage.getItem(dedupeKey)) return;
+      window.sessionStorage.setItem(dedupeKey, '1');
+    }
+
+    await supabase.rpc('record_ad_event', {
+      p_ad_id: params.adId,
+      p_event_type: params.eventType,
+      p_placement: params.placement,
+    });
+  } catch {
+    // Strictly fail-silent when Migration 022 is not yet applied or offline
   }
 }
 

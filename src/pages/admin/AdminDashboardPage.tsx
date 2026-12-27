@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  Activity,
   ArrowRight,
   BarChart3,
   Bell,
@@ -27,6 +28,7 @@ import {
   FileSpreadsheet,
   LayoutDashboard,
   LifeBuoy,
+  MapPin,
   Megaphone,
   PieChart as PieChartIcon,
   RefreshCw,
@@ -48,12 +50,18 @@ import {
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import {
   fetchAdminSupportCounts,
+  fetchAnalyticsSummary,
   fetchAuditLogs,
   fetchNotificationsAdmin,
   fetchPlatformStats,
   fetchSupportTickets,
 } from '../../services/adminService';
-import type { AdminAuditLog, PlatformStats, SupportTicket } from '../../types/admin';
+import type {
+  AdminAnalyticsSummary,
+  AdminAuditLog,
+  PlatformStats,
+  SupportTicket,
+} from '../../types/admin';
 import {
   getTicketCategoryLabel,
   getTicketPriorityLabel,
@@ -77,6 +85,10 @@ export const AdminDashboardPage: React.FC = () => {
   const { can } = useAdminAuth();
 
   const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
+  const [analyticsDays, setAnalyticsDays] = useState<14 | 30>(30);
+  const [analyticsMissing, setAnalyticsMissing] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
   const [recentLogs, setRecentLogs] = useState<AdminAuditLog[]>([]);
   const [logsError, setLogsError] = useState<string | null>(null);
   const [openTickets, setOpenTickets] = useState<SupportTicket[]>([]);
@@ -90,11 +102,13 @@ export const AdminDashboardPage: React.FC = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
+    setAnalyticsError(null);
     setLogsError(null);
     setTicketsError(null);
     setNotifError(null);
-    const [statsRes, logsRes, ticketsRes, notifRes, countsRes] = await Promise.all([
+    const [statsRes, analyticsRes, logsRes, ticketsRes, notifRes, countsRes] = await Promise.all([
       fetchPlatformStats(),
+      fetchAnalyticsSummary(analyticsDays),
       can('view_audit_logs') ? fetchAuditLogs({ limit: 6 }) : Promise.resolve({ ok: true, data: [] }),
       can('view_support') ? fetchSupportTickets({ openOnly: true }) : Promise.resolve({ ok: true, data: [] }),
       can('manage_notifications') ? fetchNotificationsAdmin({ scope: 'global' }) : Promise.resolve({ ok: true, data: [] }),
@@ -106,6 +120,17 @@ export const AdminDashboardPage: React.FC = () => {
     } else {
       setErrorMsg(statsRes.message ?? 'Unable to load platform metrics.');
     }
+    if (analyticsRes.ok && analyticsRes.data) {
+      setAnalytics(analyticsRes.data);
+      setAnalyticsMissing(false);
+    } else if (analyticsRes.errorCode === 'MIGRATION_REQUIRED') {
+      setAnalytics(null);
+      setAnalyticsMissing(true);
+    } else {
+      setAnalytics(null);
+      setAnalyticsMissing(false);
+      setAnalyticsError(analyticsRes.message ?? 'Unable to load analytics summary.');
+    }
     if (logsRes.ok && logsRes.data) setRecentLogs(logsRes.data.slice(0, 6));
     else if (!logsRes.ok) setLogsError(('message' in logsRes ? logsRes.message : undefined) ?? 'Failed to load audit logs.');
     if (ticketsRes.ok && ticketsRes.data) setOpenTickets(ticketsRes.data.slice(0, 5));
@@ -114,7 +139,7 @@ export const AdminDashboardPage: React.FC = () => {
     else if (!notifRes.ok) setNotifError(('message' in notifRes ? notifRes.message : undefined) ?? 'Failed to load announcements.');
     if (countsRes.ok && countsRes.data) setSupportCounts(countsRes.data);
     setLoading(false);
-  }, [can]);
+  }, [analyticsDays, can]);
 
   useEffect(() => {
     void loadAll();
@@ -135,6 +160,29 @@ export const AdminDashboardPage: React.FC = () => {
         { name: isBn ? 'স্থগিত' : 'Suspended', value: stats.banned_users, color: '#E5484D' },
       ]
     : [];
+
+  const featureLabelMap: Record<string, string> = {
+    attendance: isBn ? 'হাজিরা' : 'Attendance',
+    overtime: isBn ? 'ওভারটাইম' : 'Overtime',
+    leaves: isBn ? 'ছুটি' : 'Leaves',
+    payslips: isBn ? 'পে-স্লিপ' : 'PaySlips',
+    tickets: isBn ? 'সাপোর্ট' : 'Tickets',
+    disputes: isBn ? 'অভিযোগ' : 'Disputes',
+    loans: isBn ? 'ঋণ/অগ্রিম' : 'Loans',
+  };
+
+  const featureUsageData = analytics?.feature_usage
+    ? analytics.feature_usage.map((item) => ({
+        name: featureLabelMap[item.key] ?? item.key,
+        count: item.count,
+      }))
+    : moduleUsageData;
+
+  const dailyActiveSeries = analytics?.daily_active_series ?? [];
+  const gradeBreakdown = analytics?.grade_breakdown ?? [];
+  const areaBreakdown = analytics?.area_breakdown ?? [];
+  const maxGradeCount = Math.max(1, ...gradeBreakdown.map((g) => g.count));
+  const maxAreaCount = Math.max(1, ...areaBreakdown.map((a) => a.count));
 
   const registrationSeries = stats?.registration_series ?? [];
 
@@ -378,26 +426,258 @@ export const AdminDashboardPage: React.FC = () => {
         </AdminCard>
       </div>
 
-      {/* Module Usage Bar Chart + Recent Lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <AdminCard
-          title={isBn ? 'মডিউল ব্যবহারের পরিসংখ্যান' : 'Stored Records by Module'}
-          subtitle={isBn ? 'ব্যক্তিগত তথ্য প্রকাশ ছাড়াই শুধুমাত্র মোট সংখ্যা' : 'Aggregate counts only — individual payroll data stays private'}
-          icon={<BarChart3 className="h-3.5 w-3.5" />}
-          iconAccent="blue"
-        >
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={moduleUsageData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#232329" vertical={false} />
-                <XAxis dataKey="name" tick={{ fill: '#A1A1AA', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-                <Bar dataKey="count" fill="#E5484D" radius={[4, 4, 0, 0]} maxBarSize={44} />
-              </BarChart>
-            </ResponsiveContainer>
+      {/* Retention & Engagement Analytics (Migration 022) */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-[#F4F4F5] flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#5DC491]" />
+              <span>{isBn ? 'ব্যবহারকারী অ্যানালিটিক্স ও রিটেনশন' : 'User Analytics & Retention'}</span>
+            </h2>
+            <p className="text-xs text-[#A1A1AA] mt-0.5">
+              {isBn
+                ? 'DAU/WAU/MAU, সক্রিয়তা, ফিচার ব্যবহার এবং গ্রেড ও এলাকাভিত্তিক সমষ্টিগত পরিসংখ্যান।'
+                : 'Aggregate DAU/WAU/MAU, stickiness, feature adoption, wage grade, and area breakdown.'}
+            </p>
           </div>
-        </AdminCard>
+          <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] p-0.5 text-xs">
+            {([14, 30] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setAnalyticsDays(d)}
+                className={`px-2.5 py-1 rounded-[calc(var(--admin-radius-control)-2px)] font-medium transition-colors tabular-nums ${
+                  analyticsDays === d
+                    ? 'bg-[#E5484D] text-white'
+                    : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                }`}
+              >
+                {isBn ? `${d} দিন` : `${d}d`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {analyticsMissing && (
+          <AdminErrorBanner
+            variant="warning"
+            title={isBn ? 'মাইগ্রেশন ০২২ প্রয়োজন' : 'Migration 022 Required'}
+            message={
+              isBn
+                ? 'DAU/WAU/MAU, রিটেনশন ও গ্রেড/এলাকা বিশ্লেষণ দেখতে Supabase-এ মাইগ্রেশন ০২২ প্রয়োগ করুন।'
+                : 'Apply Migration 022 in Supabase to enable live DAU/WAU/MAU, retention, and segment analytics.'
+            }
+          />
+        )}
+        {analyticsError && (
+          <AdminErrorBanner
+            variant="warning"
+            title={isBn ? 'অ্যানালিটিক্স লোড ব্যর্থ' : 'Analytics Unavailable'}
+            message={analyticsError}
+          />
+        )}
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <AdminStatCard
+            label={isBn ? 'দৈনিক সক্রিয় (DAU)' : 'Daily Active (DAU)'}
+            value={loading ? '—' : analyticsMissing ? '—' : (analytics?.dau ?? 0).toLocaleString()}
+            hint={isBn ? 'গত ২৪ ঘণ্টায় সক্রিয়' : 'Active in last 24h'}
+            icon={<Activity className="h-3.5 w-3.5" />}
+            accent="green"
+          />
+          <AdminStatCard
+            label={isBn ? 'সাপ্তাহিক সক্রিয় (WAU)' : 'Weekly Active (WAU)'}
+            value={loading ? '—' : analyticsMissing ? '—' : (analytics?.wau ?? 0).toLocaleString()}
+            hint={isBn ? 'গত ৭ দিনে সক্রিয়' : 'Active in last 7 days'}
+            icon={<Users className="h-3.5 w-3.5" />}
+            accent="blue"
+          />
+          <AdminStatCard
+            label={isBn ? 'মাসিক সক্রিয় (MAU)' : 'Monthly Active (MAU)'}
+            value={loading ? '—' : analyticsMissing ? '—' : (analytics?.mau ?? 0).toLocaleString()}
+            hint={isBn ? 'গত ৩০ দিনে সক্রিয়' : 'Active in last 30 days'}
+            icon={<UserCheck className="h-3.5 w-3.5" />}
+            accent="amber"
+          />
+          <AdminStatCard
+            label={isBn ? 'রিটেনশন / স্টিকিনেস' : 'Retention / Stickiness'}
+            value={
+              loading
+                ? '—'
+                : analyticsMissing
+                  ? '—'
+                  : `${analytics?.stickiness_pct ?? 0}%`
+            }
+            hint={
+              analyticsMissing
+                ? undefined
+                : isBn
+                  ? `WAU/MAU রিটেনশন: ${analytics?.retention_ratio_pct ?? 0}%`
+                  : `WAU/MAU ratio: ${analytics?.retention_ratio_pct ?? 0}%`
+            }
+            icon={<TrendingUp className="h-3.5 w-3.5" />}
+            accent={(analytics?.stickiness_pct ?? 0) > 0 ? 'green' : 'neutral'}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <AdminCard
+            title={
+              isBn
+                ? `দৈনিক সক্রিয় ব্যবহারকারী (${analyticsDays} দিন)`
+                : `Daily Active Users (${analyticsDays}d)`
+            }
+            subtitle={
+              isBn
+                ? 'হাজিরা, ওটি, ছুটি, পে-স্লিপ বা সাপোর্ট অ্যাক্টিভিটি ভিত্তিক'
+                : 'Based on recorded attendance, OT, leave, payslip, and support activity'
+            }
+            icon={<Activity className="h-3.5 w-3.5" />}
+            iconAccent="green"
+          >
+            {loading ? (
+              <AdminLoadingRows rows={4} />
+            ) : dailyActiveSeries.length > 0 ? (
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={dailyActiveSeries} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="adminEmeraldArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#30A46C" stopOpacity={0.22} />
+                        <stop offset="95%" stopColor="#30A46C" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#232329" vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fill: '#71717A', fontSize: 11 }}
+                      tickFormatter={(v: string) => v.slice(5)}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis allowDecimals={false} tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: '#32323B', strokeWidth: 1 }} />
+                    <Area
+                      type="monotone"
+                      dataKey="active_users"
+                      stroke="#30A46C"
+                      strokeWidth={1.75}
+                      fill="url(#adminEmeraldArea)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <AdminEmptyState
+                icon={<Activity className="h-4 w-4" />}
+                title={isBn ? 'দৈনিক সক্রিয়তার ডেটা নেই' : 'No daily activity data yet'}
+                description={
+                  analyticsMissing
+                    ? isBn
+                      ? 'মাইগ্রেশন ০২২ প্রয়োগ করার পর এখানে গ্রাফ দেখা যাবে।'
+                      : 'Apply Migration 022 to collect daily active user metrics.'
+                    : isBn
+                      ? 'ব্যবহারকারীদের রেকর্ড তৈরি হলে এখানে দৈনিক গ্রাফ দেখা যাবে।'
+                      : 'Activity will appear once workers record entries.'
+                }
+              />
+            )}
+          </AdminCard>
+
+          <AdminCard
+            title={isBn ? 'মডিউল ও ফিচার ব্যবহার' : 'Feature Usage Breakdown'}
+            subtitle={
+              isBn
+                ? 'ব্যক্তিগত তথ্য প্রকাশ ছাড়াই শুধুমাত্র মোট রেকর্ড সংখ্যা'
+                : 'Aggregate counts across 7 modules — individual data stays private'
+            }
+            icon={<BarChart3 className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={featureUsageData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#232329" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: '#A1A1AA', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+                  <Bar dataKey="count" fill="#E5484D" radius={[4, 4, 0, 0]} maxBarSize={38} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </AdminCard>
+        </div>
+
+        {/* Wage Grade & Area Breakdown */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <AdminCard
+            title={isBn ? 'মজুরি গ্রেড ভিত্তিক ব্যবহারকারী' : 'Users by Wage Grade'}
+            subtitle={isBn ? 'প্রোফাইলে সংরক্ষিত গ্রেড কোড অনুযায়ী' : 'Grouped by configured grade code'}
+            icon={<Building2 className="h-3.5 w-3.5" />}
+            iconAccent="amber"
+          >
+            {gradeBreakdown.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-8 text-center">
+                {analyticsMissing
+                  ? isBn ? 'মাইগ্রেশন ০২২ প্রয়োগ করুন।' : 'Apply Migration 022 to view grade distribution.'
+                  : isBn ? 'এখনো গ্রেড ডেটা পাওয়া যায়নি।' : 'No grade breakdown recorded yet.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {gradeBreakdown.map((item) => (
+                  <div key={item.label} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-[#E4E4E7] truncate">{item.label}</span>
+                      <span className="tabular-nums text-[#A1A1AA] shrink-0">{item.count.toLocaleString()}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#1F1F26] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#E5A000]"
+                        style={{ width: `${Math.max(4, Math.round((item.count / maxGradeCount) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </AdminCard>
+
+          <AdminCard
+            title={isBn ? 'এলাকা / শাখা ভিত্তিক ব্যবহারকারী' : 'Users by Area / Branch'}
+            subtitle={isBn ? 'ব্যবহারকারীর শাখা বা ঠিকানা অনুযায়ী শীর্ষ এলাকা' : 'Top regions from worker branch or address'}
+            icon={<MapPin className="h-3.5 w-3.5" />}
+            iconAccent="blue"
+          >
+            {areaBreakdown.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-8 text-center">
+                {analyticsMissing
+                  ? isBn ? 'মাইগ্রেশন ০২২ প্রয়োগ করুন।' : 'Apply Migration 022 to view area distribution.'
+                  : isBn ? 'এখনো এলাকা ডেটা পাওয়া যায়নি।' : 'No area breakdown recorded yet.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {areaBreakdown.map((item) => (
+                  <div key={item.label} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-[#E4E4E7] truncate">{item.label}</span>
+                      <span className="tabular-nums text-[#A1A1AA] shrink-0">{item.count.toLocaleString()}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#1F1F26] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#3B82F6]"
+                        style={{ width: `${Math.max(4, Math.round((item.count / maxAreaCount) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </AdminCard>
+        </div>
+      </div>
+
+      {/* Recent Admin Activity */}
+      <div className="grid grid-cols-1 gap-4">
 
         <AdminCard
           title={isBn ? 'সাম্প্রতিক অ্যাডমিন অ্যাক্টিভিটি' : 'Recent Admin Activity'}
