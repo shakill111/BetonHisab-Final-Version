@@ -5,8 +5,11 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Code2,
   Copy,
   Info,
+  Layers,
+  Palette,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
@@ -23,10 +26,16 @@ import {
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { runFullAdminDiagnostics } from '../../services/adminDiagnosticsService';
 import {
+  BETONHISAB_SYSTEM_SPEC,
   formatDiagnosticsReportText,
+  generateFindingFixPrompt,
+  generateFullAuditFixPrompt,
+  generateProjectContextPrompt,
+  type AdminDiagnosticFinding,
   type AdminDiagnosticsReport,
   type DiagnosticDomain,
   type DiagnosticSeverity,
+  type SectionHealthStatus,
 } from '../../utils/adminDiagnostics';
 
 async function copyTextSafe(text: string): Promise<boolean> {
@@ -60,7 +69,10 @@ interface AdminDiagnosticsPanelProps {
   onLoadingChange?: (loading: boolean) => void;
 }
 
+type AuditViewMode = 'findings' | 'sections' | 'spec';
+
 const DOMAIN_LABELS: Record<DiagnosticDomain, { bn: string; en: string }> = {
+  overview: { bn: 'সংক্ষিপ্তসার', en: 'Overview' },
   database: { bn: 'ডাটাবেস ও SQL', en: 'Database & SQL' },
   settings: { bn: 'অ্যাপ সেটিংস', en: 'App Settings' },
   support: { bn: 'সাপোর্ট ও SLA', en: 'Support & SLA' },
@@ -81,21 +93,32 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
 
   const [report, setReport] = useState<AdminDiagnosticsReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<AuditViewMode>('findings');
+  const [promptLang, setPromptLang] = useState<'en' | 'bn'>(isBn ? 'en' : 'en');
+  const [expandedPromptId, setExpandedPromptId] = useState<string | null>(null);
+
   const [search, setSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState<'all' | DiagnosticSeverity>('all');
   const [domainFilter, setDomainFilter] = useState<'all' | DiagnosticDomain>('all');
-  const [copied, setCopied] = useState(false);
+  const [sectionStatusFilter, setSectionStatusFilter] = useState<'all' | SectionHealthStatus>('all');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const inFlightRef = useRef(false);
   const copiedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (copiedTimerRef.current !== null) {
-        window.clearTimeout(copiedTimerRef.current);
-      }
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
     };
   }, []);
+
+  const flashCopied = (key: string) => {
+    setCopiedKey(key);
+    if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
 
   const runScan = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -124,7 +147,6 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
     void runScan();
   }, [runScan, externalRefreshKey]);
 
-  // Auto-refresh quietly when returning to the tab after fixing an issue.
   useEffect(() => {
     const handleReturn = () => {
       if (document.visibilityState === 'visible') {
@@ -141,13 +163,53 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
 
   const handleCopyReport = async () => {
     if (!report) return;
-    const text = formatDiagnosticsReportText(report, isBn);
-    const ok = await copyTextSafe(text);
+    const ok = await copyTextSafe(formatDiagnosticsReportText(report, isBn));
     if (ok) {
-      setCopied(true);
-      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
+      flashCopied('report');
       toast.success(isBn ? 'অডিট রিপোর্ট কপি হয়েছে।' : 'Diagnostics report copied.');
+    } else {
+      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
+    }
+  };
+
+  const handleCopyFullPrompt = async () => {
+    if (!report) return;
+    const ok = await copyTextSafe(generateFullAuditFixPrompt(report, promptLang));
+    if (ok) {
+      flashCopied('full_prompt');
+      toast.success(
+        isBn
+          ? `ফিক্স প্রম্পট কপি হয়েছে (${promptLang === 'bn' ? 'বাংলা' : 'English'})।`
+          : `Fix prompt copied (${promptLang.toUpperCase()}).`
+      );
+    } else {
+      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
+    }
+  };
+
+  const handleCopyFindingPrompt = async (finding: AdminDiagnosticFinding) => {
+    const ok = await copyTextSafe(generateFindingFixPrompt(finding, promptLang));
+    if (ok) {
+      flashCopied(`p:${finding.id}`);
+      toast.success(
+        isBn
+          ? `সমস্যার ফিক্স প্রম্পট কপি হয়েছে (${promptLang === 'bn' ? 'বাংলা' : 'English'})।`
+          : `Finding prompt copied (${promptLang.toUpperCase()}).`
+      );
+    } else {
+      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
+    }
+  };
+
+  const handleCopyContextPrompt = async () => {
+    const ok = await copyTextSafe(generateProjectContextPrompt(promptLang));
+    if (ok) {
+      flashCopied('context_prompt');
+      toast.success(
+        isBn
+          ? 'সম্পূর্ণ প্রজেক্ট ও ডিজাইন প্রম্পট কপি হয়েছে।'
+          : 'Project context prompt copied.'
+      );
     } else {
       toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
     }
@@ -167,6 +229,8 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
         f.detailEn,
         f.actionBn,
         f.actionEn,
+        f.route,
+        f.sourceFile ?? '',
         DOMAIN_LABELS[f.domain].bn,
         DOMAIN_LABELS[f.domain].en,
       ]
@@ -176,7 +240,47 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
     });
   }, [report, search, severityFilter, domainFilter]);
 
+  const filteredSections = useMemo(() => {
+    if (!report) return [];
+    const q = search.trim().toLowerCase();
+    return report.sectionStatuses.filter((row) => {
+      if (sectionStatusFilter !== 'all' && row.status !== sectionStatusFilter) return false;
+      if (!q) return true;
+      return [
+        String(row.meta.serial).padStart(2, '0'),
+        row.meta.labelBn,
+        row.meta.labelEn,
+        row.meta.groupBn,
+        row.meta.groupEn,
+        row.meta.route,
+        row.meta.sourceFile,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [report, search, sectionStatusFilter]);
+
   const summary = report?.summary;
+
+  const sectionStatusBadge = (status: SectionHealthStatus) => {
+    if (status === 'healthy') {
+      return { label: isBn ? 'স্বাভাবিক' : 'Healthy', cls: 'bg-[#30A46C] text-white' };
+    }
+    if (status === 'critical') {
+      return { label: isBn ? 'গুরুতর' : 'Critical', cls: 'bg-[#E5484D] text-white' };
+    }
+    if (status === 'warning' || status === 'unverified') {
+      return {
+        label: status === 'unverified' ? (isBn ? 'অযাচাইকৃত' : 'Unverified') : (isBn ? 'সতর্কতা' : 'Warning'),
+        cls: 'bg-[#E5A000] text-[#09090B]',
+      };
+    }
+    if (status === 'info') {
+      return { label: isBn ? 'তথ্য' : 'Info', cls: 'bg-[#3B82F6] text-white' };
+    }
+    return { label: isBn ? 'স্কিপড' : 'Skipped', cls: 'bg-[#27272A] text-[#A1A1AA]' };
+  };
 
   if (loading && !report) {
     return (
@@ -209,26 +313,24 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
           accent="blue"
         />
         <AdminStatCard
-          label={isBn ? 'যাচাইকৃত বিভাগ' : 'Domains Checked'}
-          value={`${summary?.checkedDomainsCount ?? 0}/7`}
+          label={isBn ? 'স্বাভাবিক সেকশন' : 'Healthy Sections'}
+          value={`${summary?.healthySections ?? 0}/${summary?.totalSections ?? 32}`}
           hint={
-            summary && summary.skippedDomainsCount > 0
+            summary
               ? isBn
-                ? `${summary.skippedDomainsCount}টি পারমিশনের বাইরে`
-                : `${summary.skippedDomainsCount} skipped by role`
-              : isBn
-                ? 'সম্পূর্ণ A-to-Z স্ক্যান'
-                : 'Full A-to-Z scan'
+                ? `সমস্যা: ${summary.issueSections} · স্কিপড: ${summary.skippedSections}`
+                : `Issues: ${summary.issueSections} · Skipped: ${summary.skippedSections}`
+              : undefined
           }
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
           accent={summary?.overallStatus === 'healthy' ? 'green' : 'neutral'}
         />
       </div>
 
-      {/* Single Flat Status Bar */}
+      {/* Single Flat Status & Prompt Action Bar */}
       {summary && (
         <div
-          className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] bg-[#141418] px-3.5 py-2.5 text-xs ${
+          className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] bg-[#141418] px-3.5 py-2.5 text-xs ${
             summary.overallStatus === 'critical'
               ? 'border-l-[#E5484D]'
               : summary.overallStatus === 'attention'
@@ -248,15 +350,15 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               <span className="font-semibold text-[#F4F4F5]">
                 {summary.overallStatus === 'critical'
                   ? isBn
-                    ? `${summary.critical}টি গুরুতর সমস্যা দ্রুত সমাধান করা দরকার`
-                    : `${summary.critical} critical issue(s) need immediate attention`
+                    ? `${summary.critical}টি গুরুতর সমস্যা দ্রুত সমাধান করুন`
+                    : `${summary.critical} critical issue(s) need attention`
                   : summary.overallStatus === 'attention'
                     ? isBn
                       ? `${summary.warning}টি সতর্কতা পাওয়া গেছে`
                       : `${summary.warning} warning(s) detected`
                     : isBn
-                      ? 'সব যাচাইকৃত বিভাগ স্বাভাবিক আছে'
-                      : 'All checked domains look healthy'}
+                      ? `৩২টি সেকশনের সব যাচাইকৃত বিভাগ স্বাভাবিক আছে`
+                      : `All checked sections across all 32 modules are healthy`}
               </span>
               {report?.checkedAt && (
                 <span className="text-[#71717A] ml-1.5 tabular-nums">
@@ -265,161 +367,496 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleCopyReport()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs shrink-0 self-start sm:self-auto"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-[#5DC491]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{isBn ? 'রিপোর্ট কপি' : 'Copy Report'}</span>
-          </button>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] overflow-hidden text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setPromptLang('en')}
+                className={`px-2 py-1 transition-colors ${
+                  promptLang === 'en' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromptLang('bn')}
+                className={`px-2 py-1 transition-colors ${
+                  promptLang === 'bn' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                }`}
+              >
+                বাংলা
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopyFullPrompt()}
+              className="admin-primary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
+            >
+              {copiedKey === 'full_prompt' ? <Check className="h-3.5 w-3.5" /> : <Code2 className="h-3.5 w-3.5" />}
+              <span>{isBn ? 'ফিক্স প্রম্পট কপি' : 'Copy Fix Prompt'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyReport()}
+              className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
+            >
+              {copiedKey === 'report' ? <Check className="h-3.5 w-3.5 text-[#5DC491]" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{isBn ? 'রিপোর্ট' : 'Report'}</span>
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Main Findings Card */}
+      {/* Main Card with 3 compact modes */}
       <AdminCard
-        title={`${isBn ? 'সমস্যা ও করণীয় তালিকা' : 'Findings & Action Plan'} (${filteredFindings.length})`}
-        subtitle={
-          isBn
-            ? 'ডাটাবেস, সেটিংস, সাপোর্ট, ডিলিট কিউ, মজুরি, বিজ্ঞাপন, এরর লগ ও নিরাপত্তা সরাসরি লাইভ যাচাই করা হয়।'
-            : 'Live deterministic checks across database, settings, support, deletions, payroll, ads, error logs, and security.'
+        title={
+          viewMode === 'findings'
+            ? `${isBn ? 'সমস্যা ও করণীয়' : 'Findings & Fix Prompts'} (${filteredFindings.length})`
+            : viewMode === 'sections'
+              ? `${isBn ? '৩২টি সেকশন ম্যাপ' : 'All 32 Sections Matrix'} (${filteredSections.length})`
+              : isBn
+                ? 'BetonHisab সিস্টেম ও ডিজাইন প্রোফাইল'
+                : 'BetonHisab System & Design Spec'
         }
-        icon={<ShieldCheck className="h-3.5 w-3.5" />}
-        iconAccent={
-          summary?.overallStatus === 'critical'
-            ? 'red'
-            : summary?.overallStatus === 'attention'
-              ? 'amber'
-              : 'green'
+        subtitle={
+          viewMode === 'findings'
+            ? isBn
+              ? 'প্রতিটি সমস্যার জন্য নির্দিষ্ট ফাইল, করণীয় এবং বাংলা/English রেডি-মেড ফিক্স প্রম্পট।'
+              : 'Every finding includes exact files, fix steps, and ready-to-paste EN/BN fix prompts.'
+            : viewMode === 'sections'
+              ? isBn
+                ? 'অ্যাডমিন প্যানেলের প্রতিটি সেকশনের (01–32) লাইভ স্ট্যাটাস ও সরাসরি লিংক।'
+                : 'Live status and direct link for every single section (01–32) in the Admin Panel.'
+              : isBn
+                ? 'ব্র্যান্ড রঙ, অ্যাডমিন টোকেন, আর্কিটেকচার এবং লাইভ ব্রাউজার/CSS স্বাস্থ্য পরীক্ষা।'
+                : 'Brand colors, admin palette, architecture spec, and live DOM/CSS checks.'
+        }
+        icon={
+          viewMode === 'sections' ? (
+            <Layers className="h-3.5 w-3.5" />
+          ) : viewMode === 'spec' ? (
+            <Palette className="h-3.5 w-3.5" />
+          ) : (
+            <ShieldCheck className="h-3.5 w-3.5" />
+          )
+        }
+        iconAccent={viewMode === 'spec' ? 'blue' : summary?.overallStatus === 'critical' ? 'red' : 'green'}
+        right={
+          <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] overflow-hidden text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setViewMode('findings')}
+              className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
+                viewMode === 'findings' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              {isBn ? 'সমস্যা' : 'Findings'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('sections')}
+              className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
+                viewMode === 'sections' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              {isBn ? '৩২ সেকশন' : '32 Sections'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('spec')}
+              className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
+                viewMode === 'spec' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+              }`}
+            >
+              {isBn ? 'ডিজাইন স্পেক' : 'Spec'}
+            </button>
+          </div>
         }
       >
-        <div className="mb-4 grid grid-cols-1 lg:grid-cols-3 gap-2.5">
-          <AdminSearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder={isBn ? 'সমস্যা, বিভাগ বা করণীয় খুঁজুন...' : 'Search issue, domain, or action...'}
-            ariaLabel={isBn ? 'সমস্যা খুঁজুন' : 'Search diagnostics'}
-            clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
-          />
-          <ModernSelect
-            variant="admin"
-            ariaLabel={isBn ? 'গুরুত্ব ফিল্টার' : 'Filter by severity'}
-            value={severityFilter}
-            onChange={(val) => setSeverityFilter(val as 'all' | DiagnosticSeverity)}
-            options={[
-              { value: 'all', label: isBn ? 'সব গুরুত্ব' : 'All Severities' },
-              { value: 'critical', label: isBn ? 'গুরুতর (Critical)' : 'Critical' },
-              { value: 'warning', label: isBn ? 'সতর্কতা (Warning)' : 'Warning' },
-              { value: 'info', label: isBn ? 'তথ্য (Info)' : 'Info' },
-            ]}
-            menuMinWidth={180}
-          />
-          <ModernSelect
-            variant="admin"
-            ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by domain'}
-            value={domainFilter}
-            onChange={(val) => setDomainFilter(val as 'all' | DiagnosticDomain)}
-            options={[
-              { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Domains' },
-              ...(Object.keys(DOMAIN_LABELS) as DiagnosticDomain[]).map((d) => ({
-                value: d,
-                label: isBn ? DOMAIN_LABELS[d].bn : DOMAIN_LABELS[d].en,
-              })),
-            ]}
-            menuMinWidth={190}
-          />
-        </div>
+        {viewMode === 'findings' ? (
+          <>
+            <div className="mb-4 grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+              <AdminSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={isBn ? 'সমস্যা, ফাইল বা রুট খুঁজুন...' : 'Search issue, file, or route...'}
+                ariaLabel={isBn ? 'সমস্যা খুঁজুন' : 'Search diagnostics'}
+                clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'গুরুত্ব ফিল্টার' : 'Filter by severity'}
+                value={severityFilter}
+                onChange={(val) => setSeverityFilter(val as 'all' | DiagnosticSeverity)}
+                options={[
+                  { value: 'all', label: isBn ? 'সব গুরুত্ব' : 'All Severities' },
+                  { value: 'critical', label: isBn ? 'গুরুতর (Critical)' : 'Critical' },
+                  { value: 'warning', label: isBn ? 'সতর্কতা (Warning)' : 'Warning' },
+                  { value: 'info', label: isBn ? 'তথ্য (Info)' : 'Info' },
+                ]}
+                menuMinWidth={180}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by domain'}
+                value={domainFilter}
+                onChange={(val) => setDomainFilter(val as 'all' | DiagnosticDomain)}
+                options={[
+                  { value: 'all', label: isBn ? 'সব বিভাগ' : 'All Domains' },
+                  ...(Object.keys(DOMAIN_LABELS) as DiagnosticDomain[]).map((d) => ({
+                    value: d,
+                    label: isBn ? DOMAIN_LABELS[d].bn : DOMAIN_LABELS[d].en,
+                  })),
+                ]}
+                menuMinWidth={190}
+              />
+            </div>
 
-        {filteredFindings.length === 0 ? (
-          <AdminEmptyState
-            icon={<CheckCircle2 className="h-4 w-4 text-[#5DC491]" />}
-            title={
-              report && report.findings.length === 0
-                ? isBn
-                  ? 'কোনো সমস্যা পাওয়া যায়নি'
-                  : 'Zero issues detected'
-                : isBn
-                  ? 'ফিল্টারের সাথে কোনো ফলাফল মেলেনি'
-                  : 'No findings match your filters'
-            }
-            description={
-              report && report.findings.length === 0
-                ? isBn
-                  ? 'অ্যাডমিন প্যানেলের সব যাচাইকৃত বিভাগ বর্তমানে সঠিকভাবে চলছে।'
-                  : 'All inspected admin modules passed their live integrity checks.'
-                : isBn
-                  ? 'অন্য ফিল্টার বা সার্চ দিয়ে আবার দেখুন।'
-                  : 'Try clearing or changing your search or filters.'
-            }
-          />
+            {filteredFindings.length === 0 ? (
+              <AdminEmptyState
+                icon={<CheckCircle2 className="h-4 w-4 text-[#5DC491]" />}
+                title={
+                  report && report.findings.length === 0
+                    ? isBn ? 'কোনো সমস্যা পাওয়া যায়নি' : 'Zero issues detected'
+                    : isBn ? 'ফিল্টারের সাথে কোনো ফলাফল মেলেনি' : 'No findings match your filters'
+                }
+                description={
+                  report && report.findings.length === 0
+                    ? isBn
+                      ? '৩২টি সেকশনের সব যাচাইকৃত বিভাগ বর্তমানে সঠিকভাবে চলছে।'
+                      : 'All inspected modules across the 32 admin sections passed.'
+                    : isBn
+                      ? 'অন্য ফিল্টার বা সার্চ দিয়ে আবার দেখুন।'
+                      : 'Try clearing or changing your search or filters.'
+                }
+              />
+            ) : (
+              <div className="divide-y divide-[#1D1D22]">
+                {filteredFindings.map((item) => {
+                  const borderAccent =
+                    item.severity === 'critical'
+                      ? 'border-l-[#E5484D]'
+                      : item.severity === 'warning'
+                        ? 'border-l-[#E5A000]'
+                        : 'border-l-[#3B82F6]';
+                  const badgeCls =
+                    item.severity === 'critical'
+                      ? 'bg-[#E5484D] text-white'
+                      : item.severity === 'warning'
+                        ? 'bg-[#E5A000] text-[#09090B]'
+                        : 'bg-[#3B82F6] text-white';
+                  const badgeText =
+                    item.severity === 'critical'
+                      ? isBn ? 'গুরুতর' : 'Critical'
+                      : item.severity === 'warning'
+                        ? isBn ? 'সতর্কতা' : 'Warning'
+                        : isBn ? 'তথ্য' : 'Info';
+                  const isPromptOpen = expandedPromptId === item.id;
+                  const promptText = isPromptOpen
+                    ? generateFindingFixPrompt(item, promptLang)
+                    : '';
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`py-3.5 pl-3.5 pr-1 border-l-[3px] ${borderAccent} space-y-2.5`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
+                              {badgeText}
+                            </span>
+                            <span className="text-[#A1A1AA] font-medium">
+                              {isBn ? DOMAIN_LABELS[item.domain].bn : DOMAIN_LABELS[item.domain].en}
+                            </span>
+                            {item.sourceFile && (
+                              <span className="font-mono text-[#71717A] truncate max-w-full">
+                                {item.sourceFile}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-[13px] font-semibold text-[#F4F4F5] leading-snug">
+                            {isBn ? item.titleBn : item.titleEn}
+                          </h3>
+                          {(isBn ? item.detailBn : item.detailEn) && (
+                            <p className="text-xs text-[#A1A1AA] leading-relaxed break-words">
+                              {isBn ? item.detailBn : item.detailEn}
+                            </p>
+                          )}
+                          <p className="text-xs text-[#D4D4D8] leading-relaxed">
+                            <span className="font-medium text-[#F4F4F5]">
+                              {isBn ? 'করণীয়: ' : 'Action: '}
+                            </span>
+                            {isBn ? item.actionBn : item.actionEn}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-start">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedPromptId((prev) => (prev === item.id ? null : item.id))
+                            }
+                            className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs whitespace-nowrap"
+                          >
+                            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{isPromptOpen ? (isBn ? 'লুকান' : 'Hide') : 'Prompt'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigate(item.route)}
+                            className={`${
+                              item.severity === 'critical' ? 'admin-primary-btn' : 'admin-secondary-btn'
+                            } inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap`}
+                          >
+                            <span>{isBn ? item.routeLabelBn : item.routeLabelEn}</span>
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isPromptOpen && (
+                        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] overflow-hidden">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[#232329] text-[11px] text-[#A1A1AA]">
+                            <span>
+                              {promptLang === 'bn'
+                                ? 'ফিক্স প্রম্পট (বাংলা · কপি করে পেস্ট করুন)'
+                                : 'Fix Prompt (English · Copy & paste directly)'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyFindingPrompt(item)}
+                              className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+                            >
+                              {copiedKey === `p:${item.id}` ? (
+                                <Check className="h-3 w-3 text-[#5DC491]" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>{isBn ? 'কপি' : 'Copy'}</span>
+                            </button>
+                          </div>
+                          <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#D4D4D8] overflow-x-auto max-h-[240px] overflow-y-auto admin-scroll-area whitespace-pre-wrap break-words">
+                            {promptText}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : viewMode === 'sections' ? (
+          <>
+            <div className="mb-4 grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              <AdminSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={isBn ? 'নম্বর, সেকশন বা ফাইল খুঁজুন...' : 'Search #, section, route, or file...'}
+                ariaLabel={isBn ? 'সেকশন খুঁজুন' : 'Search sections'}
+                clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+              />
+              <ModernSelect
+                variant="admin"
+                ariaLabel={isBn ? 'অবস্থা ফিল্টার' : 'Filter by status'}
+                value={sectionStatusFilter}
+                onChange={(val) => setSectionStatusFilter(val as 'all' | SectionHealthStatus)}
+                options={[
+                  { value: 'all', label: isBn ? 'সব অবস্থা (32)' : 'All Statuses (32)' },
+                  { value: 'healthy', label: isBn ? 'স্বাভাবিক' : 'Healthy' },
+                  { value: 'critical', label: isBn ? 'গুরুতর' : 'Critical' },
+                  { value: 'warning', label: isBn ? 'সতর্কতা' : 'Warning' },
+                  { value: 'unverified', label: isBn ? 'অযাচাইকৃত' : 'Unverified' },
+                  { value: 'info', label: isBn ? 'তথ্য' : 'Info' },
+                  { value: 'skipped', label: isBn ? 'স্কিপড (রোল)' : 'Skipped (Role)' },
+                ]}
+                menuMinWidth={190}
+              />
+            </div>
+
+            <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
+              <table className="w-full min-w-[680px] text-left text-[13px] border-collapse">
+                <thead>
+                  <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                    <th className="py-2.5 pr-3 w-[48px]">#</th>
+                    <th className="py-2.5 pr-4">{isBn ? 'সেকশন ও ফাইল' : 'Section & File'}</th>
+                    <th className="py-2.5 pr-4 w-[130px]">{isBn ? 'গ্রুপ' : 'Group'}</th>
+                    <th className="py-2.5 pr-4 w-[108px]">{isBn ? 'অবস্থা' : 'Status'}</th>
+                    <th className="py-2.5 pr-4 w-[72px] text-right">{isBn ? 'সমস্যা' : 'Issues'}</th>
+                    <th className="py-2.5 w-[90px] text-right">{isBn ? 'লিংক' : 'Open'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1D1D22]">
+                  {filteredSections.map((row) => {
+                    const badge = sectionStatusBadge(row.status);
+                    return (
+                      <tr key={row.meta.route} className="hover:bg-[#1A1A20]/45 transition-colors">
+                        <td className="py-2.5 pr-3 font-mono text-xs text-[#A1A1AA] tabular-nums">
+                          {String(row.meta.serial).padStart(2, '0')}
+                        </td>
+                        <td className="py-2.5 pr-4 min-w-0">
+                          <p className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                            {isBn ? row.meta.labelBn : row.meta.labelEn}
+                          </p>
+                          <p className="font-mono text-[11px] text-[#71717A] truncate">
+                            {row.meta.route} · {row.meta.sourceFile}
+                          </p>
+                        </td>
+                        <td className="py-2.5 pr-4 text-xs text-[#A1A1AA] whitespace-nowrap">
+                          {isBn ? row.meta.groupBn : row.meta.groupEn}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap">
+                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-[#D4D4D8]">
+                          {row.findingCount}
+                        </td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => navigate(row.meta.route)}
+                            className="admin-secondary-btn inline-flex items-center gap-1 px-2 py-1 text-xs"
+                          >
+                            <span>{isBn ? 'খুলুন' : 'Open'}</span>
+                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
-          <div className="divide-y divide-[#1D1D22]">
-            {filteredFindings.map((item) => {
-              const borderAccent =
-                item.severity === 'critical'
-                  ? 'border-l-[#E5484D]'
-                  : item.severity === 'warning'
-                    ? 'border-l-[#E5A000]'
-                    : 'border-l-[#3B82F6]';
-              const badgeCls =
-                item.severity === 'critical'
-                  ? 'bg-[#E5484D] text-white'
-                  : item.severity === 'warning'
-                    ? 'bg-[#E5A000] text-[#09090B]'
-                    : 'bg-[#3B82F6] text-white';
-              const badgeText =
-                item.severity === 'critical'
-                  ? isBn ? 'গুরুতর' : 'Critical'
-                  : item.severity === 'warning'
-                    ? isBn ? 'সতর্কতা' : 'Warning'
-                    : isBn ? 'তথ্য' : 'Info';
-
-              return (
-                <div
-                  key={item.id}
-                  className={`py-3.5 pl-3.5 pr-1 border-l-[3px] ${borderAccent} flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3`}
-                >
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
-                        {badgeText}
-                      </span>
-                      <span className="text-[11px] font-medium text-[#71717A]">
-                        {isBn ? DOMAIN_LABELS[item.domain].bn : DOMAIN_LABELS[item.domain].en}
+          <div className="space-y-5 text-xs">
+            {/* Live Runtime / Browser / CSS Checks */}
+            {report?.runtime && (
+              <div>
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5] mb-2.5">
+                  {isBn ? 'লাইভ ব্রাউজার ও ডিজাইন সিস্টেম চেক' : 'Live Browser & Design System Checks'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      label: isBn ? 'আনুভূমিক ওভারফ্লো' : 'Horizontal Overflow',
+                      ok: report.runtime.overflowOk,
+                      val: `${report.runtime.scrollWidth} / ${report.runtime.viewportWidth} px`,
+                    },
+                    {
+                      label: isBn ? 'অ্যাডমিন CSS টোকেন' : 'Admin CSS Tokens',
+                      ok: report.runtime.adminRadiusTokenOk,
+                      val: report.runtime.adminRadiusTokenOk ? 'Loaded' : 'Missing',
+                    },
+                    {
+                      label: 'HTTPS Secure Context',
+                      ok: report.runtime.secureContext,
+                      val: report.runtime.secureContext ? 'Yes' : 'No',
+                    },
+                    {
+                      label: 'localStorage',
+                      ok: report.runtime.localStorageOk,
+                      val: report.runtime.localStorageOk ? 'Available' : 'Blocked',
+                    },
+                    {
+                      label: isBn ? 'HTML টাইটেল' : 'HTML Title',
+                      ok: report.runtime.metaTitleOk,
+                      val: report.runtime.metaTitle || 'Empty',
+                    },
+                    {
+                      label: 'Meta Description',
+                      ok: report.runtime.metaDescOk,
+                      val: report.runtime.metaDescOk ? 'Present' : 'Missing',
+                    },
+                  ].map((chk) => (
+                    <div
+                      key={chk.label}
+                      className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 py-2 flex items-center justify-between gap-2 min-w-0"
+                    >
+                      <span className="text-[#A1A1AA] truncate">{chk.label}</span>
+                      <span className={`font-mono text-[11px] font-medium shrink-0 truncate max-w-[140px] ${chk.ok ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
+                        {chk.val}
                       </span>
                     </div>
-                    <h3 className="text-[13px] font-semibold text-[#F4F4F5] leading-snug">
-                      {isBn ? item.titleBn : item.titleEn}
-                    </h3>
-                    {(isBn ? item.detailBn : item.detailEn) && (
-                      <p className="text-xs text-[#A1A1AA] leading-relaxed break-words">
-                        {isBn ? item.detailBn : item.detailEn}
-                      </p>
-                    )}
-                    <p className="text-xs text-[#D4D4D8] leading-relaxed">
-                      <span className="font-medium text-[#F4F4F5]">
-                        {isBn ? 'করণীয়: ' : 'Action: '}
-                      </span>
-                      {isBn ? item.actionBn : item.actionEn}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(item.route)}
-                    className={`${
-                      item.severity === 'critical' ? 'admin-primary-btn' : 'admin-secondary-btn'
-                    } inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs shrink-0 self-start whitespace-nowrap`}
-                  >
-                    <span>{isBn ? item.routeLabelBn : item.routeLabelEn}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            {/* Official Color Palettes */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
+                  {isBn ? 'মূল ব্র্যান্ড রঙ (কর্মী অ্যাপ)' : 'Worker App Brand Palette'}
+                </h3>
+                <div className="space-y-1.5">
+                  {BETONHISAB_SYSTEM_SPEC.workerBrandColors.map((c) => (
+                    <div key={c.hex} className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-[#D4D4D8]">
+                        <span
+                          className="h-3.5 w-3.5 rounded border border-[#3F3F46] shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                          aria-hidden="true"
+                        />
+                        <span>{c.name}</span>
+                      </span>
+                      <span className="font-mono text-[#A1A1AA]">{c.hex}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
+                  {isBn ? 'অ্যাডমিন কনসোল রঙ' : 'Admin Console Palette'}
+                </h3>
+                <div className="space-y-1.5">
+                  {BETONHISAB_SYSTEM_SPEC.adminPalette.map((c) => (
+                    <div key={c.hex} className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-[#D4D4D8]">
+                        <span
+                          className="h-3.5 w-3.5 rounded border border-[#3F3F46] shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                          aria-hidden="true"
+                        />
+                        <span>{c.name}</span>
+                      </span>
+                      <span className="font-mono text-[#A1A1AA]">{c.hex}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Architecture + 1-click Full Context Prompt */}
+            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <p className="font-semibold text-[#F4F4F5]">{BETONHISAB_SYSTEM_SPEC.appName}</p>
+                <p className="text-[#A1A1AA] leading-relaxed">{BETONHISAB_SYSTEM_SPEC.stack}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyContextPrompt()}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs shrink-0 self-start sm:self-auto"
+              >
+                {copiedKey === 'context_prompt' ? (
+                  <Check className="h-3.5 w-3.5 text-[#5DC491]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isBn
+                    ? `পূর্ণ প্রজেক্ট প্রম্পট (${promptLang === 'bn' ? 'বাংলা' : 'EN'})`
+                    : `Copy Full Context (${promptLang.toUpperCase()})`}
+                </span>
+              </button>
+            </div>
           </div>
         )}
       </AdminCard>

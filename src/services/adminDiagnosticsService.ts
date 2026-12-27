@@ -1,6 +1,7 @@
 import type { AdminPermission } from './adminAuthHelpers';
 import {
   fetchAccountDeletionRequests,
+  fetchAdAnalytics,
   fetchAdminRoleRecords,
   fetchAdsAdmin,
   fetchAppSettings,
@@ -11,7 +12,9 @@ import {
   fetchFeatureFlags,
   fetchGradesAdmin,
   fetchHelplinesAdmin,
+  fetchNotificationsAdmin,
   fetchPlatformHolidays,
+  fetchPlatformStats,
   fetchSupportTickets,
   fetchSystemErrorLogs,
   runSystemHealthCheck,
@@ -22,6 +25,7 @@ import {
   type AdminDiagnosticsInput,
   type AdminDiagnosticsReport,
   type AdminProbeFailure,
+  type AdminRuntimeIntegrity,
   type DiagnosticDomain,
 } from '../utils/adminDiagnostics';
 
@@ -40,14 +44,52 @@ async function checkServiceWorkerState(): Promise<{
   }
 }
 
+function collectRuntimeIntegrity(): AdminRuntimeIntegrity | null {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return null;
+  }
+  let localStorageOk = false;
+  try {
+    const testKey = '__bh_diag_test__';
+    window.localStorage.setItem(testKey, '1');
+    window.localStorage.removeItem(testKey);
+    localStorageOk = true;
+  } catch {
+    localStorageOk = false;
+  }
+
+  const adminRoot = document.querySelector('.admin-theme') ?? document.documentElement;
+  const adminRadiusTokenOk = Boolean(
+    getComputedStyle(adminRoot).getPropertyValue('--admin-radius-control').trim()
+  );
+
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const scrollWidth = document.documentElement.scrollWidth;
+  const metaTitle = (document.title || '').trim();
+  const metaDesc =
+    document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content?.trim() ?? '';
+
+  return {
+    secureContext: Boolean(window.isSecureContext),
+    localStorageOk,
+    adminRadiusTokenOk,
+    viewportWidth,
+    scrollWidth,
+    overflowOk: scrollWidth <= viewportWidth + 1,
+    metaTitle,
+    metaTitleOk: metaTitle.length > 0 && !/vite\s*\+\s*react/i.test(metaTitle),
+    metaDescOk: metaDesc.length > 0,
+  };
+}
+
 /**
- * Runs a single permission-scoped A-to-Z diagnostic scan across all Admin Panel
- * modules using existing live Supabase services. Zero mock data, zero mutation.
+ * Runs a single permission-scoped A-to-Z diagnostic scan across all 32 Admin Panel
+ * sections using live Supabase data and browser runtime checks. Zero fake data, zero mutation.
  */
 export async function runFullAdminDiagnostics(
   can: (perm: AdminPermission) => boolean
 ): Promise<AdminDiagnosticsReport> {
-  const checkedDomains: DiagnosticDomain[] = [];
+  const checkedDomains: DiagnosticDomain[] = ['overview'];
   const skippedDomains: DiagnosticDomain[] = [];
   const probeFailures: AdminProbeFailure[] = [];
 
@@ -55,9 +97,21 @@ export async function runFullAdminDiagnostics(
     checkedDomains,
     skippedDomains,
     probeFailures,
+    runtime: collectRuntimeIntegrity(),
   };
 
   const tasks: Array<Promise<void>> = [];
+
+  // Overview stats (safe for any authenticated admin)
+  tasks.push(
+    fetchPlatformStats()
+      .then((res) => {
+        if (res.ok && res.data) input.platformStats = res.data;
+      })
+      .catch(() => {
+        // Handled separately if migrations/health fail.
+      })
+  );
 
   // 1. Database & Migrations (requires view_system_health)
   if (can('view_system_health')) {
@@ -137,7 +191,7 @@ export async function runFullAdminDiagnostics(
     skippedDomains.push('settings');
   }
 
-  // 3. Support Tickets & SLA
+  // 3. Support Tickets, Feedback & Bugs
   if (can('view_support')) {
     checkedDomains.push('support');
     tasks.push(
@@ -224,11 +278,19 @@ export async function runFullAdminDiagnostics(
     skippedDomains.push('payroll');
   }
 
-  // 6. Ads, Helplines & Content
+  // 6. Communication (Notifications, Content, Helplines) & Monetization (Ads)
+  const canNotif = can('manage_notifications');
   const canContent = can('manage_content');
   const canAds = can('manage_ads');
-  if (canContent || canAds) {
+  if (canNotif || canContent || canAds) {
     checkedDomains.push('content');
+    if (canNotif) {
+      tasks.push(
+        fetchNotificationsAdmin({ scope: 'global' }).then((res) => {
+          if (res.ok && res.data) input.notifications = res.data;
+        })
+      );
+    }
     if (canAds) {
       tasks.push(
         fetchAdsAdmin().then((res) => {
@@ -242,6 +304,11 @@ export async function runFullAdminDiagnostics(
               route: '/admin/ads',
             });
           }
+        })
+      );
+      tasks.push(
+        fetchAdAnalytics(30).then((res) => {
+          if (res.ok && res.data) input.adAnalytics = res.data;
         })
       );
     }
