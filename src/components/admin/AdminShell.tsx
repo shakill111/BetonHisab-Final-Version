@@ -49,7 +49,10 @@ import { useOverlayHistory, useOverlayLayer } from '../../context/OverlayHistory
 import { getAdminRoleLabel, type AdminPermission } from '../../services/adminAuthHelpers';
 import { fetchAdminSupportCounts } from '../../services/adminService';
 import { fetchQuickMigrationAlertSummary } from '../../services/migrationDiagnosticsService';
-import { MIGRATION_STATUS_UPDATED_EVENT } from '../../utils/migrationDiagnostics';
+import {
+  MIGRATION_STATUS_UPDATED_EVENT,
+  type MigrationStatusUpdatedDetail,
+} from '../../utils/migrationDiagnostics';
 import {
   SUPPORT_COUNTS_UPDATED_EVENT,
   type AdminSupportCounts,
@@ -212,11 +215,19 @@ export const AdminShell: React.FC = () => {
         setPendingMigrations(res.pendingNumbers);
       }
     };
+    const onMigrationUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<MigrationStatusUpdatedDetail>).detail;
+      if (detail && Array.isArray(detail.pendingNumbers)) {
+        setPendingMigrations(detail.pendingNumbers);
+        return;
+      }
+      void refreshMigrations();
+    };
     void refreshMigrations();
-    window.addEventListener(MIGRATION_STATUS_UPDATED_EVENT, refreshMigrations);
+    window.addEventListener(MIGRATION_STATUS_UPDATED_EVENT, onMigrationUpdated);
     return () => {
       cancelled = true;
-      window.removeEventListener(MIGRATION_STATUS_UPDATED_EVENT, refreshMigrations);
+      window.removeEventListener(MIGRATION_STATUS_UPDATED_EVENT, onMigrationUpdated);
     };
   }, [can]);
 

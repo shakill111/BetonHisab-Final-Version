@@ -76,6 +76,10 @@ export interface MigrationDiagnosticsSummary {
 
 export const MIGRATION_STATUS_UPDATED_EVENT = 'betonhisab:migration-status-updated';
 
+export interface MigrationStatusUpdatedDetail {
+  pendingNumbers: string[];
+}
+
 /**
  * Complete ordered registry of all 21 SQL migration files in /supabase/migrations.
  * Note: 006 is intentionally absent in the repository history.
@@ -475,7 +479,7 @@ export function classifyPostgrestProbeError(error: RawPostgrestError | null | un
   if (
     code === '42703' ||
     code === 'PGRST204' ||
-    msg.includes('could not find the') && msg.includes('column') ||
+    (msg.includes('could not find the') && msg.includes('column')) ||
     (msg.includes('column') && msg.includes('does not exist'))
   ) {
     return 'missing';
@@ -683,9 +687,43 @@ where routine_schema = 'public'
   and routine_name in (
     'is_admin','has_admin_role','is_super_admin','get_my_admin_context',
     'admin_get_platform_stats','admin_set_user_status','handle_new_auth_user',
+    'allocate_unique_betonhisab_public_id','assign_betonhisab_public_id',
+    'prevent_user_privilege_escalation','prevent_admin_role_self_escalation',
+    'prevent_audit_log_mutation','handle_updated_at','set_leave_holiday_updated_at',
     'record_ad_event','admin_get_ad_analytics','admin_get_analytics_summary',
     'handle_support_ticket_first_response'
   )
+
+union all
+
+select 'migration_020_check' as object_type, 'handle_new_auth_user(language_pref)' as name,
+  case when position('language_pref' in pg_get_functiondef(p.oid)) > 0 then 'APPLIED' else 'OUTDATED' end as status
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname = 'handle_new_auth_user'
+
+union all
+
+select 'trigger' as object_type, c.relname || '.' || t.tgname as name, 'EXISTS' as status
+from pg_trigger t
+join pg_class c on c.oid = t.tgrelid
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and not t.tgisinternal
+  and t.tgname in (
+    'trg_assign_betonhisab_public_id',
+    'trg_prevent_user_privilege_escalation',
+    'trg_prevent_admin_role_self_escalation',
+    'trg_prevent_audit_log_mutation',
+    'trg_support_ticket_first_response'
+  )
+
+union all
+
+select 'storage_bucket' as object_type, id as name, case when public then 'PUBLIC' else 'PRIVATE' end as status
+from storage.buckets
+where id = 'support-attachments'
 
 union all
 
@@ -698,6 +736,11 @@ union all
 
 select 'app_setting' as object_type, setting_key as name, 'SEEDED' as status
 from public.app_settings
+
+union all
+
+select 'grade_rows' as object_type, 'public.grades' as name, count(*)::text || ' rows' as status
+from public.grades
 
 order by object_type, name;
 `;

@@ -79,10 +79,12 @@ function downloadSqlFile(filename: string, content: string): void {
 
 interface AdminMigrationsPanelProps {
   externalRefreshKey?: number;
+  onLoadingChange?: (loading: boolean) => void;
 }
 
 export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   externalRefreshKey = 0,
+  onLoadingChange,
 }) => {
   const { i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
@@ -108,11 +110,20 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
   const runDiagnostics = useCallback(async () => {
     setLoading(true);
-    const nextReport = await runFullMigrationDiagnostics();
-    setReport(nextReport);
-    setLoading(false);
-    window.dispatchEvent(new CustomEvent(MIGRATION_STATUS_UPDATED_EVENT));
-  }, []);
+    onLoadingChange?.(true);
+    try {
+      const nextReport = await runFullMigrationDiagnostics();
+      setReport(nextReport);
+      window.dispatchEvent(
+        new CustomEvent(MIGRATION_STATUS_UPDATED_EVENT, {
+          detail: { pendingNumbers: nextReport.summary.pendingNumbers },
+        })
+      );
+    } finally {
+      setLoading(false);
+      onLoadingChange?.(false);
+    }
+  }, [onLoadingChange]);
 
   useEffect(() => {
     void runDiagnostics();
@@ -208,6 +219,40 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
       } else {
         toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Could not copy combined SQL.');
       }
+    } finally {
+      setBundlingPending(false);
+    }
+  };
+
+  const handleDownloadAllPending = async () => {
+    if (!report) return;
+    const pendingItems = report.results.filter(
+      (r) => r.status === 'missing' || r.status === 'partial'
+    );
+    if (pendingItems.length === 0) return;
+
+    setBundlingPending(true);
+    try {
+      const loaded: Array<{ number: string; filename: string; sql: string }> = [];
+      for (const item of pendingItems) {
+        const sql = await ensureSqlLoaded(item.meta.filename);
+        if (sql) {
+          loaded.push({
+            number: item.meta.number,
+            filename: item.meta.filename,
+            sql,
+          });
+        }
+      }
+      if (loaded.length === 0) return;
+      const combined = formatPendingSqlBundle(loaded);
+      const outName = `betonhisab-pending-migrations-${new Date().toISOString().slice(0, 10)}.sql`;
+      downloadSqlFile(outName, combined);
+      toast.success(
+        isBn
+          ? `${loaded.length}টি বাকি SQL এক ফাইলে ডাউনলোড হয়েছে (${outName})।`
+          : `Downloaded ${loaded.length} pending SQL migration(s) as ${outName}.`
+      );
     } finally {
       setBundlingPending(false);
     }
@@ -395,12 +440,37 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
               </button>
               <button
                 type="button"
+                disabled={bundlingPending}
+                onClick={() => void handleDownloadAllPending()}
+                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isBn ? 'ডাউনলোড (.sql)' : 'Download (.sql)'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setStatusFilter('action_needed')}
                 className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <span>{isBn ? 'শুধু বাকিগুলো দেখুন' : 'Show Pending Only'}</span>
               </button>
             </div>
+          }
+        />
+      )}
+
+      {report && report.supabaseConfigured && summary && summary.error > 0 && (
+        <AdminErrorBanner
+          variant="warning"
+          title={
+            isBn
+              ? `${summary.error}টি মাইগ্রেশন সম্পূর্ণ যাচাই করা যায়নি`
+              : `${summary.error} Migration(s) Could Not Be Verified`
+          }
+          message={
+            isBn
+              ? 'নেটওয়ার্ক, সেশন বা RLS পারমিশনের কারণে কিছু চেক ব্যর্থ হয়েছে। এগুলোকে অনুপস্থিত ধরে নেওয়া হয়নি — অনুগ্রহ করে "পুনরায় পরীক্ষা" চাপুন অথবা নিচের Verification SQL ব্যবহার করুন।'
+              : 'Some probes failed due to network, auth, or permission errors and were not assumed missing. Try re-checking or run the Verification SQL below.'
           }
         />
       )}

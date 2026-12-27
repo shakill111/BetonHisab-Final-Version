@@ -204,8 +204,9 @@ export async function runFullMigrationDiagnostics(): Promise<FullMigrationReport
 }
 
 /**
- * Lightweight alert summary for the AdminShell top banner.
- * Checks critical migrations (018, 019, 022) and flags any missing/partial SQL immediately.
+ * Full pending-migration alert summary for the AdminShell top banner.
+ * Checks all directly verifiable migrations (001–022) once on entering /admin
+ * so no missing or partial migration is overlooked.
  */
 export async function fetchQuickMigrationAlertSummary(): Promise<{
   checked: boolean;
@@ -214,21 +215,9 @@ export async function fetchQuickMigrationAlertSummary(): Promise<{
   if (!isSupabaseConfigured || !supabase) {
     return { checked: false, pendingNumbers: [] };
   }
-  const criticalMeta = MIGRATION_REGISTRY.filter((m) =>
-    ['018', '019', '022'].includes(m.number)
-  );
-  const pendingNumbers: string[] = [];
-
-  await Promise.all(
-    criticalMeta.map(async (meta) => {
-      const probes = await Promise.all(meta.probes.map(runSingleProbe));
-      const evaluated = evaluateMigrationStatus(meta, probes);
-      if (evaluated.status === 'missing' || evaluated.status === 'partial') {
-        pendingNumbers.push(meta.number);
-      }
-    })
-  );
-
-  pendingNumbers.sort();
-  return { checked: true, pendingNumbers };
+  const report = await runFullMigrationDiagnostics();
+  return {
+    checked: report.supabaseConfigured,
+    pendingNumbers: report.summary.pendingNumbers,
+  };
 }

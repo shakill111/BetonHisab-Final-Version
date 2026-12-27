@@ -68,6 +68,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
   const [auditResultFilter, setAuditResultFilter] = useState<'all' | 'success' | 'denied' | 'failed'>('all');
   const [loading, setLoading] = useState(true);
   const [migrationRefreshKey, setMigrationRefreshKey] = useState(0);
+  const [migrationsLoading, setMigrationsLoading] = useState(false);
   const [swStatus, setSwStatus] = useState<string>(isBn ? 'পরীক্ষা চলছে...' : 'Checking...');
 
   useEffect(() => {
@@ -203,7 +204,11 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             }}
             className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${
+                (tab === 'migrations' ? migrationsLoading : loading) ? 'animate-spin' : ''
+              }`}
+            />
             <span>{isBn ? 'পুনরায় পরীক্ষা' : 'Run Check'}</span>
           </button>
         }
@@ -232,7 +237,10 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
       />
 
       {tab === 'migrations' ? (
-        <AdminMigrationsPanel externalRefreshKey={migrationRefreshKey} />
+        <AdminMigrationsPanel
+          externalRefreshKey={migrationRefreshKey}
+          onLoadingChange={setMigrationsLoading}
+        />
       ) : loading && !health ? (
         <AdminCard><AdminLoadingRows rows={6} /></AdminCard>
       ) : tab === 'health' ? (
@@ -301,6 +309,18 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           subtitle={`${accessibleTables}/${totalTables} ${isBn ? 'টেবিল অ্যাক্সেসযোগ্য' : 'monitored tables accessible'}`}
           icon={<Database className="h-3.5 w-3.5" />}
           iconAccent="blue"
+          right={
+            totalTables > 0 && accessibleTables < totalTables ? (
+              <button
+                type="button"
+                onClick={() => navigate('/admin/system/migrations')}
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              >
+                <FileCode2 className="h-3.5 w-3.5" />
+                <span>{isBn ? 'SQL সেন্টারে দেখুন' : 'Fix in Migrations'}</span>
+              </button>
+            ) : undefined
+          }
         >
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[640px] text-left text-[13px] border-collapse">

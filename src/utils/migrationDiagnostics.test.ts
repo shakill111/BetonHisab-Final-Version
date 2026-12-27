@@ -150,10 +150,14 @@ describe('SQL helpers', () => {
     assert.ok(out.indexOf('select 1;') < out.indexOf('select 2;'));
   });
 
-  it('keeps Verification SQL strictly read-only', () => {
+  it('keeps Verification SQL strictly read-only and covers triggers, 020 body, bucket, and grade rows', () => {
     const sql = buildVerificationSqlQuery().toLowerCase();
     assert.ok(sql.includes('information_schema.tables'));
     assert.ok(sql.includes('pg_policies'));
+    assert.ok(sql.includes('pg_trigger'));
+    assert.ok(sql.includes('storage.buckets'));
+    assert.ok(sql.includes('migration_020_check'));
+    assert.ok(sql.includes('grade_rows'));
     assert.equal(/\b(drop|truncate|delete\s+from|update\s+public|insert\s+into|alter\s+table)\b/.test(sql), false);
   });
 
