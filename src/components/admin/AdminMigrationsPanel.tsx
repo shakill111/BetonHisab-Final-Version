@@ -19,7 +19,6 @@ import { ModernSelect } from '../ModernSelect';
 import {
   AdminCard,
   AdminEmptyState,
-  AdminErrorBanner,
   AdminLoadingRows,
   AdminSearchInput,
   AdminStatCard,
@@ -237,7 +236,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   } | null> => {
     if (!report) return null;
     const pendingItems = report.results.filter(
-      (r) => r.status === 'missing' || r.status === 'partial'
+      (r) => r.meta.required && (r.status === 'missing' || r.status === 'partial')
     );
     if (pendingItems.length === 0) return null;
 
@@ -386,6 +385,20 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   };
 
   const summary = report?.summary;
+  const migration023 = report?.results.find((r) => r.meta.number === '023') ?? null;
+  const migrationRangeLabel =
+    report && report.results.length > 0
+      ? `${report.results[0].meta.number}–${report.results[report.results.length - 1].meta.number}`
+      : '001–023';
+  const showOptionalInspectorNotice = Boolean(
+    report?.supabaseConfigured &&
+      report.verificationSource === 'client_probes' &&
+      summary &&
+      summary.actionNeeded === 0 &&
+      summary.error === 0 &&
+      migration023 &&
+      migration023.status !== 'applied'
+  );
 
   if (loading && !report) {
     return (
@@ -402,7 +415,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
         <AdminStatCard
           label={isBn ? 'মোট SQL' : 'Total Migrations'}
           value={summary?.total ?? 0}
-          hint="001–022"
+          hint={migrationRangeLabel}
           icon={<FileCode2 className="h-3.5 w-3.5" />}
           accent="blue"
         />
@@ -426,77 +439,111 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
         <AdminStatCard
           label={isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Verify'}
           value={summary?.manualVerify ?? 0}
-          hint="RLS / Trigger"
+          hint={
+            report?.verificationSource === 'server_inspector'
+              ? isBn
+                ? 'সার্ভার যাচাইকৃত (#023)'
+                : 'Server-verified (#023)'
+              : 'RLS / Trigger'
+          }
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
-          accent="amber"
+          accent={report?.verificationSource === 'server_inspector' ? 'green' : 'amber'}
         />
       </div>
 
-      {/* Single Honest Status Banner (never stacked redundantly) */}
+      {/* Compact Flat Status Bar — single calm bar matching AdminUI tokens */}
       {report && !report.supabaseConfigured ? (
-        <AdminErrorBanner
-          variant="warning"
-          title={isBn ? 'Supabase সংযোগ পাওয়া যায়নি' : 'Supabase Not Configured'}
-          message={
-            isBn
-              ? 'লাইভ যাচাই করা যায়নি, তবে নিচ থেকে যেকোনো SQL কপি বা ডাউনলোড করা যাবে।'
-              : 'Live checks are unavailable, but every SQL file can be copied or downloaded below.'
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5A000] bg-[#141418] px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F0B429]" aria-hidden="true" />
+            <span className="font-medium text-[#F4F4F5]">
+              {isBn ? 'Supabase সংযোগ নেই' : 'Supabase not connected'}
+            </span>
+            <span className="text-[#71717A] hidden sm:inline">
+              {isBn ? '· নিচ থেকে SQL কপি বা ডাউনলোড করা যাবে' : '· SQL copy and download still work below'}
+            </span>
+          </div>
+        </div>
       ) : summary && summary.actionNeeded > 0 ? (
-        <AdminErrorBanner
-          variant="error"
-          title={
-            isBn
-              ? `${summary.actionNeeded}টি SQL মাইগ্রেশন বাকি আছে (${summary.pendingNumbers.join(', ')})`
-              : `${summary.actionNeeded} Migration(s) Pending (${summary.pendingNumbers.join(', ')})`
-          }
-          message={
-            isBn
-              ? 'বাকি SQL কপি করে Supabase SQL Editor-এ চালান — ফিরে এলেই স্ট্যাটাস স্বয়ংক্রিয়ভাবে আপডেট হবে।'
-              : 'Run pending SQL in Supabase SQL Editor. Status updates automatically when you return.'
-          }
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={bundlingPending}
-                onClick={() => void handleCopyAllPending()}
-                className="admin-primary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                {copiedKey === 'all_pending' ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                <span>{isBn ? 'সব বাকি কপি' : 'Copy Pending'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={bundlingPending}
-                onClick={() => void handleDownloadAllPending()}
-                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>.sql</span>
-              </button>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5484D] bg-[#141418] px-3.5 py-2.5">
+          <div className="flex items-start sm:items-center gap-2 min-w-0 text-xs">
+            <AlertTriangle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#F27E82]" aria-hidden="true" />
+            <div className="min-w-0">
+              <span className="font-semibold text-[#F4F4F5] tabular-nums">
+                {isBn
+                  ? `${summary.actionNeeded}টি SQL বাকি (${summary.pendingNumbers.join(', ')})`
+                  : `${summary.actionNeeded} pending (${summary.pendingNumbers.join(', ')})`}
+              </span>
+              <span className="text-[#A1A1AA] ml-1.5">
+                {isBn ? '— Supabase-এ রান করে ফিরলেই আপডেট হবে।' : '— updates automatically after running in Supabase.'}
+              </span>
             </div>
-          }
-        />
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={bundlingPending}
+              onClick={() => void handleCopyAllPending()}
+              className="admin-primary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
+            >
+              {copiedKey === 'all_pending' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{isBn ? 'বাকি কপি' : 'Copy Pending'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={bundlingPending}
+              onClick={() => void handleDownloadAllPending()}
+              className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>.sql</span>
+            </button>
+          </div>
+        </div>
       ) : summary && summary.error > 0 ? (
-        <AdminErrorBanner
-          variant="warning"
-          title={
-            isBn
-              ? `${summary.error}টি মাইগ্রেশন যাচাই করা যায়নি`
-              : `${summary.error} Migration(s) Could Not Be Checked`
-          }
-          message={
-            isBn
-              ? 'নেটওয়ার্ক বা পারমিশন এরর হয়েছে; এগুলোকে অনুপস্থিত ধরে নেওয়া হয়নি।'
-              : 'Network or permission errors occurred; these were not marked missing.'
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5A000] bg-[#141418] px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F0B429]" aria-hidden="true" />
+            <span className="font-medium text-[#F4F4F5] tabular-nums">
+              {isBn
+                ? `${summary.error}টি মাইগ্রেশন যাচাই করা যায়নি`
+                : `${summary.error} migration(s) could not be checked`}
+            </span>
+            <span className="text-[#A1A1AA]">
+              {isBn ? '· নেটওয়ার্ক বা পারমিশন এরর (অনুপস্থিত নয়)' : '· network or permission error (not marked missing)'}
+            </span>
+          </div>
+        </div>
+      ) : showOptionalInspectorNotice && migration023 ? (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#3B82F6] bg-[#141418] px-3.5 py-2.5 text-xs">
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
+            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#93C5FD]" aria-hidden="true" />
+            <div className="min-w-0">
+              <span className="font-medium text-[#F4F4F5]">
+                {isBn ? 'ঐচ্ছিক #023 চালালে ১০০% সার্ভার যাচাই চালু হবে' : 'Optional #023 enables 100% server-side checks'}
+              </span>
+              <span className="text-[#A1A1AA] ml-1.5">
+                {isBn ? '· RLS, ট্রিগার ও ০১৬/০২০ এক কলে যাচাই।' : '· verifies RLS, triggers & data seeds in one call.'}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCopyOne(migration023)}
+            className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs shrink-0"
+          >
+            {copiedKey === migration023.meta.filename ? (
+              <Check className="h-3.5 w-3.5 text-[#5DC491]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            <span>{isBn ? '#023 কপি' : 'Copy #023'}</span>
+          </button>
+        </div>
       ) : null}
 
       {/* Main Flat Table Card — identical rhythm to Database & Audit Logs tabs */}
@@ -506,6 +553,14 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           report?.checkedAt
             ? `${isBn ? 'সর্বশেষ যাচাই:' : 'Checked:'} ${new Date(report.checkedAt).toLocaleTimeString()}${
                 report.latencyMs !== null ? ` · ${report.latencyMs} ms` : ''
+              } · ${
+                report.verificationSource === 'server_inspector'
+                  ? isBn
+                    ? 'সার্ভার যাচাইকৃত (#023)'
+                    : 'Server-verified (#023)'
+                  : isBn
+                    ? 'ক্লায়েন্ট প্রোব · পূর্ণ যাচাইয়ের জন্য ঐচ্ছিক #023'
+                    : 'Client probes · run optional #023 for full check'
               }`
             : undefined
         }
@@ -664,6 +719,11 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                             <div className="min-w-0">
                               <p className="text-[13px] font-medium text-[#F4F4F5] group-hover:text-white truncate">
                                 {isBn ? item.meta.titleBn : item.meta.titleEn}
+                                {!item.meta.required && (
+                                  <span className="ml-1.5 text-[11px] font-normal text-[#71717A]">
+                                    ({isBn ? 'ঐচ্ছিক' : 'optional'})
+                                  </span>
+                                )}
                               </p>
                               <p className="font-mono text-[11px] text-[#71717A] truncate">
                                 {item.meta.filename}
@@ -748,40 +808,46 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                             )}
 
                             {item.probeResults.length > 0 && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 border-t border-[#232329] pt-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 border-t border-[#232329] pt-3">
                                 {item.probeResults.map((p) => (
                                   <div
                                     key={p.id}
-                                    title={p.detail || p.outcome}
-                                    className="flex items-center justify-between gap-2 text-[11px] font-mono min-w-0"
+                                    className="text-[11px] font-mono min-w-0"
                                   >
-                                    <span className="flex items-center gap-1.5 text-[#D4D4D8] truncate">
-                                      {p.outcome === 'ok' ? (
-                                        <CheckCircle2 className="h-3 w-3 text-[#5DC491] shrink-0" />
-                                      ) : p.outcome === 'missing' ? (
-                                        <XCircle className="h-3 w-3 text-[#F27E82] shrink-0" />
-                                      ) : (
-                                        <AlertTriangle className="h-3 w-3 text-[#F0B429] shrink-0" />
-                                      )}
-                                      <span className="truncate">{p.label}</span>
-                                    </span>
-                                    <span
-                                      className={`shrink-0 ${
-                                        p.outcome === 'ok'
-                                          ? 'text-[#5DC491]'
+                                    <div className="flex items-center justify-between gap-2 min-w-0">
+                                      <span className="flex items-center gap-1.5 text-[#D4D4D8] truncate">
+                                        {p.outcome === 'ok' ? (
+                                          <CheckCircle2 className="h-3 w-3 text-[#5DC491] shrink-0" />
+                                        ) : p.outcome === 'missing' ? (
+                                          <XCircle className="h-3 w-3 text-[#F27E82] shrink-0" />
+                                        ) : (
+                                          <AlertTriangle className="h-3 w-3 text-[#F0B429] shrink-0" />
+                                        )}
+                                        <span className="truncate">{p.label}</span>
+                                      </span>
+                                      <span
+                                        className={`shrink-0 ${
+                                          p.outcome === 'ok'
+                                            ? 'text-[#5DC491]'
+                                            : p.outcome === 'missing'
+                                              ? 'text-[#F27E82]'
+                                              : 'text-[#F0B429]'
+                                        }`}
+                                      >
+                                        {p.outcome === 'ok'
+                                          ? 'OK'
                                           : p.outcome === 'missing'
-                                            ? 'text-[#F27E82]'
-                                            : 'text-[#F0B429]'
-                                      }`}
-                                    >
-                                      {p.outcome === 'ok'
-                                        ? 'OK'
-                                        : p.outcome === 'missing'
-                                          ? 'Missing'
-                                          : p.outcome === 'permission_denied'
-                                            ? 'Denied'
-                                            : 'Error'}
-                                    </span>
+                                            ? 'Missing'
+                                            : p.outcome === 'permission_denied'
+                                              ? 'Denied'
+                                              : 'Error'}
+                                      </span>
+                                    </div>
+                                    {p.outcome !== 'ok' && p.detail && (
+                                      <p className="mt-0.5 pl-4 text-[10px] font-sans text-[#71717A] leading-snug break-words">
+                                        {p.detail}
+                                      </p>
+                                    )}
                                   </div>
                                 ))}
                               </div>
@@ -824,6 +890,27 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
             </table>
           </div>
         )}
+
+        {/* Quiet 1-line status key — zero pill clouds */}
+        <p className="mt-3 pt-3 border-t border-[#1D1D22] text-[11px] text-[#71717A] leading-relaxed">
+          {isBn ? (
+            <>
+              <span className="text-[#5DC491] font-medium">চালু আছে</span> সব চেক পাস ·{' '}
+              <span className="text-[#F0B429] font-medium">আংশিক</span> কিছু অংশ বাকি ·{' '}
+              <span className="text-[#F27E82] font-medium">বাকি আছে</span> রান হয়নি ·{' '}
+              <span className="text-[#93C5FD] font-medium">ম্যানুয়াল</span> RLS/ট্রিগার (#023 চালালে সরাসরি যাচাই) ·{' '}
+              <span className="text-[#A1A1AA] font-medium">এরর</span> পারমিশন বা নেটওয়ার্ক সমস্যা
+            </>
+          ) : (
+            <>
+              <span className="text-[#5DC491] font-medium">Applied</span> all checks passed ·{' '}
+              <span className="text-[#F0B429] font-medium">Partial</span> some items missing ·{' '}
+              <span className="text-[#F27E82] font-medium">Missing</span> not applied ·{' '}
+              <span className="text-[#93C5FD] font-medium">Manual</span> RLS/trigger (run #023 to verify) ·{' '}
+              <span className="text-[#A1A1AA] font-medium">Error</span> network or permission error
+            </>
+          )}
+        </p>
       </AdminCard>
     </div>
   );

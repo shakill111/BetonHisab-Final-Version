@@ -6,10 +6,12 @@ import {
   buildMigrationSummary,
   buildVerificationSqlQuery,
   classifyPostgrestProbeError,
+  evaluateFromInspectorSnapshot,
   evaluateMigrationStatus,
   formatBytesCompact,
   formatPendingSqlBundle,
   MIGRATION_REGISTRY,
+  type MigrationInspectorSnapshot,
   type MigrationProbeResult,
 } from './migrationDiagnostics.ts';
 
@@ -150,13 +152,14 @@ describe('SQL helpers', () => {
     assert.ok(out.indexOf('select 1;') < out.indexOf('select 2;'));
   });
 
-  it('keeps Verification SQL strictly read-only and covers triggers, 020 body, bucket, and grade rows', () => {
+  it('keeps Verification SQL strictly read-only and covers triggers, 020 body, bucket, 023 RPC, and grade rows', () => {
     const sql = buildVerificationSqlQuery().toLowerCase();
     assert.ok(sql.includes('information_schema.tables'));
     assert.ok(sql.includes('pg_policies'));
     assert.ok(sql.includes('pg_trigger'));
     assert.ok(sql.includes('storage.buckets'));
     assert.ok(sql.includes('migration_020_check'));
+    assert.ok(sql.includes('admin_inspect_migrations'));
     assert.ok(sql.includes('grade_rows'));
     assert.equal(/\b(drop|truncate|delete\s+from|update\s+public|insert\s+into|alter\s+table)\b/.test(sql), false);
   });
@@ -164,5 +167,103 @@ describe('SQL helpers', () => {
   it('formats byte sizes compactly', () => {
     assert.equal(formatBytesCompact(512), '512 B');
     assert.equal(formatBytesCompact(2048), '2.0 KB');
+  });
+});
+
+describe('evaluateFromInspectorSnapshot (Migration 023)', () => {
+  function makeFullSnapshot(): MigrationInspectorSnapshot {
+    const tables: Record<string, boolean> = {};
+    const columns: Record<string, boolean> = {};
+    const functions: Record<string, boolean> = {};
+    const settingsKeys = new Set<string>();
+
+    for (const meta of MIGRATION_REGISTRY) {
+      for (const p of meta.probes) {
+        if (p.kind === 'table' && p.table) tables[p.table] = true;
+        if (p.kind === 'column' && p.table && p.column) columns[`${p.table}.${p.column}`] = true;
+        if (p.kind === 'rpc' && p.rpcName) functions[p.rpcName] = true;
+        if (p.kind === 'setting' && p.settingKey) settingsKeys.add(p.settingKey);
+      }
+    }
+
+    return {
+      tables,
+      columns,
+      functions,
+      triggers: {
+        trg_assign_betonhisab_public_id: true,
+        trg_prevent_user_privilege_escalation: true,
+        trg_prevent_admin_role_self_escalation: true,
+        trg_prevent_audit_log_mutation: true,
+        trg_support_ticket_first_response: true,
+      },
+      app_settings_keys: [...settingsKeys],
+      checks: {
+        migration_010_ok: true,
+        migration_014_ok: true,
+        migration_016_ok: true,
+        migration_019_bucket_ok: true,
+        migration_020_ok: true,
+        migration_021_ok: true,
+        migration_022_constraint_ok: true,
+        grade_2023_count: 4,
+        grade_2026_count: 4,
+      },
+      checked_at: '2026-12-27T00:00:00.000Z',
+    };
+  }
+
+  it('marks all 22 migrations applied with zero manual_verify when snapshot passes', () => {
+    const results = evaluateFromInspectorSnapshot(makeFullSnapshot());
+    const summary = buildMigrationSummary(results);
+    assert.equal(summary.total, MIGRATION_REGISTRY.length);
+    assert.equal(summary.applied, MIGRATION_REGISTRY.length);
+    assert.equal(summary.manualVerify, 0);
+    assert.equal(summary.actionNeeded, 0);
+    assert.equal(summary.overallHealth, 'healthy');
+  });
+
+  it('flags partial on 022 when CHECK constraint or trigger is missing', () => {
+    const snap = makeFullSnapshot();
+    snap.checks.migration_022_constraint_ok = false;
+    snap.triggers.trg_support_ticket_first_response = false;
+    const results = evaluateFromInspectorSnapshot(snap);
+    const r022 = results.find((r) => r.meta.number === '022')!;
+    assert.equal(r022.status, 'partial');
+    assert.equal(r022.missingItems.length, 2);
+  });
+
+  it('flags missing on 016, 020, and 021 accurately from server checks', () => {
+    const snap = makeFullSnapshot();
+    snap.checks.migration_016_ok = false;
+    snap.checks.migration_020_ok = false;
+    snap.checks.migration_021_ok = false;
+    const results = evaluateFromInspectorSnapshot(snap);
+    assert.equal(results.find((r) => r.meta.number === '016')?.status, 'missing');
+    assert.equal(results.find((r) => r.meta.number === '020')?.status, 'missing');
+    assert.equal(results.find((r) => r.meta.number === '021')?.status, 'missing');
+  });
+
+  it('exposes optional 019 bucket detail clearly when absent', () => {
+    const snap = makeFullSnapshot();
+    snap.checks.migration_019_bucket_ok = false;
+    const results = evaluateFromInspectorSnapshot(snap);
+    const r019 = results.find((r) => r.meta.number === '019')!;
+    assert.equal(r019.status, 'partial');
+    assert.ok(r019.missingItems[0]?.detail?.includes('Optional bucket missing'));
+  });
+
+  it('keeps optional missing Migration 023 out of critical actionNeeded/pendingNumbers', () => {
+    const m001 = MIGRATION_REGISTRY.find((m) => m.number === '001')!;
+    const m023 = MIGRATION_REGISTRY.find((m) => m.number === '023')!;
+    const summary = buildMigrationSummary([
+      evaluateMigrationStatus(m001, [{ id: 't:users', kind: 'table', label: 'users', outcome: 'ok' }]),
+      evaluateMigrationStatus(m023, [{ id: 'rpc:admin_inspect_migrations', kind: 'rpc', label: 'rpc.admin_inspect_migrations()', outcome: 'missing' }]),
+    ]);
+    assert.equal(summary.missing, 1);
+    assert.equal(summary.actionNeeded, 0);
+    assert.deepEqual(summary.pendingNumbers, []);
+    assert.deepEqual(summary.optionalPendingNumbers, ['023']);
+    assert.equal(summary.overallHealth, 'healthy');
   });
 });

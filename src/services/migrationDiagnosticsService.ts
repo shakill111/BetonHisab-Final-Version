@@ -2,10 +2,12 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   buildMigrationSummary,
   classifyPostgrestProbeError,
+  evaluateFromInspectorSnapshot,
   evaluateMigrationStatus,
   MIGRATION_REGISTRY,
   type MigrationDiagnosticResult,
   type MigrationDiagnosticsSummary,
+  type MigrationInspectorSnapshot,
   type MigrationProbeDef,
   type MigrationProbeResult,
 } from '../utils/migrationDiagnostics';
@@ -42,9 +44,12 @@ export async function loadMigrationSql(filename: string): Promise<string> {
   return content;
 }
 
+export type MigrationVerificationSource = 'server_inspector' | 'client_probes';
+
 export interface FullMigrationReport {
   supabaseConfigured: boolean;
   authReachable: boolean;
+  verificationSource: MigrationVerificationSource;
   latencyMs: number | null;
   checkedAt: string;
   results: MigrationDiagnosticResult[];
@@ -171,6 +176,7 @@ export async function runFullMigrationDiagnostics(): Promise<FullMigrationReport
     return {
       supabaseConfigured: false,
       authReachable: false,
+      verificationSource: 'client_probes',
       latencyMs: null,
       checkedAt: new Date().toISOString(),
       results: emptyResults,
@@ -180,9 +186,35 @@ export async function runFullMigrationDiagnostics(): Promise<FullMigrationReport
 
   const start = performance.now();
   const { error: authErr } = await supabase.auth.getSession();
-  const latencyMs = Math.round(performance.now() - start);
 
-  // Deduplicate probes across migrations if ever shared, then run cleanly in parallel
+  // Attempt single-call server-side catalog inspection (Migration 023) first.
+  try {
+    const { data: snapshot, error: inspectErr } = await supabase.rpc('admin_inspect_migrations');
+    if (
+      !inspectErr &&
+      snapshot &&
+      typeof snapshot === 'object' &&
+      'tables' in snapshot &&
+      'checks' in snapshot
+    ) {
+      const typedSnapshot = snapshot as MigrationInspectorSnapshot;
+      const results = evaluateFromInspectorSnapshot(typedSnapshot);
+      const latencyMs = Math.round(performance.now() - start);
+      return {
+        supabaseConfigured: true,
+        authReachable: !authErr,
+        verificationSource: 'server_inspector',
+        latencyMs,
+        checkedAt: typedSnapshot.checked_at || new Date().toISOString(),
+        results,
+        summary: buildMigrationSummary(results),
+      };
+    }
+  } catch {
+    // Fall back to direct PostgREST probes when Migration 023 is not yet applied.
+  }
+
+  // Fallback: direct PostgREST probes across migrations
   const results = await Promise.all(
     MIGRATION_REGISTRY.map(async (meta) => {
       if (meta.verifyMethod === 'policy_only' || meta.probes.length === 0) {
@@ -192,10 +224,12 @@ export async function runFullMigrationDiagnostics(): Promise<FullMigrationReport
       return evaluateMigrationStatus(meta, probeResults);
     })
   );
+  const latencyMs = Math.round(performance.now() - start);
 
   return {
     supabaseConfigured: true,
     authReachable: !authErr,
+    verificationSource: 'client_probes',
     latencyMs,
     checkedAt: new Date().toISOString(),
     results,
@@ -205,8 +239,8 @@ export async function runFullMigrationDiagnostics(): Promise<FullMigrationReport
 
 /**
  * Full pending-migration alert summary for the AdminShell top banner.
- * Checks all directly verifiable migrations (001–022) once on entering /admin
- * so no missing or partial migration is overlooked.
+ * Checks all directly verifiable migrations (001–023) once on entering /admin
+ * so no required missing or partial migration is overlooked.
  */
 export async function fetchQuickMigrationAlertSummary(): Promise<{
   checked: boolean;

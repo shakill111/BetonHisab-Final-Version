@@ -69,6 +69,7 @@ export interface MigrationDiagnosticsSummary {
   manualVerify: number;
   error: number;
   actionNeeded: number;
+  optionalPendingNumbers: string[];
   overallHealth: 'healthy' | 'attention' | 'critical';
   pendingNumbers: string[];
   nextRecommended: MigrationDiagnosticResult | null;
@@ -80,8 +81,28 @@ export interface MigrationStatusUpdatedDetail {
   pendingNumbers: string[];
 }
 
+export interface MigrationInspectorSnapshot {
+  tables: Record<string, boolean>;
+  columns: Record<string, boolean>;
+  functions: Record<string, boolean>;
+  triggers: Record<string, boolean>;
+  app_settings_keys: string[];
+  checks: {
+    migration_010_ok: boolean;
+    migration_014_ok: boolean;
+    migration_016_ok: boolean;
+    migration_019_bucket_ok: boolean;
+    migration_020_ok: boolean;
+    migration_021_ok: boolean;
+    migration_022_constraint_ok: boolean;
+    grade_2023_count?: number;
+    grade_2026_count?: number;
+  };
+  checked_at?: string;
+}
+
 /**
- * Complete ordered registry of all 21 SQL migration files in /supabase/migrations.
+ * Complete ordered registry of all 22 SQL migration files in /supabase/migrations.
  * Note: 006 is intentionally absent in the repository history.
  */
 export const MIGRATION_REGISTRY: readonly MigrationMeta[] = [
@@ -447,6 +468,21 @@ export const MIGRATION_REGISTRY: readonly MigrationMeta[] = [
       { id: 's:app_version_policy', kind: 'setting', settingKey: 'app_version_policy', label: 'app_settings:app_version_policy' },
     ],
   },
+  {
+    number: '023',
+    filename: '20261227_023_admin_migration_inspector.sql',
+    titleEn: 'Server Migration Inspector RPC',
+    titleBn: 'সার্ভার মাইগ্রেশন ইন্সপেক্টর RPC',
+    summaryEn: 'Adds read-only admin_inspect_migrations() RPC so all 22 SQL files (including RLS, triggers, 016 grades, and 020 body) verify with 100% server accuracy.',
+    summaryBn: 'রিড-অনলি admin_inspect_migrations() RPC যোগ করে যাতে RLS, ট্রিগার, ০১৬ গ্রেড ও ০২০ বডিসহ সব ২২টি SQL ১০০% সার্ভার থেকে যাচাই হয়।',
+    category: 'admin',
+    required: false,
+    dependsOn: ['018'],
+    verifyMethod: 'direct_schema',
+    probes: [
+      { id: 'rpc:admin_inspect_migrations', kind: 'rpc', rpcName: 'admin_inspect_migrations', label: 'rpc.admin_inspect_migrations()' },
+    ],
+  },
 ];
 
 interface RawPostgrestError {
@@ -555,6 +591,142 @@ export function evaluateMigrationStatus(
   };
 }
 
+/**
+ * Evaluates all migrations authoritatively from a single server-side
+ * admin_inspect_migrations() catalog snapshot (zero guesswork, zero Manual state).
+ */
+export function evaluateFromInspectorSnapshot(
+  snapshot: MigrationInspectorSnapshot
+): MigrationDiagnosticResult[] {
+  const settingsSet = new Set(snapshot.app_settings_keys ?? []);
+
+  return MIGRATION_REGISTRY.map((meta) => {
+    const probes: MigrationProbeResult[] = [];
+
+    for (const p of meta.probes) {
+      let ok = false;
+      if (p.kind === 'table' && p.table) {
+        ok = Boolean(snapshot.tables?.[p.table]);
+      } else if (p.kind === 'column' && p.table && p.column) {
+        ok = Boolean(snapshot.columns?.[`${p.table}.${p.column}`]);
+      } else if (p.kind === 'rpc' && p.rpcName) {
+        ok = Boolean(snapshot.functions?.[p.rpcName]);
+      } else if (p.kind === 'setting' && p.settingKey) {
+        ok = settingsSet.has(p.settingKey);
+      }
+      probes.push({
+        id: p.id,
+        kind: p.kind,
+        label: p.label,
+        outcome: ok ? 'ok' : 'missing',
+        detail: ok ? 'Verified by PostgreSQL catalog' : 'Not found in PostgreSQL catalog',
+      });
+    }
+
+    // Add authoritative server catalog checks for policy/trigger/data migrations
+    if (meta.number === '010') {
+      probes.push({
+        id: 'chk:m010',
+        kind: 'rpc',
+        label: 'is_admin search_path & escalation guard',
+        outcome: snapshot.checks.migration_010_ok ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '014') {
+      probes.push({
+        id: 'chk:m014',
+        kind: 'rpc',
+        label: 'RLS policies scoped TO authenticated',
+        outcome: snapshot.checks.migration_014_ok ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '015') {
+      probes.push({
+        id: 'chk:m015_trg',
+        kind: 'rpc',
+        label: 'trg_assign_betonhisab_public_id',
+        outcome: snapshot.triggers?.trg_assign_betonhisab_public_id ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '016') {
+      const c23 = snapshot.checks.grade_2023_count ?? 0;
+      const c26 = snapshot.checks.grade_2026_count ?? 0;
+      probes.push({
+        id: 'chk:m016',
+        kind: 'table',
+        label: `grades (2023:${c23}, 2026:${c26})`,
+        outcome: snapshot.checks.migration_016_ok ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '018') {
+      probes.push({
+        id: 'chk:m018_audit_trg',
+        kind: 'rpc',
+        label: 'trg_prevent_audit_log_mutation',
+        outcome: snapshot.triggers?.trg_prevent_audit_log_mutation ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '019') {
+      probes.push({
+        id: 'chk:m019_bucket',
+        kind: 'table',
+        label: 'storage.support-attachments (optional)',
+        outcome: snapshot.checks.migration_019_bucket_ok ? 'ok' : 'missing',
+        detail: snapshot.checks.migration_019_bucket_ok
+          ? 'Private bucket exists'
+          : 'Optional bucket missing (deferred if migrating to Cloudflare)',
+      });
+    } else if (meta.number === '020') {
+      probes.push({
+        id: 'chk:m020',
+        kind: 'rpc',
+        label: 'handle_new_auth_user preserves language_pref',
+        outcome: snapshot.checks.migration_020_ok ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '021') {
+      probes.push({
+        id: 'chk:m021',
+        kind: 'rpc',
+        label: 'Admin RLS (deletion queue & attachments)',
+        outcome: snapshot.checks.migration_021_ok ? 'ok' : 'missing',
+      });
+    } else if (meta.number === '022') {
+      probes.push(
+        {
+          id: 'chk:m022_chk',
+          kind: 'setting',
+          label: 'app_settings CHECK (app_version_policy)',
+          outcome: snapshot.checks.migration_022_constraint_ok ? 'ok' : 'missing',
+        },
+        {
+          id: 'chk:m022_trg',
+          kind: 'rpc',
+          label: 'trg_support_ticket_first_response',
+          outcome: snapshot.triggers?.trg_support_ticket_first_response ? 'ok' : 'missing',
+        }
+      );
+    }
+
+    const passedCount = probes.filter((p) => p.outcome === 'ok').length;
+    const missingItems = probes.filter((p) => p.outcome === 'missing');
+    const totalCount = probes.length;
+
+    let status: MigrationStatus;
+    if (passedCount === totalCount) {
+      status = 'applied';
+    } else if (missingItems.length === totalCount) {
+      status = 'missing';
+    } else {
+      status = 'partial';
+    }
+
+    return {
+      meta,
+      status,
+      passedCount,
+      totalCount,
+      missingItems,
+      errorItems: [],
+      probeResults: probes,
+    };
+  });
+}
+
 export function buildMigrationSummary(
   results: MigrationDiagnosticResult[]
 ): MigrationDiagnosticsSummary {
@@ -564,18 +736,27 @@ export function buildMigrationSummary(
   let manualVerify = 0;
   let error = 0;
   const pendingNumbers: string[] = [];
+  const optionalPendingNumbers: string[] = [];
   let nextRecommended: MigrationDiagnosticResult | null = null;
 
   for (const r of results) {
     if (r.status === 'applied') applied += 1;
     else if (r.status === 'partial') {
       partial += 1;
-      pendingNumbers.push(r.meta.number);
-      if (!nextRecommended) nextRecommended = r;
+      if (r.meta.required) {
+        pendingNumbers.push(r.meta.number);
+        if (!nextRecommended) nextRecommended = r;
+      } else {
+        optionalPendingNumbers.push(r.meta.number);
+      }
     } else if (r.status === 'missing') {
       missing += 1;
-      pendingNumbers.push(r.meta.number);
-      if (!nextRecommended) nextRecommended = r;
+      if (r.meta.required) {
+        pendingNumbers.push(r.meta.number);
+        if (!nextRecommended) nextRecommended = r;
+      } else {
+        optionalPendingNumbers.push(r.meta.number);
+      }
     } else if (r.status === 'manual_verify') {
       manualVerify += 1;
     } else {
@@ -583,7 +764,7 @@ export function buildMigrationSummary(
     }
   }
 
-  const actionNeeded = missing + partial;
+  const actionNeeded = pendingNumbers.length;
   const overallHealth: MigrationDiagnosticsSummary['overallHealth'] =
     actionNeeded > 0 ? 'critical' : error > 0 ? 'attention' : 'healthy';
 
@@ -595,6 +776,7 @@ export function buildMigrationSummary(
     manualVerify,
     error,
     actionNeeded,
+    optionalPendingNumbers,
     overallHealth,
     pendingNumbers,
     nextRecommended,
@@ -691,7 +873,7 @@ where routine_schema = 'public'
     'prevent_user_privilege_escalation','prevent_admin_role_self_escalation',
     'prevent_audit_log_mutation','handle_updated_at','set_leave_holiday_updated_at',
     'record_ad_event','admin_get_ad_analytics','admin_get_analytics_summary',
-    'handle_support_ticket_first_response'
+    'handle_support_ticket_first_response','admin_inspect_migrations'
   )
 
 union all
