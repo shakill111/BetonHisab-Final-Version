@@ -440,7 +440,7 @@ export const MIGRATION_REGISTRY: readonly MigrationMeta[] = [
       { id: 'c:notifications.target_filter', kind: 'column', table: 'notifications', column: 'target_filter', label: 'notifications.target_filter' },
       { id: 't:ad_events', kind: 'table', table: 'ad_events', label: 'public.ad_events' },
       { id: 'rpc:admin_get_ad_analytics', kind: 'rpc', rpcName: 'admin_get_ad_analytics', rpcArgs: { p_days: 1 }, label: 'rpc.admin_get_ad_analytics()' },
-      { id: 'rpc:admin_get_analytics_summary', kind: 'rpc', rpcName: 'admin_get_analytics_summary', rpcArgs: { p_days: 1 }, label: 'rpc.admin_get_analytics_summary()' },
+      { id: 'rpc:admin_get_analytics_summary', kind: 'rpc', rpcName: 'admin_get_analytics_summary', rpcArgs: { p_days: 7 }, label: 'rpc.admin_get_analytics_summary()' },
       { id: 'c:support_tickets.assigned_to', kind: 'column', table: 'support_tickets', column: 'assigned_to', label: 'support_tickets.assigned_to' },
       { id: 'c:support_tickets.first_responded_at', kind: 'column', table: 'support_tickets', column: 'first_responded_at', label: 'support_tickets.first_responded_at' },
       { id: 'c:support_tickets.sla_target_hours', kind: 'column', table: 'support_tickets', column: 'sla_target_hours', label: 'support_tickets.sla_target_hours' },

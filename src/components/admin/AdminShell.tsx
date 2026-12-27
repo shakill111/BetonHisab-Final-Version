@@ -223,11 +223,25 @@ export const AdminShell: React.FC = () => {
       }
       void refreshMigrations();
     };
-    void refreshMigrations();
+    const onVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        window.location.pathname !== '/admin/system/migrations'
+      ) {
+        void refreshMigrations();
+      }
+    };
+    if (window.location.pathname !== '/admin/system/migrations') {
+      void refreshMigrations();
+    }
     window.addEventListener(MIGRATION_STATUS_UPDATED_EVENT, onMigrationUpdated);
+    window.addEventListener('focus', onVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.removeEventListener(MIGRATION_STATUS_UPDATED_EVENT, onMigrationUpdated);
+      window.removeEventListener('focus', onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [can]);
 
@@ -957,7 +971,8 @@ export const AdminShell: React.FC = () => {
         </header>
 
         {/* Live Pending Migrations Alert Banner with 1-click link to SQL & Migrations Center */}
-        {(!migrationReady || (can('view_system_health') && pendingMigrations.length > 0)) && (() => {
+        {location.pathname !== '/admin/system/migrations' &&
+          (!migrationReady || (can('view_system_health') && pendingMigrations.length > 0)) && (() => {
           const alertNumbers = Array.from(
             new Set([
               ...(!migrationReady ? ['018'] : []),

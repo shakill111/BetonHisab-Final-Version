@@ -1,16 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
+  ChevronRight,
   Copy,
   Database,
   Download,
   FileCode2,
-  RefreshCw,
   ShieldCheck,
+  X,
   XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -39,13 +39,15 @@ import {
   type MigrationStatus,
 } from '../../utils/migrationDiagnostics';
 
+const AUTO_REFRESH_INTERVAL_MS = 10_000;
+
 async function copyTextSafe(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fall through to legacy textarea fallback for restricted WebViews/iframes.
+      // Fallback for restricted WebViews / iframes.
     }
   }
   try {
@@ -100,34 +102,112 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   const [loadingSqlFile, setLoadingSqlFile] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [bundlingPending, setBundlingPending] = useState(false);
+  const [showVerifyPanel, setShowVerifyPanel] = useState(false);
+
+  const inFlightRef = useRef(false);
+  const prevPendingRef = useRef<Set<string> | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
 
   const flashCopied = (key: string) => {
     setCopiedKey(key);
-    window.setTimeout(() => {
+    if (copiedTimerRef.current !== null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => {
       setCopiedKey((prev) => (prev === key ? null : prev));
-    }, 2000);
+    }, 1800);
   };
 
-  const runDiagnostics = useCallback(async () => {
-    setLoading(true);
-    onLoadingChange?.(true);
-    try {
-      const nextReport = await runFullMigrationDiagnostics();
-      setReport(nextReport);
-      window.dispatchEvent(
-        new CustomEvent(MIGRATION_STATUS_UPDATED_EVENT, {
-          detail: { pendingNumbers: nextReport.summary.pendingNumbers },
-        })
-      );
-    } finally {
-      setLoading(false);
-      onLoadingChange?.(false);
-    }
-  }, [onLoadingChange]);
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
+  const runDiagnostics = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      const silent = Boolean(options?.silent);
+      if (!silent) {
+        setLoading(true);
+        onLoadingChange?.(true);
+      }
+      try {
+        const nextReport = await runFullMigrationDiagnostics();
+        const prevPending = prevPendingRef.current;
+        const nextPendingSet = new Set(nextReport.summary.pendingNumbers);
+
+        // Notify immediately when a pending migration is detected as applied in real time.
+        if (prevPending && nextReport.supabaseConfigured) {
+          const newlyApplied = Array.from(prevPending).filter((num) => {
+            if (nextPendingSet.has(num)) return false;
+            const match = nextReport.results.find((r) => r.meta.number === num);
+            return match?.status === 'applied';
+          });
+          if (newlyApplied.length > 0) {
+            toast.success(
+              isBn
+                ? `মাইগ্রেশন ${newlyApplied.join(', ')} সফলভাবে চালু হয়েছে।`
+                : `Migration ${newlyApplied.join(', ')} is now applied.`
+            );
+          }
+        }
+        prevPendingRef.current = nextPendingSet;
+
+        setReport(nextReport);
+        window.dispatchEvent(
+          new CustomEvent(MIGRATION_STATUS_UPDATED_EVENT, {
+            detail: { pendingNumbers: nextReport.summary.pendingNumbers },
+          })
+        );
+      } finally {
+        inFlightRef.current = false;
+        if (!silent) {
+          setLoading(false);
+          onLoadingChange?.(false);
+        }
+      }
+    },
+    [isBn, onLoadingChange]
+  );
+
+  // Initial load + manual refresh trigger from page header.
   useEffect(() => {
     void runDiagnostics();
   }, [runDiagnostics, externalRefreshKey]);
+
+  // Automatic real-time re-check when returning from Supabase SQL Editor.
+  useEffect(() => {
+    const handleReturn = () => {
+      if (document.visibilityState === 'visible') {
+        void runDiagnostics({ silent: true });
+      }
+    };
+    window.addEventListener('focus', handleReturn);
+    document.addEventListener('visibilitychange', handleReturn);
+    return () => {
+      window.removeEventListener('focus', handleReturn);
+      document.removeEventListener('visibilitychange', handleReturn);
+    };
+  }, [runDiagnostics]);
+
+  // Gentle live polling ONLY while pending/error migrations exist and the tab is visible.
+  const hasUnresolved = Boolean(
+    report?.supabaseConfigured &&
+      (report.summary.actionNeeded > 0 || report.summary.error > 0)
+  );
+  useEffect(() => {
+    if (!hasUnresolved) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void runDiagnostics({ silent: true });
+      }
+    }, AUTO_REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [hasUnresolved, runDiagnostics]);
 
   const ensureSqlLoaded = async (filename: string): Promise<string | null> => {
     if (sqlPreviews[filename] !== undefined) return sqlPreviews[filename];
@@ -150,6 +230,32 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
     }
   };
 
+  const loadPendingBundle = async (): Promise<{
+    count: number;
+    numbers: string[];
+    sql: string;
+  } | null> => {
+    if (!report) return null;
+    const pendingItems = report.results.filter(
+      (r) => r.status === 'missing' || r.status === 'partial'
+    );
+    if (pendingItems.length === 0) return null;
+
+    const loaded: Array<{ number: string; filename: string; sql: string }> = [];
+    for (const item of pendingItems) {
+      const sql = await ensureSqlLoaded(item.meta.filename);
+      if (sql) {
+        loaded.push({ number: item.meta.number, filename: item.meta.filename, sql });
+      }
+    }
+    if (loaded.length === 0) return null;
+    return {
+      count: loaded.length,
+      numbers: loaded.map((i) => i.number),
+      sql: formatPendingSqlBundle(loaded),
+    };
+  };
+
   const handleCopyOne = async (item: MigrationDiagnosticResult) => {
     const sql = await ensureSqlLoaded(item.meta.filename);
     if (!sql) return;
@@ -158,11 +264,11 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
       flashCopied(item.meta.filename);
       toast.success(
         isBn
-          ? `মাইগ্রেশন ${item.meta.number} কপি হয়েছে — Supabase SQL Editor-এ পেস্ট করুন।`
-          : `Copied Migration ${item.meta.number} — paste into Supabase SQL Editor.`
+          ? `মাইগ্রেশন ${item.meta.number} কপি হয়েছে।`
+          : `Copied Migration ${item.meta.number}.`
       );
     } else {
-      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Could not copy to clipboard.');
+      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
     }
   };
 
@@ -170,11 +276,6 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
     const sql = await ensureSqlLoaded(item.meta.filename);
     if (!sql) return;
     downloadSqlFile(item.meta.filename, sql);
-    toast.success(
-      isBn
-        ? `${item.meta.filename} ডাউনলোড হয়েছে।`
-        : `Downloaded ${item.meta.filename}.`
-    );
   };
 
   const handleToggleExpand = async (item: MigrationDiagnosticResult) => {
@@ -187,37 +288,20 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   };
 
   const handleCopyAllPending = async () => {
-    if (!report) return;
-    const pendingItems = report.results.filter(
-      (r) => r.status === 'missing' || r.status === 'partial'
-    );
-    if (pendingItems.length === 0) return;
-
     setBundlingPending(true);
     try {
-      const loaded: Array<{ number: string; filename: string; sql: string }> = [];
-      for (const item of pendingItems) {
-        const sql = await ensureSqlLoaded(item.meta.filename);
-        if (sql) {
-          loaded.push({
-            number: item.meta.number,
-            filename: item.meta.filename,
-            sql,
-          });
-        }
-      }
-      if (loaded.length === 0) return;
-      const combined = formatPendingSqlBundle(loaded);
-      const ok = await copyTextSafe(combined);
+      const bundle = await loadPendingBundle();
+      if (!bundle) return;
+      const ok = await copyTextSafe(bundle.sql);
       if (ok) {
         flashCopied('all_pending');
         toast.success(
           isBn
-            ? `${loaded.length}টি বাকি SQL একসাথে কপি হয়েছে (${loaded.map((i) => i.number).join(', ')})।`
-            : `Copied ${loaded.length} pending SQL migration(s) (${loaded.map((i) => i.number).join(', ')}).`
+            ? `${bundle.count}টি বাকি SQL কপি হয়েছে (${bundle.numbers.join(', ')})।`
+            : `Copied ${bundle.count} pending SQL (${bundle.numbers.join(', ')}).`
         );
       } else {
-        toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Could not copy combined SQL.');
+        toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
       }
     } finally {
       setBundlingPending(false);
@@ -225,50 +309,31 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   };
 
   const handleDownloadAllPending = async () => {
-    if (!report) return;
-    const pendingItems = report.results.filter(
-      (r) => r.status === 'missing' || r.status === 'partial'
-    );
-    if (pendingItems.length === 0) return;
-
     setBundlingPending(true);
     try {
-      const loaded: Array<{ number: string; filename: string; sql: string }> = [];
-      for (const item of pendingItems) {
-        const sql = await ensureSqlLoaded(item.meta.filename);
-        if (sql) {
-          loaded.push({
-            number: item.meta.number,
-            filename: item.meta.filename,
-            sql,
-          });
-        }
-      }
-      if (loaded.length === 0) return;
-      const combined = formatPendingSqlBundle(loaded);
+      const bundle = await loadPendingBundle();
+      if (!bundle) return;
       const outName = `betonhisab-pending-migrations-${new Date().toISOString().slice(0, 10)}.sql`;
-      downloadSqlFile(outName, combined);
+      downloadSqlFile(outName, bundle.sql);
       toast.success(
         isBn
-          ? `${loaded.length}টি বাকি SQL এক ফাইলে ডাউনলোড হয়েছে (${outName})।`
-          : `Downloaded ${loaded.length} pending SQL migration(s) as ${outName}.`
+          ? `${bundle.count}টি বাকি SQL ডাউনলোড হয়েছে।`
+          : `Downloaded ${bundle.count} pending migrations.`
       );
     } finally {
       setBundlingPending(false);
     }
   };
 
+  const verificationSql = useMemo(() => buildVerificationSqlQuery(), []);
+
   const handleCopyVerificationSql = async () => {
-    const ok = await copyTextSafe(buildVerificationSqlQuery());
+    const ok = await copyTextSafe(verificationSql);
     if (ok) {
       flashCopied('verify_sql');
-      toast.success(
-        isBn
-          ? 'রিড-অনলি Verification SQL কপি হয়েছে।'
-          : 'Copied read-only Verification SQL query.'
-      );
+      toast.success(isBn ? 'Verification SQL কপি হয়েছে।' : 'Verification SQL copied.');
     } else {
-      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Could not copy query.');
+      toast.error(isBn ? 'ক্লিপবোর্ডে কপি করা যায়নি।' : 'Copy failed.');
     }
   };
 
@@ -289,7 +354,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
       }
 
       if (!q) return true;
-      const haystack = [
+      return [
         r.meta.number,
         r.meta.filename,
         r.meta.titleEn,
@@ -299,59 +364,28 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
         ...r.probeResults.map((p) => p.label),
       ]
         .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
+        .toLowerCase()
+        .includes(q);
     });
   }, [report, search, statusFilter, categoryFilter]);
 
-  const statusMeta = (status: MigrationStatus) => {
-    switch (status) {
-      case 'applied':
-        return {
-          label: isBn ? 'চালানো আছে' : 'Applied',
-          cls: 'bg-[#30A46C] text-white',
-          icon: <CheckCircle2 className="h-3.5 w-3.5 text-[#5DC491]" />,
-        };
-      case 'partial':
-        return {
-          label: isBn ? 'আংশিক বাকি' : 'Partial',
-          cls: 'bg-[#E5A000] text-[#09090B]',
-          icon: <AlertTriangle className="h-3.5 w-3.5 text-[#F0B429]" />,
-        };
-      case 'missing':
-        return {
-          label: isBn ? 'রান করা হয়নি' : 'Missing',
-          cls: 'bg-[#E5484D] text-white',
-          icon: <XCircle className="h-3.5 w-3.5 text-[#F87171]" />,
-        };
-      case 'manual_verify':
-        return {
-          label: isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Check',
-          cls: 'bg-[#3B82F6] text-white',
-          icon: <ShieldCheck className="h-3.5 w-3.5 text-[#60A5FA]" />,
-        };
-      default:
-        return {
-          label: isBn ? 'যাচাই ব্যর্থ' : 'Check Error',
-          cls: 'bg-[#3F3F46] text-[#F4F4F5]',
-          icon: <AlertTriangle className="h-3.5 w-3.5 text-[#F0B429]" />,
-        };
+  const statusBadge = (status: MigrationStatus) => {
+    if (status === 'applied') {
+      return { label: isBn ? 'চালু আছে' : 'Applied', cls: 'bg-[#30A46C] text-white' };
     }
-  };
-
-  const categoryLabel = (cat: MigrationCategory) => {
-    const map: Record<MigrationCategory, { bn: string; en: string }> = {
-      core: { bn: 'কোর', en: 'Core' },
-      payroll: { bn: 'বেতন ও ছুটি', en: 'Payroll' },
-      security: { bn: 'নিরাপত্তা/RLS', en: 'Security' },
-      admin: { bn: 'অ্যাডমিন', en: 'Admin' },
-      operations: { bn: 'অপারেশনস', en: 'Operations' },
-    };
-    return isBn ? map[cat].bn : map[cat].en;
+    if (status === 'partial') {
+      return { label: isBn ? 'আংশিক' : 'Partial', cls: 'bg-[#E5A000] text-[#09090B]' };
+    }
+    if (status === 'missing') {
+      return { label: isBn ? 'বাকি আছে' : 'Missing', cls: 'bg-[#E5484D] text-white' };
+    }
+    if (status === 'manual_verify') {
+      return { label: isBn ? 'ম্যানুয়াল' : 'Manual', cls: 'bg-[#3B82F6] text-white' };
+    }
+    return { label: isBn ? 'এরর' : 'Error', cls: 'bg-[#3F3F46] text-[#F4F4F5]' };
   };
 
   const summary = report?.summary;
-  const verificationSql = useMemo(() => buildVerificationSqlQuery(), []);
 
   if (loading && !report) {
     return (
@@ -363,57 +397,64 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Live Summary KPI Strip */}
+      {/* KPI Strip — exact AdminStatCard system */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <AdminStatCard
-          label={isBn ? 'মোট SQL ফাইল' : 'Total SQL Files'}
+          label={isBn ? 'মোট SQL' : 'Total Migrations'}
           value={summary?.total ?? 0}
-          hint={isBn ? 'ক্রম: 001–022' : 'Ordered 001–022'}
+          hint="001–022"
           icon={<FileCode2 className="h-3.5 w-3.5" />}
           accent="blue"
         />
         <AdminStatCard
-          label={isBn ? 'সফলভাবে চালানো' : 'Verified Applied'}
+          label={isBn ? 'চালু আছে' : 'Applied'}
           value={summary?.applied ?? 0}
-          hint={isBn ? 'টেবিল/কলাম/RPC OK' : 'Tables/columns/RPC OK'}
           icon={<CheckCircle2 className="h-3.5 w-3.5" />}
           accent="green"
         />
         <AdminStatCard
-          label={isBn ? 'বাকি / আংশিক' : 'Missing / Partial'}
+          label={isBn ? 'বাকি / আংশিক' : 'Pending / Partial'}
           value={summary?.actionNeeded ?? 0}
           hint={
             summary && summary.actionNeeded > 0
-              ? `${isBn ? 'নম্বর:' : 'Pending:'} ${summary.pendingNumbers.join(', ')}`
-              : isBn
-                ? 'কোনো স্কিমা গ্যাপ নেই'
-                : 'No schema gaps found'
+              ? summary.pendingNumbers.join(', ')
+              : undefined
           }
           icon={<AlertTriangle className="h-3.5 w-3.5" />}
-          accent={summary && summary.actionNeeded > 0 ? 'red' : 'green'}
+          accent={summary && summary.actionNeeded > 0 ? 'red' : 'neutral'}
         />
         <AdminStatCard
-          label={isBn ? 'ম্যানুয়াল যাচাই (RLS)' : 'Manual Check (RLS)'}
+          label={isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Verify'}
           value={summary?.manualVerify ?? 0}
-          hint={isBn ? 'পলিসি/ট্রিগার/সিঙ্ক' : 'Policy/trigger/seed'}
+          hint="RLS / Trigger"
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
           accent="amber"
         />
       </div>
 
-      {/* Prominent Missing/Partial Action Banner */}
-      {summary && summary.actionNeeded > 0 && (
+      {/* Single Honest Status Banner (never stacked redundantly) */}
+      {report && !report.supabaseConfigured ? (
+        <AdminErrorBanner
+          variant="warning"
+          title={isBn ? 'Supabase সংযোগ পাওয়া যায়নি' : 'Supabase Not Configured'}
+          message={
+            isBn
+              ? 'লাইভ যাচাই করা যায়নি, তবে নিচ থেকে যেকোনো SQL কপি বা ডাউনলোড করা যাবে।'
+              : 'Live checks are unavailable, but every SQL file can be copied or downloaded below.'
+          }
+        />
+      ) : summary && summary.actionNeeded > 0 ? (
         <AdminErrorBanner
           variant="error"
           title={
             isBn
               ? `${summary.actionNeeded}টি SQL মাইগ্রেশন বাকি আছে (${summary.pendingNumbers.join(', ')})`
-              : `${summary.actionNeeded} SQL Migration(s) Pending (${summary.pendingNumbers.join(', ')})`
+              : `${summary.actionNeeded} Migration(s) Pending (${summary.pendingNumbers.join(', ')})`
           }
           message={
             isBn
-              ? 'সংশ্লিষ্ট ফিচারগুলো পুরোপুরি চালু করতে নিচে থেকে বাকি SQL কপি করে Supabase Dashboard → SQL Editor-এ চালিয়ে পুনরায় পরীক্ষা করুন।'
-              : 'Copy the pending SQL below, execute it in Supabase Dashboard → SQL Editor, and run the check again.'
+              ? 'বাকি SQL কপি করে Supabase SQL Editor-এ চালান — ফিরে এলেই স্ট্যাটাস স্বয়ংক্রিয়ভাবে আপডেট হবে।'
+              : 'Run pending SQL in Supabase SQL Editor. Status updates automatically when you return.'
           }
           action={
             <div className="flex flex-wrap items-center gap-2">
@@ -428,15 +469,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                <span>
-                  {bundlingPending
-                    ? isBn
-                      ? 'প্রস্তুত হচ্ছে...'
-                      : 'Preparing...'
-                    : isBn
-                      ? 'সব বাকি SQL কপি করুন'
-                      : 'Copy All Pending SQL'}
-                </span>
+                <span>{isBn ? 'সব বাকি কপি' : 'Copy Pending'}</span>
               </button>
               <button
                 type="button"
@@ -445,75 +478,41 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                 className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{isBn ? 'ডাউনলোড (.sql)' : 'Download (.sql)'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('action_needed')}
-                className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                <span>{isBn ? 'শুধু বাকিগুলো দেখুন' : 'Show Pending Only'}</span>
+                <span>.sql</span>
               </button>
             </div>
           }
         />
-      )}
-
-      {report && report.supabaseConfigured && summary && summary.error > 0 && (
+      ) : summary && summary.error > 0 ? (
         <AdminErrorBanner
           variant="warning"
           title={
             isBn
-              ? `${summary.error}টি মাইগ্রেশন সম্পূর্ণ যাচাই করা যায়নি`
-              : `${summary.error} Migration(s) Could Not Be Verified`
+              ? `${summary.error}টি মাইগ্রেশন যাচাই করা যায়নি`
+              : `${summary.error} Migration(s) Could Not Be Checked`
           }
           message={
             isBn
-              ? 'নেটওয়ার্ক, সেশন বা RLS পারমিশনের কারণে কিছু চেক ব্যর্থ হয়েছে। এগুলোকে অনুপস্থিত ধরে নেওয়া হয়নি — অনুগ্রহ করে "পুনরায় পরীক্ষা" চাপুন অথবা নিচের Verification SQL ব্যবহার করুন।'
-              : 'Some probes failed due to network, auth, or permission errors and were not assumed missing. Try re-checking or run the Verification SQL below.'
+              ? 'নেটওয়ার্ক বা পারমিশন এরর হয়েছে; এগুলোকে অনুপস্থিত ধরে নেওয়া হয়নি।'
+              : 'Network or permission errors occurred; these were not marked missing.'
           }
         />
-      )}
+      ) : null}
 
-      {report && !report.supabaseConfigured && (
-        <AdminErrorBanner
-          variant="warning"
-          title={isBn ? 'Supabase সংযোগ পাওয়া যায়নি' : 'Supabase Not Configured'}
-          message={
-            isBn
-              ? 'বর্তমান এনভায়রনমেন্টে Supabase URL/Anon Key নেই, তাই লাইভ যাচাই করা যায়নি। তবুও নিচ থেকে যেকোনো SQL কপি বা ডাউনলোড করতে পারবেন।'
-              : 'Supabase credentials are not configured in this environment. Live checks are unavailable, but every SQL file can still be copied or downloaded below.'
-          }
-        />
-      )}
-
-      {summary && summary.actionNeeded === 0 && summary.error === 0 && report?.supabaseConfigured && (
-        <div className="rounded-[var(--admin-radius-control)] border border-[#30A46C]/45 bg-[#0E1E16] px-4 py-3 text-xs text-[#86EFAC] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-[#5DC491] shrink-0" />
-            <span>
-              {isBn
-                ? `সবগুলো সরাসরি-যাচাইযোগ্য মাইগ্রেশন (${summary.applied}টি) সঠিকভাবে চালু আছে। বাকি ${summary.manualVerify}টি RLS/ট্রিগার SQL নিচের Verification Query দিয়ে যাচাই করতে পারেন।`
-                : `All ${summary.applied} directly verifiable migrations are applied. Optionally confirm the ${summary.manualVerify} policy/trigger migrations using the Verification SQL below.`}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Main Migrations List Card */}
+      {/* Main Flat Table Card — identical rhythm to Database & Audit Logs tabs */}
       <AdminCard
-        title={`${isBn ? 'SQL মাইগ্রেশন ও স্কিমা সেন্টার' : 'SQL Migrations & Schema Center'} (${filteredResults.length}/${report?.results.length ?? 0})`}
+        title={`${isBn ? 'SQL ও মাইগ্রেশন তালিকা' : 'SQL Migrations'} (${filteredResults.length})`}
         subtitle={
           report?.checkedAt
-            ? `${isBn ? 'সর্বশেষ পরীক্ষা:' : 'Last checked:'} ${new Date(report.checkedAt).toLocaleString()}${
+            ? `${isBn ? 'সর্বশেষ যাচাই:' : 'Checked:'} ${new Date(report.checkedAt).toLocaleTimeString()}${
                 report.latencyMs !== null ? ` · ${report.latencyMs} ms` : ''
               }`
             : undefined
         }
         icon={<Database className="h-3.5 w-3.5" />}
-        iconAccent="red"
+        iconAccent="blue"
         right={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void handleCopyVerificationSql()}
@@ -522,64 +521,81 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
               {copiedKey === 'verify_sql' ? (
                 <Check className="h-3.5 w-3.5 text-[#5DC491]" />
               ) : (
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5" />
               )}
-              <span>{isBn ? 'Verification SQL' : 'Verify SQL'}</span>
+              <span>{isBn ? 'Verify SQL' : 'Verify SQL'}</span>
             </button>
             <button
               type="button"
-              disabled={loading}
-              onClick={() => void runDiagnostics()}
-              className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              onClick={() => setShowVerifyPanel((v) => !v)}
+              aria-expanded={showVerifyPanel}
+              aria-label={isBn ? 'Verify SQL দেখুন' : 'Toggle Verify SQL'}
+              className="admin-secondary-btn inline-flex items-center px-2 py-1.5 text-xs"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>{isBn ? 'পুনরায় পরীক্ষা' : 'Re-check'}</span>
+              {showVerifyPanel ? (
+                <X className="h-3.5 w-3.5" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              )}
             </button>
           </div>
         }
       >
+        {showVerifyPanel && (
+          <div className="mb-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#232329] text-xs text-[#A1A1AA]">
+              <span>
+                {isBn
+                  ? 'রিড-অনলি যাচাই কোয়েরি (RLS, ট্রিগার, ০২০ ও ০১৬ নিশ্চিত করতে)'
+                  : 'Read-only SELECT query to confirm RLS, triggers, 020 body, and grade rows'}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleCopyVerificationSql()}
+                className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+              >
+                <Copy className="h-3 w-3" />
+                <span>{isBn ? 'কপি' : 'Copy'}</span>
+              </button>
+            </div>
+            <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#A1A1AA] overflow-x-auto max-h-[220px] overflow-y-auto admin-scroll-area whitespace-pre">
+              {verificationSql}
+            </pre>
+          </div>
+        )}
+
         {/* Filters */}
         <div className="mb-4 grid grid-cols-1 lg:grid-cols-3 gap-2.5">
-          <div className="lg:col-span-1">
-            <AdminSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={
-                isBn
-                  ? 'নম্বর, ফাইলনাম বা টেবিল খুঁজুন...'
-                  : 'Search number, filename, or table...'
-              }
-              ariaLabel={isBn ? 'মাইগ্রেশন খুঁজুন' : 'Search migrations'}
-              clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
-            />
-          </div>
+          <AdminSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={
+              isBn ? 'নম্বর, ফাইল বা টেবিল খুঁজুন...' : 'Search number, file, or table...'
+            }
+            ariaLabel={isBn ? 'মাইগ্রেশন খুঁজুন' : 'Search migrations'}
+            clearLabel={isBn ? 'সার্চ মুছুন' : 'Clear search'}
+          />
           <ModernSelect
             variant="admin"
-            ariaLabel={isBn ? 'অবস্থা অনুযায়ী ফিল্টার' : 'Filter by status'}
+            ariaLabel={isBn ? 'অবস্থা ফিল্টার' : 'Filter by status'}
             value={statusFilter}
             onChange={(val) =>
               setStatusFilter(val as 'all' | 'action_needed' | MigrationStatus)
             }
             options={[
               { value: 'all', label: isBn ? 'সব অবস্থা' : 'All Statuses' },
-              {
-                value: 'action_needed',
-                label: isBn ? 'বাকি / আংশিক / এরর' : 'Action Needed',
-              },
-              { value: 'applied', label: isBn ? 'চালানো আছে (Applied)' : 'Applied' },
-              { value: 'partial', label: isBn ? 'আংশিক বাকি (Partial)' : 'Partial' },
-              { value: 'missing', label: isBn ? 'রান করা হয়নি (Missing)' : 'Missing' },
-              {
-                value: 'manual_verify',
-                label: isBn ? 'ম্যানুয়াল যাচাই (RLS)' : 'Manual Check',
-              },
-              { value: 'error', label: isBn ? 'যাচাই ব্যর্থ (Error)' : 'Check Error' },
+              { value: 'action_needed', label: isBn ? 'বাকি / আংশিক / এরর' : 'Action Needed' },
+              { value: 'applied', label: isBn ? 'চালু আছে' : 'Applied' },
+              { value: 'partial', label: isBn ? 'আংশিক' : 'Partial' },
+              { value: 'missing', label: isBn ? 'বাকি আছে' : 'Missing' },
+              { value: 'manual_verify', label: isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Check' },
+              { value: 'error', label: isBn ? 'এরর' : 'Error' },
             ]}
-            menuMinWidth={200}
+            menuMinWidth={190}
           />
           <ModernSelect
             variant="admin"
-            ariaLabel={isBn ? 'বিভাগ অনুযায়ী ফিল্টার' : 'Filter by category'}
+            ariaLabel={isBn ? 'বিভাগ ফিল্টার' : 'Filter by category'}
             value={categoryFilter}
             onChange={(val) => setCategoryFilter(val as 'all' | MigrationCategory)}
             options={[
@@ -590,252 +606,224 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
               { value: 'admin', label: isBn ? 'অ্যাডমিন প্যানেল' : 'Admin Panel' },
               { value: 'operations', label: isBn ? 'অপারেশনস' : 'Operations' },
             ]}
-            menuMinWidth={190}
+            menuMinWidth={180}
           />
         </div>
 
         {filteredResults.length === 0 ? (
           <AdminEmptyState
             icon={<Database className="h-4 w-4" />}
-            title={isBn ? 'কোনো মাইগ্রেশন পাওয়া যায়নি' : 'No migrations match filter'}
+            title={isBn ? 'কোনো মাইগ্রেশন পাওয়া যায়নি' : 'No migrations found'}
             description={
               isBn
-                ? 'সার্চ বা ফিল্টার পরিবর্তন করে পুনরায় চেষ্টা করুন।'
-                : 'Adjust your search or filter to see migrations.'
+                ? 'ফিল্টার বা সার্চ পরিবর্তন করে আবার দেখুন।'
+                : 'Adjust your search or filter criteria.'
             }
           />
         ) : (
-          <div className="space-y-3">
-            {filteredResults.map((item) => {
-              const st = statusMeta(item.status);
-              const isExpanded = expandedFile === item.meta.filename;
-              const sqlContent = sqlPreviews[item.meta.filename];
-              const isLoadingSql = loadingSqlFile === item.meta.filename;
-              const lineCount = sqlContent ? sqlContent.split('\n').length : null;
-              const byteSize = sqlContent ? new Blob([sqlContent]).size : null;
+          <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
+            <table className="w-full min-w-[680px] text-left text-[13px] border-collapse">
+              <thead>
+                <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                  <th className="py-2.5 pr-3 w-[56px]">#</th>
+                  <th className="py-2.5 pr-4">{isBn ? 'মাইগ্রেশন' : 'Migration'}</th>
+                  <th className="py-2.5 pr-4 w-[108px]">{isBn ? 'অবস্থা' : 'Status'}</th>
+                  <th className="py-2.5 pr-4 w-[84px] text-right">{isBn ? 'যাচাই' : 'Checks'}</th>
+                  <th className="py-2.5 w-[176px] text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1D1D22]">
+                {filteredResults.map((item) => {
+                  const badge = statusBadge(item.status);
+                  const isExpanded = expandedFile === item.meta.filename;
+                  const sqlContent = sqlPreviews[item.meta.filename];
+                  const isLoadingSql = loadingSqlFile === item.meta.filename;
+                  const needsAction = item.status === 'missing' || item.status === 'partial';
+                  const lineCount = sqlContent ? sqlContent.split('\n').length : null;
+                  const byteSize = sqlContent ? new Blob([sqlContent]).size : null;
 
-              return (
-                <div
-                  key={item.meta.filename}
-                  className={`rounded-[var(--admin-radius-control)] border transition-colors ${
-                    item.status === 'missing'
-                      ? 'border-[#E5484D]/55 bg-[#191113]'
-                      : item.status === 'partial'
-                        ? 'border-[#E5A000]/50 bg-[#1B160C]'
-                        : 'border-[#25252D] bg-[#0F0F13]'
-                  }`}
-                >
-                  <div className="p-3.5 sm:p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center rounded bg-[#23232B] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#F4F4F5] tabular-nums">
-                            #{item.meta.number}
-                          </span>
-                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${st.cls}`}>
-                            {st.label}
-                          </span>
-                          <span className="inline-flex items-center rounded border border-[#2C2C35] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A1AA]">
-                            {categoryLabel(item.meta.category)}
-                          </span>
-                          {item.totalCount > 0 && (
-                            <span className="text-[11px] font-mono text-[#A1A1AA] tabular-nums">
-                              {item.passedCount}/{item.totalCount} OK
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
-                          {isBn ? item.meta.titleBn : item.meta.titleEn}
-                        </h3>
-                        <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                          {isBn ? item.meta.summaryBn : item.meta.summaryEn}
-                        </p>
-                        <p className="font-mono text-[11px] text-[#71717A] break-all">
-                          supabase/migrations/{item.meta.filename}
-                          {item.meta.dependsOn.length > 0 && (
-                            <span className="ml-2 text-[#A1A1AA]">
-                              · {isBn ? 'নির্ভরশীল:' : 'Requires:'} {item.meta.dependsOn.join(', ')}
-                            </span>
-                          )}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyOne(item)}
-                          disabled={isLoadingSql}
-                          className={`${
-                            item.status === 'missing' || item.status === 'partial'
-                              ? 'admin-primary-btn'
-                              : 'admin-secondary-btn'
-                          } inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs`}
-                        >
-                          {copiedKey === item.meta.filename ? (
-                            <Check className="h-3.5 w-3.5" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                          <span>
-                            {copiedKey === item.meta.filename
-                              ? isBn
-                                ? 'কপি হয়েছে'
-                                : 'Copied'
-                              : isBn
-                                ? 'SQL কপি'
-                                : 'Copy SQL'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDownloadOne(item)}
-                          disabled={isLoadingSql}
-                          aria-label={isBn ? 'SQL ডাউনলোড করুন' : 'Download SQL'}
-                          className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">.sql</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleExpand(item)}
-                          aria-expanded={isExpanded}
-                          className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5" />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5" />
-                          )}
-                          <span>{isBn ? (isExpanded ? 'লুকান' : 'দেখুন') : isExpanded ? 'Hide' : 'View'}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Manual Verify Note (for policy/trigger/data-sync SQL) */}
-                    {item.status === 'manual_verify' && (
-                      <div className="rounded border border-[#3B82F6]/35 bg-[#111927] px-3 py-2 text-[11px] text-[#93C5FD]">
-                        {isBn ? item.meta.manualVerifyNoteBn : item.meta.manualVerifyNoteEn}
-                      </div>
-                    )}
-
-                    {/* Probe Breakdown */}
-                    {item.probeResults.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {item.probeResults.map((p) => {
-                          const cls =
-                            p.outcome === 'ok'
-                              ? 'border-[#30A46C]/40 bg-[#0E1E16] text-[#86EFAC]'
-                              : p.outcome === 'missing'
-                                ? 'border-[#E5484D]/55 bg-[#2A1416] text-[#FCA5A5]'
-                                : 'border-[#E5A000]/50 bg-[#261D0D] text-[#FCD34D]';
-                          return (
-                            <span
-                              key={p.id}
-                              title={p.detail || p.outcome}
-                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] ${cls}`}
-                            >
-                              {p.outcome === 'ok' ? (
-                                <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
-                              ) : p.outcome === 'missing' ? (
-                                <XCircle className="h-2.5 w-2.5 shrink-0" />
-                              ) : (
-                                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-                              )}
-                              <span>{p.label}</span>
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Expandable Full SQL Viewer */}
-                    {isExpanded && (
-                      <div className="rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#070709] overflow-hidden">
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[#232329] bg-[#121217] text-[11px] text-[#A1A1AA]">
-                          <span className="font-mono truncate">
-                            {item.meta.filename}
-                            {lineCount !== null && byteSize !== null
-                              ? ` · ${lineCount} lines · ${formatBytesCompact(byteSize)}`
-                              : ''}
-                          </span>
+                  return (
+                    <React.Fragment key={item.meta.filename}>
+                      <tr className="hover:bg-[#1A1A20]/45 transition-colors">
+                        <td className="py-3 pr-3 font-mono text-xs text-[#A1A1AA] tabular-nums align-middle">
+                          {item.meta.number}
+                        </td>
+                        <td className="py-3 pr-4 align-middle min-w-0">
                           <button
                             type="button"
-                            onClick={() => void handleCopyOne(item)}
-                            className="inline-flex items-center gap-1 font-medium text-[#F4F4F5] hover:text-[#FF6B70] transition-colors"
+                            onClick={() => void handleToggleExpand(item)}
+                            className="text-left group flex items-start gap-2 min-w-0 w-full"
                           >
-                            {copiedKey === item.meta.filename ? (
-                              <Check className="h-3 w-3 text-[#5DC491]" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
-                            )}
-                            <span>{isBn ? 'সম্পূর্ণ কপি' : 'Copy All'}</span>
+                            <span className="mt-0.5 text-[#71717A] group-hover:text-[#F4F4F5] shrink-0">
+                              {isExpanded ? (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-medium text-[#F4F4F5] group-hover:text-white truncate">
+                                {isBn ? item.meta.titleBn : item.meta.titleEn}
+                              </p>
+                              <p className="font-mono text-[11px] text-[#71717A] truncate">
+                                {item.meta.filename}
+                              </p>
+                            </div>
                           </button>
-                        </div>
-                        {isLoadingSql && !sqlContent ? (
-                          <div className="p-4 text-xs text-[#A1A1AA]">
-                            {isBn ? 'SQL লোড হচ্ছে...' : 'Loading SQL...'}
+                        </td>
+                        <td className="py-3 pr-4 align-middle whitespace-nowrap">
+                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums align-middle whitespace-nowrap">
+                          {item.totalCount === 0 ? (
+                            <span className="text-[#71717A]">—</span>
+                          ) : (
+                            <span
+                              className={
+                                item.passedCount === item.totalCount
+                                  ? 'text-[#5DC491]'
+                                  : item.missingItems.length > 0
+                                    ? 'text-[#F27E82]'
+                                    : 'text-[#F0B429]'
+                              }
+                            >
+                              {item.passedCount}/{item.totalCount}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 text-right align-middle whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isLoadingSql}
+                              onClick={() => void handleCopyOne(item)}
+                              className={`${
+                                needsAction ? 'admin-primary-btn' : 'admin-secondary-btn'
+                              } inline-flex items-center gap-1 px-2.5 py-1 text-xs`}
+                            >
+                              {copiedKey === item.meta.filename ? (
+                                <Check className="h-3 w-3" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                              <span>
+                                {copiedKey === item.meta.filename
+                                  ? isBn ? 'কপি' : 'Copied'
+                                  : isBn ? 'কপি SQL' : 'Copy'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isLoadingSql}
+                              onClick={() => void handleDownloadOne(item)}
+                              aria-label={isBn ? 'SQL ডাউনলোড' : 'Download SQL'}
+                              className="admin-secondary-btn inline-flex items-center justify-center p-1.5 text-xs"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </button>
                           </div>
-                        ) : (
-                          <pre className="p-3.5 text-[11px] leading-relaxed font-mono text-[#D4D4D8] overflow-x-auto max-h-[380px] overflow-y-auto admin-scroll-area whitespace-pre">
-                            {sqlContent ?? ''}
-                          </pre>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-[#0F0F12]">
+                          <td colSpan={5} className="p-4 space-y-3 border-t border-[#1D1D22]">
+                            <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
+                              <p className="text-[#D4D4D8] max-w-2xl leading-relaxed">
+                                {isBn ? item.meta.summaryBn : item.meta.summaryEn}
+                              </p>
+                              {item.meta.dependsOn.length > 0 && (
+                                <span className="font-mono text-[11px] text-[#71717A] shrink-0">
+                                  {isBn ? 'পূর্বশর্ত:' : 'Requires:'} {item.meta.dependsOn.join(', ')}
+                                </span>
+                              )}
+                            </div>
+
+                            {item.status === 'manual_verify' && (
+                              <p className="text-xs text-[#93C5FD]">
+                                {isBn ? item.meta.manualVerifyNoteBn : item.meta.manualVerifyNoteEn}
+                              </p>
+                            )}
+
+                            {item.probeResults.length > 0 && (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 border-t border-[#232329] pt-3">
+                                {item.probeResults.map((p) => (
+                                  <div
+                                    key={p.id}
+                                    title={p.detail || p.outcome}
+                                    className="flex items-center justify-between gap-2 text-[11px] font-mono min-w-0"
+                                  >
+                                    <span className="flex items-center gap-1.5 text-[#D4D4D8] truncate">
+                                      {p.outcome === 'ok' ? (
+                                        <CheckCircle2 className="h-3 w-3 text-[#5DC491] shrink-0" />
+                                      ) : p.outcome === 'missing' ? (
+                                        <XCircle className="h-3 w-3 text-[#F27E82] shrink-0" />
+                                      ) : (
+                                        <AlertTriangle className="h-3 w-3 text-[#F0B429] shrink-0" />
+                                      )}
+                                      <span className="truncate">{p.label}</span>
+                                    </span>
+                                    <span
+                                      className={`shrink-0 ${
+                                        p.outcome === 'ok'
+                                          ? 'text-[#5DC491]'
+                                          : p.outcome === 'missing'
+                                            ? 'text-[#F27E82]'
+                                            : 'text-[#F0B429]'
+                                      }`}
+                                    >
+                                      {p.outcome === 'ok'
+                                        ? 'OK'
+                                        : p.outcome === 'missing'
+                                          ? 'Missing'
+                                          : p.outcome === 'permission_denied'
+                                            ? 'Denied'
+                                            : 'Error'}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] overflow-hidden">
+                              <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[#232329] text-[11px] text-[#A1A1AA]">
+                                <span className="font-mono truncate">
+                                  {item.meta.filename}
+                                  {lineCount !== null && byteSize !== null
+                                    ? ` · ${lineCount} lines · ${formatBytesCompact(byteSize)}`
+                                    : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyOne(item)}
+                                  className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                  <span>{isBn ? 'কপি' : 'Copy'}</span>
+                                </button>
+                              </div>
+                              {isLoadingSql && !sqlContent ? (
+                                <p className="p-3 text-xs text-[#71717A]">
+                                  {isBn ? 'SQL লোড হচ্ছে...' : 'Loading SQL...'}
+                                </p>
+                              ) : (
+                                <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#D4D4D8] overflow-x-auto max-h-[300px] overflow-y-auto admin-scroll-area whitespace-pre">
+                                  {sqlContent ?? ''}
+                                </pre>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </AdminCard>
-
-      {/* Safe Instructions & Read-Only Verification Query */}
-      <AdminCard
-        title={isBn ? 'কীভাবে রান করবেন ও ম্যানুয়াল যাচাই SQL' : 'How to Apply & Verification Query'}
-        subtitle={
-          isBn
-            ? 'RLS পলিসি ও ট্রিগার (010, 014, 016, 020, 021) নিশ্চিত করতে এই রিড-অনলি কোয়েরি Supabase SQL Editor-এ চালান।'
-            : 'Run this read-only SELECT query in Supabase SQL Editor to confirm RLS policies, triggers, and data seeds (010, 014, 016, 020, 021).'
-        }
-        icon={<ShieldCheck className="h-3.5 w-3.5" />}
-        iconAccent="blue"
-        right={
-          <button
-            type="button"
-            onClick={() => void handleCopyVerificationSql()}
-            className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
-          >
-            {copiedKey === 'verify_sql' ? (
-              <Check className="h-3.5 w-3.5 text-[#5DC491]" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            <span>{isBn ? 'কোয়েরি কপি' : 'Copy Query'}</span>
-          </button>
-        }
-      >
-        <ol className="mb-3 space-y-1 text-xs text-[#D4D4D8] list-decimal list-inside">
-          <li>
-            {isBn
-              ? 'উপর থেকে বাকি থাকা SQL-এর "SQL কপি" বা "সব বাকি SQL কপি করুন" বাটনে ক্লিক করুন।'
-              : 'Click "Copy SQL" on a pending migration (or "Copy All Pending SQL").'}
-          </li>
-          <li>
-            {isBn
-              ? 'Supabase Dashboard → SQL Editor → New Query-এ পেস্ট করে Run করুন।'
-              : 'Paste into Supabase Dashboard → SQL Editor → New Query and click Run.'}
-          </li>
-          <li>
-            {isBn
-              ? 'সফল হলে এখানে ফিরে "পুনরায় পরীক্ষা" বাটনে ক্লিক করুন — স্ট্যাটাস সাথে সাথে আপডেট হবে।'
-              : 'Return here and click "Re-check" to refresh live schema status immediately.'}
-          </li>
-        </ol>
-        <pre className="rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#070709] p-3 text-[11px] leading-relaxed font-mono text-[#A1A1AA] overflow-x-auto max-h-[220px] overflow-y-auto admin-scroll-area whitespace-pre">
-          {verificationSql}
-        </pre>
       </AdminCard>
     </div>
   );
