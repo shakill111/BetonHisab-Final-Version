@@ -33,12 +33,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tag,
   Timer,
   Type,
   UserCog,
-  UserPlus,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -853,29 +851,23 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
         })}
       </div>
 
-      {/* Demo mode friendly notice */}
+      {/* Quiet contextual note in Demo Mode (avoids duplicating the global top Demo Banner card) */}
       {isDemoAccount && (
-        <div className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <ShieldAlert className="h-5 w-5 text-[#A64700] dark:text-[#FFA754] shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--text-primary)]">
-                {isBn ? 'ডেমো অ্যাকাউন্ট মোড' : 'Demo Account Mode'}
-              </p>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)] leading-relaxed">
-                {isBn
-                  ? 'লাইভ সাপোর্ট টিকেট, ফিডব্যাক বা বাগ রিপোর্ট পাঠাতে ও অ্যাডমিনের উত্তর দেখতে আসল অ্যাকাউন্টে লগইন করুন।'
-                  : 'Sign in with a real account to submit live tickets, feedback, or bug reports and receive admin replies.'}
-              </p>
-            </div>
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldAlert className="h-4 w-4 text-[#A64700] dark:text-[#FFA754] shrink-0" aria-hidden="true" />
+            <p className="leading-snug">
+              {isBn
+                ? 'লাইভ টিকেট বা বাগ রিপোর্ট পাঠাতে আসল অ্যাকাউন্টে লগইন করুন।'
+                : 'Sign in with a real account to submit live tickets or bug reports.'}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => void handleSignInFromDemo()}
-            className="btn-sm shrink-0 liquid-neon-btn px-3.5 inline-flex items-center justify-center gap-1.5"
+            className="shrink-0 font-bold text-accent-neon hover:underline whitespace-nowrap"
           >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>{isBn ? 'লগইন করুন' : 'Sign In'}</span>
+            {isBn ? 'লগইন' : 'Sign In'}
           </button>
         </div>
       )}
@@ -1168,7 +1160,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 {activeTab === 'bug_report' ? (
                   <Bug className="h-4 w-4 text-[#FF4545]" />
                 ) : activeTab === 'feedback' ? (
-                  <Sparkles className="h-4 w-4 text-accent-neon" />
+                  <MessageSquarePlus className="h-4 w-4 text-accent-neon" aria-hidden="true" />
                 ) : (
                   <LifeBuoy className="h-4 w-4 text-accent-neon" />
                 )}

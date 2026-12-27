@@ -13,8 +13,8 @@ import {
   MessageSquare,
   RefreshCw,
   Save,
+  AlertCircle,
   Smartphone,
-  Sparkles,
   StickyNote,
   Tag,
   X,
@@ -505,7 +505,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               label: isBn ? 'নতুন (অপেক্ষমাণ)' : 'New Unreviewed',
               value: metrics.newCount,
               hint: isBn ? 'দ্রুত দেখার জন্য ক্লিক করুন' : 'Click to filter new items',
-              icon: <Sparkles className="h-3.5 w-3.5" />,
+              icon: <AlertCircle className="h-3.5 w-3.5" />,
               accent: 'red' as const,
             },
             {

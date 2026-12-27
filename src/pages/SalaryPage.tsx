@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { AlertTriangle, CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Sparkles, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, BarChart3, Calculator, ChevronLeft, ChevronRight, FileText, Info, Lock, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FestivalCompensationSheet } from '../components/FestivalCompensationSheet';
 import { InfoHintButton } from '../components/InfoHintButton';
@@ -708,8 +708,10 @@ export const SalaryPage: React.FC = () => {
                       >
                         {row.hasConflict ? (
                           <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ) : row.isLocked ? (
+                          <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         ) : (
-                          <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <Calculator className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         )}
                         <span>
                           {row.hasConflict

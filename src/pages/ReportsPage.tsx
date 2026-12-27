@@ -12,7 +12,6 @@ import {
   Clock,
   Download,
   PieChart as PieChartIcon,
-  Sparkles,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
@@ -542,16 +541,17 @@ export const ReportsPage: React.FC = () => {
                 {t('reports.monthlyEarningsSub')}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-2.5 text-xs font-semibold shrink-0 tabular-nums">
               {peakMonth && (
-                <span className="inline-flex items-center gap-1 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/12 px-2.5 py-1 text-[11px] font-bold tabular-nums">
-                  <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 text-accent-neon">
+                  <TrendingUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     {peakMonth.monthShort}: {formatCompactTaka(peakMonth.netSalary, language)}
                   </span>
                 </span>
               )}
-              <span className="rounded-control glossy-subcard px-2.5 py-1 text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
+              {peakMonth && <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>}
+              <span className="text-[var(--text-muted)]">
                 {localizedYear}
               </span>
             </div>

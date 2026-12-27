@@ -17,7 +17,7 @@ import {
   Plus,
   Scale,
   Send,
-  Sparkles,
+  Gift,
   Trash2,
   TrendingUp,
   Wallet,
@@ -946,7 +946,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 {/* Eid / Festival Bonus Readiness */}
                 <div className="rounded-card glossy-subcard p-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-accent-neon">
-                    <Sparkles className="h-4 w-4" />
+                    <Gift className="h-4 w-4" aria-hidden="true" />
                     <span>{isBn ? 'ঈদ / উৎসব বোনাস যোগ্যতা' : 'Eid / Festival Bonus Tier'}</span>
                   </div>
                   <p className="text-2xl font-extrabold text-[var(--text-primary)] tabular-nums">

@@ -13,7 +13,6 @@ import {
   Gift,
   Moon,
   Scale,
-  Sparkles,
   Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -506,10 +505,10 @@ export const CalculatorPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/12 px-3 py-1.5 text-[11px] font-bold text-[#B8FF35] shrink-0">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <p className="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-accent-neon shrink-0">
+          <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t('calculator.ruleBadge')}</span>
-        </span>
+        </p>
       </header>
 
       {/* Mode Switcher */}
