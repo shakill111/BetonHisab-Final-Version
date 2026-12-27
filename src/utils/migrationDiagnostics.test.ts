@@ -43,6 +43,57 @@ describe('MIGRATION_REGISTRY disk parity', () => {
       }
     }
   });
+
+  it('matches every table, column, and RPC probe against the exact target SQL definition', () => {
+    const dir = path.resolve(process.cwd(), 'supabase/migrations');
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+    const sqlByFile = new Map(
+      files.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8').toLowerCase()])
+    );
+    const allStatements = [...sqlByFile.values()].flatMap((t) => t.split(';'));
+
+    for (const meta of MIGRATION_REGISTRY) {
+      for (const p of meta.probes) {
+        if (p.kind === 'table' && p.table) {
+          const tableRe = new RegExp(
+            `create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?public\\.${p.table.toLowerCase()}\\b`
+          );
+          assert.ok(
+            [...sqlByFile.values()].some((text) => tableRe.test(text)),
+            `Table probe ${p.table} (migration ${meta.number}) not found in SQL files`
+          );
+        } else if (p.kind === 'column' && p.table && p.column) {
+          const tblRe = new RegExp(
+            `(?:create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?|alter\\s+table\\s+(?:if\\s+exists\\s+)?)public\\.${p.table.toLowerCase()}\\b`
+          );
+          const colRe = new RegExp(`\\b${p.column.toLowerCase()}\\b`);
+          assert.ok(
+            allStatements.some((stmt) => tblRe.test(stmt) && colRe.test(stmt)),
+            `Column probe ${p.table}.${p.column} (migration ${meta.number}) not found on target table in SQL files`
+          );
+        } else if (p.kind === 'rpc' && p.rpcName) {
+          const fnRe = new RegExp(`function\\s+public\\.${p.rpcName.toLowerCase()}\\s*\\(`);
+          assert.ok(
+            [...sqlByFile.values()].some((text) => fnRe.test(text)),
+            `RPC probe ${p.rpcName} (migration ${meta.number}) not found in SQL files`
+          );
+        }
+      }
+    }
+
+    // Also confirm Migration 023 inspector checks every registered column probe
+    const inspectorSql = sqlByFile.get('20261227_023_admin_migration_inspector.sql') ?? '';
+    for (const meta of MIGRATION_REGISTRY) {
+      for (const p of meta.probes) {
+        if (p.kind === 'column' && p.table && p.column) {
+          assert.ok(
+            inspectorSql.includes(`'${p.table.toLowerCase()}.${p.column.toLowerCase()}'`),
+            `Migration 023 inspector missing column check ${p.table}.${p.column}`
+          );
+        }
+      }
+    }
+  });
 });
 
 describe('classifyPostgrestProbeError', () => {

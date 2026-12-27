@@ -72,7 +72,7 @@ declare
     'overtime.overtime_entry_method',
     'overtime.applied_hourly_ot_rate',
     'overtime.pure_ot_amount',
-    'pay_slips.calculation_version',
+    'overtime.calculation_version',
     'leaves.leave_year',
     'leaves.day_portion',
     'festival_compensation_inputs.da_status',
