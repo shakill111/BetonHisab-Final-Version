@@ -13,13 +13,18 @@ import {
   hasUrlPasswordRecoverySignal,
   isDemoUserId,
   isSupabaseSameUser,
+  clearPendingAuthLanguage,
   isTransientAuthError,
+  markPendingAuthLanguage,
   normalizeLanguagePref,
+  PENDING_AUTH_LANGUAGE_TTL_MS,
   readNonSensitiveLanguage,
+  readPendingAuthLanguage,
   resolveHydratedLanguagePref,
   sanitizeAndMigrateLegacyState,
   shouldClearOnSupabaseSignedOut,
   shouldSkipDuplicateHydration,
+  writeNonSensitiveLanguagePref,
 } from './authSessionHelpers';
 
 test('default persisted state contains no hardcoded plaintext password or demo credentials', () => {
@@ -431,6 +436,76 @@ test('resolveHydratedLanguagePref preserves explicit user toggle during in-fligh
     }),
     'en'
   );
+  // New/unprofiled user signing up in English must NOT be flipped to DB default 'bn'
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'bn',
+      cachedLanguage: null,
+      persistedPrefLanguage: 'en',
+      pendingAuthLanguage: 'en',
+      isNewOrUnprofiledUser: true,
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'en',
+    }),
+    'en'
+  );
+  // Active signup force-flag protects chosen language regardless of DB state
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'bn',
+      cachedLanguage: 'bn',
+      persistedPrefLanguage: 'bn',
+      pendingAuthLanguage: 'en',
+      forcePendingAuth: true,
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'bn',
+    }),
+    'en'
+  );
+  // Established returning user keeps DB language when not unprofiled or forced
+  assert.equal(
+    resolveHydratedLanguagePref({
+      dbLanguage: 'bn',
+      cachedLanguage: null,
+      persistedPrefLanguage: 'en',
+      pendingAuthLanguage: 'en',
+      isNewOrUnprofiledUser: false,
+      forcePendingAuth: false,
+      fallbackLanguage: 'bn',
+      mutatedDuringFetch: false,
+      currentLanguage: 'en',
+    }),
+    'bn'
+  );
+});
+
+test('pendingAuthLanguage marks, preserves regular language, expires after TTL, and clears cleanly', () => {
+  const store = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+  };
+
+  const t0 = 1_700_000_000_000;
+  markPendingAuthLanguage(storage, 'en', t0);
+  assert.equal(readNonSensitiveLanguage(storage), 'en');
+  assert.equal(readPendingAuthLanguage(storage, t0 + 1000), 'en');
+
+  // writeNonSensitiveLanguagePref preserves pending marker
+  writeNonSensitiveLanguagePref(storage, 'en');
+  assert.equal(readPendingAuthLanguage(storage, t0 + 2000), 'en');
+
+  // Expires cleanly after TTL
+  assert.equal(readPendingAuthLanguage(storage, t0 + PENDING_AUTH_LANGUAGE_TTL_MS + 1), null);
+
+  // Clearing removes pending marker while keeping regular language preference
+  clearPendingAuthLanguage(storage);
+  assert.equal(readPendingAuthLanguage(storage, t0 + 1000), null);
+  assert.equal(readNonSensitiveLanguage(storage), 'en');
 });
 
 test('shouldSkipDuplicateHydration blocks overlapping same-user hydrations and permits real account switches', () => {

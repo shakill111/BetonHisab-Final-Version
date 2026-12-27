@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BrandLogo } from '../components/BrandLogo';
 import { GenderSelector } from '../components/GenderSelector';
 import { InfoHintButton } from '../components/InfoHintButton';
@@ -1463,11 +1464,19 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 disabled={submitting}
+                aria-busy={submitting}
                 onClick={handleFinish}
-                className="btn-md flex-1 liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 disabled:opacity-60"
+                className={`btn-md flex-1 liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 disabled:opacity-60 ${
+                  submitting ? 'btn-loading-active' : ''
+                }`}
               >
-                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{t('onboarding.finishBtn')}</span>
+                <ActionLoadingContent
+                  loading={submitting}
+                  loadingText={t('common.completing')}
+                >
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('onboarding.finishBtn')}</span>
+                </ActionLoadingContent>
               </button>
             )}
           </div>

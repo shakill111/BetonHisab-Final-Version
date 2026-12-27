@@ -632,6 +632,40 @@
   }
 }
 
+@keyframes smToastBottomIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes smToastBottomOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.93);
+  }
+}
+
+.bh-toaster-container {
+  top: calc(env(safe-area-inset-top, 0px) + 4.15rem) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4.85rem) !important;
+}
+
+@media (min-width: 1024px) {
+  .bh-toaster-container {
+    top: 1rem !important;
+    bottom: 1rem !important;
+  }
+}
+
 @keyframes bhOrbit {
   0% {
     transform: rotate(0deg);
@@ -946,6 +980,106 @@
 }
 .admin-theme[data-admin-view="mobile"] .lg\:ml-auto { margin-left: 0; }
 .admin-theme[data-admin-view="mobile"] .lg\:w-full { width: auto; }
+
+/* ============================================================
+   Unified Premium Action-Button Loading Feedback (GPU-only)
+   ============================================================ */
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes btn-shimmer-sweep {
+  0% {
+    transform: translate3d(-115%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes btn-dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.28;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, -1.5px, 0) scale(1.08);
+  }
+}
+
+.btn-loading-spinner {
+  animation: btn-spin 0.72s linear infinite;
+  will-change: transform;
+}
+
+.btn-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.btn-loading-dot {
+  width: 3.2px;
+  height: 3.2px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  display: inline-block;
+  animation: btn-dot-pulse 1.15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.btn-loading-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.btn-loading-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+.btn-loading-active {
+  position: relative;
+  overflow: hidden;
+  cursor: wait !important;
+  opacity: 0.94 !important;
+}
+
+.btn-loading-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  animation: btn-shimmer-sweep 1.28s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-loading-spinner {
+    animation-duration: 1.8s;
+  }
+  .btn-loading-active::after {
+    animation: none;
+    opacity: 0;
+  }
+  .btn-loading-dot {
+    animation: none;
+    opacity: 0.75;
+  }
+}
+
 
 
 

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BrandLogo, BrandWordmark } from '../components/BrandLogo';
 import { AuthHeroPanel } from '../components/AuthHeroPanel';
 import { GenderSelector } from '../components/GenderSelector';
@@ -33,6 +34,7 @@ import {
 } from '../utils/passwordStrength';
 
 type AuthMode = 'login' | 'signup' | 'forgot' | 'recovery';
+type AuthAction = 'login' | 'signup' | 'forgot' | 'recovery' | 'cancel' | 'google' | 'demo';
 
 export const LoginPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -66,7 +68,8 @@ export const LoginPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [activeAction, setActiveAction] = useState<AuthAction | null>(null);
+  const submitting = activeAction !== null;
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [platformConfig, setPlatformConfig] = useState<PublicPlatformConfig | null>(null);
 
@@ -164,7 +167,7 @@ export const LoginPage: React.FC = () => {
       loginPasswordRef.current?.focus();
       return;
     }
-    setSubmitting(true);
+    setActiveAction('login');
     try {
       const result = await signIn({ email: trimmed, password });
       if (result.role === 'admin') {
@@ -193,7 +196,7 @@ export const LoginPage: React.FC = () => {
         toast.error(t('auth.wrongCredentials'));
       }
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
@@ -229,7 +232,7 @@ export const LoginPage: React.FC = () => {
       signupConfirmRef.current?.focus();
       return;
     }
-    setSubmitting(true);
+    setActiveAction('signup');
     try {
       const result = await signUp({ email: trimmed, password, gender });
       if (result.needsEmailConfirmation) {
@@ -247,7 +250,7 @@ export const LoginPage: React.FC = () => {
         toast.error(msg);
       }
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
@@ -260,7 +263,7 @@ export const LoginPage: React.FC = () => {
       forgotEmailRef.current?.focus();
       return;
     }
-    setSubmitting(true);
+    setActiveAction('forgot');
     try {
       await requestPasswordReset(trimmed);
       toast.success(t('auth.resetSent'));
@@ -273,7 +276,7 @@ export const LoginPage: React.FC = () => {
         toast.error(msg);
       }
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
@@ -290,7 +293,7 @@ export const LoginPage: React.FC = () => {
       recoveryConfirmRef.current?.focus();
       return;
     }
-    setSubmitting(true);
+    setActiveAction('recovery');
     try {
       await completePasswordRecovery(password);
       toast.success(t('auth.recoverySuccess'));
@@ -306,23 +309,23 @@ export const LoginPage: React.FC = () => {
         toast.error(msg || t('auth.recoveryExpiredError'));
       }
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
   const handleCancelRecovery = async () => {
-    setSubmitting(true);
+    setActiveAction('cancel');
     try {
       await cancelPasswordRecovery();
       setSearchParams({}, { replace: true });
       switchMode('login');
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
   const handleGoogleAuth = async () => {
-    setSubmitting(true);
+    setActiveAction('google');
     try {
       await signInWithGoogle();
     } catch (err) {
@@ -333,12 +336,12 @@ export const LoginPage: React.FC = () => {
         toast.error(t('auth.googleError'));
       }
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
   const handleQuickDemoWorker = async () => {
-    setSubmitting(true);
+    setActiveAction('demo');
     try {
       await signIn({
         email: 'rahima.worker@betonhisab.bd',
@@ -347,7 +350,7 @@ export const LoginPage: React.FC = () => {
       toast.success(t('auth.loginSuccess'));
       navigate('/', { replace: true });
     } finally {
-      setSubmitting(false);
+      setActiveAction(null);
     }
   };
 
@@ -517,10 +520,18 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2"
+                  aria-busy={activeAction === 'login'}
+                  className={`btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2 ${
+                    activeAction === 'login' ? 'btn-loading-active' : submitting ? 'opacity-65' : ''
+                  }`}
                 >
-                  <span>{t('auth.signInBtn')}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <ActionLoadingContent
+                    loading={activeAction === 'login'}
+                    loadingText={t('auth.signingInBtn')}
+                  >
+                    <span>{t('auth.signInBtn')}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </ActionLoadingContent>
                 </button>
               </motion.form>
             )}
@@ -742,10 +753,18 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting || signupDisabled}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2 disabled:opacity-55"
+                  aria-busy={activeAction === 'signup'}
+                  className={`btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center gap-2 disabled:opacity-55 ${
+                    activeAction === 'signup' ? 'btn-loading-active' : ''
+                  }`}
                 >
-                  <span>{t('auth.signUpBtn')}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <ActionLoadingContent
+                    loading={activeAction === 'signup'}
+                    loadingText={t('auth.creatingAccountBtn')}
+                  >
+                    <span>{t('auth.signUpBtn')}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </ActionLoadingContent>
                 </button>
               </motion.form>
             )}
@@ -813,9 +832,17 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-md w-full liquid-neon-btn px-4 py-2.5"
+                  aria-busy={activeAction === 'forgot'}
+                  className={`btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center ${
+                    activeAction === 'forgot' ? 'btn-loading-active' : ''
+                  }`}
                 >
-                  {t('auth.sendResetBtn')}
+                  <ActionLoadingContent
+                    loading={activeAction === 'forgot'}
+                    loadingText={t('auth.sendingResetBtn')}
+                  >
+                    {t('auth.sendResetBtn')}
+                  </ActionLoadingContent>
                 </button>
               </motion.form>
             )}
@@ -974,9 +1001,17 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={submitting || !isPasswordRecovery}
-                      className="btn-md w-full liquid-neon-btn px-4 py-2.5 disabled:opacity-60"
+                      aria-busy={activeAction === 'recovery'}
+                      className={`btn-md w-full liquid-neon-btn px-4 py-2.5 flex items-center justify-center disabled:opacity-60 ${
+                        activeAction === 'recovery' ? 'btn-loading-active' : ''
+                      }`}
                     >
-                      {t('auth.updatePasswordBtn')}
+                      <ActionLoadingContent
+                        loading={activeAction === 'recovery'}
+                        loadingText={t('auth.updatingPasswordBtn')}
+                      >
+                        {t('auth.updatePasswordBtn')}
+                      </ActionLoadingContent>
                     </button>
                   </>
                 )}
@@ -984,11 +1019,18 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   disabled={submitting}
+                  aria-busy={activeAction === 'cancel'}
                   onClick={() => void handleCancelRecovery()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] pt-1"
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] pt-1 disabled:opacity-60"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t('auth.cancelRecovery')}</span>
+                  <ActionLoadingContent
+                    loading={activeAction === 'cancel'}
+                    loadingText={t('auth.cancelingBtn')}
+                    spinnerClassName="w-3.5 h-3.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('auth.cancelRecovery')}</span>
+                  </ActionLoadingContent>
                 </button>
               </motion.form>
             )}
@@ -1003,41 +1045,59 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     disabled={submitting}
+                    aria-busy={activeAction === 'google'}
                     onClick={handleGoogleAuth}
                     aria-label={t('auth.continueWithGoogle')}
-                    className="min-h-[var(--btn-h-md)] w-full rounded-control bg-[#0284C7] hover:bg-[#0369A1] text-white border border-[#0369A1] px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] transition-colors active:scale-[0.985] disabled:opacity-60"
+                    className={`min-h-[var(--btn-h-md)] w-full rounded-control bg-[#0284C7] hover:bg-[#0369A1] text-white border border-[#0369A1] px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] transition-colors active:scale-[0.985] disabled:opacity-60 ${
+                      activeAction === 'google' ? 'btn-loading-active' : ''
+                    }`}
                   >
-                    <span className="h-[18px] w-[18px] sm:h-5 sm:w-5 rounded-full bg-white flex items-center justify-center shrink-0">
-                      <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" aria-hidden="true">
-                        <path
-                          fill="#4285F4"
-                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                        />
-                        <path
-                          fill="#34A853"
-                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                        />
-                        <path
-                          fill="#FBBC05"
-                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                        />
-                        <path
-                          fill="#EA4335"
-                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                        />
-                      </svg>
-                    </span>
-                    <span className="truncate whitespace-nowrap">{t('auth.googleShortBtn')}</span>
+                    <ActionLoadingContent
+                      loading={activeAction === 'google'}
+                      loadingText={t('auth.connectingGoogleBtn')}
+                      spinnerClassName="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                    >
+                      <span className="h-[18px] w-[18px] sm:h-5 sm:w-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                        <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                          />
+                        </svg>
+                      </span>
+                      <span className="truncate whitespace-nowrap">{t('auth.googleShortBtn')}</span>
+                    </ActionLoadingContent>
                   </button>
 
                   <button
                     type="button"
                     disabled={submitting}
+                    aria-busy={activeAction === 'demo'}
                     onClick={handleQuickDemoWorker}
-                    className="min-h-[var(--btn-h-md)] w-full liquid-orange-btn px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60"
+                    className={`min-h-[var(--btn-h-md)] w-full liquid-orange-btn px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
+                      activeAction === 'demo' ? 'btn-loading-active' : ''
+                    }`}
                   >
-                    <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" aria-hidden="true" />
-                    <span className="truncate whitespace-nowrap">{t('auth.demoWorkerBtn')}</span>
+                    <ActionLoadingContent
+                      loading={activeAction === 'demo'}
+                      loadingText={t('auth.openingDemoBtn')}
+                      spinnerClassName="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                    >
+                      <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.2]" aria-hidden="true" />
+                      <span className="truncate whitespace-nowrap">{t('auth.demoWorkerBtn')}</span>
+                    </ActionLoadingContent>
                   </button>
                 </div>
 

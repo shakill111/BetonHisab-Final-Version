@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from '../../components/ActionLoadingContent';
 import { AdminHistoryDrawer } from '../../components/admin/AdminHistoryDrawer';
 import {
   AdminCard,
@@ -813,11 +814,20 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               <button
                 type="button"
                 disabled={!dirty || saving}
+                aria-busy={saving}
                 onClick={() => void handleSave()}
-                className="admin-primary-btn inline-flex items-center gap-1.5 px-3.5 py-2"
+                className={`admin-primary-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 ${
+                  saving ? 'btn-loading-active' : ''
+                }`}
               >
-                <Save className="h-3.5 w-3.5" />
-                <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'সংরক্ষণ করুন' : 'Save Changes'}</span>
+                <ActionLoadingContent
+                  loading={saving}
+                  loadingText={isBn ? 'সংরক্ষণ হচ্ছে' : 'Saving'}
+                  spinnerClassName="w-3.5 h-3.5"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isBn ? 'সংরক্ষণ করুন' : 'Save Changes'}</span>
+                </ActionLoadingContent>
               </button>
             </div>
           </div>

@@ -55,6 +55,13 @@
     "continueWithGoogle": "Google দিয়ে চালিয়ে যান",
     "googleShortBtn": "Google",
     "demoWorkerBtn": "ডেমো অ্যাকাউন্ট",
+    "signingInBtn": "লগইন হচ্ছে",
+    "creatingAccountBtn": "তৈরি হচ্ছে",
+    "sendingResetBtn": "পাঠানো হচ্ছে",
+    "updatingPasswordBtn": "আপডেট হচ্ছে",
+    "connectingGoogleBtn": "সংযুক্ত হচ্ছে",
+    "openingDemoBtn": "চালু হচ্ছে",
+    "cancelingBtn": "বাতিল হচ্ছে",
     "signOut": "লগআউট",
     "roleWorker": "শ্রমিক অ্যাকাউন্ট",
     "invalidCreds": "সঠিক ইমেইল এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।",
@@ -1207,7 +1214,12 @@
     "checkingSession": "নিরাপদ সেশন যাচাই করা হচ্ছে...",
     "installIosTitle": "আইফোনে BetonHisab ইনস্টল করুন",
     "installIosStep1": "১. সাফারি ব্রাউজারের Share বাটনে ট্যাপ করুন।",
-    "installIosStep2": "২. নিচে স্ক্রল করে Add to Home Screen চাপুন।"
+    "installIosStep2": "২. নিচে স্ক্রল করে Add to Home Screen চাপুন।",
+    "saving": "সংরক্ষণ হচ্ছে",
+    "updating": "আপডেট হচ্ছে",
+    "deleting": "মুছে ফেলা হচ্ছে",
+    "submitting": "জমা হচ্ছে",
+    "completing": "সেটআপ হচ্ছে"
   },
   "pwa": {
     "installPromptTitle": "BetonHisab অ্যাপ ইনস্টল করুন",

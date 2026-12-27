@@ -164,11 +164,16 @@ import {
   isDemoUserId,
   isSupabaseSameUser,
   isTransientAuthError,
+  clearPendingAuthLanguage,
+  markPendingAuthLanguage,
+  normalizeLanguagePref,
   readNonSensitiveLanguage,
+  readPendingAuthLanguage,
   resolveHydratedLanguagePref,
   shouldClearOnSupabaseSignedOut,
   shouldSkipDuplicateHydration,
   stripPasswordsFromAccount,
+  writeNonSensitiveLanguagePref,
 } from '../utils/authSessionHelpers';
 import {
   type AccountBackupCategoryLoadInput,
@@ -265,11 +270,8 @@ function saveMigratedLegacyAccounts(accounts: LocalRegisteredAccount[]): void {
 }
 
 function writeNonSensitiveLanguage(lang: LanguagePref): void {
-  try {
-    localStorage.setItem(NON_SENSITIVE_PREFS_KEY, JSON.stringify({ language: lang }));
-  } catch {
-    // Ignore storage quota issues
-  }
+  if (typeof window === 'undefined') return;
+  writeNonSensitiveLanguagePref(window.localStorage, lang);
 }
 
 function writeScopedUserCache(userId: string, state: PersistedState): void {
@@ -710,6 +712,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const lastHydratedUidRef = useRef<string | null>(null);
   const inFlightHydrationRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
   const languageMutationSeqRef = useRef<number>(0);
+  const signUpInFlightLangRef = useRef<LanguagePref | null>(null);
 
   const notifyNetworkFailure = useCallback(() => {
     recordCloudFailure();
@@ -1360,17 +1363,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const prevSnapshot = stateRef.current;
         const isSameUserForLang = isSupabaseSameUser(prevSnapshot.user?.id, prevSnapshot.profile?.id, uid);
         const fallbackForLang = isSameUserForLang ? prevSnapshot : scopedCache;
+        const pendingAuthLang =
+          typeof window !== 'undefined' ? readPendingAuthLanguage(window.localStorage) : null;
+        const metaSignupLang = normalizeLanguagePref(
+          (userMetadata as { language_pref?: unknown } | null)?.language_pref
+        );
+        const isNewOrUnprofiledForLang = !existingProfile && !meta?.completed;
         const resolvedHydratedLang = resolveHydratedLanguagePref({
           dbLanguage: userRow?.language_pref,
           cachedLanguage: fallbackForLang?.user?.language_pref,
           persistedPrefLanguage:
             typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null,
+          pendingAuthLanguage:
+            signUpInFlightLangRef.current ??
+            pendingAuthLang ??
+            (isNewOrUnprofiledForLang ? metaSignupLang : null),
+          isNewOrUnprofiledUser: isNewOrUnprofiledForLang,
+          forcePendingAuth: signUpInFlightLangRef.current !== null,
           fallbackLanguage: i18nConfig.language === 'en' ? 'en' : 'bn',
           mutatedDuringFetch: languageMutationSeqRef.current !== startLangSeq,
           currentLanguage:
             prevSnapshot.user?.language_pref ?? (i18nConfig.language === 'en' ? 'en' : 'bn'),
         });
         writeNonSensitiveLanguage(resolvedHydratedLang);
+        if (
+          (pendingAuthLang || (isNewOrUnprofiledForLang && metaSignupLang)) &&
+          normalizeLanguagePref(userRow?.language_pref) !== resolvedHydratedLang
+        ) {
+          void sb
+            .from('users')
+            .update({ language_pref: resolvedHydratedLang })
+            .eq('id', uid)
+            .then(({ error: langSyncErr }) => {
+              if (!langSyncErr && typeof window !== 'undefined') {
+                clearPendingAuthLanguage(window.localStorage);
+              }
+            });
+        } else if (
+          pendingAuthLang &&
+          normalizeLanguagePref(userRow?.language_pref) === resolvedHydratedLang &&
+          typeof window !== 'undefined'
+        ) {
+          clearPendingAuthLanguage(window.localStorage);
+        }
 
         setState((prev) => {
           const dbPrefs = prefRow as {
@@ -1733,6 +1768,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return;
         }
 
+        if (signUpInFlightLangRef.current !== null && event === 'SIGNED_IN') {
+          return;
+        }
+
         const shouldSkip = shouldSkipDuplicateHydration({
           event,
           sessionUid: sessionUser.id,
@@ -1904,16 +1943,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
+        const signInPendingLang =
+          typeof window !== 'undefined' ? readPendingAuthLanguage(window.localStorage) : null;
+        const signInMetaLang = normalizeLanguagePref(
+          (data.user.user_metadata as { language_pref?: unknown } | null)?.language_pref
+        );
         const resolvedSignInLanguage = resolveHydratedLanguagePref({
           dbLanguage: (userRow as { language_pref?: unknown } | null)?.language_pref,
           cachedLanguage: stateRef.current.user?.id === uid ? stateRef.current.user.language_pref : null,
           persistedPrefLanguage:
             typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null,
-          fallbackLanguage: language,
+          pendingAuthLanguage: signInPendingLang ?? (!hasProfile ? signInMetaLang : null),
+          isNewOrUnprofiledUser: !hasProfile,
+          fallbackLanguage: normalizeLanguagePref(i18nConfig.language) ?? language,
           mutatedDuringFetch: languageMutationSeqRef.current !== signInStartLangSeq,
           currentLanguage: i18nConfig.language === 'en' ? 'en' : 'bn',
         });
         writeNonSensitiveLanguage(resolvedSignInLanguage);
+        if (
+          (signInPendingLang || (!hasProfile && signInMetaLang)) &&
+          normalizeLanguagePref((userRow as { language_pref?: unknown } | null)?.language_pref) !==
+            resolvedSignInLanguage
+        ) {
+          void supabase
+            .from('users')
+            .update({ language_pref: resolvedSignInLanguage })
+            .eq('id', uid)
+            .then(({ error: langSyncErr }) => {
+              if (!langSyncErr && typeof window !== 'undefined') {
+                clearPendingAuthLanguage(window.localStorage);
+              }
+            });
+        } else if (
+          signInPendingLang &&
+          normalizeLanguagePref((userRow as { language_pref?: unknown } | null)?.language_pref) ===
+            resolvedSignInLanguage &&
+          typeof window !== 'undefined'
+        ) {
+          clearPendingAuthLanguage(window.localStorage);
+        }
 
         setState((prev) => {
           const isSameUser = isSupabaseSameUser(prev.user?.id, prev.profile?.id, uid);
@@ -1987,10 +2055,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
+      const liveDemoLanguage: LanguagePref =
+        normalizeLanguagePref(i18nConfig.language) ??
+        (typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null) ??
+        language;
       setState((prev) => {
         const nextState = buildDemoSessionState(
           prev,
-          language,
+          liveDemoLanguage,
           getCurrentMonthYear(),
           getTodayIsoDate()
         );
@@ -2018,84 +2090,112 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const cleanEmail = email.trim().toLowerCase();
       const normalizedGender = normalizeGender(gender);
+      const chosenLang: LanguagePref =
+        normalizeLanguagePref(i18nConfig.language) ??
+        (typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null) ??
+        language;
 
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: normalizedGender ? { data: { gender: normalizedGender } } : undefined,
-      });
-      if (error) {
-        throw new Error(error.message);
+      // Persist chosen language before signUp so concurrent auth listeners or DB trigger
+      // defaults ('bn') can never flip the UI back to Bengali.
+      languageMutationSeqRef.current += 1;
+      signUpInFlightLangRef.current = chosenLang;
+      writeNonSensitiveLanguage(chosenLang);
+      if (typeof window !== 'undefined') {
+        markPendingAuthLanguage(window.localStorage, chosenLang);
       }
-      if (!data.session || !data.user) {
-        return { needsEmailConfirmation: true };
+      if (i18nConfig.language !== chosenLang) {
+        void i18nConfig.changeLanguage(chosenLang);
       }
-      const uid = data.user.id;
-      const prevUid = stateRef.current.user?.id;
-      if (prevUid && prevUid !== uid) {
-        profileWriteCoordinatorRef.current.invalidateUser(prevUid);
-        companyPersistenceCoordinatorRef.current.invalidateUser(prevUid);
-        if (!isDemoUserId(prevUid)) {
-          removeScopedUserCache(prevUid);
+      document.documentElement.lang = chosenLang;
+
+      try {
+        const signupData: Record<string, string> = { language_pref: chosenLang };
+        if (normalizedGender) {
+          signupData.gender = normalizedGender;
         }
-      }
-      completedProfileUidRef.current = null;
-      profileMutationSeqRef.current += 1;
-      lastHydratedUidRef.current = uid;
-      setIsPasswordRecovery(false);
-      setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
 
-      const { error: userUpsertErr } = await supabase.from('users').upsert(
-        {
-          id: uid,
+        const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
-          role: 'worker',
-          language_pref: language,
-        },
-        { onConflict: 'id' }
-      );
-      if (userUpsertErr) {
-        notifyNetworkFailure();
-      }
-
-      // Fetch DB-generated permanent 9-digit Public ID immediately after signup provisioning
-      const signUpEpoch = hydrationEpochRef.current;
-      let provisionedPublicId: string | undefined;
-      if (!userUpsertErr) {
-        const { data: createdUserRow } = await supabase
-          .from('users')
-          .select('public_id')
-          .eq('id', uid)
-          .maybeSingle();
-        if (
-          hydrationEpochRef.current === signUpEpoch &&
-          isValidPublicUserId((createdUserRow as { public_id?: unknown } | null)?.public_id)
-        ) {
-          provisionedPublicId = ((createdUserRow as { public_id: string }).public_id).trim();
+          password,
+          options: { data: signupData },
+        });
+        if (error) {
+          throw new Error(error.message);
         }
-      }
+        if (!data.session || !data.user) {
+          return { needsEmailConfirmation: true };
+        }
+        const uid = data.user.id;
+        const prevUid = stateRef.current.user?.id;
+        if (prevUid && prevUid !== uid) {
+          profileWriteCoordinatorRef.current.invalidateUser(prevUid);
+          companyPersistenceCoordinatorRef.current.invalidateUser(prevUid);
+          if (!isDemoUserId(prevUid)) {
+            removeScopedUserCache(prevUid);
+          }
+        }
+        completedProfileUidRef.current = null;
+        profileMutationSeqRef.current += 1;
+        lastHydratedUidRef.current = uid;
+        setIsPasswordRecovery(false);
+        setHasEmailIdentity(hasEmailPasswordIdentity(data.user.identities));
 
-      if (hydrationEpochRef.current !== signUpEpoch) {
+        const { error: userUpsertErr } = await supabase.from('users').upsert(
+          {
+            id: uid,
+            email: cleanEmail,
+            role: 'worker',
+            language_pref: chosenLang,
+          },
+          { onConflict: 'id' }
+        );
+        if (userUpsertErr) {
+          notifyNetworkFailure();
+        } else if (typeof window !== 'undefined') {
+          clearPendingAuthLanguage(window.localStorage);
+        }
+
+        // Fetch DB-generated permanent 9-digit Public ID immediately after signup provisioning
+        const signUpEpoch = hydrationEpochRef.current;
+        let provisionedPublicId: string | undefined;
+        if (!userUpsertErr) {
+          const { data: createdUserRow } = await supabase
+            .from('users')
+            .select('public_id')
+            .eq('id', uid)
+            .maybeSingle();
+          if (
+            hydrationEpochRef.current === signUpEpoch &&
+            isValidPublicUserId((createdUserRow as { public_id?: unknown } | null)?.public_id)
+          ) {
+            provisionedPublicId = ((createdUserRow as { public_id: string }).public_id).trim();
+          }
+        }
+
+        if (hydrationEpochRef.current !== signUpEpoch) {
+          return { needsEmailConfirmation: false };
+        }
+
+        setBackupCategoryLoadStatus(buildAllBackupStatus('unavailable'));
+        setState((prev) => ({
+          ...buildCleanSignedOutState(prev),
+          user: {
+            id: uid,
+            email: cleanEmail,
+            role: 'worker',
+            language_pref: chosenLang,
+            ...(provisionedPublicId ? { public_id: provisionedPublicId } : {}),
+          },
+          hasCompletedProfile: false,
+          profile: {
+            ...createBlankProfile(uid),
+            gender: normalizedGender,
+          },
+        }));
         return { needsEmailConfirmation: false };
+      } finally {
+        signUpInFlightLangRef.current = null;
       }
-
-      setBackupCategoryLoadStatus(buildAllBackupStatus('unavailable'));
-      setState((prev) => ({
-        ...buildCleanSignedOutState(prev),
-        user: {
-          id: uid,
-          email: cleanEmail,
-          role: 'worker',
-          language_pref: language,
-          ...(provisionedPublicId ? { public_id: provisionedPublicId } : {}),
-        },
-        hasCompletedProfile: false,
-        profile: {
-          ...createBlankProfile(uid),
-          gender: normalizedGender,
-        },
-      }));
-      return { needsEmailConfirmation: false };
     },
     [language, notifyNetworkFailure]
   );
@@ -2103,6 +2203,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('CLOUD_AUTH_NOT_CONFIGURED');
+    }
+    const chosenLang: LanguagePref =
+      normalizeLanguagePref(i18nConfig.language) ??
+      (typeof window !== 'undefined' ? readNonSensitiveLanguage(window.localStorage) : null) ??
+      language;
+    writeNonSensitiveLanguage(chosenLang);
+    if (typeof window !== 'undefined') {
+      markPendingAuthLanguage(window.localStorage, chosenLang);
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -2113,7 +2221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (error) {
       throw new Error(error.message);
     }
-  }, []);
+  }, [language]);
 
   const requestPasswordReset = useCallback(async (email: string) => {
     if (!isSupabaseConfigured || !supabase) {
@@ -2208,6 +2316,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       writeNonSensitiveLanguage(lang);
       const uid = stateRef.current.user?.id;
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
+        if (typeof window !== 'undefined') {
+          clearPendingAuthLanguage(window.localStorage);
+        }
         supabase
           .from('users')
           .update({ language_pref: lang })
@@ -2215,6 +2326,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .then(({ error }) => {
             if (error) notifyNetworkFailure();
           });
+      } else if (typeof window !== 'undefined') {
+        markPendingAuthLanguage(window.localStorage, lang);
       }
       setState((prev) => ({
         ...prev,

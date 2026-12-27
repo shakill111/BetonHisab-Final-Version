@@ -341,14 +341,14 @@ test('Phase 10 (5): Deployment config, env template, and source tree contain no 
   }
 });
 
-test('Phase 10 (6): Full SQL migration replay produces 113 clean policies across 30 tables with zero anon is_admin() exposure', () => {
+test('Phase 10 (6): Full SQL migration replay produces 123 clean policies across 34 tables with zero anon is_admin() exposure', () => {
   const { activePolicies, migrationFiles, combinedExecutableSql } = replaySqlPolicies();
   assert.equal(
     migrationFiles.length,
-    17,
-    'Expected exact 17 migrations (001-005, 007-018 including Super Admin platform migration)'
+    20,
+    'Expected exact 20 migrations (001-005, 007-021 including worker upgrades, signup language, and admin RLS hardening)'
   );
-  assert.equal(activePolicies.size, 113, `Expected 113 final active RLS policies, got ${activePolicies.size}`);
+  assert.equal(activePolicies.size, 123, `Expected 123 final active RLS policies, got ${activePolicies.size}`);
 
   const tables = new Set<string>();
   for (const policy of activePolicies.values()) {
@@ -418,6 +418,10 @@ test('Phase 10 (6): Full SQL migration replay produces 113 clean policies across
     'public.platform_holidays',
     'public.platform_designations',
     'public.system_error_logs',
+    'public.worker_loan_ledger',
+    'public.salary_disputes',
+    'public.push_subscriptions',
+    'public.account_deletion_requests',
     'storage.objects',
   ];
   assert.equal(tables.size, expectedTables.length, `Expected ${expectedTables.length} tables with policies, got ${tables.size}`);
@@ -458,6 +462,18 @@ test('Phase 10 (6): Full SQL migration replay produces 113 clean policies across
   for (const ap of auditPolicies) {
     assert.ok(ap.command === 'SELECT' || ap.command === 'INSERT', `Unexpected mutable policy ${ap.command} on admin_audit_logs`);
     assert.deepEqual(ap.roles, ['authenticated']);
+  }
+
+  // Migration 021: account_deletion_requests & support-attachments admin RLS enforcement
+  const delReqPolicies = [...activePolicies.values()].filter(
+    (p) => p.table === 'public.account_deletion_requests'
+  );
+  assert.equal(delReqPolicies.length, 4, 'Expected 4 policies (owner insert/select + admin select/update) on account_deletion_requests');
+  assert.ok(activePolicies.has('public.account_deletion_requests::account_deletion_requests_admin_select'));
+  assert.ok(activePolicies.has('public.account_deletion_requests::account_deletion_requests_admin_update'));
+  assert.ok(activePolicies.has('storage.objects::support_attachments_admin_read'));
+  for (const dp of delReqPolicies) {
+    assert.deepEqual(dp.roles, ['authenticated']);
   }
 
   // All SECURITY DEFINER functions must lock search_path = public
@@ -1222,7 +1238,6 @@ test('Phase 10 (14): Public ID validator, collision-retry/non-reuse model, demo 
 test('Phase 10 (15): AppContext never writes public_id from client and DigitalIdCard renders honest ID states', () => {
   const appCtx = fs.readFileSync('src/context/AppContext.tsx', 'utf8');
   assert.ok(appCtx.includes("select('role, is_banned, language_pref, public_id')"));
-  assert.ok(appCtx.includes("select('role, is_banned, public_id')"));
   assert.ok(appCtx.includes("select('public_id')"));
 
   // Confirm zero client write payloads to users contain public_id

@@ -42,6 +42,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import {
@@ -1491,15 +1492,18 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             <button
               type="submit"
               disabled={submitting || isDemoAccount}
-              className="btn-md w-full liquid-neon-btn px-4 py-3 inline-flex items-center justify-center gap-2 disabled:opacity-55"
+              aria-busy={submitting}
+              className={`btn-md w-full liquid-neon-btn px-4 py-3 inline-flex items-center justify-center gap-2 disabled:opacity-55 ${
+                submitting ? 'btn-loading-active' : ''
+              }`}
             >
-              <Send className="h-4 w-4" />
-              <span>
-                {submitting
-                  ? isBn
-                    ? 'পাঠানো হচ্ছে...'
-                    : 'Submitting...'
-                  : activeTab === 'bug_report'
+              <ActionLoadingContent
+                loading={submitting}
+                loadingText={isBn ? 'জমা হচ্ছে' : 'Submitting'}
+              >
+                <Send className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {activeTab === 'bug_report'
                     ? isBn
                       ? 'বাগ রিপোর্ট পাঠান'
                       : 'Send Bug Report'
@@ -1510,7 +1514,8 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                       : isBn
                         ? 'সাপোর্ট টিকেট পাঠান'
                         : 'Submit Ticket'}
-              </span>
+                </span>
+              </ActionLoadingContent>
             </button>
           </form>
           </div>

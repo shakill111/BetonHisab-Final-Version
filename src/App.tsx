@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
@@ -192,6 +192,25 @@ function ToastLimitController() {
 }
 
 export default function App() {
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
+    setIsDesktopViewport(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
   useEffect(() => {
     const win = window as unknown as {
       Capacitor?: { Plugins?: { SplashScreen?: { hide?: () => Promise<void> } } };
@@ -244,6 +263,8 @@ export default function App() {
     };
   }, []);
 
+  const toastPosition = isDesktopViewport ? 'top-center' : 'bottom-center';
+
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
@@ -253,19 +274,20 @@ export default function App() {
             <PWAUpdateBanner />
             <ToastLimitController />
             <Toaster
-              position="top-center"
+              position={toastPosition}
               gutter={10}
-              containerClassName="pointer-events-none"
+              containerClassName="pointer-events-none bh-toaster-container"
+              containerStyle={{ left: 12, right: 12 }}
               toastOptions={TOAST_OPTIONS}
             >
               {(t) => (
                 <ToastBar
                   toast={t}
-                  position="top-center"
+                  position={toastPosition}
                   style={{
                     animation: t.visible
-                      ? 'smToastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
-                      : 'smToastOut 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards',
+                      ? `${isDesktopViewport ? 'smToastIn' : 'smToastBottomIn'} 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards`
+                      : `${isDesktopViewport ? 'smToastOut' : 'smToastBottomOut'} 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards`,
                     pointerEvents: t.visible ? 'auto' : 'none',
                     willChange: 'transform, opacity',
                   }}

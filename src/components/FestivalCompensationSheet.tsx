@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from './ActionLoadingContent';
 import { BottomSheet } from './BottomSheet';
 import { InfoHintButton } from './InfoHintButton';
 import { SmartDateInput } from './SmartDateInput';
@@ -1006,9 +1007,17 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           <button
             type="submit"
             disabled={saving}
-            className="btn-md flex-1 liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            aria-busy={saving}
+            className={`btn-md flex-1 liquid-neon-btn px-4 py-3 flex items-center justify-center disabled:opacity-60 ${
+              saving ? 'btn-loading-active' : ''
+            }`}
           >
-            {saving ? t('festivalComp.savingBtn') : t('festivalComp.saveBtn')}
+            <ActionLoadingContent
+              loading={saving}
+              loadingText={t('common.saving')}
+            >
+              {t('festivalComp.saveBtn')}
+            </ActionLoadingContent>
           </button>
         </div>
       </form>

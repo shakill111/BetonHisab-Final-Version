@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import {
   AlertTriangle,
   Award,
@@ -1361,15 +1362,17 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           <button
             type="submit"
             disabled={docSaving || !docFile}
-            className="btn-md w-full liquid-neon-btn py-3 disabled:opacity-50"
+            aria-busy={docSaving}
+            className={`btn-md w-full liquid-neon-btn py-3 flex items-center justify-center disabled:opacity-50 ${
+              docSaving ? 'btn-loading-active' : ''
+            }`}
           >
-            {docSaving
-              ? isBn
-                ? 'সংরক্ষণ হচ্ছে...'
-                : 'Compressing & Saving...'
-              : isBn
-                ? 'অফলাইন ভল্টে সেভ করুন'
-                : 'Save to Offline Vault'}
+            <ActionLoadingContent
+              loading={docSaving}
+              loadingText={isBn ? 'সংরক্ষণ হচ্ছে' : 'Saving'}
+            >
+              {isBn ? 'অফলাইন ভল্টে সেভ করুন' : 'Save to Offline Vault'}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>

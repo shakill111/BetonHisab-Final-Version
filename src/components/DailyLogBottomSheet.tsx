@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from './ActionLoadingContent';
 import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
@@ -2257,10 +2258,18 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                 <button
                   type="button"
                   disabled={saving}
+                  aria-busy={saving}
                   onClick={handleSave}
-                  className="btn-lg w-full liquid-neon-btn disabled:opacity-50"
+                  className={`btn-lg w-full liquid-neon-btn flex items-center justify-center disabled:opacity-50 ${
+                    saving ? 'btn-loading-active' : ''
+                  }`}
                 >
-                  {t('dailyLog.saveDailyLog')}
+                  <ActionLoadingContent
+                    loading={saving}
+                    loadingText={t('common.saving')}
+                  >
+                    {t('dailyLog.saveDailyLog')}
+                  </ActionLoadingContent>
                 </button>
               </div>
             )}

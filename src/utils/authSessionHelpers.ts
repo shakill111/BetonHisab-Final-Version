@@ -906,6 +906,28 @@ export function normalizeLanguagePref(value: unknown): LanguagePref | null {
   return value === 'bn' || value === 'en' ? value : null;
 }
 
+export const PENDING_AUTH_LANGUAGE_TTL_MS = 15 * 60 * 1000;
+
+interface NonSensitivePrefsRecord {
+  language?: unknown;
+  pendingAuthLanguage?: unknown;
+  pendingAuthLanguageAt?: unknown;
+}
+
+function readRawNonSensitivePrefs(
+  storage: Pick<StorageLike, 'getItem'> | null | undefined
+): NonSensitivePrefsRecord {
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(NON_SENSITIVE_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as NonSensitivePrefsRecord | null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Safely reads the persisted non-sensitive UI language preference.
  * Returns null if missing, malformed, or storage is inaccessible.
@@ -913,31 +935,128 @@ export function normalizeLanguagePref(value: unknown): LanguagePref | null {
 export function readNonSensitiveLanguage(
   storage: Pick<StorageLike, 'getItem'> | null | undefined
 ): LanguagePref | null {
-  if (!storage) return null;
+  const parsed = readRawNonSensitivePrefs(storage);
+  return normalizeLanguagePref(parsed.language);
+}
+
+/**
+ * Persists the non-sensitive UI language preference while preserving any active
+ * pre-auth language marker.
+ */
+export function writeNonSensitiveLanguagePref(
+  storage: Pick<StorageLike, 'getItem' | 'setItem'> | null | undefined,
+  lang: LanguagePref
+): void {
+  if (!storage) return;
   try {
-    const raw = storage.getItem(NON_SENSITIVE_PREFS_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { language?: unknown } | null;
-    return normalizeLanguagePref(parsed?.language);
+    const existing = readRawNonSensitivePrefs(storage);
+    storage.setItem(
+      NON_SENSITIVE_PREFS_KEY,
+      JSON.stringify({
+        ...existing,
+        language: lang,
+      })
+    );
   } catch {
+    // Non-fatal storage failure
+  }
+}
+
+/**
+ * Records an explicit pre-auth language choice (toggled on Login/Sign-Up or active
+ * right before Email Sign-Up / Google OAuth) so Postgres trigger defaults ('bn')
+ * cannot flip a new user back to Bengali during account creation.
+ */
+export function markPendingAuthLanguage(
+  storage: Pick<StorageLike, 'getItem' | 'setItem'> | null | undefined,
+  lang: LanguagePref,
+  nowMs: number = Date.now()
+): void {
+  if (!storage) return;
+  try {
+    const existing = readRawNonSensitivePrefs(storage);
+    storage.setItem(
+      NON_SENSITIVE_PREFS_KEY,
+      JSON.stringify({
+        ...existing,
+        language: lang,
+        pendingAuthLanguage: lang,
+        pendingAuthLanguageAt: nowMs,
+      })
+    );
+  } catch {
+    // Non-fatal storage failure
+  }
+}
+
+/**
+ * Reads the unexpired explicit pre-auth language marker, if present.
+ */
+export function readPendingAuthLanguage(
+  storage: Pick<StorageLike, 'getItem'> | null | undefined,
+  nowMs: number = Date.now(),
+  ttlMs: number = PENDING_AUTH_LANGUAGE_TTL_MS
+): LanguagePref | null {
+  const parsed = readRawNonSensitivePrefs(storage);
+  const lang = normalizeLanguagePref(parsed.pendingAuthLanguage);
+  if (!lang) return null;
+  const ts =
+    typeof parsed.pendingAuthLanguageAt === 'number' && Number.isFinite(parsed.pendingAuthLanguageAt)
+      ? parsed.pendingAuthLanguageAt
+      : 0;
+  if (ts <= 0 || nowMs - ts > ttlMs || ts > nowMs + 60_000) {
     return null;
+  }
+  return lang;
+}
+
+/**
+ * Clears the pending pre-auth language marker once synced to Postgres (or after an
+ * explicit signed-in toggle), preserving regular persisted `language`.
+ */
+export function clearPendingAuthLanguage(
+  storage: Pick<StorageLike, 'getItem' | 'setItem'> | null | undefined
+): void {
+  if (!storage) return;
+  try {
+    const existing = readRawNonSensitivePrefs(storage);
+    if (!('pendingAuthLanguage' in existing) && !('pendingAuthLanguageAt' in existing)) {
+      return;
+    }
+    const next: NonSensitivePrefsRecord = {};
+    const preservedLang = normalizeLanguagePref(existing.language);
+    if (preservedLang) {
+      next.language = preservedLang;
+    }
+    storage.setItem(NON_SENSITIVE_PREFS_KEY, JSON.stringify(next));
+  } catch {
+    // Non-fatal storage failure
   }
 }
 
 /**
  * Resolves the authoritative UI language after session hydration without
- * clobbering an explicit toggle made by the user while hydration was in flight.
+ * clobbering an explicit toggle made by the user while hydration was in flight
+ * or letting a newly created account's default DB 'bn' value override an explicit
+ * pre-auth/sign-up language choice (e.g. 'en').
  */
 export function resolveHydratedLanguagePref(params: {
   dbLanguage: unknown;
   cachedLanguage: unknown;
   persistedPrefLanguage?: unknown;
+  pendingAuthLanguage?: unknown;
+  isNewOrUnprofiledUser?: boolean;
+  forcePendingAuth?: boolean;
   fallbackLanguage: LanguagePref;
   mutatedDuringFetch: boolean;
   currentLanguage: LanguagePref;
 }): LanguagePref {
   if (params.mutatedDuringFetch) {
     return params.currentLanguage;
+  }
+  const pending = normalizeLanguagePref(params.pendingAuthLanguage);
+  if (pending && (params.forcePendingAuth || params.isNewOrUnprofiledUser)) {
+    return pending;
   }
   return (
     normalizeLanguagePref(params.dbLanguage) ??

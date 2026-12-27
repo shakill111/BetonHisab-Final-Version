@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
 import { DigitalIdCard } from '../components/DigitalIdCard';
 import { FemaleIcon, GenderSelector, MaleIcon } from '../components/GenderSelector';
@@ -2173,9 +2174,17 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isSavingPersonal}
-            className="btn-md w-full liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            aria-busy={isSavingPersonal}
+            className={`btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center disabled:opacity-60 ${
+              isSavingPersonal ? 'btn-loading-active' : ''
+            }`}
           >
-            {isSavingPersonal ? t('profile.savingBtn') : t('profile.saveProfile')}
+            <ActionLoadingContent
+              loading={isSavingPersonal}
+              loadingText={t('common.saving')}
+            >
+              {t('profile.saveProfile')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -2810,9 +2819,17 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isSavingJob}
-            className="btn-md w-full liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            aria-busy={isSavingJob}
+            className={`btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center disabled:opacity-60 ${
+              isSavingJob ? 'btn-loading-active' : ''
+            }`}
           >
-            {isSavingJob ? t('profile.savingBtn') : t('profile.saveProfile')}
+            <ActionLoadingContent
+              loading={isSavingJob}
+              loadingText={t('common.saving')}
+            >
+              {t('profile.saveProfile')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -2963,9 +2980,17 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingEmail}
-            className="btn-md w-full liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            aria-busy={isUpdatingEmail}
+            className={`btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center disabled:opacity-60 ${
+              isUpdatingEmail ? 'btn-loading-active' : ''
+            }`}
           >
-            {t('profile.changeEmailBtn')}
+            <ActionLoadingContent
+              loading={isUpdatingEmail}
+              loadingText={t('common.updating')}
+            >
+              {t('profile.changeEmailBtn')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -3123,9 +3148,17 @@ export const ProfilePage: React.FC = () => {
           <button
             type="submit"
             disabled={isUpdatingPassword}
-            className="btn-md w-full liquid-neon-btn px-4 py-3 disabled:opacity-60"
+            aria-busy={isUpdatingPassword}
+            className={`btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center disabled:opacity-60 ${
+              isUpdatingPassword ? 'btn-loading-active' : ''
+            }`}
           >
-            {hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+            <ActionLoadingContent
+              loading={isUpdatingPassword}
+              loadingText={t('common.updating')}
+            >
+              {hasAccountPassword ? t('profile.changePasswordBtn') : t('profile.setPasswordBtn')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>

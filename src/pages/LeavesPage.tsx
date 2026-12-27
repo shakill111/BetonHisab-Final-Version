@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
 import { FestivalCompensationSheet } from '../components/FestivalCompensationSheet';
 import { InfoHintButton } from '../components/InfoHintButton';
@@ -2538,9 +2539,17 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn px-4 py-3"
+            aria-busy={busy}
+            className={`btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center ${
+              busy ? 'btn-loading-active' : ''
+            }`}
           >
-            {editingLeave ? t('leaves.updateLeaveBtn') : t('leaves.submitRequest')}
+            <ActionLoadingContent
+              loading={busy}
+              loadingText={editingLeave ? t('common.updating') : t('common.submitting')}
+            >
+              {editingLeave ? t('leaves.updateLeaveBtn') : t('leaves.submitRequest')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -2689,9 +2698,17 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            aria-busy={busy}
+            className={`btn-md w-full liquid-neon-btn flex items-center justify-center ${
+              busy ? 'btn-loading-active' : ''
+            }`}
           >
-            {t('leaves.saveHolidayBtn')}
+            <ActionLoadingContent
+              loading={busy}
+              loadingText={t('common.saving')}
+            >
+              {t('leaves.saveHolidayBtn')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -2795,9 +2812,17 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            aria-busy={busy}
+            className={`btn-md w-full liquid-neon-btn flex items-center justify-center ${
+              busy ? 'btn-loading-active' : ''
+            }`}
           >
-            {t('leaves.saveAdjustmentBtn')}
+            <ActionLoadingContent
+              loading={busy}
+              loadingText={t('common.saving')}
+            >
+              {t('leaves.saveAdjustmentBtn')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>
@@ -2955,9 +2980,17 @@ export const LeavesPage: React.FC = () => {
           <button
             type="submit"
             disabled={busy}
-            className="btn-md w-full liquid-neon-btn"
+            aria-busy={busy}
+            className={`btn-md w-full liquid-neon-btn flex items-center justify-center ${
+              busy ? 'btn-loading-active' : ''
+            }`}
           >
-            {t('leaves.saveRuleBtn')}
+            <ActionLoadingContent
+              loading={busy}
+              loadingText={t('common.saving')}
+            >
+              {t('leaves.saveRuleBtn')}
+            </ActionLoadingContent>
           </button>
         </form>
       </BottomSheet>

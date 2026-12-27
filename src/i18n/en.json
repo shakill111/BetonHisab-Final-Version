@@ -55,6 +55,13 @@
     "continueWithGoogle": "Continue with Google",
     "googleShortBtn": "Google",
     "demoWorkerBtn": "Demo Account",
+    "signingInBtn": "Signing in",
+    "creatingAccountBtn": "Creating account",
+    "sendingResetBtn": "Sending link",
+    "updatingPasswordBtn": "Updating",
+    "connectingGoogleBtn": "Connecting",
+    "openingDemoBtn": "Opening",
+    "cancelingBtn": "Canceling",
     "signOut": "Sign Out",
     "roleWorker": "Worker Account",
     "invalidCreds": "Please enter a valid email and a password of at least 6 characters.",
@@ -1207,7 +1214,12 @@
     "checkingSession": "Verifying secure session...",
     "installIosTitle": "Install BetonHisab on iPhone",
     "installIosStep1": "1. Tap the Share button in Safari.",
-    "installIosStep2": "2. Scroll down and tap Add to Home Screen."
+    "installIosStep2": "2. Scroll down and tap Add to Home Screen.",
+    "saving": "Saving",
+    "updating": "Updating",
+    "deleting": "Deleting",
+    "submitting": "Submitting",
+    "completing": "Setting up"
   },
   "pwa": {
     "installPromptTitle": "Install BetonHisab",
