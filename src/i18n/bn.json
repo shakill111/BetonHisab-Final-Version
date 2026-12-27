@@ -1862,6 +1862,7 @@
       "bugReports": "বাগ রিপোর্ট",
       "systemHealth": "সিস্টেম হেলথ",
       "databaseStatus": "ডাটাবেস স্ট্যাটাস",
+      "diagnostics": "A-to-Z অডিট",
       "migrations": "SQL ও মাইগ্রেশন",
       "security": "নিরাপত্তা",
       "auditLogs": "অডিট লগ",

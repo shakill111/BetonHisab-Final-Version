@@ -26,6 +26,7 @@ import {
   Settings,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   ToggleLeft,
@@ -135,6 +136,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     groupKey: 'admin.navGroup.system',
     items: [
+      { to: '/admin/system/diagnostics', labelKey: 'admin.nav.diagnostics', icon: ShieldCheck, permission: 'view_system_health' },
       { to: '/admin/system/health', labelKey: 'admin.nav.systemHealth', icon: Activity, permission: 'view_system_health' },
       { to: '/admin/system/database', labelKey: 'admin.nav.databaseStatus', icon: Database, permission: 'view_system_health' },
       { to: '/admin/system/migrations', labelKey: 'admin.nav.migrations', icon: FileCode2, permission: 'view_system_health' },

@@ -385,6 +385,7 @@ export default function App() {
                           </Route>
 
                           <Route element={<AdminProtectedRoute requiredPermission="view_system_health" />}>
+                            <Route path="/admin/system/diagnostics" element={<AdminSystemPage initialTab="diagnostics" />} />
                             <Route path="/admin/system/health" element={<AdminSystemPage initialTab="health" />} />
                             <Route path="/admin/system/database" element={<AdminSystemPage initialTab="database" />} />
                             <Route path="/admin/system/migrations" element={<AdminSystemPage initialTab="migrations" />} />

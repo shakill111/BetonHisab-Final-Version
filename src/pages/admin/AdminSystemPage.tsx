@@ -29,6 +29,7 @@ import {
   AdminStatCard,
   AdminTabs,
 } from '../../components/admin/AdminUI';
+import { AdminDiagnosticsPanel } from '../../components/admin/AdminDiagnosticsPanel';
 import { AdminMigrationsPanel } from '../../components/admin/AdminMigrationsPanel';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { buildCsvDocument } from '../../services/adminAuthHelpers';
@@ -39,9 +40,10 @@ import {
 } from '../../services/adminService';
 import type { AdminAuditLog, SystemErrorLog, SystemHealthReport } from '../../types/admin';
 
-type SystemTab = 'health' | 'database' | 'migrations' | 'security' | 'audit';
+type SystemTab = 'diagnostics' | 'health' | 'database' | 'migrations' | 'security' | 'audit';
 
 const SYSTEM_TAB_ROUTES: Record<SystemTab, string> = {
+  diagnostics: '/admin/system/diagnostics',
   health: '/admin/system/health',
   database: '/admin/system/database',
   migrations: '/admin/system/migrations',
@@ -69,6 +71,8 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
   const [loading, setLoading] = useState(true);
   const [migrationRefreshKey, setMigrationRefreshKey] = useState(0);
   const [migrationsLoading, setMigrationsLoading] = useState(false);
+  const [diagnosticsRefreshKey, setDiagnosticsRefreshKey] = useState(0);
+  const [diagnosticsLoading, setDiagnosticsLoading] = useState(false);
   const [swStatus, setSwStatus] = useState<string>(isBn ? 'পরীক্ষা চলছে...' : 'Checking...');
 
   useEffect(() => {
@@ -174,7 +178,9 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
       <AdminPageHeader
         title={isBn ? 'সিস্টেম স্বাস্থ্য, নিরাপত্তা ও অডিট লগ' : 'System Health & Audit Logs'}
         icon={
-          tab === 'database' ? (
+          tab === 'diagnostics' ? (
+            <ShieldCheck className="h-4.5 w-4.5" />
+          ) : tab === 'database' ? (
             <Database className="h-4.5 w-4.5" />
           ) : tab === 'migrations' ? (
             <FileCode2 className="h-4.5 w-4.5" />
@@ -186,17 +192,19 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             <Activity className="h-4.5 w-4.5" />
           )
         }
-        iconAccent={tab === 'security' ? 'green' : tab === 'database' ? 'blue' : 'red'}
+        iconAccent={tab === 'diagnostics' || tab === 'security' ? 'green' : tab === 'database' ? 'blue' : 'red'}
         description={
           isBn
-            ? 'সরাসরি Supabase সংযোগ পরীক্ষা, SQL মাইগ্রেশন সেন্টার, টেবিল স্ট্যাটাস এবং অপরিবর্তনীয় অ্যাডমিন অডিট লগ।'
-            : 'Live connectivity diagnostics, SQL migrations center, table reachability, and append-only administrative audit trail.'
+            ? 'সম্পূর্ণ অ্যাডমিন প্যানেলের A-to-Z অডিট, Supabase স্বাস্থ্য পরীক্ষা, SQL মাইগ্রেশন সেন্টার ও অডিট লগ।'
+            : 'A-to-Z admin diagnostics, live connectivity checks, SQL migrations center, and append-only audit trail.'
         }
         actions={
           <button
             type="button"
             onClick={() => {
-              if (tab === 'migrations') {
+              if (tab === 'diagnostics') {
+                setDiagnosticsRefreshKey((k) => k + 1);
+              } else if (tab === 'migrations') {
                 setMigrationRefreshKey((k) => k + 1);
               } else {
                 void loadData();
@@ -206,7 +214,13 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${
-                (tab === 'migrations' ? migrationsLoading : loading) ? 'animate-spin' : ''
+                (tab === 'diagnostics'
+                  ? diagnosticsLoading
+                  : tab === 'migrations'
+                    ? migrationsLoading
+                    : loading)
+                  ? 'animate-spin'
+                  : ''
               }`}
             />
             <span>{isBn ? 'পুনরায় পরীক্ষা' : 'Run Check'}</span>
@@ -216,6 +230,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
 
       <AdminTabs
         items={[
+          { key: 'diagnostics', label: isBn ? 'A-to-Z অডিট' : 'Audit Center', icon: <ShieldCheck className="h-3.5 w-3.5" /> },
           { key: 'health', label: isBn ? 'সিস্টেম স্বাস্থ্য' : 'Health', icon: <Activity className="h-3.5 w-3.5" /> },
           { key: 'database', label: isBn ? 'ডাটাবেস টেবিল' : 'Database', count: totalTables || undefined, icon: <Database className="h-3.5 w-3.5" /> },
           { key: 'migrations', label: isBn ? 'SQL ও মাইগ্রেশন' : 'Migrations', icon: <FileCode2 className="h-3.5 w-3.5" /> },
@@ -236,7 +251,12 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
         }}
       />
 
-      {tab === 'migrations' ? (
+      {tab === 'diagnostics' ? (
+        <AdminDiagnosticsPanel
+          externalRefreshKey={diagnosticsRefreshKey}
+          onLoadingChange={setDiagnosticsLoading}
+        />
+      ) : tab === 'migrations' ? (
         <AdminMigrationsPanel
           externalRefreshKey={migrationRefreshKey}
           onLoadingChange={setMigrationsLoading}
