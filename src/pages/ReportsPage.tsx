@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
+import { getAppBadgeClass } from '../utils/badgeStyles';
 import {
   AlertTriangle,
   Award,
@@ -677,7 +678,7 @@ export const ReportsPage: React.FC = () => {
               </p>
             </div>
             {peakOtMonth && (
-              <span className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/12 px-2.5 py-1 text-[11px] font-bold text-[#C85A00] dark:text-[#FF8A24] tabular-nums shrink-0">
+              <span className={getAppBadgeClass('caution', 'text-[11px] tabular-nums shrink-0 px-2.5 py-1')}>
                 {peakOtMonth.monthShort}: {formatNumberLocalized(peakOtMonth.otHours, language, 1)}{' '}
                 {t('attendance.hoursSuffix')}
               </span>

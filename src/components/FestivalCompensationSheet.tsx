@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { APP_BADGE_TONES } from '../utils/badgeStyles';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -62,9 +63,7 @@ function getFoodGrainBadgeKey(status: FestivalFoodGrainStatus): string {
 }
 
 function getStatusBadgeClass(isConfirmed: boolean): string {
-  return isConfirmed
-    ? 'bg-[#75E900]/15 text-[#2F7500] dark:text-[#B8FF35] border-[#75E900]/35'
-    : 'bg-[#FF8A24]/15 text-[#A44A00] dark:text-[#FFB36B] border-[#FF8A24]/35';
+  return `${isConfirmed ? APP_BADGE_TONES.success : APP_BADGE_TONES.caution} shadow-[0_1px_2px_rgba(9,13,10,0.12)] leading-[1.2]`;
 }
 
 export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps> = ({

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ADMIN_BADGE_TONES } from '../../utils/badgeStyles';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -484,24 +485,24 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     if (state === 'met') {
       return {
         label: isBn ? 'SLA পূরণ' : 'SLA Met',
-        cls: 'bg-[#30A46C]/20 border border-[#30A46C]/45 text-[#86EFAC]',
+        cls: ADMIN_BADGE_TONES.success,
       };
     }
     if (state === 'breached') {
       return {
         label: isBn ? 'SLA অতিক্রান্ত' : 'SLA Breached',
-        cls: 'bg-[#E5484D]/20 border border-[#E5484D]/50 text-[#FCA5A5]',
+        cls: ADMIN_BADGE_TONES.danger,
       };
     }
     if (state === 'at_risk') {
       return {
         label: isBn ? 'SLA ঝুঁকিপূর্ণ' : 'SLA At Risk',
-        cls: 'bg-[#E5A000]/20 border border-[#E5A000]/50 text-[#FCD34D]',
+        cls: ADMIN_BADGE_TONES.warning,
       };
     }
     return {
       label: isBn ? 'SLA স্বাভাবিক' : 'SLA On Track',
-      cls: 'bg-[#18181B] border border-[#2D2D35] text-[#A1A1AA]',
+      cls: ADMIN_BADGE_TONES.muted,
     };
   };
 
@@ -1077,7 +1078,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                           </span>
                         )}
                         {hasReply && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#30A46C]/20 border border-[#30A46C]/45 px-1.5 py-0.5 text-[10px] font-semibold text-[#86EFAC]">
+                          <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${ADMIN_BADGE_TONES.success}`}>
                             <CheckCircle2 className="h-2.5 w-2.5" />
                             {isBn ? 'উত্তর দেওয়া হয়েছে' : 'Replied'}
                           </span>

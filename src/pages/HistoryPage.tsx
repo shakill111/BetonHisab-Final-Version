@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import toast from 'react-hot-toast';
+import { getAppBadgeClass } from '../utils/badgeStyles';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -2436,7 +2437,16 @@ export const HistoryPage: React.FC = () => {
                     <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC]" aria-hidden="true" />
                     <span>{t('fridayDuty.altHolidayCardTitle')}</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#A855F7]/20 text-[#7E22CE] dark:text-[#E9D5FF] text-[10px] font-bold">
+                  <span
+                    className={getAppBadgeClass(
+                      inspectedSummary.linkedWork.status === 'taken'
+                        ? 'success'
+                        : inspectedSummary.linkedWork.status === 'scheduled'
+                          ? 'accent'
+                          : 'warning',
+                      'shrink-0'
+                    )}
+                  >
                     {inspectedSummary.linkedWork.status === 'scheduled'
                       ? t('fridayDuty.statusScheduled')
                       : inspectedSummary.linkedWork.status === 'taken'
@@ -2722,7 +2732,16 @@ export const HistoryPage: React.FC = () => {
                               {formatDateLocalized(inspectedSummary.linkedHoliday.holidayDate, language)}
                             </span>
                           </span>
-                          <span className="px-2 py-0.5 rounded-full bg-[#0EA5E9]/18 text-[#0369A1] dark:text-[#7DD3FC] text-[10px] font-bold">
+                          <span
+                            className={getAppBadgeClass(
+                              inspectedSummary.linkedHoliday.status === 'taken'
+                                ? 'success'
+                                : inspectedSummary.linkedHoliday.status === 'scheduled'
+                                  ? 'info'
+                                  : 'warning',
+                              'shrink-0'
+                            )}
+                          >
                             {inspectedSummary.linkedHoliday.status === 'scheduled'
                               ? t('fridayDuty.statusScheduled')
                               : inspectedSummary.linkedHoliday.status === 'taken'

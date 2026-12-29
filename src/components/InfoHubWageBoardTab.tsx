@@ -12,6 +12,7 @@ import { useApp } from '../context/AppContext';
 import { WAGE_BOARD_2026_GRADES } from '../data/infoHubData';
 import { WAGE_SCHEDULES_METADATA } from '../data/rmgReference';
 import { formatCurrencyBDT, formatDateLocalized } from '../utils/dateHelpers';
+import { getAppBadgeClass } from '../utils/badgeStyles';
 
 export const InfoHubWageBoardTab: React.FC = () => {
   const { t } = useTranslation();
@@ -130,7 +131,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="rounded-control border border-[#FF8A24]/40 bg-[#FF8A24]/12 px-2 py-1 text-[10px] font-bold text-[#C85A00] dark:text-[#FFA754] shrink-0">
+            <span className={getAppBadgeClass('caution', 'shrink-0')}>
               {t('infoHub.estimatedSplitBadge')}
             </span>
           </div>

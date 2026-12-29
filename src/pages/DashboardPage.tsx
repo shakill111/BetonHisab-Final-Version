@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { APP_BADGE_COMPACT_BASE, APP_BADGE_TONES } from '../utils/badgeStyles';
 import {
   Bell,
   Calculator,
@@ -619,7 +620,7 @@ export const DashboardPage: React.FC = () => {
               {/* Clean right-aligned breakdown with cohesive tonal category tags */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
+                  <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -658,7 +659,7 @@ export const DashboardPage: React.FC = () => {
 
                 {payroll.nightBillCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.caution}`}>
                       {t('dashboard.nightTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -853,7 +854,7 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end sm:gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.caution}`}>
                       {t('dashboard.salaryBasePart')}
                     </span>
                     <span className="font-bold text-[var(--text-primary)]">
@@ -865,7 +866,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
                       {t('dashboard.salaryOtBillsPart')}
                     </span>
                     <span className="font-bold text-[var(--text-primary)]">
@@ -973,7 +974,7 @@ export const DashboardPage: React.FC = () => {
               {/* Clean right-aligned lines matching Card 1 badges */}
               <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[#7CE600]/16 text-[#3F6B00] dark:bg-[#B8FF35]/14 dark:text-[#B8FF35]">
+                  <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">

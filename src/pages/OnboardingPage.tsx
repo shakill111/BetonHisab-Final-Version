@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
@@ -46,6 +46,7 @@ import {
 import {
   DEFAULT_LEGAL_WAGE_SCHEDULE_ID,
 } from '../utils/wageScheduleResolver';
+import { getAppBadgeClass, getScheduleBadgeTone } from '../utils/badgeStyles';
 
 export const OnboardingPage: React.FC = () => {
   const { t } = useTranslation();
@@ -953,15 +954,24 @@ export const OnboardingPage: React.FC = () => {
                       {t('profile.wageSchedule')}
                     </label>
                     <span
-                      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                        activeCategoryScheduleMeta.isLegallyEffective
-                          ? 'border-[#75E900]/45 bg-[#B8FF35]/14 text-[#3B8F00] dark:text-[#B8FF35]'
-                          : 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                      }`}
+                      className={getAppBadgeClass(
+                        getScheduleBadgeTone(activeCategoryScheduleMeta),
+                        'gap-1.5 text-left'
+                      )}
                     >
-                      {language === 'bn'
-                        ? activeCategoryScheduleMeta.statusLabelBn
-                        : activeCategoryScheduleMeta.statusLabelEn}
+                      {activeCategoryScheduleMeta.isLegallyEffective ? (
+                        <ShieldCheck className="h-3 w-3 shrink-0 stroke-[2.4]" aria-hidden="true" />
+                      ) : (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-current opacity-85 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {language === 'bn'
+                          ? activeCategoryScheduleMeta.statusLabelBn
+                          : activeCategoryScheduleMeta.statusLabelEn}
+                      </span>
                     </span>
                   </div>
                   <ModernSelect

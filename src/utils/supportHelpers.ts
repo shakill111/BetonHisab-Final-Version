@@ -5,6 +5,7 @@ import type {
   SupportTicketStatus,
 } from '../types/admin';
 import type { PublicMaintenanceConfig } from '../services/platformConfigService';
+import { APP_BADGE_TONES } from './badgeStyles';
 
 export const VALID_SUPPORT_CATEGORIES: SupportTicketCategory[] = [
   'support',
@@ -126,37 +127,37 @@ export function getTicketStatusMeta(
     case 'new':
       return {
         label: isBn ? 'নতুন' : 'New',
-        badgeClass: 'border-[#3B82F6]/35 bg-[#3B82F6]/12 text-[#1D4ED8] dark:text-[#60A5FA]',
+        badgeClass: `${APP_BADGE_TONES.info} shadow-[0_1px_2px_rgba(9,13,10,0.12)]`,
       };
     case 'open':
       return {
         label: isBn ? 'খোলা' : 'Open',
-        badgeClass: 'border-[#FF8A24]/40 bg-[#FF8A24]/14 text-[#A64700] dark:text-[#FF9E44]',
+        badgeClass: `${APP_BADGE_TONES.caution} shadow-[0_1px_2px_rgba(9,13,10,0.12)]`,
       };
     case 'in_progress':
       return {
         label: isBn ? 'কাজ চলছে' : 'In Progress',
-        badgeClass: 'border-[#E5A000]/45 bg-[#E5A000]/14 text-[#9A6700] dark:text-[#FBBF24]',
+        badgeClass: `${APP_BADGE_TONES.warning} shadow-[0_1px_2px_rgba(9,13,10,0.12)]`,
       };
     case 'waiting':
       return {
         label: isBn ? 'অপেক্ষমাণ' : 'Waiting',
-        badgeClass: 'border-[#8B5CF6]/40 bg-[#8B5CF6]/12 text-[#6D28D9] dark:text-[#C4B5FD]',
+        badgeClass: `${APP_BADGE_TONES.accent} shadow-[0_1px_2px_rgba(9,13,10,0.12)]`,
       };
     case 'resolved':
       return {
         label: isBn ? 'সমাধান হয়েছে' : 'Resolved',
-        badgeClass: 'border-[#75E900]/45 bg-[#75E900]/15 text-[#2E7D00] dark:text-[#B8FF35]',
+        badgeClass: `${APP_BADGE_TONES.success} shadow-[0_1px_2px_rgba(9,13,10,0.12)]`,
       };
     case 'closed':
       return {
         label: isBn ? 'বন্ধ' : 'Closed',
-        badgeClass: 'border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-muted)]',
+        badgeClass: APP_BADGE_TONES.neutral,
       };
     default:
       return {
         label: status,
-        badgeClass: 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]',
+        badgeClass: APP_BADGE_TONES.neutral,
       };
   }
 }

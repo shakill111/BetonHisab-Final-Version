@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { APP_BADGE_COMPACT_BASE, APP_BADGE_TONES } from '../utils/badgeStyles';
 import {
   AlertTriangle,
   Calculator,
@@ -889,7 +890,7 @@ export const CalculatorPage: React.FC = () => {
                       <span className="flex items-center gap-1 text-xs font-semibold text-accent-neon tabular-nums">
                         <span>{formatCurrencyBDT(snackRate, language)}</span>
                         {dailySummary.isAutoSnack && (
-                          <span className="px-1 py-[1px] rounded-chip bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[9.5px] font-bold leading-none uppercase">
+                          <span className={`${APP_BADGE_COMPACT_BASE} text-[9.5px] uppercase ${APP_BADGE_TONES.verified}`}>
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
@@ -937,7 +938,7 @@ export const CalculatorPage: React.FC = () => {
                       <span className="flex items-center gap-1 text-xs font-semibold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
                         <span>{formatCurrencyBDT(nightRate, language)}</span>
                         {dailySummary.isAutoNight && (
-                          <span className="px-1 py-[1px] rounded-chip bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[9.5px] font-bold leading-none uppercase">
+                          <span className={`${APP_BADGE_COMPACT_BASE} text-[9.5px] uppercase ${APP_BADGE_TONES.caution}`}>
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}

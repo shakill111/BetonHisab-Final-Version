@@ -12,6 +12,7 @@ import {
   isSafeImageUrl,
   isValidPhotoFileType,
 } from '../utils/profileValidation';
+import { APP_BADGE_ON_DARK_TONES } from '../utils/badgeStyles';
 
 interface DigitalIdCardProps {
   profile: WorkerProfile;
@@ -212,17 +213,17 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       {/* Top Row: Verified / Demo Badge & Share ID */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         {isDemo ? (
-          <div className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/55 bg-[#FF8A24]/20 px-2.5 py-1 text-[11px] font-bold text-[#FFB36B]">
+          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.caution}`}>
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('demo.idBadge')}</span>
           </div>
         ) : isEmployeeCategory ? (
-          <div className="inline-flex items-center gap-1.5 rounded-control border border-[#D97706]/55 bg-[#D97706]/20 px-2.5 py-1 text-[11px] font-bold text-[#FCD34D]">
+          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.warning}`}>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('profile.employeeBadgeUnverified')}</span>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-control border border-[#B8FF35]/35 bg-[#B8FF35]/14 px-2.5 py-1 text-[11px] font-bold text-[#B8FF35]">
+          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('profile.verifiedWorker')}</span>
           </div>
@@ -280,7 +281,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
               {profile.full_name || 'RMG Worker'}
             </h2>
             {profile.blood_group && (
-              <span className="inline-flex items-center gap-1 rounded-control border border-[#FF4545]/45 bg-[#FF4545]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#FF9B9B] shrink-0">
+              <span className={`inline-flex items-center gap-1 rounded-chip border px-1.5 py-[2px] text-[10px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.danger}`}>
                 <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
                 <span>{profile.blood_group}</span>
               </span>

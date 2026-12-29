@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
 import {
+  APP_BADGE_COMPACT_BASE,
+  APP_BADGE_TONES,
+  getAppBadgeClass,
+} from '../utils/badgeStyles';
+import {
   AlertTriangle,
   ArrowLeft,
   ArrowLeftRight,
@@ -1225,7 +1230,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                       {step === 1 ? t('dailyLog.step1Badge') : t('dailyLog.step2Badge')}
                     </span>
                     {isWeeklyOff && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/14 text-[#0369A1] dark:text-[#38BDF8] border border-[#38BDF8]/25 text-[10px] font-bold">
+                      <span className={getAppBadgeClass('info')}>
                         {t('fridayDuty.weeklyOffBadge')}
                       </span>
                     )}
@@ -1466,7 +1471,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                         {t('fridayDuty.weeklyOffEntryTitle')}
                                       </span>
                                       {isWeeklyOff && (
-                                        <span className="px-2 py-0.5 rounded-full bg-[#090D0A] dark:bg-[#B8FF35]/20 border border-[#B8FF35]/35 dark:border-[#B8FF35]/40 text-[#B8FF35] text-[10px] font-bold leading-tight">
+                                        <span className={getAppBadgeClass('verified')}>
                                           {t('fridayDuty.weeklyOffEntryActiveBadge')}
                                         </span>
                                       )}
@@ -1476,7 +1481,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                         {t('fridayDuty.weeklyOffEntryDescActive')}
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1.5 rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/14 px-2 py-0.5 text-[11px] font-bold text-[#B84E00] dark:text-[#FFA754] leading-tight">
+                                      <span className={getAppBadgeClass('caution', 'text-[10.5px] gap-1.5')}>
                                         <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                                         <span>{t('fridayDuty.weeklyOffEntryDisabledHint')}</span>
                                       </span>
@@ -2108,7 +2113,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         {isAutoSnackActive && (
-                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#090D0A] dark:bg-[#B8FF35]/20 text-[#B8FF35] text-[10px] font-bold leading-none shrink-0">
+                                          <span className={`${APP_BADGE_COMPACT_BASE} text-[10px] shrink-0 ${APP_BADGE_TONES.verified}`}>
                                             {t('dailyLog.autoBadge')}
                                           </span>
                                         )}
@@ -2155,7 +2160,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           })}
                                         </p>
                                         {isAutoNightActive && (
-                                          <span className="px-1.5 py-0.5 rounded-chip bg-[#FF8A24]/20 text-[#C85A00] dark:text-[#FF9E44] text-[10px] font-bold leading-none shrink-0">
+                                          <span className={`${APP_BADGE_COMPACT_BASE} text-[10px] shrink-0 ${APP_BADGE_TONES.caution}`}>
                                             {t('dailyLog.autoBadge')}
                                           </span>
                                         )}

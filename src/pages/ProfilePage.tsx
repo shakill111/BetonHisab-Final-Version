@@ -118,6 +118,11 @@ import {
   resolveCompensationForDate,
   resolveJobEditCompensationDefaults,
 } from '../utils/workplaceSettingsResolver';
+import {
+  APP_BADGE_TONES,
+  getAppBadgeClass,
+  getScheduleBadgeTone,
+} from '../utils/badgeStyles';
 
 
 
@@ -1953,14 +1958,25 @@ export const ProfilePage: React.FC = () => {
                   </span>
                   {(isDraftWageScheduleId(activeScheduleId) ||
                     activeCategoryScheduleMeta.isUnverified) && (
-                    <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 align-middle">
-                      {activeCategoryScheduleMeta.isUnverified
-                        ? language === 'bn'
-                          ? 'অযাচাইকৃত'
-                          : 'Unverified'
-                        : language === 'bn'
-                          ? 'খসড়া প্রস্তাব'
-                          : 'Draft Proposal'}
+                    <span
+                      className={getAppBadgeClass(
+                        activeCategoryScheduleMeta.isUnverified ? 'caution' : 'warning',
+                        'ml-1.5 align-middle'
+                      )}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-current opacity-85 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {activeCategoryScheduleMeta.isUnverified
+                          ? language === 'bn'
+                            ? 'অযাচাইকৃত'
+                            : 'Unverified'
+                          : language === 'bn'
+                            ? 'খসড়া প্রস্তাব'
+                            : 'Draft Proposal'}
+                      </span>
                     </span>
                   )}
                 </dd>
@@ -1990,7 +2006,7 @@ export const ProfilePage: React.FC = () => {
                 <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
                   {formatCurrencyBDT(displayBaseSalary, language)}
                   {profileGradeIsUnverifiedContract && (
-                    <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 align-middle">
+                    <span className={getAppBadgeClass('caution', 'ml-1.5 align-middle')}>
                       {t('profile.contractCompensationBadge')}
                     </span>
                   )}
@@ -2796,13 +2812,10 @@ export const ProfilePage: React.FC = () => {
                 {t('profile.wageSchedule')}
               </label>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-chip border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.25] text-left shadow-[0_1px_2px_rgba(9,13,10,0.14)] ${
-                  formCategoryScheduleMeta.isLegallyEffective
-                    ? 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
-                    : formCategoryScheduleMeta.isUnverified
-                      ? 'border-[#9A3412] bg-[#C2410C] text-white dark:border-[#FF8A24] dark:bg-[#FF8A24] dark:text-[#090D0A]'
-                      : 'border-[#D97706] bg-[#F59E0B] text-[#090D0A] dark:border-[#FBBF24] dark:bg-[#F59E0B] dark:text-[#090D0A]'
-                }`}
+                className={getAppBadgeClass(
+                  getScheduleBadgeTone(formCategoryScheduleMeta),
+                  'gap-1.5 text-left'
+                )}
               >
                 {formCategoryScheduleMeta.isLegallyEffective ? (
                   <ShieldCheck className="h-3 w-3 shrink-0 stroke-[2.4]" aria-hidden="true" />
@@ -3474,7 +3487,9 @@ export const ProfilePage: React.FC = () => {
                             : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
                         </span>
                         {recommendNextMonth && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#0B0D0E] text-[#B8FF35] border border-[#B8FF35]/35 dark:bg-[#B8FF35] dark:text-[#0B0D0E] dark:border-transparent px-2 py-0.5 text-[10px] font-bold tracking-tight leading-none shrink-0">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-chip border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.12)] ${APP_BADGE_TONES.verified}`}
+                          >
                             <span
                               className="h-1.5 w-1.5 rounded-full bg-[#39FF14] dark:bg-[#0B0D0E]"
                               aria-hidden="true"
@@ -3531,7 +3546,7 @@ export const ProfilePage: React.FC = () => {
                             : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
                         </span>
                         {isCurMonthLockedUI && (
-                          <span className="inline-flex items-center rounded-full border border-[#FF4545]/35 bg-[#FF4545]/10 px-2 py-0.5 text-[10px] font-bold leading-none text-[#C81E1E] dark:text-[#FF7B7B] shrink-0">
+                          <span className={getAppBadgeClass('danger', 'shrink-0')}>
                             {language === 'bn' ? 'লক করা' : 'Locked'}
                           </span>
                         )}

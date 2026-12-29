@@ -34,6 +34,7 @@ import {
   getNextMonthStartIso,
   hasExplicitCompensationSnapshot,
 } from '../utils/workplaceSettingsResolver';
+import { APP_BADGE_TONES, getAppBadgeClass } from '../utils/badgeStyles';
 
 function provenanceLabel(prov: ConfigProvenance, bn: boolean): string {
   switch (prov) {
@@ -52,14 +53,14 @@ function provenanceLabel(prov: ConfigProvenance, bn: boolean): string {
 function provenanceBadgeClass(prov: ConfigProvenance): string {
   switch (prov) {
     case 'verified_source':
-      return 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]';
+      return APP_BADGE_TONES.success;
     case 'user_entered':
-      return 'border-[#0EA5E9]/40 bg-[#0EA5E9]/12 text-[#0369A1] dark:text-[#7DD3FC]';
+      return APP_BADGE_TONES.info;
     case 'system_default':
-      return 'border-[var(--border-strong)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]';
+      return APP_BADGE_TONES.neutral;
     case 'unverified':
     default:
-      return 'border-[#D97706]/40 bg-[#D97706]/12 text-[#92400E] dark:text-[#FCD34D]';
+      return APP_BADGE_TONES.caution;
   }
 }
 
@@ -458,13 +459,13 @@ export const WorkplaceSettingsSection: React.FC = () => {
             {bn ? 'জন্মতারিখ (অর্জিত ছুটির ধারা ১১৭)' : 'Date of Birth (Sec. 117 Earned Leave)'}
           </p>
           <span
-            className={`inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-[10px] font-bold ${
+            className={getAppBadgeClass(
               ageCheck.classification === 'adult'
-                ? 'border-[#059669]/40 bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7]'
+                ? 'success'
                 : ageCheck.classification === 'adolescent'
-                  ? 'border-[#0EA5E9]/40 bg-[#0EA5E9]/12 text-[#0369A1] dark:text-[#7DD3FC]'
-                  : 'border-[#D97706]/40 bg-[#D97706]/12 text-[#92400E] dark:text-[#FCD34D]'
-            }`}
+                  ? 'info'
+                  : 'caution'
+            )}
           >
             {ageCheck.classification === 'adult'
               ? bn
@@ -510,7 +511,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'শিফট ও বিরতি' : 'Shift & Break'}
             </span>
             <span
-              className={`rounded border px-1.5 py-[1px] text-[9px] font-bold ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-chip border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.shiftProvenance
               )}`}
             >
@@ -536,7 +537,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'নাস্তা / নাইট বিল' : 'Snack / Night'}
             </span>
             <span
-              className={`rounded border px-1.5 py-[1px] text-[9px] font-bold ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-chip border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.snackBillProvenance
               )}`}
             >
