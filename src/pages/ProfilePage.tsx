@@ -3435,25 +3435,28 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveFrom(nextMonthStartUI);
                       setConfirmCurrentMonthRecalc(false);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 ${
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 ${
                       isNextSelected
-                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        isNextSelected
-                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
-                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
+                    {isNextSelected ? (
+                      <span
+                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
+                        aria-hidden="true"
+                      >
+                        <Check className="h-3 w-3 stroke-[3]" />
+                      </span>
+                    ) : (
+                      <span
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/65"
+                        aria-hidden="true"
+                      />
+                    )}
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                        <span className={`text-[12.5px] leading-snug ${isNextSelected ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'}`}>
                           {language === 'bn'
                             ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
                             : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
@@ -3489,25 +3492,28 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveScope('current_month');
                       setCompEffectiveFrom(curMonthStartUI);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
                       isCurrentSelected
-                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        isCurrentSelected
-                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
-                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
+                    {isCurrentSelected ? (
+                      <span
+                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
+                        aria-hidden="true"
+                      >
+                        <Check className="h-3 w-3 stroke-[3]" />
+                      </span>
+                    ) : (
+                      <span
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/65"
+                        aria-hidden="true"
+                      />
+                    )}
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                        <span className={`text-[12.5px] leading-snug ${isCurrentSelected ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'}`}>
                           {language === 'bn'
                             ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
                             : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
