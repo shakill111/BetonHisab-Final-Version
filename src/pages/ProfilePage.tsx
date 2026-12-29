@@ -110,6 +110,8 @@ import {
   type WebPushState,
 } from '../utils/webPushManager';
 import {
+  getMonthStartIso,
+  getNextMonthStartIso,
   hasExplicitCompensationSnapshot,
   resolveCompensationForDate,
 } from '../utils/workplaceSettingsResolver';
@@ -288,7 +290,12 @@ export const ProfilePage: React.FC = () => {
   const [festivalBonus, setFestivalBonus] = useState(
     profile.festival_bonus > 0 ? String(profile.festival_bonus) : ''
   );
-  const [compEffectiveFrom, setCompEffectiveFrom] = useState<string>(() => getTodayIsoDate());
+  const [compEffectiveScope, setCompEffectiveScope] = useState<'current_month' | 'next_month' | 'custom'>('next_month');
+  const [confirmCurrentMonthRecalc, setConfirmCurrentMonthRecalc] = useState(false);
+  const [compEffectiveFrom, setCompEffectiveFrom] = useState<string>(() =>
+    getNextMonthStartIso(getTodayIsoDate())
+  );
+  const [showCustomEffectiveDate, setShowCustomEffectiveDate] = useState(false);
   const [personalErrors, setPersonalErrors] = useState<PersonalProfileValidationErrors>({});
   const [jobErrors, setJobErrors] = useState<JobProfileValidationErrors>({});
   const [categorySwitchedNotice, setCategorySwitchedNotice] = useState<
@@ -534,14 +541,23 @@ export const ProfilePage: React.FC = () => {
     setAttendanceBonus(String(profile.attendance_bonus));
     setFestivalBonus(profile.festival_bonus > 0 ? String(profile.festival_bonus) : '');
     const todayIso = getTodayIsoDate();
-    const hasTodayOt = overtime.some((o) => o.date === todayIso);
-    if (hasTodayOt) {
-      const tomorrow = new Date(`${todayIso}T00:00:00Z`);
-      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-      setCompEffectiveFrom(tomorrow.toISOString().slice(0, 10));
+    const curMonthYear = todayIso.slice(0, 7);
+    const activeUid = user?.id ?? profile.id;
+    const hasCurMonthOt = overtime.some(
+      (o) => (!o.user_id || o.user_id === activeUid) && o.date.startsWith(`${curMonthYear}-`)
+    );
+    const isCurMonthLocked = paySlips.some(
+      (s) => s.locked && s.month_year === curMonthYear && (!s.user_id || s.user_id === activeUid)
+    );
+    if (isCurMonthLocked || hasCurMonthOt) {
+      setCompEffectiveScope('next_month');
+      setCompEffectiveFrom(getNextMonthStartIso(todayIso));
     } else {
-      setCompEffectiveFrom(todayIso);
+      setCompEffectiveScope('current_month');
+      setCompEffectiveFrom(getMonthStartIso(todayIso));
     }
+    setConfirmCurrentMonthRecalc(false);
+    setShowCustomEffectiveDate(false);
     setJobErrors({});
     setCategorySwitchedNotice('none');
     setJobEditOpen(true);
@@ -871,10 +887,53 @@ export const ProfilePage: React.FC = () => {
       }
 
       const todayIsoForSave = getTodayIsoDate();
+      const curMonthYearForSave = todayIsoForSave.slice(0, 7);
+      const activeUidForSave = user?.id ?? profile.id;
+      const curMonthOtCountForSave = overtime.filter(
+        (o) =>
+          (!o.user_id || o.user_id === activeUidForSave) &&
+          o.date.startsWith(`${curMonthYearForSave}-`)
+      ).length;
+      const isCurMonthLockedForSave = paySlips.some(
+        (s) =>
+          s.locked &&
+          s.month_year === curMonthYearForSave &&
+          (!s.user_id || s.user_id === activeUidForSave)
+      );
       const effectiveFromToUse =
-        /^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim())
-          ? compEffectiveFrom.trim()
-          : todayIsoForSave;
+        compEffectiveScope === 'next_month'
+          ? getNextMonthStartIso(todayIsoForSave)
+          : compEffectiveScope === 'current_month'
+            ? getMonthStartIso(todayIsoForSave)
+            : /^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim())
+              ? compEffectiveFrom.trim()
+              : getNextMonthStartIso(todayIsoForSave);
+
+      if (hasPendingCompChange && compEffectiveScope === 'current_month') {
+        if (isCurMonthLockedForSave) {
+          toast.error(
+            language === 'bn'
+              ? 'বর্তমান মাসের পে-স্লিপ লক করা আছে। অনুগ্রহ করে আগামী মাস নির্বাচন করুন।'
+              : 'Current month pay slip is locked. Please choose Next Month.'
+          );
+          return;
+        }
+        if (curMonthOtCountForSave > 0 && !confirmCurrentMonthRecalc) {
+          toast.error(
+            language === 'bn'
+              ? `এই মাসের ${formatNumberLocalized(curMonthOtCountForSave, language)}টি ওটি এন্ট্রি নতুন রেটে আপডেট করতে নিচের নিশ্চিতকরণ বক্সে টিক দিন, অথবা আগামী মাস নির্বাচন করুন।`
+              : `Check the confirmation box to recalculate this month's ${curMonthOtCountForSave} OT record(s), or choose Next Month.`
+          );
+          return;
+        }
+      }
+
+      const shouldRecalcCurrentMonth =
+        hasPendingCompChange &&
+        compEffectiveScope === 'current_month' &&
+        !isCurMonthLockedForSave &&
+        (curMonthOtCountForSave === 0 || confirmCurrentMonthRecalc);
+
       const result = await updateProfile(
         {
           worker_id: sanitized.worker_id || profile.worker_id,
@@ -901,7 +960,12 @@ export const ProfilePage: React.FC = () => {
               ? sanitized.festival_bonus
               : profile.festival_bonus,
         },
-        hasPendingCompChange ? { effectiveFrom: effectiveFromToUse } : undefined
+        hasPendingCompChange
+          ? {
+              effectiveFrom: effectiveFromToUse,
+              ...(shouldRecalcCurrentMonth ? { recalculateUnlockedMonth: true } : {}),
+            }
+          : undefined
       );
 
       if (result.status === 'superseded' || result.status === 'session_changed') {
@@ -927,8 +991,20 @@ export const ProfilePage: React.FC = () => {
       if (hasPendingCompChange && effectiveFromToUse > todayIsoForSave) {
         toast.success(
           language === 'bn'
-            ? `নতুন বেতন/রেট ${formatDateLocalized(effectiveFromToUse, language)} থেকে কার্যকর হবে। আজকের এবং আগের সব হিসাব অপরিবর্তিত থাকবে।`
-            : `New salary/rates scheduled from ${formatDateLocalized(effectiveFromToUse, language)}. Today's and past records stay unchanged.`
+            ? `নতুন বেতন/রেট ${formatDateLocalized(effectiveFromToUse, language)} (আগামী মাস) থেকে কার্যকর হবে। বর্তমান ও আগের সব হিসাব অপরিবর্তিত থাকবে।`
+            : `New salary/rates will apply from ${formatDateLocalized(effectiveFromToUse, language)} (Next Month). Current and past records remain unchanged.`
+        );
+      } else if (shouldRecalcCurrentMonth && curMonthOtCountForSave > 0) {
+        toast.success(
+          language === 'bn'
+            ? `বর্তমান মাসের (${formatDateLocalized(effectiveFromToUse, language)} থেকে) নতুন বেতন/রেট কার্যকর হয়েছে এবং এই মাসের ${formatNumberLocalized(curMonthOtCountForSave, language)}টি ওটি এন্ট্রি আপডেট হয়েছে। আগের সব মাস অপরিবর্তিত আছে।`
+            : `New rates applied from ${formatDateLocalized(effectiveFromToUse, language)} and ${curMonthOtCountForSave} OT record(s) in this month were updated. All earlier months remain unchanged.`
+        );
+      } else if (shouldRecalcCurrentMonth) {
+        toast.success(
+          language === 'bn'
+            ? `বর্তমান মাসের (${formatDateLocalized(effectiveFromToUse, language)} থেকে) নতুন বেতন/রেট কার্যকর হয়েছে। আগের সব মাস অপরিবর্তিত আছে।`
+            : `New rates applied for the full current month from ${formatDateLocalized(effectiveFromToUse, language)}. All earlier months remain unchanged.`
         );
       } else {
         toast.success(t('profile.savedToast'));
@@ -2993,35 +3069,173 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {hasPendingCompChange && (
-            <div className="rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/10 px-3.5 py-3 space-y-1.5">
-              <label
-                htmlFor="edit-comp-effective-from"
-                className="block text-xs font-bold text-[var(--text-primary)]"
-              >
-                {language === 'bn'
-                  ? 'নতুন বেতন/রেট কার্যকর তারিখ'
-                  : 'Effective Date for New Salary / Rates'}
-              </label>
-              <input
-                id="edit-comp-effective-from"
-                type="date"
-                required
-                value={compEffectiveFrom}
-                onChange={(e) => setCompEffectiveFrom(e.target.value)}
-                className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
-              />
-              <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
-                {compEffectiveFrom > getTodayIsoDate()
-                  ? language === 'bn'
-                    ? 'ভবিষ্যতের তারিখ নির্বাচিত: আজকের এবং আগের সব এন্ট্রিতে পুরোনো রেট অপরিবর্তিত থাকবে; এই তারিখ থেকে নতুন রেট চালু হবে।'
-                    : 'Future date selected: today and earlier entries keep the old rate; new rates apply from this date onward.'
-                  : language === 'bn'
-                    ? 'এই তারিখের আগের সব এন্ট্রিতে পুরোনো বেতন/রেট স্থায়ীভাবে অপরিবর্তিত থাকবে। আজকে ওটি সেভ করা থাকলে আগামীকালের তারিখ নির্বাচন করুন।'
-                    : 'All records before this date keep the old salary/rates permanently. If OT is already saved today, pick tomorrow.'}
-              </p>
-            </div>
-          )}
+          {hasPendingCompChange && (() => {
+            const todayIsoUI = getTodayIsoDate();
+            const curMonthYearUI = todayIsoUI.slice(0, 7);
+            const curMonthStartUI = getMonthStartIso(todayIsoUI);
+            const nextMonthStartUI = getNextMonthStartIso(todayIsoUI);
+            const activeUidUI = user?.id ?? profile.id;
+            const curMonthOtCountUI = overtime.filter(
+              (o) =>
+                (!o.user_id || o.user_id === activeUidUI) &&
+                o.date.startsWith(`${curMonthYearUI}-`)
+            ).length;
+            const isCurMonthLockedUI = paySlips.some(
+              (s) =>
+                s.locked &&
+                s.month_year === curMonthYearUI &&
+                (!s.user_id || s.user_id === activeUidUI)
+            );
+            const recommendNextMonth = isCurMonthLockedUI || curMonthOtCountUI > 0;
+            return (
+              <div className="rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/8 px-3.5 py-3 space-y-2.5">
+                <div>
+                  <p className="text-xs font-bold text-[var(--text-primary)]">
+                    {language === 'bn'
+                      ? 'নতুন বেতন, OT ও ভাতা কোন মাস থেকে কার্যকর হবে?'
+                      : 'Which month should new salary, OT & allowances start from?'}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                    {language === 'bn'
+                      ? 'ভাঙা মাসের ঝামেলা এড়াতে বেতন, OT, নাস্তা, নাইট ও বোনাস একসাথে পুরো মাসের শুরু থেকে কার্যকর হবে।'
+                      : 'To avoid mid-month splits, salary, OT, snack, night, and bonuses apply together from the 1st of a month.'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  {/* Option 1: Next Month (Safest / Default when current month has OT or is locked) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompEffectiveScope('next_month');
+                      setCompEffectiveFrom(nextMonthStartUI);
+                      setConfirmCurrentMonthRecalc(false);
+                    }}
+                    className={`w-full text-left rounded-control border px-3 py-2.5 transition-colors ${
+                      compEffectiveScope === 'next_month'
+                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-1)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        {language === 'bn'
+                          ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
+                          : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
+                      </span>
+                      {recommendNextMonth && (
+                        <span className="rounded border border-[#75E900]/60 dark:border-[#B8FF35]/40 bg-[#B8FF35]/22 px-1.5 py-0.5 text-[9.5px] font-bold text-[#090D0A] dark:text-[#B8FF35] shrink-0">
+                          {language === 'bn' ? 'প্রস্তাবিত' : 'Recommended'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                      {language === 'bn'
+                        ? 'বর্তমান ও আগের সব মাসের হিসাব অপরিবর্তিত থাকবে; নতুন রেট আগামী মাসের ১ তারিখ থেকে চালু হবে।'
+                        : 'Current and earlier months stay completely untouched; new rates begin on the 1st of next month.'}
+                    </p>
+                  </button>
+
+                  {/* Option 2: Current Month (Full month from 1st) */}
+                  <button
+                    type="button"
+                    disabled={isCurMonthLockedUI}
+                    onClick={() => {
+                      setCompEffectiveScope('current_month');
+                      setCompEffectiveFrom(curMonthStartUI);
+                    }}
+                    className={`w-full text-left rounded-control border px-3 py-2.5 transition-colors disabled:opacity-55 disabled:cursor-not-allowed ${
+                      compEffectiveScope === 'current_month'
+                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-1)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        {language === 'bn'
+                          ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
+                          : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
+                      </span>
+                      {isCurMonthLockedUI && (
+                        <span className="rounded border border-[#FF4545]/40 bg-[#FF4545]/12 px-1.5 py-0.5 text-[9.5px] font-bold text-[#C81E1E] dark:text-[#FF7B7B] shrink-0">
+                          {language === 'bn' ? 'লক করা' : 'Locked'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                      {isCurMonthLockedUI
+                        ? language === 'bn'
+                          ? 'এই মাসের পে-স্লিপ লক করা থাকায় বর্তমান মাসে পরিবর্তন করা যাবে না।'
+                          : 'This month’s pay slip is locked; select Next Month instead.'
+                        : curMonthOtCountUI > 0
+                          ? language === 'bn'
+                            ? `এই মাসের ${formatNumberLocalized(curMonthOtCountUI, language)}টি ওটি এন্ট্রিও নতুন রেটে আপডেট হবে। আগের কোনো মাস পরিবর্তন হবে না।`
+                            : `All ${curMonthOtCountUI} saved OT record(s) in this month will update to the new rates. Earlier months stay untouched.`
+                          : language === 'bn'
+                            ? 'এই মাসের ১ তারিখ থেকে নতুন রেট কার্যকর হবে। আগের কোনো মাস পরিবর্তন হবে না।'
+                            : 'Applies to the full current month from the 1st. Earlier months stay untouched.'}
+                    </p>
+                  </button>
+                </div>
+
+                {compEffectiveScope === 'current_month' && !isCurMonthLockedUI && curMonthOtCountUI > 0 && (
+                  <label className="flex items-start gap-2 rounded-control border border-[#D97706]/40 bg-[#D97706]/10 px-2.5 py-2 text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={confirmCurrentMonthRecalc}
+                      onChange={(e) => setConfirmCurrentMonthRecalc(e.target.checked)}
+                      className="mt-0.5 h-3.5 w-3.5 accent-[#75E900] shrink-0"
+                    />
+                    <span className="leading-snug">
+                      {language === 'bn'
+                        ? `হ্যাঁ, আমি এই মাসের ${formatNumberLocalized(curMonthOtCountUI, language)}টি ওটি এন্ট্রি নতুন রেটে আপডেট করতে চাই (আগের মাস অপরিবর্তিত থাকবে)।`
+                        : `Yes, update this month's ${curMonthOtCountUI} OT entry(ies) to the new rates (earlier months remain unchanged).`}
+                    </span>
+                  </label>
+                )}
+
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextOpen = !showCustomEffectiveDate;
+                      setShowCustomEffectiveDate(nextOpen);
+                      if (nextOpen) {
+                        setCompEffectiveScope('custom');
+                      } else {
+                        setCompEffectiveScope(recommendNextMonth ? 'next_month' : 'current_month');
+                        setCompEffectiveFrom(recommendNextMonth ? nextMonthStartUI : curMonthStartUI);
+                      }
+                    }}
+                    className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2"
+                  >
+                    {showCustomEffectiveDate
+                      ? language === 'bn'
+                        ? 'সাধারণ মাসভিত্তিক অপশনে ফিরে যান'
+                        : 'Back to full-month options'
+                      : language === 'bn'
+                        ? 'অন্য নির্দিষ্ট তারিখ নির্বাচন করুন (ঐচ্ছিক)'
+                        : 'Choose a custom date instead (optional)'}
+                  </button>
+                  {showCustomEffectiveDate && (
+                    <div className="mt-2">
+                      <input
+                        id="edit-comp-effective-from"
+                        type="date"
+                        required
+                        value={compEffectiveFrom}
+                        onChange={(e) => {
+                          setCompEffectiveScope('custom');
+                          setCompEffectiveFrom(e.target.value);
+                        }}
+                        className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           <p className="rounded-control bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
             {t('profile.historySnapshotPreservedNote')}

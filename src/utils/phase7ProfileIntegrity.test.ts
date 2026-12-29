@@ -445,7 +445,7 @@ describe('Phase 7 — Integration, historical snapshots & save reliability contr
     const appCtx = readSource('src/context/AppContext.tsx');
     assert.match(
       appCtx,
-      /updateProfile:\s*\(\s*patch: Partial<WorkerProfile>(?:,\s*options\?:\s*\{\s*effectiveFrom\?: string\s*\})?\s*\)\s*=>\s*Promise<ProfileSaveResult>/
+      /updateProfile:\s*\(\s*patch: Partial<WorkerProfile>(?:,\s*options\?:\s*\{[\s\S]*?effectiveFrom\?: string[\s\S]*?\})?\s*\)\s*=>\s*Promise<ProfileSaveResult>/
     );
     assert.match(appCtx, /profileWriteCoordinatorRef = useRef\(createProfileWriteCoordinator\(\)\)/);
     assert.match(appCtx, /profileWriteCoordinatorRef\.current\.enqueue\(/);

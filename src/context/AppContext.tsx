@@ -61,6 +61,7 @@ import {
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
   mergeCloudAndLocalWorkplaceVersions,
+  recalculateUnlockedMonthOvertimeSnapshots,
   resolveCompensationForDate,
   resolveWorkplaceSettingsForDate,
   saveUserDobToStorage,
@@ -586,7 +587,7 @@ interface AppContextValue {
   completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
   updateProfile: (
     patch: Partial<WorkerProfile>,
-    options?: { effectiveFrom?: string }
+    options?: { effectiveFrom?: string; recalculateUnlockedMonth?: boolean }
   ) => Promise<ProfileSaveResult>;
   upsertAttendanceAndOt: (params: {
     date: string;
@@ -2740,7 +2741,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateProfile = useCallback(
     async (
       patch: Partial<WorkerProfile>,
-      options?: { effectiveFrom?: string }
+      options?: { effectiveFrom?: string; recalculateUnlockedMonth?: boolean }
     ): Promise<ProfileSaveResult> => {
       const curState = stateRef.current;
       const prevProfile = curState.profile;
@@ -2928,6 +2929,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const scopedSlipsForComp = curState.paySlips.filter((s) =>
           matchesScopedUser(s.user_id, resolvedUid)
         );
+        const requestedTargetMonth = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom)
+          ? effectiveFrom.slice(0, 7)
+          : null;
+        const allowOverrideUnlockedMonth =
+          options?.recalculateUnlockedMonth &&
+          requestedTargetMonth &&
+          !scopedSlipsForComp.some((s) => s.locked && s.month_year === requestedTargetMonth)
+            ? requestedTargetMonth
+            : null;
         compResult = createCompensationVersionFromProfileChange({
           existing: prevVersionsSnapshot,
           userId: resolvedUid,
@@ -2940,6 +2950,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
           overtimeRecords: scopedOtForComp,
           paySlips: scopedSlipsForComp,
+          allowOverrideUnlockedMonth,
         });
         if (compResult.effectiveDateOverlapBlocked || compResult.protectedSameDayBlocked) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
@@ -3067,6 +3078,121 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     }
                     notifyNetworkFailure();
                   }
+                }
+              }
+            }
+          }
+        }
+        // If user explicitly chose to apply from the start of an unlocked month (YYYY-MM-01),
+        // recalculate ONLY that month's OT snapshot records with the new rates so the entire
+        // month stays consistent while all earlier months and locked PaySlips stay untouched.
+        if (
+          options?.recalculateUnlockedMonth &&
+          /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom) &&
+          !isFutureCompChange &&
+          compResult.createdVersion
+        ) {
+          const targetMonthYear = effectiveFrom.slice(0, 7);
+          const resolvedGradeForRecalc = nextGrade ?? prevGrade;
+          const nextHourlyOtRate =
+            compResult.createdVersion.compensation.hourly_ot_rate ??
+            resolveEffectiveHourlyOtRate({
+              basicWage: resolvedGradeForRecalc?.basic_wage ?? 0,
+              customOtRate: nextProfileSnapshot.custom_ot_rate,
+              dearnessAllowance: nextProfileSnapshot.dearness_allowance ?? 0,
+              isContractualUnverified: resolvedGradeForRecalc?.is_contractual_unverified,
+            });
+          const nextSnackRate =
+            compResult.createdVersion.allowances.snack_bill_amount ??
+            nextProfileSnapshot.snack_bill_rate ??
+            DEFAULT_SNACK_BILL_BDT;
+          const nextNightRate =
+            compResult.createdVersion.allowances.night_bill_amount ??
+            nextProfileSnapshot.night_bill_rate ??
+            DEFAULT_NIGHT_BILL_BDT;
+
+          const recalcRes = recalculateUnlockedMonthOvertimeSnapshots({
+            overtimeRecords: stateRef.current.overtime,
+            monthYear: targetMonthYear,
+            userId: resolvedUid,
+            hourlyOtRate: nextHourlyOtRate,
+            snackRate: nextSnackRate,
+            nightRate: nextNightRate,
+            compensationVersionId: compResult.createdVersion.id,
+            paySlips: stateRef.current.paySlips.filter((s) =>
+              matchesScopedUser(s.user_id, resolvedUid)
+            ),
+            calculationVersion: OVERTIME_CALCULATION_VERSION,
+          });
+
+          if (!recalcRes.blockedByLockedPaySlip && recalcRes.changedRecords.length > 0) {
+            setState((prev) => {
+              const nextState: PersistedState = {
+                ...prev,
+                overtime: recalcRes.updatedOvertime,
+              };
+              stateRef.current = nextState;
+              return nextState;
+            });
+
+            if (isSupabaseConfigured && supabase && isUuid(resolvedUid)) {
+              const otRowsFull = recalcRes.changedRecords.map((rec) => ({
+                user_id: resolvedUid,
+                date: rec.date,
+                hours: rec.hours,
+                snack_bill: rec.snack_bill,
+                night_bill: rec.night_bill,
+                calculated_amount: rec.calculated_amount,
+                duty_type: rec.duty_type ?? 'regular_ot',
+                overtime_entry_method: rec.overtime_entry_method ?? 'hours',
+                overtime_start_time: rec.overtime_start_time ?? null,
+                overtime_end_time: rec.overtime_end_time ?? null,
+                overtime_break_duration: rec.overtime_break_duration ?? 0,
+                applied_hourly_ot_rate: rec.applied_hourly_ot_rate ?? null,
+                applied_snack_rate: rec.applied_snack_rate ?? null,
+                applied_night_rate: rec.applied_night_rate ?? null,
+                pure_ot_amount: rec.pure_ot_amount ?? null,
+                snack_allowance_amount: rec.snack_allowance_amount ?? null,
+                night_allowance_amount: rec.night_allowance_amount ?? null,
+                compensation_version_id: rec.compensation_version_id ?? null,
+                rate_provenance: rec.rate_provenance ?? 'snapshot_verified',
+                calculation_version: rec.calculation_version ?? OVERTIME_CALCULATION_VERSION,
+              }));
+              const enqueueOtRows = () => {
+                for (const row of otRowsFull) {
+                  enqueueOfflineSyncOp({
+                    userId: resolvedUid,
+                    type: 'upsert_overtime',
+                    dedupeKey: `ot:${row.date}`,
+                    payload: row,
+                  });
+                }
+              };
+              const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+              if (isOffline) {
+                enqueueOtRows();
+              } else {
+                const { error: otErr } = await supabase
+                  .from('overtime')
+                  .upsert(otRowsFull, { onConflict: 'user_id,date' });
+                if (otErr && /column|schema cache/i.test(String(otErr.message ?? ''))) {
+                  const otRowsFallback = recalcRes.changedRecords.map((rec) => ({
+                    user_id: resolvedUid,
+                    date: rec.date,
+                    hours: rec.hours,
+                    snack_bill: rec.snack_bill,
+                    night_bill: rec.night_bill,
+                    calculated_amount: rec.calculated_amount,
+                  }));
+                  const fallbackRes = await supabase
+                    .from('overtime')
+                    .upsert(otRowsFallback, { onConflict: 'user_id,date' });
+                  if (fallbackRes.error && isLikelyNetworkError(fallbackRes.error)) {
+                    enqueueOtRows();
+                  }
+                } else if (otErr && isLikelyNetworkError(otErr)) {
+                  enqueueOtRows();
+                  notifyNetworkFailure();
                 }
               }
             }

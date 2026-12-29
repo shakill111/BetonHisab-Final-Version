@@ -1198,6 +1198,7 @@ export function createCompensationVersionFromProfileChange(params: {
   nowIso?: string;
   overtimeRecords?: OvertimeRecord[];
   paySlips?: PaySlip[];
+  allowOverrideUnlockedMonth?: string | null;
 }): {
   versions: WorkplaceSettingsVersion[];
   createdVersion: WorkplaceSettingsVersion | null;
@@ -1226,6 +1227,7 @@ export function createCompensationVersionFromProfileChange(params: {
     nowIso = new Date().toISOString(),
     overtimeRecords = [],
     paySlips = [],
+    allowOverrideUnlockedMonth = null,
   } = params;
 
   if (!isValidIso(effectiveFrom) || !hasCompensationProfileChanged(prevProfile, nextProfile)) {
@@ -1438,8 +1440,25 @@ export function createCompensationVersionFromProfileChange(params: {
     };
   }
 
+  const cleanOverrideMonth =
+    allowOverrideUnlockedMonth &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(allowOverrideUnlockedMonth) &&
+    effectiveFrom === `${allowOverrideUnlockedMonth}-01` &&
+    !paySlips.some((s) => s.locked && s.month_year === allowOverrideUnlockedMonth)
+      ? allowOverrideUnlockedMonth
+      : null;
+
+  const canOverrideSameDayForUnlockedMonth = (v: WorkplaceSettingsVersion): boolean => {
+    if (!cleanOverrideMonth) return false;
+    if (v.effective_from !== `${cleanOverrideMonth}-01`) return false;
+    if (getLockedPaySlipOverlap(v, paySlips).overlaps) return false;
+    const refs = overtimeRecords.filter((o) => o.compensation_version_id === v.id);
+    return refs.every((o) => o.date.startsWith(`${cleanOverrideMonth}-`));
+  };
+
   // Never overwrite a same-day version that is already referenced by OT or overlaps a locked PaySlip
-  if (sameDayExisting && isProtected(sameDayExisting)) {
+  // (unless explicitly overriding the current unlocked month start where all refs stay inside that month).
+  if (sameDayExisting && isProtected(sameDayExisting) && !canOverrideSameDayForUnlockedMonth(sameDayExisting)) {
     protectedSameDayBlocked = true;
     skippedProtectedVersionId = sameDayExisting.id;
     const closedVersions = collectClosedVersions(prevById, working, baselineVersion?.id ?? null);
@@ -1456,7 +1475,13 @@ export function createCompensationVersionFromProfileChange(params: {
     };
   }
 
-  // Validate any earlier open-ended version that upsertWorkplaceSettingsVersion would auto-close
+  // Validate any earlier open-ended version that upsertWorkplaceSettingsVersion would auto-close.
+  // When explicitly recalculating the current unlocked month from YYYY-MM-01, OT records inside
+  // that target month will be re-snapshotted onto the new version immediately after, so only
+  // OT records outside that month guard closing the previous version at the prior month end.
+  const overtimeForCloseCheck = cleanOverrideMonth
+    ? overtimeRecords.filter((o) => !o.date.startsWith(`${cleanOverrideMonth}-`))
+    : overtimeRecords;
   const candidateNextVersions = upsertWorkplaceSettingsVersion(working, candidate);
   const autoClosed = collectClosedVersions(prevById, candidateNextVersions, nextVersionId).filter(
     (cv) => cv.id !== baselineVersion?.id
@@ -1467,7 +1492,7 @@ export function createCompensationVersionFromProfileChange(params: {
     const closeCheck = canModifyCompensationVersion({
       existingVersion: orig,
       nextVersion: cv,
-      overtimeRecords,
+      overtimeRecords: overtimeForCloseCheck,
       paySlips,
     });
     if (!closeCheck.canModify) {
@@ -2012,4 +2037,113 @@ export function mergeCloudAndLocalWorkplaceVersions(params: {
   return Array.from(mergedMap.values()).sort((a, b) =>
     compareIsoDates(a.effective_from, b.effective_from)
   );
+}
+
+/**
+ * Returns YYYY-MM-01 for any valid ISO date (YYYY-MM-DD) or month string (YYYY-MM).
+ */
+export function getMonthStartIso(dateOrMonth: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])/.exec((dateOrMonth ?? '').trim());
+  if (!match) return dateOrMonth;
+  return `${match[1]}-${match[2]}-01`;
+}
+
+/**
+ * Returns the 1st day of the following month (YYYY-MM-01), rolling over December to January.
+ */
+export function getNextMonthStartIso(dateOrMonth: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])/.exec((dateOrMonth ?? '').trim());
+  if (!match) return dateOrMonth;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month === 12) return `${year + 1}-01-01`;
+  return `${year}-${String(month + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * Safely recalculates overtime snapshot records ONLY for one explicitly selected
+ * unlocked month (e.g., when a worker chooses "Apply from Current Month").
+ *
+ * - Strictly refuses to touch any month that has a locked PaySlip.
+ * - Never modifies OT records from earlier or later months.
+ * - Never modifies OT records owned by another user.
+ */
+export function recalculateUnlockedMonthOvertimeSnapshots(params: {
+  overtimeRecords: OvertimeRecord[];
+  monthYear: string;
+  userId?: string | null;
+  hourlyOtRate: number;
+  snackRate: number;
+  nightRate: number;
+  compensationVersionId: string | null;
+  paySlips?: PaySlip[];
+  calculationVersion?: string;
+}): {
+  updatedOvertime: OvertimeRecord[];
+  changedRecords: OvertimeRecord[];
+  blockedByLockedPaySlip: boolean;
+} {
+  const {
+    overtimeRecords,
+    monthYear,
+    userId,
+    hourlyOtRate,
+    snackRate,
+    nightRate,
+    compensationVersionId,
+    paySlips = [],
+    calculationVersion = OVERTIME_CALCULATION_VERSION,
+  } = params;
+
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthYear)) {
+    return { updatedOvertime: overtimeRecords, changedRecords: [], blockedByLockedPaySlip: false };
+  }
+
+  const isLocked = paySlips.some(
+    (s) =>
+      s.locked &&
+      s.month_year === monthYear &&
+      (!userId || !s.user_id || s.user_id === userId)
+  );
+  if (isLocked) {
+    return { updatedOvertime: overtimeRecords, changedRecords: [], blockedByLockedPaySlip: true };
+  }
+
+  const safeOtRate = nonNegFiniteOrNull(hourlyOtRate) ?? 0;
+  const safeSnackRate = nonNegFiniteOrNull(snackRate) ?? 0;
+  const safeNightRate = nonNegFiniteOrNull(nightRate) ?? 0;
+  const changedRecords: OvertimeRecord[] = [];
+  const monthPrefix = `${monthYear}-`;
+
+  const updatedOvertime = overtimeRecords.map((rec) => {
+    if (!rec.date || !rec.date.startsWith(monthPrefix)) return rec;
+    if (userId && rec.user_id && rec.user_id !== userId) return rec;
+    const clampedHours = Math.min(16, Math.max(0, Number.isFinite(rec.hours) ? rec.hours : 0));
+    const pureOtAmount = round2(clampedHours * safeOtRate);
+    const snackAllowanceAmount = rec.snack_bill ? round2(safeSnackRate) : 0;
+    const nightAllowanceAmount = rec.night_bill ? round2(safeNightRate) : 0;
+    const total = round2(pureOtAmount + snackAllowanceAmount + nightAllowanceAmount);
+
+    const updated: OvertimeRecord = {
+      ...rec,
+      applied_hourly_ot_rate: safeOtRate,
+      applied_snack_rate: safeSnackRate,
+      applied_night_rate: safeNightRate,
+      pure_ot_amount: pureOtAmount,
+      snack_allowance_amount: snackAllowanceAmount,
+      night_allowance_amount: nightAllowanceAmount,
+      calculated_amount: total,
+      compensation_version_id: compensationVersionId,
+      rate_provenance: 'snapshot_verified',
+      calculation_version: calculationVersion,
+    };
+    changedRecords.push(updated);
+    return updated;
+  });
+
+  return {
+    updatedOvertime,
+    changedRecords,
+    blockedByLockedPaySlip: false,
+  };
 }

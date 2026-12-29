@@ -23,10 +23,13 @@ import {
   createCompensationVersionFromProfileChange,
   detectMidMonthCompensationChanges,
   filterVersionsByOwner,
+  getMonthStartIso,
+  getNextMonthStartIso,
   hasExplicitCompensationSnapshot,
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
   mergeCloudAndLocalWorkplaceVersions,
+  recalculateUnlockedMonthOvertimeSnapshots,
   resolveCompensationForDate,
 } from './workplaceSettingsResolver';
 import {
@@ -1247,4 +1250,286 @@ test('Test V: mergeCloudAndLocalWorkplaceVersions respects pending offline upser
   assert.equal(merged.find((v) => v.id === 'v1')?.compensation.base_salary, 15000);
   assert.equal(merged.find((v) => v.id === 'v4')?.compensation.base_salary, 19000);
 });
+
+// ============================================================================
+// TEST W: getMonthStartIso / getNextMonthStartIso (including Dec -> Jan rollover)
+// ============================================================================
+test('Test W: getMonthStartIso and getNextMonthStartIso normalize to month boundaries cleanly', () => {
+  assert.equal(getMonthStartIso('2026-12-28'), '2026-12-01');
+  assert.equal(getMonthStartIso('2026-12-01'), '2026-12-01');
+  assert.equal(getMonthStartIso('2026-04'), '2026-04-01');
+  assert.equal(getNextMonthStartIso('2026-11-15'), '2026-12-01');
+  assert.equal(getNextMonthStartIso('2026-12-28'), '2027-01-01');
+  assert.equal(getNextMonthStartIso('2026-12-01'), '2027-01-01');
+  assert.equal(getNextMonthStartIso('2026-01'), '2026-02-01');
+  assert.equal(getMonthStartIso('invalid'), 'invalid');
+  assert.equal(getNextMonthStartIso('invalid'), 'invalid');
+});
+
+// ============================================================================
+// TEST X: recalculateUnlockedMonthOvertimeSnapshots only updates target unlocked month
+// ============================================================================
+test('Test X: recalculateUnlockedMonthOvertimeSnapshots stays scoped to target unlocked month and respects locked PaySlips', () => {
+  const otNov = makeSnapshotOt({
+    id: 'ot-nov',
+    userId: 'user-a',
+    date: '2026-11-20',
+    hours: 3,
+    rate: 100,
+    snackBill: true,
+    snackRate: 40,
+    versionId: 'v-oct',
+  });
+  const otDecA = makeSnapshotOt({
+    id: 'ot-dec-a',
+    userId: 'user-a',
+    date: '2026-12-05',
+    hours: 20, // should be clamped to 16
+    rate: 100,
+    snackBill: true,
+    nightBill: true,
+    snackRate: 40,
+    nightRate: 100,
+    versionId: 'v-oct',
+  });
+  const otDecOtherUser = makeSnapshotOt({
+    id: 'ot-dec-b',
+    userId: 'user-b',
+    date: '2026-12-05',
+    hours: 2,
+    rate: 100,
+    snackBill: true,
+    snackRate: 40,
+    versionId: 'v-other',
+  });
+  const otJanNext = makeSnapshotOt({
+    id: 'ot-jan',
+    userId: 'user-a',
+    date: '2027-01-02',
+    hours: 2,
+    rate: 100,
+    versionId: 'v-oct',
+  });
+
+  const unlockedRes = recalculateUnlockedMonthOvertimeSnapshots({
+    overtimeRecords: [otNov, otDecA, otDecOtherUser, otJanNext],
+    monthYear: '2026-12',
+    userId: 'user-a',
+    hourlyOtRate: 120,
+    snackRate: 50,
+    nightRate: 150,
+    compensationVersionId: 'v-dec',
+  });
+
+  assert.equal(unlockedRes.blockedByLockedPaySlip, false);
+  assert.equal(unlockedRes.changedRecords.length, 1);
+  assert.equal(unlockedRes.changedRecords[0].id, 'ot-dec-a');
+  // 16 clamped hours * 120 = 1920; + 50 snack + 150 night = 2120
+  assert.equal(unlockedRes.changedRecords[0].applied_hourly_ot_rate, 120);
+  assert.equal(unlockedRes.changedRecords[0].applied_snack_rate, 50);
+  assert.equal(unlockedRes.changedRecords[0].applied_night_rate, 150);
+  assert.equal(unlockedRes.changedRecords[0].pure_ot_amount, 1920);
+  assert.equal(unlockedRes.changedRecords[0].snack_allowance_amount, 50);
+  assert.equal(unlockedRes.changedRecords[0].night_allowance_amount, 150);
+  assert.equal(unlockedRes.changedRecords[0].calculated_amount, 2120);
+  assert.equal(unlockedRes.changedRecords[0].compensation_version_id, 'v-dec');
+  assert.equal(unlockedRes.changedRecords[0].rate_provenance, 'snapshot_verified');
+
+  // Earlier month, other user's row, and next month remain completely untouched
+  assert.deepEqual(unlockedRes.updatedOvertime.find((r) => r.id === 'ot-nov'), otNov);
+  assert.deepEqual(unlockedRes.updatedOvertime.find((r) => r.id === 'ot-dec-b'), otDecOtherUser);
+  assert.deepEqual(unlockedRes.updatedOvertime.find((r) => r.id === 'ot-jan'), otJanNext);
+
+  // Locked PaySlip strictly blocks recalculation
+  const lockedPaySlip: PaySlip = {
+    id: 'ps-dec',
+    user_id: 'user-a',
+    month_year: '2026-12',
+    basic_salary: 15000,
+    ot_hours: 10,
+    ot_amount: 1000,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 900,
+    deductions: 0,
+    net_salary: 16900,
+    locked: true,
+  };
+  const lockedRes = recalculateUnlockedMonthOvertimeSnapshots({
+    overtimeRecords: [otNov, otDecA],
+    monthYear: '2026-12',
+    userId: 'user-a',
+    hourlyOtRate: 150,
+    snackRate: 60,
+    nightRate: 180,
+    compensationVersionId: 'v-dec-new',
+    paySlips: [lockedPaySlip],
+  });
+  assert.equal(lockedRes.blockedByLockedPaySlip, true);
+  assert.equal(lockedRes.changedRecords.length, 0);
+  assert.deepEqual(lockedRes.updatedOvertime, [otNov, otDecA]);
+});
+
+// ============================================================================
+// TEST Y: createCompensationVersionFromProfileChange with allowOverrideUnlockedMonth
+// ============================================================================
+test('Test Y: allowOverrideUnlockedMonth closes prior open-ended version safely and enforces locked/prior-month guards', () => {
+  const previousProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const nextProfile = makeProfile({
+    base_salary: 18000,
+    custom_ot_rate: 120,
+    snack_bill_rate: 50,
+    night_bill_rate: 150,
+    attendance_bonus: 1200,
+  });
+
+  const existingOpenEnded: WorkplaceSettingsVersion = {
+    ...createBlankWorkplaceSettingsVersion({
+      id: 'wps-init-2026-10-01',
+      effectiveFrom: '2026-10-01',
+      weeklyOffDay: 5,
+    }),
+    user_id: 'user-a',
+    allowances: {
+      snack_bill_amount: 40,
+      snack_bill_provenance: 'user_entered',
+      snack_trigger_condition: '',
+      night_bill_amount: 100,
+      night_bill_provenance: 'user_entered',
+      night_trigger_condition: '',
+    },
+    compensation: {
+      ...createBlankWorkplaceSettingsVersion({
+        id: 'wps-init-2026-10-01',
+        effectiveFrom: '2026-10-01',
+        weeklyOffDay: 5,
+      }).compensation,
+      wage_basis: 'contractual',
+      base_salary: 15000,
+      custom_ot_rate: 100,
+      attendance_bonus: 900,
+      festival_bonus: 8000,
+      target_bonus: 0,
+    },
+  };
+
+  const otNov = makeSnapshotOt({
+    id: 'ot-nov',
+    date: '2026-11-18',
+    hours: 2,
+    rate: 100,
+    versionId: 'wps-init-2026-10-01',
+  });
+  const otDec = makeSnapshotOt({
+    id: 'ot-dec',
+    date: '2026-12-03',
+    hours: 4,
+    rate: 100,
+    versionId: 'wps-init-2026-10-01',
+  });
+
+  // 1) Allowed: closing open-ended 2026-10-01 at 2026-11-30 when Dec OT will be re-snapshotted
+  const okRes = createCompensationVersionFromProfileChange({
+    existing: [existingOpenEnded],
+    prevProfile: previousProfile,
+    nextProfile,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [otNov, otDec],
+    paySlips: [],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(okRes.changed, true);
+  assert.ok(okRes.createdVersion);
+  assert.equal(okRes.createdVersion?.effective_from, '2026-12-01');
+  assert.equal(
+    okRes.versions.find((v) => v.id === 'wps-init-2026-10-01')?.effective_to,
+    '2026-11-30'
+  );
+
+  // 2) Same-day version at 2026-12-01 referenced ONLY by Dec OT can be overridden when unlocked
+  const decVersion = okRes.createdVersion!;
+  const decRefOt = makeSnapshotOt({
+    id: 'ot-dec-ref',
+    date: '2026-12-10',
+    hours: 3,
+    rate: 120,
+    versionId: decVersion.id,
+  });
+  const nextProfile2 = makeProfile({
+    base_salary: 19000,
+    custom_ot_rate: 130,
+    snack_bill_rate: 60,
+    night_bill_rate: 160,
+    attendance_bonus: 1300,
+  });
+  const overrideRes = createCompensationVersionFromProfileChange({
+    existing: okRes.versions,
+    prevProfile: nextProfile,
+    nextProfile: nextProfile2,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [otNov, decRefOt],
+    paySlips: [],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(overrideRes.protectedSameDayBlocked, undefined);
+  assert.equal(overrideRes.createdVersion?.compensation.custom_ot_rate, 130);
+
+  // 3) Blocked if same-day 2026-12-01 version is somehow referenced by an earlier month OT record
+  const rogueNovRef = makeSnapshotOt({
+    id: 'ot-nov-rogue',
+    date: '2026-11-29',
+    hours: 2,
+    rate: 120,
+    versionId: decVersion.id,
+  });
+  const blockedPriorRef = createCompensationVersionFromProfileChange({
+    existing: okRes.versions,
+    prevProfile: nextProfile,
+    nextProfile: nextProfile2,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [rogueNovRef, decRefOt],
+    paySlips: [],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(blockedPriorRef.protectedSameDayBlocked, true);
+  assert.equal(blockedPriorRef.createdVersion, null);
+
+  // 4) Blocked if December has a locked PaySlip
+  const decLockedSlip: PaySlip = {
+    id: 'ps-dec-lock',
+    user_id: 'user-a',
+    month_year: '2026-12',
+    basic_salary: 18000,
+    ot_hours: 4,
+    ot_amount: 480,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 1200,
+    deductions: 0,
+    net_salary: 19680,
+    locked: true,
+  };
+  const blockedLockedRes = createCompensationVersionFromProfileChange({
+    existing: okRes.versions,
+    prevProfile: nextProfile,
+    nextProfile: nextProfile2,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [otNov, decRefOt],
+    paySlips: [decLockedSlip],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(blockedLockedRes.protectedSameDayBlocked, true);
+  assert.equal(blockedLockedRes.createdVersion, null);
+});
+
 
