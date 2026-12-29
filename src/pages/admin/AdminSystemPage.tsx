@@ -531,7 +531,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                         <td className="py-2.5 pr-4 text-[#D4D4D8] max-w-[240px] truncate" title={l.reason || undefined}>{l.reason || '—'}</td>
                         <td className="py-2.5 text-right whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
                               l.result === 'success'
                                 ? 'bg-[#30A46C] text-white'
                                 : l.result === 'denied'

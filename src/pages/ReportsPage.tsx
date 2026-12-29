@@ -450,7 +450,7 @@ export const ReportsPage: React.FC = () => {
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalEarnedLabel')}
             </span>
-            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -476,7 +476,7 @@ export const ReportsPage: React.FC = () => {
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalOtLabel')}
             </span>
-            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#263329] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
               <Clock className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -503,7 +503,7 @@ export const ReportsPage: React.FC = () => {
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
               {t('reports.totalBonusesLabel')}
             </span>
-            <span className="h-8 w-8 rounded-control bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754] border border-[#FF8A24]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
               <Award className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
@@ -533,7 +533,7 @@ export const ReportsPage: React.FC = () => {
           <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                   <BarChart3 className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.monthlyEarningsTitle')}</span>
@@ -560,7 +560,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData ? (
             <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                 <CalendarDays className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -668,7 +668,7 @@ export const ReportsPage: React.FC = () => {
           <div className="flex items-start justify-between gap-2 mb-4">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                   <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('reports.otTrendsTitle')}</span>
@@ -687,7 +687,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasOtData ? (
             <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                 <Clock className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">
@@ -774,7 +774,7 @@ export const ReportsPage: React.FC = () => {
         >
           <div className="mb-4">
             <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="truncate">{t('reports.breakdownTitle')}</span>
@@ -786,7 +786,7 @@ export const ReportsPage: React.FC = () => {
 
           {!report.hasAnyData || pieSlices.length === 0 ? (
             <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-4 py-8 text-center">
-              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+              <span className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                 <PieChartIcon className="w-6 h-6" aria-hidden="true" />
               </span>
               <p className="text-sm font-bold text-[var(--text-primary)]">

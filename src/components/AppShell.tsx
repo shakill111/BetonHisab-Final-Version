@@ -492,7 +492,7 @@ export const AppShell: React.FC = () => {
                 <CalendarHeart className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
               </span>
-              <span className="px-2 py-0.5 rounded-chip bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded-badge bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
                 {formatNumberLocalized(completedHolidayAdjustments, language)}/
                 {formatNumberLocalized(holidayCompensationTarget, language)}
               </span>
@@ -905,7 +905,7 @@ export const AppShell: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#232C25] flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                       <Smartphone className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">

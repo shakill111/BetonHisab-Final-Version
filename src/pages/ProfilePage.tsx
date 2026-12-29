@@ -127,7 +127,7 @@ import {
 
 
 const OptionalBadge: React.FC<{ label: string }> = ({ label }) => (
-  <span className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-1 py-[1px] text-[9px] font-semibold text-[var(--text-muted)] leading-none shrink-0">
+  <span className="inline-flex items-center rounded-badge-sm border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-1 py-[1px] text-[9px] font-semibold text-[var(--text-muted)] leading-none shrink-0">
     {label}
   </span>
 );
@@ -1710,7 +1710,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1860,7 +1860,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1986,7 +1986,7 @@ export const ProfilePage: React.FC = () => {
                 <dt className="text-xs font-bold text-[var(--text-muted)] shrink-0">{t('profile.grade')}</dt>
                 <dd className="flex items-center justify-end gap-2 min-w-0 text-right">
                   <span
-                    className={`h-6 min-w-[26px] px-1.5 rounded-chip inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${activeGradeRank.chipClass}`}
+                    className={`h-6 min-w-[26px] px-1.5 rounded-badge inline-flex items-center justify-center text-[10px] font-black tracking-tight shrink-0 tabular-nums ${activeGradeRank.chipClass}`}
                     aria-hidden="true"
                   >
                     {activeGradeRank.chipText}
@@ -2145,7 +2145,7 @@ export const ProfilePage: React.FC = () => {
                 className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                     <TrendingUp className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
@@ -2161,7 +2161,7 @@ export const ProfilePage: React.FC = () => {
                 className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                     <Scale className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
@@ -2188,7 +2188,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -3488,7 +3488,7 @@ export const ProfilePage: React.FC = () => {
                         </span>
                         {recommendNextMonth && (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-chip border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.12)] ${APP_BADGE_TONES.verified}`}
+                            className={`inline-flex items-center gap-1 rounded-badge border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.12)] ${APP_BADGE_TONES.verified}`}
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full bg-[#39FF14] dark:bg-[#0B0D0E]"

@@ -523,7 +523,7 @@ export const CalculatorPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <Calculator className="h-5 w-5" />
@@ -873,10 +873,10 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-control border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
-                          ? 'bg-[#090D0A] text-[#B8FF35] border-[#263329]'
-                          : 'bg-[var(--bg-surface)] text-accent-neon border-[var(--border-subtle)]'
+                          ? 'bg-[#090D0A] text-[#B8FF35]'
+                          : 'bg-[var(--bg-surface)] text-accent-neon'
                       }`}
                     >
                       <Coffee className="w-4 h-4" aria-hidden="true" />
@@ -921,10 +921,10 @@ export const CalculatorPage: React.FC = () => {
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-control border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
-                          ? 'bg-[#FF8A24] text-[#090D0A] border-[#E37412]'
-                          : 'bg-[#FF8A24]/10 text-[#A64700] dark:text-[#FFA754] border-[#FF8A24]/25'
+                          ? 'bg-[#FF8A24] text-[#090D0A]'
+                          : 'bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754]'
                       }`}
                     >
                       <Moon className="w-4 h-4" aria-hidden="true" />
@@ -1356,7 +1356,7 @@ export const CalculatorPage: React.FC = () => {
         className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+          <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
           <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">

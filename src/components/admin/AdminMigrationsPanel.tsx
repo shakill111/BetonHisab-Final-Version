@@ -823,7 +823,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                           </button>
                         </td>
                         <td className="py-3 pr-4 align-middle whitespace-nowrap">
-                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                          <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
                             {badge.label}
                           </span>
                         </td>

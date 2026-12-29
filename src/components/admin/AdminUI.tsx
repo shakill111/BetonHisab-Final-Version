@@ -6,11 +6,11 @@ import { useOverlayLayer } from '../../context/OverlayHistoryContext';
 export type AdminAccent = 'red' | 'green' | 'amber' | 'blue' | 'neutral';
 
 const ICON_ACCENT_STYLES: Record<AdminAccent, string> = {
-  red: 'border-[#E5484D] bg-[#E5484D] text-white',
-  green: 'border-[#30A46C] bg-[#30A46C] text-white',
-  amber: 'border-[#E5A000] bg-[#E5A000] text-[#09090B]',
-  blue: 'border-[#3B82F6] bg-[#3B82F6] text-white',
-  neutral: 'border-[#3F3F46] bg-[#27272A] text-[#F4F4F5]',
+  red: 'bg-[#E5484D] text-white',
+  green: 'bg-[#30A46C] text-white',
+  amber: 'bg-[#E5A000] text-[#09090B]',
+  blue: 'bg-[#3B82F6] text-white',
+  neutral: 'bg-[#27272A] text-[#F4F4F5]',
 };
 
 export const AdminPageHeader: React.FC<{
@@ -24,7 +24,7 @@ export const AdminPageHeader: React.FC<{
     <div className="flex items-start gap-3 min-w-0">
       {icon && (
         <span
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-chip ${ICON_ACCENT_STYLES[iconAccent]}`}
           aria-hidden="true"
         >
           {icon}
@@ -70,7 +70,7 @@ export const AdminTabs: React.FC<{
             <span>{item.label}</span>
             {typeof item.count === 'number' && (
               <span
-                className={`ml-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                className={`ml-0.5 rounded-badge px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
                   active ? 'bg-[#E5484D] text-white' : 'bg-[#27272A] text-[#E4E4E7]'
                 }`}
               >
@@ -102,7 +102,7 @@ export const AdminCard: React.FC<{
         <div className="flex items-start gap-2.5 min-w-0">
           {icon && (
             <span
-              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[iconAccent]}`}
+              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-chip ${ICON_ACCENT_STYLES[iconAccent]}`}
               aria-hidden="true"
             >
               {icon}
@@ -143,7 +143,7 @@ export const AdminStatCard: React.FC<{
         <p className="text-xs font-medium text-[#A1A1AA] truncate">{label}</p>
         {icon && (
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] border ${ICON_ACCENT_STYLES[accent]}`}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-chip ${ICON_ACCENT_STYLES[accent]}`}
             aria-hidden="true"
           >
             {icon}
@@ -194,7 +194,7 @@ export const AdminErrorBanner: React.FC<{
   return (
     <div className={`rounded-[var(--admin-radius-control)] border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 ${styles}`}>
       <div className="flex items-start gap-2.5 flex-1 min-w-0">
-        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] ${iconChipStyles}`} aria-hidden="true">
+        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-chip ${iconChipStyles}`} aria-hidden="true">
           <Icon className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0">
@@ -214,7 +214,7 @@ export const AdminEmptyState: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
   <div className="rounded-[var(--admin-radius-control)] border border-dashed border-[#3F3F46] bg-[#0F0F12] px-6 py-9 text-center">
-    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] text-[#F4F4F5]">
+    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-chip bg-[#27272A] text-[#F4F4F5]">
       {icon}
     </div>
     <h3 className="text-[13px] font-semibold text-[#F4F4F5]">{title}</h3>
@@ -428,7 +428,7 @@ export const AdminSearchInput: React.FC<{
         type="button"
         onClick={() => onChange('')}
         aria-label={clearLabel}
-        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
+        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-chip bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
       >
         <X className="h-3 w-3" aria-hidden="true" />
       </button>

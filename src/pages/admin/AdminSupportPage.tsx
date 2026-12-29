@@ -784,7 +784,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             >
               <span className="font-medium">{bucket.label}</span>
               {bucket.newCount > 0 ? (
-                <span className="inline-flex items-center rounded bg-[#E5484D] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                <span className="inline-flex items-center rounded-badge bg-[#E5484D] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                   {bucket.newCount} {isBn ? 'নতুন' : 'new'}
                 </span>
               ) : (
@@ -1052,7 +1052,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(tk.status)}`}
+                        className={`shrink-0 inline-flex items-center rounded-badge px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(tk.status)}`}
                       >
                         {getTicketStatusMeta(tk.status, isBn).label}
                       </span>
@@ -1061,24 +1061,24 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(tk.priority)}`}
+                          className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(tk.priority)}`}
                         >
                           {getTicketPriorityLabel(tk.priority, isBn)}
                         </span>
-                        <span className="inline-flex items-center rounded bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
+                        <span className="inline-flex items-center rounded-badge bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
                           {getTicketCategoryLabel(tk.category, isBn)}
                         </span>
-                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${slaMeta.cls}`}>
+                        <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-medium ${slaMeta.cls}`}>
                           {slaMeta.label}
                         </span>
                         {parsed.affectedPage && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#18181B] border border-[#2D2D35] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
+                          <span className="inline-flex items-center gap-1 rounded-badge bg-[#18181B] border border-[#2D2D35] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
                             <MapPin className="h-2.5 w-2.5 text-[#5E9EF5]" />
                             {getAffectedPageLabel(parsed.affectedPage, isBn)}
                           </span>
                         )}
                         {hasReply && (
-                          <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${ADMIN_BADGE_TONES.success}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${ADMIN_BADGE_TONES.success}`}>
                             <CheckCircle2 className="h-2.5 w-2.5" />
                             {isBn ? 'উত্তর দেওয়া হয়েছে' : 'Replied'}
                           </span>
@@ -1119,16 +1119,16 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(activeTicket.status)}`}
+                    className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[10.5px] font-semibold ${statusBadgeClass(activeTicket.status)}`}
                   >
                     {getTicketStatusMeta(activeTicket.status, isBn).label}
                   </span>
                   <span
-                    className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(activeTicket.priority)}`}
+                    className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(activeTicket.priority)}`}
                   >
                     {getTicketPriorityLabel(activeTicket.priority, isBn)}
                   </span>
-                  <span className="inline-flex items-center rounded bg-[#27272A] px-2 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
+                  <span className="inline-flex items-center rounded-badge bg-[#27272A] px-2 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
                     {getTicketCategoryLabel(activeTicket.category, isBn)}
                   </span>
                 </div>
@@ -1221,7 +1221,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             <div className="space-y-1.5">
               <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
                 <span
-                  className="flex h-5 w-5 items-center justify-center rounded bg-[#3B82F6] text-white shrink-0"
+                  className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#3B82F6] text-white shrink-0"
                   aria-hidden="true"
                 >
                   <MessageSquare className="h-3 w-3" />
@@ -1238,7 +1238,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               <div className="space-y-1.5">
                 <p className="text-[11px] font-medium text-[#A1A1AA] flex items-center gap-2">
                   <span
-                    className="flex h-5 w-5 items-center justify-center rounded bg-[#27272A] text-white shrink-0"
+                    className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#27272A] text-white shrink-0"
                     aria-hidden="true"
                   >
                     <Smartphone className="h-3 w-3" />
@@ -1260,7 +1260,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               <div className="space-y-2">
                 <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
                   <span
-                    className="flex h-5 w-5 items-center justify-center rounded bg-[#30A46C] text-white shrink-0"
+                    className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#30A46C] text-white shrink-0"
                     aria-hidden="true"
                   >
                     <ImageIcon className="h-3 w-3" />
@@ -1320,7 +1320,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                               : isBn ? 'কাউকে অ্যাসাইন করা হয়নি' : 'Unassigned'}
                           </span>
                         </div>
-                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${activeSlaMeta.cls}`}>
+                        <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-medium ${activeSlaMeta.cls}`}>
                           {activeSlaMeta.label} ·{' '}
                           {activeSla.firstResponseHours !== null
                             ? formatDurationHours(activeSla.firstResponseHours, isBn)
@@ -1450,11 +1450,11 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                     <span className="text-[11px] font-semibold text-[#D4D4D8]">
                       {isBn ? 'দ্রুত উত্তরের টেমপ্লেট' : 'Quick Reply Templates'}
                     </span>
-                    <div className="inline-flex rounded border border-[#2D2D35] bg-[#0F0F12] p-0.5 text-[10px] font-semibold">
+                    <div className="inline-flex rounded-chip border border-[#2D2D35] bg-[#0F0F12] p-0.5 text-[10px] font-semibold">
                       <button
                         type="button"
                         onClick={() => setReplyLang('bn')}
-                        className={`px-2 py-0.5 rounded-sm transition-colors ${
+                        className={`px-2 py-0.5 rounded-[4px] transition-colors ${
                           replyLang === 'bn'
                             ? 'bg-[#3B82F6] text-white'
                             : 'text-[#A1A1AA] hover:text-white'
@@ -1465,7 +1465,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                       <button
                         type="button"
                         onClick={() => setReplyLang('en')}
-                        className={`px-2 py-0.5 rounded-sm transition-colors ${
+                        className={`px-2 py-0.5 rounded-[4px] transition-colors ${
                           replyLang === 'en'
                             ? 'bg-[#3B82F6] text-white'
                             : 'text-[#A1A1AA] hover:text-white'
@@ -1484,7 +1484,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                           key={tpl.id}
                           type="button"
                           onClick={() => handleApplyReplyTemplate(tpl)}
-                          className={`text-left rounded border px-2.5 py-2 text-[11px] font-medium transition-colors truncate ${
+                          className={`text-left rounded-[var(--admin-radius-control)] border px-2.5 py-2 text-[11px] font-medium transition-colors truncate ${
                             isApplied
                               ? 'border-[#3B82F6] bg-[#3B82F6]/15 text-white'
                               : 'border-[#2D2D35] bg-[#0F0F12] text-[#E4E4E7] hover:border-[#3B82F6]/70'

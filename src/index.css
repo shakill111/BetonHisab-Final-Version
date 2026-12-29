@@ -20,6 +20,8 @@
   --radius-card: 14px;
   --radius-sheet: 16px;
   --radius-chip: 6px;
+  --radius-badge: 4px;
+  --radius-badge-sm: 3px;
 
   /* Centralized Button Scale Tokens — edit here to update all buttons app-wide */
   --btn-h-lg: 50px;
@@ -500,7 +502,7 @@
 
 .ot-fire-badge {
   background-color: #EA580C;
-  border: 1px solid #C2410C;
+  border: none;
 }
 
 /* Interactive Calendar Legend Highlight — crisp architectural ring, zero neon glow */

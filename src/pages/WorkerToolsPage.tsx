@@ -419,7 +419,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
       <header className="px-1">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <FolderLock className="h-5 w-5" />
@@ -887,7 +887,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           <div className="rounded-card glossy-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35">
+                <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <Award className="h-5 w-5" />
                 </span>
                 <div>
@@ -977,7 +977,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           <div className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <CalendarClock className="h-5 w-5" />
                 </span>
                 <div>

@@ -227,7 +227,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#3B82F6] text-white shrink-0" aria-hidden="true">
+                <span className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#3B82F6] text-white shrink-0" aria-hidden="true">
                   <Mail className="h-3 w-3" />
                 </span>
                 <span>{isBn ? 'ইমেইল' : 'Email'}</span>
@@ -236,7 +236,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             </div>
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#E5484D] text-white shrink-0" aria-hidden="true">
+                <span className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#E5484D] text-white shrink-0" aria-hidden="true">
                   <Shield className="h-3 w-3" />
                 </span>
                 <span>{isBn ? 'অনুমোদিত রোল' : 'Authorized Role'}</span>
@@ -245,7 +245,7 @@ export const AdminAccountPage: React.FC<{ initialTab?: AccountTab }> = ({ initia
             </div>
             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5">
               <p className="text-xs text-[#A1A1AA] flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded bg-[#30A46C] text-white shrink-0" aria-hidden="true">
+                <span className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#30A46C] text-white shrink-0" aria-hidden="true">
                   <Hash className="h-3 w-3" />
                 </span>
                 <span>User UUID</span>

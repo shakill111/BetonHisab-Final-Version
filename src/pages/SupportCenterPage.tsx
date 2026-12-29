@@ -753,7 +753,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
               aria-hidden="true"
             >
               <Headphones className="h-5 w-5" />
@@ -1012,7 +1012,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               </div>
             ) : filteredTickets.length === 0 ? (
               <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center space-y-3">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                   <Inbox className="h-5 w-5" />
                 </span>
                 <div>
@@ -1083,7 +1083,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 inline-flex items-center rounded-chip border px-2 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}`}
+                          className={`shrink-0 inline-flex items-center rounded-badge border px-2 py-0.5 text-[11px] font-bold ${statusMeta.badgeClass}`}
                         >
                           {statusMeta.label}
                         </span>
@@ -1120,11 +1120,11 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         </div>
                         <div className="flex items-center gap-1.5">
                           {isUnreadReply ? (
-                            <span className="inline-flex items-center rounded-full bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
+                            <span className="inline-flex items-center rounded-badge bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
                               {isBn ? 'নতুন উত্তর' : 'New reply'}
                             </span>
                           ) : isUnreadUpdate ? (
-                            <span className="inline-flex items-center rounded-full bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
+                            <span className="inline-flex items-center rounded-badge bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
                               {isBn ? 'আপডেট হয়েছে' : 'Updated'}
                             </span>
                           ) : hasReply ? (
@@ -1192,7 +1192,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   <button
                     type="button"
                     onClick={handleWriteCustom}
-                    className={`shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                    className={`shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                       selectedPresetId === null
                         ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1214,14 +1214,14 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleApplyPreset(preset)}
-                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all border ${
+                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-all border ${
                           isSelected
                             ? 'bg-[#090D0A] border-[#B8FF35]/60 text-white shadow-sm dark:bg-[#141F16]'
                             : 'bg-[var(--bg-surface-2)]/55 border-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] hover:border-[var(--border-subtle)]'
                         }`}
                       >
                         <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
                             isSelected
                               ? 'bg-[#B8FF35] text-[#090D0A]'
                               : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
@@ -1521,7 +1521,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
           className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[#75E900]/50 transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
               <PhoneCall className="h-4 w-4" />
             </span>
             <span className="min-w-0">
@@ -1541,7 +1541,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
           className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[#75E900]/50 transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control glossy-subcard text-accent-neon">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-accent-neon">
               <FileLock2 className="h-4 w-4" />
             </span>
             <span className="min-w-0">
@@ -1574,14 +1574,14 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span
-                  className={`inline-flex items-center rounded-chip border px-2 py-0.5 font-bold ${statusMeta.badgeClass}`}
+                  className={`inline-flex items-center rounded-badge border px-2 py-0.5 font-bold ${statusMeta.badgeClass}`}
                 >
                   {statusMeta.label}
                 </span>
-                <span className="rounded-chip glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
+                <span className="rounded-badge glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
                   {getTicketCategoryLabel(activeTicket.category, isBn)}
                 </span>
-                <span className="rounded-chip glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
+                <span className="rounded-badge glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
                   {isBn ? 'গুরুত্ব:' : 'Priority:'} {getTicketPriorityLabel(activeTicket.priority, isBn)}
                 </span>
                 <span className="text-[var(--text-muted)] tabular-nums ml-auto">

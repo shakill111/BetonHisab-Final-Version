@@ -212,10 +212,9 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
       ) : (
         <div className="flex items-center gap-3.5">
           <span
-            className="h-11 w-11 rounded-card bg-[#090D0A] border flex items-center justify-center shrink-0"
+            className="h-11 w-11 rounded-chip bg-[#090D0A] flex items-center justify-center shrink-0"
             style={{
               color: accentColor,
-              borderColor: `${accentColor}4D`,
             }}
           >
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />

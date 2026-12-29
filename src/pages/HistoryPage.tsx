@@ -2270,9 +2270,9 @@ export const HistoryPage: React.FC = () => {
                                       <span
                                         className={`inline-flex items-center gap-1 font-bold tabular-nums ${
                                           logIntenseFire
-                                            ? 'ot-fire-intense rounded-chip border px-2 py-0.5 text-[11px] font-bold'
+                                            ? 'ot-fire-intense rounded-badge border px-2 py-0.5 text-[11px] font-bold'
                                             : logFire
-                                              ? 'ot-fire-5 rounded-chip border px-2 py-0.5 text-[11px] font-bold'
+                                              ? 'ot-fire-5 rounded-badge border px-2 py-0.5 text-[11px] font-bold'
                                               : 'text-accent-neon'
                                         }`}
                                       >

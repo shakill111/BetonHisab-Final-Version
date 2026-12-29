@@ -1364,7 +1364,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               <div className="flex items-center gap-3.5 min-w-0">
                                 <span
-                                  className={`h-11 w-11 rounded-card border flex items-center justify-center shrink-0 transition-all ${
+                                  className={`h-11 w-11 rounded-chip flex items-center justify-center shrink-0 transition-all ${
                                     isSelected ? choice.selectedIconClass : choice.idleIconClass
                                   }`}
                                 >
@@ -1449,8 +1449,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <span
                                     className={
                                       isWeeklyOff
-                                        ? 'h-10 w-10 rounded-control border border-[#0284C7] dark:border-[#38BDF8] bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] flex items-center justify-center shrink-0'
-                                        : 'h-10 w-10 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 text-[var(--text-muted)] flex items-center justify-center shrink-0'
+                                        ? 'h-10 w-10 rounded-chip bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] flex items-center justify-center shrink-0'
+                                        : 'h-10 w-10 rounded-chip bg-[var(--bg-surface)]/80 text-[var(--text-muted)] flex items-center justify-center shrink-0'
                                     }
                                   >
                                     <CalendarClock
@@ -1492,8 +1492,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <span
                                   className={
                                     isWeeklyOff
-                                      ? 'h-8 w-8 rounded-control bg-[#0EA5E9]/16 dark:bg-[#38BDF8]/18 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0'
-                                      : 'h-8 w-8 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-muted)] flex items-center justify-center shrink-0'
+                                      ? 'h-8 w-8 rounded-chip bg-[#0EA5E9]/16 dark:bg-[#38BDF8]/18 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0'
+                                      : 'h-8 w-8 rounded-chip bg-[var(--bg-surface)]/70 text-[var(--text-muted)] flex items-center justify-center shrink-0'
                                   }
                                   aria-hidden="true"
                                 >
@@ -1570,10 +1570,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                           </label>
                           {altHolidayStatusPreview && altHolidayDate !== date && (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`${APP_BADGE_COMPACT_BASE} text-[10px] ${
                                 altHolidayStatusPreview === 'scheduled'
-                                  ? 'bg-[#A855F7]/15 text-[#7E22CE] dark:text-[#D8B4FE]'
-                                  : 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-[#B8FF35]'
+                                  ? APP_BADGE_TONES.accent
+                                  : APP_BADGE_TONES.verified
                               }`}
                             >
                               {altHolidayStatusPreview === 'scheduled'
@@ -2102,7 +2102,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <div className="space-y-2">
                                 <div className="rounded-card glossy-subcard px-3 py-2 flex items-center justify-between gap-3">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                                    <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                                       <Coffee className="w-4 h-4" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
@@ -2149,7 +2149,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                                 <div className="rounded-card glossy-subcard px-3 py-2 flex items-center justify-between gap-3">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="h-8 w-8 rounded-control bg-[#FF8A24]/18 text-[#C85A00] dark:text-[#FF8A24] flex items-center justify-center shrink-0">
+                                    <span className="h-8 w-8 rounded-chip bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
                                       <Moon className="w-4 h-4" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">

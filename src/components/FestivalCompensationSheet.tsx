@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { APP_BADGE_TONES } from '../utils/badgeStyles';
+import {
+  APP_BADGE_COMPACT_BASE,
+  APP_BADGE_ON_DARK_TONES,
+  APP_BADGE_TONES,
+} from '../utils/badgeStyles';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -642,7 +646,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t('festivalComp.daLabel')}
               </span>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-badge border ${getStatusBadgeClass(daStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(daStatus))}
               </span>
@@ -700,7 +704,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t('festivalComp.adhocLabel')}
               </span>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-badge border ${getStatusBadgeClass(adhocStatus !== 'unknown')}`}
               >
                 {t(getWageStatusBadgeKey(adhocStatus))}
               </span>
@@ -763,7 +767,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 </span>
               </div>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-chip border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-badge border shrink-0 ${getStatusBadgeClass(foodGrainStatus !== 'unknown')}`}
               >
                 {t(getFoodGrainBadgeKey(foodGrainStatus))}
               </span>
@@ -906,7 +910,17 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               )}
               {t('festivalComp.previewTitle')}
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#B8FF35]">
+            <span
+              className={`${APP_BADGE_COMPACT_BASE} text-[10px] ${
+                hasAttendanceConflict
+                  ? APP_BADGE_ON_DARK_TONES.danger
+                  : previewBreakdown.status === 'verified_statutory'
+                    ? APP_BADGE_ON_DARK_TONES.verified
+                    : previewBreakdown.status === 'manual_company_confirmed'
+                      ? APP_BADGE_ON_DARK_TONES.warning
+                      : APP_BADGE_ON_DARK_TONES.caution
+              }`}
+            >
               {hasAttendanceConflict
                 ? t('festivalComp.statusConflictNeedsReview')
                 : previewBreakdown.status === 'verified_statutory'

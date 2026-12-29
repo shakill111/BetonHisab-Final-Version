@@ -566,7 +566,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                            <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
+                            <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
                               {badgeText}
                             </span>
                             <span className="text-[#A1A1AA] font-medium">
@@ -710,7 +710,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                           {isBn ? row.meta.groupBn : row.meta.groupEn}
                         </td>
                         <td className="py-2.5 pr-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                          <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
                             {badge.label}
                           </span>
                         </td>

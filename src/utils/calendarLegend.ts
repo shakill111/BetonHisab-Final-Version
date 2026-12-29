@@ -1,4 +1,23 @@
-import type { CalendarDayClassification } from './leaveHolidayEngine';
+import type {
+  AttendanceRecord,
+  HolidayEvent,
+  LeaveRequest,
+  OvertimeRecord,
+  WorkplaceSettingsVersion,
+} from '../types/rmg';
+import {
+  type CalendarDayClassification,
+  classifyCalendarDay,
+  getHolidayEventsByDateMap,
+  getLeavesByDateMap,
+} from './leaveHolidayEngine';
+import { getMonthCalendarDays, parseIsoDateParts } from './dateHelpers';
+import {
+  deduplicateAttendanceByDate,
+  deduplicateOvertimeByDate,
+  scopeRecordsByOwner,
+} from './salaryCore';
+import { resolveWeeklyOffDayForDate } from './workplaceSettingsResolver';
 
 export type CalendarLegendKey =
   | 'present'
@@ -318,4 +337,149 @@ export function toggleCalendarLegendFilter(
   clicked: CalendarLegendKey
 ): CalendarLegendKey | null {
   return current === clicked ? null : clicked;
+}
+
+export type AttendanceStripDayStatus =
+  | 'present'
+  | 'absent'
+  | 'leave'
+  | 'holiday'
+  | 'off'
+  | 'unmarked'
+  | 'future';
+
+export interface AttendanceStripDay {
+  day: number;
+  date: string;
+  status: AttendanceStripDayStatus;
+  isToday: boolean;
+}
+
+export interface BuildMonthlyAttendanceStripInput {
+  monthYear: string;
+  todayIso: string;
+  userId?: string | null;
+  attendance: AttendanceRecord[];
+  overtime?: OvertimeRecord[];
+  leaves?: LeaveRequest[];
+  holidayEvents?: HolidayEvent[];
+  weeklyOffDay?: number;
+  workplaceSettingsVersions?: WorkplaceSettingsVersion[];
+}
+
+/**
+ * Builds an ordered day-by-day status strip covering every calendar day of `monthYear`
+ * (28 / 29 / 30 / 31 days) using the same ownership scoping, deduplication, and day
+ * classification rules as the monthly payroll engine and History calendar.
+ */
+export function buildMonthlyAttendanceStrip({
+  monthYear,
+  todayIso,
+  userId,
+  attendance,
+  overtime = [],
+  leaves = [],
+  holidayEvents = [],
+  weeklyOffDay = 5,
+  workplaceSettingsVersions = [],
+}: BuildMonthlyAttendanceStripInput): AttendanceStripDay[] {
+  const dates = getMonthCalendarDays(monthYear);
+  if (dates.length === 0) return [];
+
+  const scopedAttendance = userId
+    ? scopeRecordsByOwner(attendance, userId)
+    : attendance;
+  const scopedOvertime = userId
+    ? scopeRecordsByOwner(overtime, userId)
+    : overtime;
+  const scopedLeaves = userId
+    ? scopeRecordsByOwner(leaves, userId)
+    : leaves;
+  const scopedHolidays = userId
+    ? scopeRecordsByOwner(holidayEvents, userId)
+    : holidayEvents;
+  const scopedVersions = userId
+    ? scopeRecordsByOwner(workplaceSettingsVersions, userId)
+    : workplaceSettingsVersions;
+
+  const attByDate = deduplicateAttendanceByDate(
+    scopedAttendance.filter((a) => a.date.startsWith(monthYear))
+  );
+  const otByDate = deduplicateOvertimeByDate(
+    scopedOvertime.filter((o) => o.date.startsWith(monthYear))
+  );
+  const holidaysByDate = getHolidayEventsByDateMap(scopedHolidays);
+  const leavesByDate = getLeavesByDateMap(scopedLeaves);
+
+  return dates.map((date) => {
+    const parts = parseIsoDateParts(date);
+    const day = parts ? parts.day : Number(date.slice(-2));
+    const att = attByDate.get(date);
+    const ot = otByDate.get(date);
+    const dayWeeklyOff =
+      scopedVersions.length > 0
+        ? resolveWeeklyOffDayForDate({
+            versions: scopedVersions,
+            referenceDate: date,
+            defaultWeeklyOffDay: weeklyOffDay,
+          })
+        : weeklyOffDay;
+
+    let status: AttendanceStripDayStatus;
+
+    if (att?.status === 'absent') {
+      status = 'absent';
+    } else if (
+      att &&
+      !att.is_holiday_adjustment &&
+      (att.status === 'present' ||
+        att.status === 'friday_duty' ||
+        att.status === 'holiday_duty')
+    ) {
+      status = 'present';
+    } else if (att?.is_holiday_adjustment) {
+      status = 'holiday';
+    } else {
+      const dayClass = classifyCalendarDay({
+        isoDate: date,
+        att: att ?? null,
+        ot: ot ?? null,
+        leavesForDate: leavesByDate.get(date) ?? [],
+        holidayEventsForDate: holidaysByDate.get(date) ?? [],
+        weeklyOffDay: dayWeeklyOff,
+      });
+
+      if (
+        dayClass === 'government_holiday' ||
+        dayClass === 'festival_holiday' ||
+        dayClass === 'factory_declared_holiday' ||
+        dayClass === 'compensatory_weekly_holiday' ||
+        dayClass === 'alternative_holiday'
+      ) {
+        status = 'holiday';
+      } else if (
+        dayClass === 'casual_leave' ||
+        dayClass === 'sick_leave' ||
+        dayClass === 'earned_leave' ||
+        dayClass === 'maternity_leave' ||
+        dayClass === 'unpaid_leave' ||
+        dayClass === 'custom_leave'
+      ) {
+        status = 'leave';
+      } else if (dayClass === 'weekly_off') {
+        status = 'off';
+      } else if (date > todayIso) {
+        status = 'future';
+      } else {
+        status = 'unmarked';
+      }
+    }
+
+    return {
+      day,
+      date,
+      status,
+      isToday: date === todayIso,
+    };
+  });
 }

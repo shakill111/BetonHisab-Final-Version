@@ -428,7 +428,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -511,7 +511,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'শিফট ও বিরতি' : 'Shift & Break'}
             </span>
             <span
-              className={`inline-flex items-center rounded-chip border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.shiftProvenance
               )}`}
             >
@@ -537,7 +537,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'নাস্তা / নাইট বিল' : 'Snack / Night'}
             </span>
             <span
-              className={`inline-flex items-center rounded-chip border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.snackBillProvenance
               )}`}
             >

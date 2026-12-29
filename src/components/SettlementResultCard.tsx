@@ -735,7 +735,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             <div className="relative overflow-hidden rounded-card border border-[#2A382D] bg-[#101612] p-4">
               {/* Profile Card Top Row */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
-                <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
+                <div className={`inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('profile.verifiedWorker')}</span>
                 </div>

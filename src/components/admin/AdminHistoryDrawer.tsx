@@ -77,7 +77,7 @@ const ValuePreview: React.FC<{ fieldKey: string; value: unknown; isBn: boolean }
   if (typeof value === 'boolean') {
     return (
       <span
-        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+        className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
           value ? 'bg-[#30A46C] text-white' : 'bg-[#3F3F46] text-[#E4E4E7]'
         }`}
       >
@@ -348,11 +348,11 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}>
+                        <span className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}>
                           {badge.label}
                         </span>
                         {index === 0 && (
-                          <span className="inline-flex items-center rounded bg-[#27272A] border border-[#3F3F46] px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F4F5]">
+                          <span className="inline-flex items-center rounded-badge bg-[#27272A] border border-[#3F3F46] px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F4F5]">
                             {isBn ? 'সর্বশেষ' : 'Latest'}
                           </span>
                         )}
@@ -390,7 +390,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                     </div>
 
                     {log.reason && (
-                      <p className="text-[11px] text-[#D4D4D8] bg-[#0F0F12] border border-[#232329] rounded px-2.5 py-1.5">
+                      <p className="text-[11px] text-[#D4D4D8] bg-[#0F0F12] border border-[#232329] rounded-[var(--admin-radius-control)] px-2.5 py-1.5">
                         <span className="font-semibold text-[#A1A1AA]">{isBn ? 'কারণ: ' : 'Reason: '}</span>
                         {log.reason}
                       </p>

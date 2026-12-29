@@ -626,7 +626,7 @@ export const SalaryPage: React.FC = () => {
           className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -641,7 +641,7 @@ export const SalaryPage: React.FC = () => {
           className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
               <BarChart3 className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -775,12 +775,12 @@ export const SalaryPage: React.FC = () => {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`h-10 w-10 rounded-card flex items-center justify-center shrink-0 ${
+                    className={`h-10 w-10 rounded-chip flex items-center justify-center shrink-0 ${
                       row.hasConflict
-                        ? 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FFB36B] border border-[#FF8A24]/45'
+                        ? 'bg-[#FF8A24] text-[#090D0A]'
                         : row.isLocked || hasNet
-                          ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30'
-                          : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                          ? 'bg-[#090D0A] text-[#B8FF35]'
+                          : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {row.hasConflict ? (

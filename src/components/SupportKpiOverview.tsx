@@ -122,7 +122,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
           <button
             type="button"
             onClick={() => onOpenMyTickets?.()}
-            className="flex items-center gap-3 min-w-0 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-lg"
+            className="flex items-center gap-3 min-w-0 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] rounded-control"
           >
             <ResolutionRing
               percent={kpis.resolutionRate}
@@ -397,7 +397,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
                     key={cat.group}
                     type="button"
                     onClick={() => onSelectCategoryGroup?.(isSelected ? 'all' : cat.group)}
-                    className={`min-h-[40px] rounded-lg px-2 py-1.5 text-left transition-colors ${
+                    className={`min-h-[40px] rounded-control px-2 py-1.5 text-left transition-colors ${
                       isSelected
                         ? 'bg-white/15 text-white ring-1 ring-[#B8FF35]/60'
                         : 'bg-white/[0.05] text-white/80 hover:bg-white/[0.10]'
@@ -445,7 +445,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
                   {item.label}
                 </span>
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-chip ${
                     isActive ? 'bg-[#B8FF35] text-[#090D0A]' : item.iconBoxTone
                   }`}
                   aria-hidden="true"

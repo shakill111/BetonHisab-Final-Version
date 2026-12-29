@@ -14,13 +14,13 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
       <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading dashboard">
         <div className="flex items-center justify-between pt-2">
           <div className="flex items-center gap-3">
-            <div className={`h-11 w-11 rounded-card ${block}`} />
+            <div className={`h-11 w-11 rounded-chip ${block}`} />
             <div className="space-y-2">
               <div className={`h-4 w-32 rounded-control ${block}`} />
               <div className={`h-3 w-20 rounded-control ${blockSub}`} />
             </div>
           </div>
-          <div className={`h-10 w-10 rounded-card ${block}`} />
+          <div className={`h-10 w-10 rounded-control ${block}`} />
         </div>
         <div className={`h-36 rounded-card ${block}`} />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

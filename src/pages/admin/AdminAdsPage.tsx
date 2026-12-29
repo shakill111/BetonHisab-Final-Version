@@ -682,27 +682,27 @@ export const AdminAdsPage: React.FC = () => {
   const renderStatusBadge = (status: AdScheduleStatus) => {
     if (status === 'live') {
       return (
-        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#30A46C] text-white shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#30A46C] text-white shrink-0">
           {isBn ? 'লাইভ' : 'Live'}
         </span>
       );
     }
     if (status === 'scheduled') {
       return (
-        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#3B82F6] text-white shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#3B82F6] text-white shrink-0">
           {isBn ? 'নির্ধারিত' : 'Scheduled'}
         </span>
       );
     }
     if (status === 'expired') {
       return (
-        <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#E5A000] text-[#09090B] shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#E5A000] text-[#09090B] shrink-0">
           {isBn ? 'মেয়াদোত্তীর্ণ' : 'Expired'}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#3F3F46] text-[#E4E4E7] shrink-0">
+      <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#3F3F46] text-[#E4E4E7] shrink-0">
         {isBn ? 'বন্ধ' : 'Paused'}
       </span>
     );
@@ -734,7 +734,7 @@ export const AdminAdsPage: React.FC = () => {
     const showImg = Boolean(safeImg) && !params.imgErrored;
 
     return (
-      <div className="rounded-xl border border-[#2C2C35] bg-[#101411] p-4 max-w-md w-full">
+      <div className="rounded-[var(--admin-radius-card)] border border-[#2C2C35] bg-[#101411] p-4 max-w-md w-full">
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="text-[11px] font-semibold text-[#A1A1AA]">
             {badge}
@@ -750,7 +750,7 @@ export const AdminAdsPage: React.FC = () => {
               src={safeImg}
               alt={headline}
               onError={params.onImgError}
-              className="w-full h-28 object-cover rounded-lg bg-[#1A1A20]"
+              className="w-full h-28 object-cover rounded-[var(--admin-radius-control)] bg-[#1A1A20]"
             />
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -765,8 +765,8 @@ export const AdminAdsPage: React.FC = () => {
         ) : (
           <div className="flex items-center gap-3">
             <span
-              className="h-11 w-11 rounded-lg bg-[#090D0A] border flex items-center justify-center shrink-0"
-              style={{ color: accent, borderColor: `${accent}55` }}
+              className="h-11 w-11 rounded-chip bg-[#090D0A] flex items-center justify-center shrink-0"
+              style={{ color: accent }}
             >
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -1189,7 +1189,7 @@ export const AdminAdsPage: React.FC = () => {
                       key={rt.label}
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, target_url: rt.label }))}
-                      className={`rounded border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer ${
+                      className={`rounded-badge border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer ${
                         form.target_url === rt.label
                           ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
                           : 'border-[#2C2C35] bg-[#141418] text-[#A1A1AA] hover:text-white'
@@ -1599,7 +1599,7 @@ export const AdminAdsPage: React.FC = () => {
                           {isBn && adMeta?.title_bn ? adMeta.title_bn : ad.title || ad.target_url}
                         </p>
                         {renderStatusBadge(status)}
-                        <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#1A1A20] px-1.5 py-0.5 rounded shrink-0">
+                        <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#1A1A20] px-1.5 py-0.5 rounded-badge shrink-0">
                           P{priority}
                         </span>
                       </div>

@@ -593,7 +593,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                           <span className="font-mono text-[10.5px] text-[#A1A1AA]">{req.public_id}</span>
                         )}
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10.5px] font-semibold ${
+                          className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[10.5px] font-semibold ${
                             req.status === 'completed'
                               ? 'bg-[#30A46C] text-white'
                               : req.status === 'processing'
@@ -806,11 +806,11 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                     </td>
                     <td className="py-3 px-3 align-middle whitespace-nowrap text-xs font-semibold">
                       {u.is_banned ? (
-                        <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] bg-[#E5484D] text-white">
+                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] bg-[#E5484D] text-white">
                           {isBn ? 'স্থগিত' : 'Suspended'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded px-2 py-0.5 text-[11px] bg-[#30A46C] text-white">
+                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] bg-[#30A46C] text-white">
                           {isBn ? 'সক্রিয়' : 'Active'}
                         </span>
                       )}

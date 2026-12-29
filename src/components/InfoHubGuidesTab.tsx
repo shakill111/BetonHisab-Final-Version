@@ -53,7 +53,7 @@ export const InfoHubGuidesTab: React.FC = () => {
         className="rounded-card glossy-hero p-4 sm:p-5 flex items-center justify-between gap-3 group"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-[#B8FF35] text-[#090D0A]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]">
             <Headphones className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -92,7 +92,7 @@ export const InfoHubGuidesTab: React.FC = () => {
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 text-center space-y-2">
-            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-control glossy-subcard text-accent-neon">
+            <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-accent-neon">
               <FileText className="h-5 w-5" />
             </span>
             <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">
@@ -135,7 +135,7 @@ export const InfoHubGuidesTab: React.FC = () => {
                     <motion.span
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: 0.18 }}
-                      className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-control glossy-subcard text-[var(--text-secondary)]"
+                      className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-[var(--text-secondary)]"
                     >
                       <ChevronDown className="h-4 w-4" />
                     </motion.span>
@@ -198,7 +198,7 @@ export const InfoHubGuidesTab: React.FC = () => {
                     {h.source_ref ? ` · ${h.source_ref}` : ''}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-chip glossy-subcard px-2 py-0.5 text-[11px] font-bold text-[var(--text-secondary)]">
+                <span className="shrink-0 rounded-badge glossy-subcard px-2 py-0.5 text-[11px] font-bold text-[var(--text-secondary)]">
                   {h.is_paid ? (isBn ? 'সবেতন' : 'Paid') : isBn ? 'সাধারণ' : 'Unpaid'}
                 </span>
               </div>

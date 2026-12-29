@@ -660,7 +660,7 @@ export const AdminShell: React.FC = () => {
               type="button"
               onClick={() => setNavSearch('')}
               aria-label={isBn ? 'সার্চ মুছুন' : 'Clear search'}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-chip bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -731,7 +731,7 @@ export const AdminShell: React.FC = () => {
                           <span className="truncate flex-1 min-w-0">{t(item.labelKey)}</span>
                           {badgeCount > 0 && (
                             <span
-                              className={`shrink-0 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded px-1 text-[10px] font-bold tabular-nums ${
+                              className={`shrink-0 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-badge px-1 text-[10px] font-bold tabular-nums ${
                                 isActive
                                   ? 'bg-white text-[#E5484D]'
                                   : badgeIsNew
@@ -903,7 +903,7 @@ export const AdminShell: React.FC = () => {
                 className="btn-sm h-[38px] px-2.5 rounded-[var(--admin-radius-control)] border border-[#E5484D]/70 bg-[#1B1113] text-white hover:bg-[#E5484D] transition-colors inline-flex items-center gap-1.5 shrink-0"
               >
                 <LifeBuoy className="h-3.5 w-3.5 text-[#FF6B70] shrink-0" aria-hidden="true" />
-                <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded bg-[#E5484D] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-badge bg-[#E5484D] px-1 text-[10px] font-bold text-white tabular-nums">
                   {supportCounts.allNew > 99 ? '99+' : supportCounts.allNew}
                 </span>
               </Link>

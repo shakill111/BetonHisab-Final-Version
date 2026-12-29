@@ -729,7 +729,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                           {isBn && n.title_bn && n.title ? ` · ${n.title}` : !isBn && n.title_bn ? ` · ${n.title_bn}` : ''}
                         </p>
                         <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
                             (n.target_scope ?? (n.is_global ? 'global' : 'user')) === 'global'
                               ? 'bg-[#30A46C] text-white'
                               : 'bg-[#3B82F6] text-white'

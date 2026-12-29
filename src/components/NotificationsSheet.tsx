@@ -262,7 +262,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {!hasAnyItem ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>
@@ -313,7 +313,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         >
                           <div className="flex items-start gap-3">
                             <span
-                              className={`mt-0.5 h-9 w-9 rounded-control flex items-center justify-center shrink-0 ${badgeClass}`}
+                              className={`mt-0.5 h-9 w-9 rounded-chip flex items-center justify-center shrink-0 ${badgeClass}`}
                               aria-hidden="true"
                             >
                               <Icon className="w-4 h-4" />
@@ -423,7 +423,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         >
                           <div className="flex items-start gap-3">
                             <span
-                              className={`mt-0.5 h-9 w-9 rounded-control flex items-center justify-center shrink-0 ${badgeClass}`}
+                              className={`mt-0.5 h-9 w-9 rounded-chip flex items-center justify-center shrink-0 ${badgeClass}`}
                             >
                               <Icon className="w-4 h-4" aria-hidden="true" />
                             </span>

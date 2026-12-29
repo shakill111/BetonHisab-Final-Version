@@ -1170,7 +1170,7 @@ export const FinalSettlementPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <Scale className="h-5 w-5" />
@@ -3568,7 +3568,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3.5 pt-1">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-[#B8FF35]/30 bg-white/5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-chip bg-white/8">
                     <BrandLogo size={30} glow />
                   </div>
                   <div className="min-w-0">
@@ -3625,7 +3625,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
           <section className="rounded-card glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">

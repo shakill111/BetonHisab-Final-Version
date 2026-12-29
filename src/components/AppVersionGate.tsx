@@ -67,7 +67,7 @@ export const AppVersionGate: React.FC = () => {
         <div className="w-full max-w-sm rounded-card border border-[#263329] bg-[#111512] p-6 shadow-2xl space-y-5">
           <div className="flex items-start gap-3">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-[#39FF14]/12 text-[#39FF14]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]"
               aria-hidden="true"
             >
               <ShieldAlert className="h-5 w-5" />
@@ -118,7 +118,7 @@ export const AppVersionGate: React.FC = () => {
     >
       <div className="flex items-start gap-3">
         <span
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#39FF14]/15 text-[#39FF14]"
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]"
           aria-hidden="true"
         >
           <Download className="h-4 w-4" />

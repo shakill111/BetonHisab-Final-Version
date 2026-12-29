@@ -64,6 +64,10 @@ import {
   isGeneralDutyRecord,
   isOvertimeOnlyDutyRecord,
 } from '../utils/fridayDutyEngine';
+import {
+  type AttendanceStripDayStatus,
+  buildMonthlyAttendanceStrip,
+} from '../utils/calendarLegend';
 
 interface RecentFeedItem {
   id: string;
@@ -179,6 +183,69 @@ export const DashboardPage: React.FC = () => {
   }, [activeUserId, currentMonth, profile, activeGrade, attendance, overtime, leaves, leaveRules, holidayEvents, paySlips, festivalCompensationInputsByDate, leavePolicy.weekly_off_day, workplaceSettingsVersions]);
 
   const presentDays = payroll.presentDays;
+
+  const monthlyAttendanceStrip = useMemo(() => {
+    return buildMonthlyAttendanceStrip({
+      monthYear: currentMonth,
+      todayIso: today,
+      userId: activeUserId,
+      attendance,
+      overtime,
+      leaves,
+      holidayEvents,
+      weeklyOffDay: leavePolicy.weekly_off_day,
+      workplaceSettingsVersions,
+    });
+  }, [
+    activeUserId,
+    attendance,
+    currentMonth,
+    holidayEvents,
+    leavePolicy.weekly_off_day,
+    leaves,
+    overtime,
+    today,
+    workplaceSettingsVersions,
+  ]);
+
+  const getStripStatusLabel = (status: AttendanceStripDayStatus): string => {
+    if (language === 'bn') {
+      switch (status) {
+        case 'present':
+          return 'উপস্থিত';
+        case 'absent':
+          return 'অনুপস্থিত';
+        case 'leave':
+          return 'ছুটি';
+        case 'holiday':
+          return 'সরকারি/উৎসব ছুটি';
+        case 'off':
+          return 'সাপ্তাহিক ছুটি';
+        case 'future':
+          return 'আসন্ন দিন';
+        case 'unmarked':
+        default:
+          return 'অচিহ্নিত';
+      }
+    }
+    switch (status) {
+      case 'present':
+        return 'Present';
+      case 'absent':
+        return 'Absent';
+      case 'leave':
+        return 'Leave';
+      case 'holiday':
+        return 'Holiday';
+      case 'off':
+        return 'Weekly off';
+      case 'future':
+        return 'Upcoming';
+      case 'unmarked':
+      default:
+        return 'Unmarked';
+    }
+  };
 
   const rawSnackRate = toFiniteNumberOrNull(profile.snack_bill_rate);
   const snackRate =
@@ -477,7 +544,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border border-[#B8FF35]/40 font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
+            className="h-11 w-11 rounded-chip bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
@@ -553,7 +620,7 @@ export const DashboardPage: React.FC = () => {
           className="rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5"
         >
           <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="h-9 w-9 rounded-control bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -602,7 +669,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.thisMonthOt')}
               </span>
-              <span className="h-7 w-7 rounded-control bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] flex items-center justify-center shrink-0">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -638,7 +705,7 @@ export const DashboardPage: React.FC = () => {
 
                 {payroll.snackBillCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -725,10 +792,10 @@ export const DashboardPage: React.FC = () => {
                 {t('dashboard.attendanceCard')}
               </span>
               <span
-                className={`h-7 w-7 rounded-control border flex items-center justify-center shrink-0 ${
+                className={`h-7 w-7 rounded-chip flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
-                    ? 'bg-[#E5484D] text-white border-[#CC363C]'
-                    : 'bg-[#16A34A] text-white border-[#15803D]'
+                    ? 'bg-[#E5484D] text-white'
+                    : 'bg-[#16A34A] text-white'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -740,6 +807,75 @@ export const DashboardPage: React.FC = () => {
                 present: formatNumberLocalized(presentDays, language),
               })}
             </p>
+
+            {/* Day-by-day attendance indicator strip matching the current month's exact day count */}
+            <div className="mt-2.5 w-full pb-1.5">
+              <div className="mb-1 flex items-center justify-between gap-1 text-[9px] sm:text-[9.5px] font-semibold text-[var(--text-secondary)] tabular-nums leading-none">
+                <span>
+                  {language === 'bn'
+                    ? `${formatNumberLocalized(monthlyAttendanceStrip.length, language)} দিনের চিত্র`
+                    : `${monthlyAttendanceStrip.length}-day log`}
+                </span>
+                {payroll.absentDays > 0 ? (
+                  <span className="font-bold text-[#DC2626] dark:text-[#F87171]">
+                    {language === 'bn'
+                      ? `${formatNumberLocalized(payroll.absentDays, language)} অনু.`
+                      : `${payroll.absentDays} abs`}
+                  </span>
+                ) : (
+                  <span className="font-bold text-[#15803D] dark:text-[#4ADE80]">
+                    {language === 'bn' ? '০ অনু.' : '0 abs'}
+                  </span>
+                )}
+              </div>
+
+              <div
+                role="img"
+                data-testid="attendance-month-strip"
+                aria-label={
+                  language === 'bn'
+                    ? `চলতি মাসের ${formatNumberLocalized(monthlyAttendanceStrip.length, language)} দিনের হাজিরা সূচক: ${formatNumberLocalized(presentDays, language)} দিন উপস্থিত, ${formatNumberLocalized(payroll.absentDays, language)} দিন অনুপস্থিত`
+                    : `Current month ${monthlyAttendanceStrip.length}-day attendance indicator: ${presentDays} present, ${payroll.absentDays} absent`
+                }
+                className="flex w-full items-center gap-[1px] min-[400px]:gap-[1.5px] sm:gap-[2px]"
+              >
+                {monthlyAttendanceStrip.map((item) => {
+                  const barClass =
+                    item.status === 'present'
+                      ? 'bg-[#16A34A] dark:bg-[#22C55E]'
+                      : item.status === 'absent'
+                        ? 'bg-[#DC2626] dark:bg-[#E5484D]'
+                        : item.status === 'leave'
+                          ? 'bg-[#0EA5E9] dark:bg-[#38BDF8]'
+                          : item.status === 'holiday'
+                            ? 'bg-[#F59E0B] dark:bg-[#FBBF24]'
+                            : item.status === 'off'
+                              ? 'bg-[#94A3B8]/50 dark:bg-[#64748B]/50'
+                              : item.status === 'unmarked'
+                                ? 'bg-[var(--text-muted)]/30'
+                                : 'bg-[var(--border-subtle)] dark:bg-white/10';
+                  return (
+                    <span
+                      key={item.date}
+                      data-day-status={item.status}
+                      data-today={item.isToday ? 'true' : undefined}
+                      title={`${formatDateLocalized(item.date, language)} · ${getStripStatusLabel(item.status)}`}
+                      className="relative flex min-w-0 flex-1 flex-col items-center"
+                    >
+                      <span
+                        className={`h-3 sm:h-3.5 w-full rounded-[1.5px] transition-colors ${barClass}`}
+                      />
+                      {item.isToday && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-[5px] h-[3px] w-[3px] rounded-full bg-[#090D0A] dark:bg-[#B8FF35]"
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="mt-2 w-full">
@@ -750,13 +886,17 @@ export const DashboardPage: React.FC = () => {
               });
               if (bannerState === 'missed') {
                 return (
-                  <div className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#C81E1E] dark:text-[#FF7B7B]">
-                    <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <div
+                    data-testid="attendance-bonus-banner"
+                    data-banner-state="missed"
+                    className="rounded-chip bg-[#DC2626] text-white dark:bg-[#E5484D] dark:text-white px-2 py-1.5 flex items-center gap-1.5"
+                  >
+                    <XCircle className="w-3.5 h-3.5 shrink-0 text-white" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
                       <p className="text-[9.5px] sm:text-[10.5px] font-bold">
                         {t('dashboard.bonusMissedTitle')}
                       </p>
-                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold text-white/90 tabular-nums">
                         {effectiveAttendanceBonusConfigured > 0
                           ? t('dashboard.bonusMissedDesc', {
                               days: formatNumberLocalized(payroll.absentDays, language),
@@ -772,13 +912,17 @@ export const DashboardPage: React.FC = () => {
               }
               if (bannerState === 'eligible') {
                 return (
-                  <div className="rounded-control border border-[#75E900]/70 dark:border-[#B8FF35]/35 bg-[#B8FF35]/24 dark:bg-[#B8FF35]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#090D0A] dark:text-[#B8FF35]">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#52C400] dark:text-[#B8FF35]" aria-hidden="true" />
+                  <div
+                    data-testid="attendance-bonus-banner"
+                    data-banner-state="eligible"
+                    className="rounded-chip bg-[#15803D] text-white dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-1.5 flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-white dark:text-[#090D0A]" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
                       <p className="text-[9.5px] sm:text-[10.5px] font-bold">
                         {t('dashboard.bonusWillGetTitle')}
                       </p>
-                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                      <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-90 tabular-nums">
                         {effectiveAttendanceBonusConfigured > 0
                           ? t('dashboard.bonusWillGetDesc', {
                               amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
@@ -790,15 +934,19 @@ export const DashboardPage: React.FC = () => {
                 );
               }
               return (
-                <div className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2 py-1.5 flex items-center gap-1.5 text-[#B45309] dark:text-[#FDBA74]">
-                  <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <div
+                  data-testid="attendance-bonus-banner"
+                  data-banner-state="in_progress"
+                  className="rounded-chip bg-[#F59E0B] text-[#090D0A] px-2 py-1.5 flex items-center gap-1.5"
+                >
+                  <Timer className="w-3.5 h-3.5 shrink-0 text-[#090D0A]" aria-hidden="true" />
                   <div className="min-w-0 leading-tight">
                     <p className="text-[9.5px] sm:text-[10.5px] font-bold">
                       {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressTitle')
                         : t('dashboard.zeroAbsentContinuous')}
                     </p>
-                    <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
+                    <p className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#090D0A]/85 tabular-nums">
                       {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressDesc', {
                             present: formatNumberLocalized(presentDays, language),
@@ -832,7 +980,7 @@ export const DashboardPage: React.FC = () => {
                     ? t('dashboard.lockedSlipCard')
                     : t('dashboard.estSalaryCard')}
               </span>
-              <span className="h-7 w-7 rounded-control bg-[#FF8A24] text-[#090D0A] border border-[#E37412] flex items-center justify-center shrink-0">
+              <span className="h-7 w-7 rounded-chip bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -884,10 +1032,8 @@ export const DashboardPage: React.FC = () => {
                     return (
                       <div className="flex items-center gap-1 whitespace-nowrap">
                         <span
-                          className={`rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight ${
-                            adj < 0
-                              ? 'bg-[#E5484D]/14 text-[#C62828] dark:text-[#FF7B7B]'
-                              : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                          className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${
+                            adj < 0 ? APP_BADGE_TONES.danger : APP_BADGE_TONES.neutral
                           }`}
                         >
                           {t('dashboard.salaryBonusPart')}
@@ -992,7 +1138,7 @@ export const DashboardPage: React.FC = () => {
 
                 {lifetimeOtSummary.snackCount > 0 && (
                   <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className="rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -1013,10 +1159,10 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="flex items-center gap-1 whitespace-nowrap">
                   <span
-                    className={`inline-flex items-center gap-0.5 rounded px-1.5 py-[2px] text-[7.5px] sm:text-[8.5px] font-semibold tracking-tight ${
+                    className={`gap-0.5 ${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${
                       lifetimeOtSummary.nightCount > 0
-                        ? 'bg-[#FF8A24]/16 text-[#A64700] dark:text-[#FFA754]'
-                        : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
+                        ? APP_BADGE_TONES.caution
+                        : APP_BADGE_TONES.neutral
                     }`}
                   >
                     <Moon className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
@@ -1110,7 +1256,7 @@ export const DashboardPage: React.FC = () => {
             className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                 <Calculator className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1125,7 +1271,7 @@ export const DashboardPage: React.FC = () => {
             className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+              <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                 <Scale className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1147,7 +1293,7 @@ export const DashboardPage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
-                <span className="h-7 w-7 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 flex items-center justify-center shrink-0">
+                <span className="h-7 w-7 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>

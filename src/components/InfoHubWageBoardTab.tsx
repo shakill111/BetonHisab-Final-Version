@@ -110,7 +110,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]"
                 aria-hidden="true"
               >
                 <FileSpreadsheet className="h-5 w-5" />

@@ -689,7 +689,7 @@ export const AuthHeroPanel: React.FC = () => {
               >
                 {/* High-contrast dark emblem plate so the solid colorful icon pops against the solid card */}
                 <span
-                  className="shrink-0 mt-0.5 h-12 w-12 rounded-control flex items-center justify-center shadow-sm"
+                  className="shrink-0 mt-0.5 h-12 w-12 rounded-chip flex items-center justify-center shadow-sm"
                   style={{ backgroundColor: active.plateBg }}
                 >
                   <FeatureEmblem featureKey={active.key} className="h-9 w-9" />

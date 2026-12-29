@@ -213,17 +213,17 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
       {/* Top Row: Verified / Demo Badge & Share ID */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         {isDemo ? (
-          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.caution}`}>
+          <div className={`inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.caution}`}>
             <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('demo.idBadge')}</span>
           </div>
         ) : isEmployeeCategory ? (
-          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.warning}`}>
+          <div className={`inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.warning}`}>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('profile.employeeBadgeUnverified')}</span>
           </div>
         ) : (
-          <div className={`inline-flex items-center gap-1.5 rounded-chip border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
+          <div className={`inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t('profile.verifiedWorker')}</span>
           </div>
@@ -281,7 +281,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
               {profile.full_name || 'RMG Worker'}
             </h2>
             {profile.blood_group && (
-              <span className={`inline-flex items-center gap-1 rounded-chip border px-1.5 py-[2px] text-[10px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.danger}`}>
+              <span className={`inline-flex items-center gap-1 rounded-badge border px-1.5 py-[2px] text-[10px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.danger}`}>
                 <Droplets className="h-2.5 w-2.5" aria-hidden="true" />
                 <span>{profile.blood_group}</span>
               </span>
@@ -365,7 +365,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C675E]">
             <span>BetonHisab RMG Pass</span>
-            <span className="rounded-chip bg-[#090D0A] px-1.5 py-0.5 tabular-nums text-[#B8FF35]">
+            <span className="rounded-badge bg-[#090D0A] px-1.5 py-0.5 tabular-nums text-[#B8FF35]">
               {displayWorkerId}
             </span>
           </div>
