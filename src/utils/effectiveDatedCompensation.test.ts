@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { OFFICIAL_2023_GRADES } from '../data/rmgReference';
+import {
+  OFFICIAL_2023_GRADES,
+  RMG_2026_DRAFT_GAZETTE_GRADES,
+} from '../data/rmgReference';
 import type {
   AttendanceRecord,
   OvertimeRecord,
@@ -12,7 +15,12 @@ import type {
 import { calculateLifetimeOtSummary, resolveOvertimeEntryBreakdown } from './calculations';
 import { reconcileAppDataForSettlement } from './finalSettlementEngine';
 import { buildMonthlyGroupedHistory } from './historyGrouping';
-import { normalizeOvertimeRecord } from './salaryCore';
+import {
+  calculateGrossFromGrade,
+  calculateHourlyOtRate,
+  normalizeOvertimeRecord,
+} from './salaryCore';
+import { planScheduleSwitch } from './wageExperienceHelpers';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from './salaryEngine';
 import {
   OVERTIME_CALCULATION_VERSION,
@@ -2152,6 +2160,155 @@ test('Test AF: mergeDirtyCompFieldsOntoTarget keeps untouched scheduled next-mon
   });
   assert.equal(blocked.protectedSameDayBlocked, true);
   assert.deepEqual(blocked.blockedReferencedDates, ['2026-12-28']);
+});
+
+// ============================================================================
+// TEST AG: Wage schedule & grade defaults apply automatically everywhere,
+//          while manual overrides and unverified employee contracts stay safe
+// ============================================================================
+test('Test AG: schedule/grade defaults sync automatically when not overridden and preserve custom overrides', () => {
+  const g4_2023 = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-4')!;
+  const g2_2023 = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-2')!;
+  const g4_2026 = RMG_2026_DRAFT_GAZETTE_GRADES.find((g) => g.id === 'grade-4')!;
+
+  // 1) Switching worker wage schedule rmg-2023 -> rmg-2026 updates gross & statutory OT defaults
+  const switchTo2026 = planScheduleSwitch({
+    nextScheduleRaw: 'rmg-2026',
+    employmentCategory: 'worker',
+    currentGradeId: 'grade-4',
+    baseSalary: String(calculateGrossFromGrade(g4_2023)),
+    otRate: '',
+    otManuallyEdited: false,
+    compensationManuallyEdited: false,
+    preserveExistingCompensation: false,
+  });
+  assert.equal(switchTo2026.compensationPreserved, false);
+  assert.equal(switchTo2026.nextScheduleId, 'rmg-2026');
+  assert.equal(switchTo2026.nextGradeId, 'grade-4');
+  assert.equal(switchTo2026.nextBaseSalary, String(calculateGrossFromGrade(g4_2026)));
+  assert.equal(switchTo2026.nextOtRate, String(calculateHourlyOtRate(g4_2026.basic_wage)));
+
+  // 2) With custom_ot_rate: null, switching schedule/grade + adding DA computes exact statutory OT
+  const dec2023Profile = makeProfile({
+    wage_schedule_id: 'rmg-2023',
+    grade_id: 'grade-4',
+    base_salary: calculateGrossFromGrade(g4_2023),
+    custom_ot_rate: null,
+    dearness_allowance: 0,
+    festival_bonus: g4_2023.basic_wage,
+  });
+  const jan2026Profile = makeProfile({
+    wage_schedule_id: 'rmg-2026',
+    grade_id: 'grade-4',
+    base_salary: calculateGrossFromGrade(g4_2026),
+    custom_ot_rate: null,
+    dearness_allowance: 500,
+    festival_bonus: g4_2026.basic_wage,
+  });
+  const schedRes = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: dec2023Profile,
+    nextProfile: jan2026Profile,
+    prevGrade: g4_2023,
+    nextGrade: g4_2026,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+  assert.ok(schedRes.createdVersion);
+  const janComp = resolveCompensationForDate({
+    versions: schedRes.versions,
+    referenceDate: '2027-01-10',
+    userId: 'user-a',
+    profileFallback: dec2023Profile,
+    gradeFallback: g4_2023,
+  });
+  assert.equal(janComp.baseSalary, calculateGrossFromGrade(g4_2026));
+  assert.equal(janComp.customOtRate, null);
+  assert.equal(janComp.hourlyOtRate, calculateHourlyOtRate(g4_2026.basic_wage, null, 500));
+
+  // 3) Changing grade (Grade 4 -> Grade 2) updates gross & statutory OT when custom_ot_rate is null
+  const g2Profile = makeProfile({
+    wage_schedule_id: 'rmg-2023',
+    grade_id: 'grade-2',
+    base_salary: calculateGrossFromGrade(g2_2023),
+    custom_ot_rate: null,
+    dearness_allowance: 0,
+    festival_bonus: g2_2023.basic_wage,
+  });
+  const g2Res = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: dec2023Profile,
+    nextProfile: g2Profile,
+    prevGrade: g4_2023,
+    nextGrade: g2_2023,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+  });
+  const g2Comp = resolveCompensationForDate({
+    versions: g2Res.versions,
+    referenceDate: '2026-12-10',
+    userId: 'user-a',
+    profileFallback: g2Profile,
+    gradeFallback: g2_2023,
+  });
+  assert.equal(g2Comp.baseSalary, calculateGrossFromGrade(g2_2023));
+  assert.equal(g2Comp.hourlyOtRate, calculateHourlyOtRate(g2_2023.basic_wage, null, 0));
+
+  // 4) Manual user overrides (custom salary & custom OT) win over schedule defaults
+  const customOverride = makeProfile({
+    wage_schedule_id: 'rmg-2026',
+    grade_id: 'grade-4',
+    base_salary: 19500,
+    custom_ot_rate: 110,
+    dearness_allowance: 500,
+    festival_bonus: g4_2026.basic_wage,
+  });
+  const overrideRes = createCompensationVersionFromProfileChange({
+    existing: schedRes.versions,
+    prevProfile: dec2023Profile,
+    nextProfile: customOverride,
+    prevGrade: g4_2023,
+    nextGrade: g4_2026,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+    allowOverrideUnlockedMonth: '2027-01',
+  });
+  const overrideComp = resolveCompensationForDate({
+    versions: overrideRes.versions,
+    referenceDate: '2027-01-15',
+    userId: 'user-a',
+    profileFallback: dec2023Profile,
+    gradeFallback: g4_2023,
+  });
+  assert.equal(overrideComp.baseSalary, 19500);
+  assert.equal(overrideComp.customOtRate, 110);
+  assert.equal(overrideComp.hourlyOtRate, 110);
+
+  // 5) Unverified 2026 employee schedule still preserves contractual pay untouched
+  const empSwitch = planScheduleSwitch({
+    nextScheduleRaw: 'rmg-2026',
+    employmentCategory: 'employee',
+    currentGradeId: 'staff-grade-2',
+    baseSalary: '28000',
+    contractBasicWage: '16000',
+    otRate: '130',
+    otManuallyEdited: false,
+    compensationManuallyEdited: false,
+    preserveExistingCompensation: false,
+  });
+  assert.equal(empSwitch.compensationPreserved, true);
+  assert.equal(empSwitch.nextBaseSalary, '28000');
+  assert.equal(empSwitch.nextOtRate, '130');
+
+  // 6) Canonical default wage_schedule_id fallback is 'rmg-2023' (hyphen, never 'rmg_2023')
+  const noScheduleDefaults = resolveJobEditCompensationDefaults({
+    versions: [],
+    targetDate: '2026-12-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: { ...dec2023Profile, wage_schedule_id: undefined },
+  });
+  assert.equal(noScheduleDefaults.wage_schedule_id, 'rmg-2023');
 });
 
 

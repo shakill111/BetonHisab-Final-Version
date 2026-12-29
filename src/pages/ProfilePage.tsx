@@ -301,6 +301,7 @@ export const ProfilePage: React.FC = () => {
   );
   const [showCustomEffectiveDate, setShowCustomEffectiveDate] = useState(false);
   const dirtyCompFieldsRef = useRef<Set<string>>(new Set());
+  const otManuallyEditedRef = useRef(false);
   const [dirtyCompVersion, setDirtyCompVersion] = useState(0);
   const [personalErrors, setPersonalErrors] = useState<PersonalProfileValidationErrors>({});
   const [jobErrors, setJobErrors] = useState<JobProfileValidationErrors>({});
@@ -356,6 +357,38 @@ export const ProfilePage: React.FC = () => {
     () => isEmployeeContractWithoutVerifiedGrade(employmentCategory, gradeId, wageScheduleId),
     [employmentCategory, gradeId, wageScheduleId]
   );
+  const chosenPresetGrade = useMemo(
+    () =>
+      !formIsUnverifiedEmployeeContract && !isCustomGradeId(gradeId)
+        ? formGrades.find((g) => g.id === gradeId) ?? null
+        : null,
+    [formGrades, formIsUnverifiedEmployeeContract, gradeId]
+  );
+  const chosenPresetDefaultGross = useMemo(
+    () => (chosenPresetGrade ? calculateGrossFromGrade(chosenPresetGrade) : null),
+    [chosenPresetGrade]
+  );
+  const chosenPresetDefaultOt = useMemo(
+    () =>
+      chosenPresetGrade
+        ? calculateHourlyOtRate(
+            chosenPresetGrade.basic_wage,
+            null,
+            Number(dearnessAllowance) || 0
+          )
+        : null,
+    [chosenPresetGrade, dearnessAllowance]
+  );
+  const isCompOverridingPresetDefault = useMemo(() => {
+    if (!chosenPresetGrade || chosenPresetDefaultGross === null) return false;
+    const baseNum = Number(baseSalary.trim());
+    const baseChanged =
+      baseSalary.trim() !== '' &&
+      Number.isFinite(baseNum) &&
+      Math.abs(baseNum - chosenPresetDefaultGross) > 0.01;
+    const otCustomSet = customOtRate.trim() !== '' && Number(customOtRate.trim()) > 0;
+    return baseChanged || otCustomSet;
+  }, [baseSalary, chosenPresetDefaultGross, chosenPresetGrade, customOtRate]);
   const profileHasContractBasic =
     typeof profile.contract_basic_wage === 'number' &&
     Number.isFinite(profile.contract_basic_wage) &&
@@ -529,6 +562,7 @@ export const ProfilePage: React.FC = () => {
 
   const openJobEditSheet = () => {
     dirtyCompFieldsRef.current = new Set();
+    otManuallyEditedRef.current = false;
     setDirtyCompVersion(0);
     const todayIso = getTodayIsoDate();
     const curMonthYear = todayIso.slice(0, 7);
@@ -614,7 +648,6 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleScheduleChange = (nextSched: string) => {
-    markCompDirty('wage_schedule_id', 'grade_id', 'base_salary', 'custom_ot_rate');
     const plan = planScheduleSwitch({
       nextScheduleRaw: nextSched,
       employmentCategory,
@@ -622,18 +655,32 @@ export const ProfilePage: React.FC = () => {
       baseSalary,
       contractBasicWage,
       otRate: customOtRate,
-      compensationManuallyEdited: true,
-      // Never silently overwrite saved profile compensation when switching wage schedules.
-      preserveExistingCompensation: true,
+      otManuallyEdited: otManuallyEditedRef.current,
+      compensationManuallyEdited: false,
+      // Apply selected schedule + grade statutory defaults automatically unless custom/unverified.
+      preserveExistingCompensation: false,
     });
     setWageScheduleId(plan.nextScheduleId);
     setGradeId(plan.nextGradeId);
-    setBaseSalary(plan.nextBaseSalary);
+    markCompDirty('wage_schedule_id', 'grade_id');
     if (plan.nextContractBasicWage !== undefined) {
       markCompDirty('contract_basic_wage');
       setContractBasicWage(plan.nextContractBasicWage);
     }
-    setCustomOtRate(plan.nextOtRate);
+    if (!plan.compensationPreserved) {
+      const matchedNextGrade = plan.availableGrades.find((g) => g.id === plan.nextGradeId) ?? null;
+      setBaseSalary(plan.nextBaseSalary);
+      markCompDirty('base_salary');
+      if (!otManuallyEditedRef.current) {
+        // Keep custom_ot_rate blank/null so statutory (basic + DA) / 208 * 2 updates live everywhere.
+        setCustomOtRate('');
+        markCompDirty('custom_ot_rate');
+      }
+      if (matchedNextGrade) {
+        setFestivalBonus(String(matchedNextGrade.basic_wage));
+        markCompDirty('festival_bonus');
+      }
+    }
     setGradeNeedsSelection(
       !plan.nextGradeId && !plan.isUnverifiedEmployeeSchedule && plan.availableGrades.length > 0
     );
@@ -678,8 +725,14 @@ export const ProfilePage: React.FC = () => {
     if (!isCustomGradeId(nextGradeId)) {
       const chosen = formGrades.find((g) => g.id === nextGradeId);
       if (chosen) {
-        markCompDirty('base_salary');
+        markCompDirty('base_salary', 'festival_bonus');
         setBaseSalary(String(calculateGrossFromGrade(chosen)));
+        setFestivalBonus(String(chosen.basic_wage));
+        if (!otManuallyEditedRef.current) {
+          // Reset custom OT so the new grade's statutory OT rate applies automatically.
+          markCompDirty('custom_ot_rate');
+          setCustomOtRate('');
+        }
       }
       // Only auto-sync worker designation defaults when category is 'worker'
       if (employmentCategory === 'worker') {
@@ -2987,6 +3040,7 @@ export const ProfilePage: React.FC = () => {
                   }
                   value={customOtRate}
                   onChange={(e) => {
+                    otManuallyEditedRef.current = e.target.value.trim() !== '';
                     markCompDirty('custom_ot_rate');
                     setCustomOtRate(e.target.value);
                     if (jobErrors.custom_ot_rate) {
@@ -3012,6 +3066,37 @@ export const ProfilePage: React.FC = () => {
                 )}
               </div>
             )}
+            {chosenPresetGrade &&
+              chosenPresetDefaultGross !== null &&
+              chosenPresetDefaultOt !== null && (
+                <div className="col-span-2 -mt-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] leading-snug">
+                  <span className="font-medium text-[var(--text-muted)] tabular-nums">
+                    {language === 'bn'
+                      ? `ডিফল্ট: বেতন ${formatCurrencyBDT(chosenPresetDefaultGross, language, 0)} • OT ${formatCurrencyBDT(chosenPresetDefaultOt, language, 2)}/ঘণ্টা (${customOtRate.trim() === '' ? 'অটো' : 'কাস্টম সক্রিয়'})`
+                      : `Default: Salary ${formatCurrencyBDT(chosenPresetDefaultGross, language, 0)} • OT ${formatCurrencyBDT(chosenPresetDefaultOt, language, 2)}/hr (${customOtRate.trim() === '' ? 'Auto' : 'Custom active'})`}
+                  </span>
+                  {isCompOverridingPresetDefault && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        otManuallyEditedRef.current = false;
+                        setBaseSalary(String(chosenPresetDefaultGross));
+                        setCustomOtRate('');
+                        setFestivalBonus(String(chosenPresetGrade.basic_wage));
+                        markCompDirty('base_salary', 'custom_ot_rate', 'festival_bonus');
+                        setJobErrors((prev) => ({
+                          ...prev,
+                          base_salary: undefined,
+                          custom_ot_rate: undefined,
+                        }));
+                      }}
+                      className="font-bold text-[#3B8F00] dark:text-[#B8FF35] underline underline-offset-2 shrink-0"
+                    >
+                      {language === 'bn' ? 'ডিফল্টে ফিরুন' : 'Reset to default'}
+                    </button>
+                  )}
+                </div>
+              )}
           </div>
 
           <div>
@@ -3242,9 +3327,40 @@ export const ProfilePage: React.FC = () => {
                       : `Scheduled from ${formatDateLocalized(nextMonthScheduledDefaults.sourceEffectiveFrom, language)}`}
                   </p>
                   <p className="text-[10.5px] font-medium text-[var(--text-secondary)] leading-snug tabular-nums">
-                    {language === 'bn'
-                      ? `বেতন ৳${formatNumberLocalized(nextMonthScheduledDefaults.base_salary, language)} • OT ৳${nextMonthScheduledDefaults.custom_ot_rate != null ? formatNumberLocalized(nextMonthScheduledDefaults.custom_ot_rate, language) : 'অটো'}/ঘণ্টা • টিফিন ৳${formatNumberLocalized(nextMonthScheduledDefaults.snack_bill_rate, language)} • নাইট ৳${formatNumberLocalized(nextMonthScheduledDefaults.night_bill_rate, language)}`
-                      : `Salary ৳${nextMonthScheduledDefaults.base_salary} • OT ৳${nextMonthScheduledDefaults.custom_ot_rate ?? 'Auto'}/hr • Snack ৳${nextMonthScheduledDefaults.snack_bill_rate} • Night ৳${nextMonthScheduledDefaults.night_bill_rate}`}
+                    {(() => {
+                      const schedNorm =
+                        normalizeWageScheduleId(nextMonthScheduledDefaults.wage_schedule_id) ??
+                        DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+                      const catNorm = normalizeEmploymentCategory(
+                        nextMonthScheduledDefaults.employment_category
+                      );
+                      const schedGrades = getCategoryGradesForSchedule(catNorm, schedNorm);
+                      const schedGrade = schedGrades.find(
+                        (g) => g.id === nextMonthScheduledDefaults.grade_id
+                      );
+                      const autoOtVal = schedGrade
+                        ? calculateHourlyOtRate(
+                            schedGrade.basic_wage,
+                            null,
+                            nextMonthScheduledDefaults.dearness_allowance
+                          )
+                        : null;
+                      const otLabelBn =
+                        nextMonthScheduledDefaults.custom_ot_rate != null
+                          ? `OT ${formatCurrencyBDT(nextMonthScheduledDefaults.custom_ot_rate, language, 2)}/ঘণ্টা`
+                          : autoOtVal !== null
+                            ? `OT ${formatCurrencyBDT(autoOtVal, language, 2)}/ঘণ্টা (অটো)`
+                            : 'OT অটো';
+                      const otLabelEn =
+                        nextMonthScheduledDefaults.custom_ot_rate != null
+                          ? `OT ${formatCurrencyBDT(nextMonthScheduledDefaults.custom_ot_rate, language, 2)}/hr`
+                          : autoOtVal !== null
+                            ? `OT ${formatCurrencyBDT(autoOtVal, language, 2)}/hr (Auto)`
+                            : 'OT Auto';
+                      return language === 'bn'
+                        ? `বেতন ৳${formatNumberLocalized(nextMonthScheduledDefaults.base_salary, language)} • ${otLabelBn} • টিফিন ৳${formatNumberLocalized(nextMonthScheduledDefaults.snack_bill_rate, language)} • নাইট ৳${formatNumberLocalized(nextMonthScheduledDefaults.night_bill_rate, language)}`
+                        : `Salary ৳${nextMonthScheduledDefaults.base_salary} • ${otLabelEn} • Snack ৳${nextMonthScheduledDefaults.snack_bill_rate} • Night ৳${nextMonthScheduledDefaults.night_bill_rate}`;
+                    })()}
                   </p>
                 </div>
                 <button

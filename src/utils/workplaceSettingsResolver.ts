@@ -2231,7 +2231,7 @@ export function resolveJobEditCompensationDefaults(params: {
   const comp = shouldReadFromVersion ? active?.compensation : undefined;
 
   const baseProfile: JobEditCompensationDefaults = {
-    wage_schedule_id: profile.wage_schedule_id ?? 'rmg_2023',
+    wage_schedule_id: profile.wage_schedule_id ?? 'rmg-2023',
     employment_category: profile.employment_category ?? 'worker',
     grade_id: profile.grade_id ?? null,
     base_salary: nonNegFiniteOrNull(profile.base_salary) ?? 0,
@@ -2367,7 +2367,7 @@ export function hasCompensationDiffAgainstTargetDate(params: {
   });
   if (!baseline.hasTargetVersion) return false;
   return hasJobEditCompChanged(baseline, {
-    wage_schedule_id: nextProfile.wage_schedule_id ?? 'rmg_2023',
+    wage_schedule_id: nextProfile.wage_schedule_id ?? 'rmg-2023',
     employment_category: nextProfile.employment_category ?? 'worker',
     grade_id: nextProfile.grade_id ?? null,
     base_salary: nonNegFiniteOrNull(nextProfile.base_salary) ?? 0,
