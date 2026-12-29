@@ -178,7 +178,17 @@
         <div class="bh-boot-track" aria-hidden="true">
           <div class="bh-boot-beam"></div>
         </div>
-        <p class="bh-boot-status" id="bh-boot-status" lang="en">Verifying secure session...</p>
+        <p class="bh-boot-status" id="bh-boot-status">নিরাপদ সেশন যাচাই করা হচ্ছে...</p>
+        <script>
+          (function () {
+            try {
+              var el = document.getElementById('bh-boot-status');
+              if (el && window.__bhInitialLang === 'en') {
+                el.textContent = 'Verifying secure session...';
+              }
+            } catch (e) {}
+          })();
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { BrandLogo, BrandWordmark } from './BrandLogo';
 
 interface AuthLoadingScreenProps {
@@ -6,6 +7,7 @@ interface AuthLoadingScreenProps {
 }
 
 export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({ showStatus = true }) => {
+  const { t } = useTranslation();
 
   return (
     <div
@@ -34,8 +36,8 @@ export const AuthLoadingScreen: React.FC<AuthLoadingScreenProps> = ({ showStatus
             <div className="bh-shimmer-beam h-full w-12 rounded-full bg-[#67C500] dark:bg-[#B8FF35]" />
           </div>
           {showStatus && (
-            <p lang="en" className="mt-2.5 text-xs font-medium text-[var(--text-muted)]">
-              Verifying secure session...
+            <p className="mt-2.5 text-xs font-medium text-[var(--text-muted)]">
+              {t('common.checkingSession')}
             </p>
           )}
         </div>
