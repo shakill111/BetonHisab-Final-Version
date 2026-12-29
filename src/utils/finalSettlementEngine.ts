@@ -2158,7 +2158,7 @@ export function reconcileAppDataForSettlement(params: {
       workplaceSettingsVersions.length > 0
         ? resolveCompensationForDate({
             versions: workplaceSettingsVersions,
-            referenceDate: monthEnd,
+            referenceDate: spanEnd,
             userId: scopedUserId || undefined,
             profileFallback: profile,
             gradeFallback: grade,

@@ -1656,6 +1656,42 @@ test('Test Z: reconcileAppDataForSettlement applies effective-dated monthly comp
   // Extra 1x daily wage on top of monthly base: (12000 + 1000) / 30 = 433.33
   assert.equal(jan.holidayDutyBonus, 433.33);
   assert.ok(jan.holidayDutyBonus > dec.holidayDutyBonus);
+
+  // Mid-month separation guard: a rule starting on 2027-01-20 must NOT affect a worker leaving on 2027-01-15
+  const vPostSep: WorkplaceSettingsVersion = {
+    ...vNext,
+    id: 'wps-z-post-sep',
+    effective_from: '2027-01-20',
+    effective_to: null,
+    compensation: {
+      ...vNext.compensation,
+      base_salary: 25000,
+      basic_component: 18000,
+      da_component: 2000,
+      attendance_bonus: 3000,
+      target_bonus: 1500,
+    },
+  };
+  const vNextClosed: WorkplaceSettingsVersion = {
+    ...vNext,
+    effective_to: '2027-01-19',
+  };
+  const midSepRecon = reconcileAppDataForSettlement({
+    userId: 'user-a',
+    joinDate: '2026-01-01',
+    separationDate: '2027-01-15',
+    profile: baseProfile,
+    grade: { ...grade1, basic_wage: 9000 },
+    attendance: makeFullMonthAtt('2027-01', 15),
+    overtime: [],
+    leaves: [],
+    leaveRules: [],
+    paySlips: [],
+    workplaceSettingsVersions: [vOld, vNextClosed, vPostSep],
+  });
+  const janMid = midSepRecon.unpaid.unpaidMonths.find((m) => m.monthYear === '2027-01');
+  assert.ok(janMid);
+  assert.equal(janMid.targetBonusConfigured, 500);
 });
 
 

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import {
   AlertTriangle,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock,
   Plus,
@@ -636,26 +637,52 @@ export const WorkplaceSettingsSection: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                aria-pressed={effectiveFrom === nextMonthStart}
                 onClick={() => setEffectiveFrom(nextMonthStart)}
-                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors ${
+                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 ${
                   effectiveFrom === nextMonthStart
-                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                {bn ? `আগামী মাস (${formatDateLocalized(nextMonthStart, language)})` : `Next Month (${formatDateLocalized(nextMonthStart, language)})`}
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    effectiveFrom === nextMonthStart
+                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                      : 'border-[var(--border-strong)] bg-transparent text-transparent'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </span>
+                <span className="truncate">
+                  {bn ? `আগামী মাস (${formatDateLocalized(nextMonthStart, language)})` : `Next Month (${formatDateLocalized(nextMonthStart, language)})`}
+                </span>
               </button>
               <button
                 type="button"
                 disabled={isCurrentMonthLocked}
+                aria-pressed={effectiveFrom === currentMonthStart}
                 onClick={() => setEffectiveFrom(currentMonthStart)}
-                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   effectiveFrom === currentMonthStart
-                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                {bn ? `বর্তমান মাস (${formatDateLocalized(currentMonthStart, language)})` : `Current Month (${formatDateLocalized(currentMonthStart, language)})`}
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    effectiveFrom === currentMonthStart
+                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                      : 'border-[var(--border-strong)] bg-transparent text-transparent'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </span>
+                <span className="truncate">
+                  {bn ? `বর্তমান মাস (${formatDateLocalized(currentMonthStart, language)})` : `Current Month (${formatDateLocalized(currentMonthStart, language)})`}
+                </span>
               </button>
             </div>
           )}

@@ -330,7 +330,8 @@ export const FinalSettlementPage: React.FC = () => {
     hasCompleteSeparationComp &&
       (separationDefaultGross !== defaultGross ||
         separationDefaultBasic !== activeGrade.basic_wage ||
-        separationDefaultDearness !== (profile.dearness_allowance ?? 0))
+        separationDefaultDearness !== (profile.dearness_allowance ?? 0) ||
+        (separationDefaultCustomOtRate ?? null) !== (profile.custom_ot_rate ?? null))
   );
 
   const appReconciliation = useMemo(
@@ -1925,8 +1926,8 @@ export const FinalSettlementPage: React.FC = () => {
               {usesDifferentSeparationRate && (
                 <p className="rounded-control border border-[#75E900]/40 dark:border-[#B8FF35]/30 bg-[#B8FF35]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
                   {language === 'bn'
-                    ? `শেষ কর্মদিবস (${toBengaliDigits(separationDate)}) অনুযায়ী কার্যকর বেতন ৳${formatNumberLocalized(separationDefaultGross, language)} স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।`
-                    : `Auto-loaded the effective salary ৳${formatNumberLocalized(separationDefaultGross, language)} active on separation date (${separationDate}).`}
+                    ? `শেষ কর্মদিবস (${toBengaliDigits(separationDate)}) অনুযায়ী কার্যকর বেতন ৳${formatNumberLocalized(separationDefaultGross, language)} ও OT রেট ৳${formatNumberLocalized(effectiveOtRate, language)} স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।`
+                    : `Auto-loaded effective salary ৳${formatNumberLocalized(separationDefaultGross, language)} and OT rate ৳${formatNumberLocalized(effectiveOtRate, language)} active on separation date (${separationDate}).`}
                 </p>
               )}
             </div>

@@ -3105,99 +3105,131 @@ export const ProfilePage: React.FC = () => {
                 (!s.user_id || s.user_id === activeUidUI)
             );
             const recommendNextMonth = isCurMonthLockedUI || curMonthOtCountUI > 0;
+            const isNextSelected = compEffectiveScope === 'next_month';
+            const isCurrentSelected = compEffectiveScope === 'current_month';
             return (
-              <div className="rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/8 px-3.5 py-3 space-y-2.5">
-                <div>
-                  <p className="text-xs font-bold text-[var(--text-primary)]">
+              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-[var(--text-primary)] tracking-tight">
                     {language === 'bn'
                       ? 'নতুন বেতন, OT ও ভাতা কোন মাস থেকে কার্যকর হবে?'
                       : 'Which month should new salary, OT & allowances start from?'}
                   </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                  <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
                     {language === 'bn'
-                      ? 'ভাঙা মাসের ঝামেলা এড়াতে বেতন, OT, নাস্তা, নাইট ও বোনাস একসাথে পুরো মাসের শুরু থেকে কার্যকর হবে।'
-                      : 'To avoid mid-month splits, salary, OT, snack, night, and bonuses apply together from the 1st of a month.'}
+                      ? 'ভাঙা মাসের ঝামেলা এড়াতে সবকিছু একসাথে মাসের ১ তারিখ থেকে কার্যকর হবে।'
+                      : 'To avoid mid-month splits, all changes apply together from the 1st of a month.'}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2">
-                  {/* Option 1: Next Month (Safest / Default when current month has OT or is locked) */}
+                <div className="space-y-2" role="group" aria-label={language === 'bn' ? 'কার্যকর মাস নির্বাচন' : 'Select effective month'}>
+                  {/* Option 1: Next Month */}
                   <button
                     type="button"
+                    aria-pressed={isNextSelected}
                     onClick={() => {
                       setCompEffectiveScope('next_month');
                       setCompEffectiveFrom(nextMonthStartUI);
                       setConfirmCurrentMonthRecalc(false);
                     }}
-                    className={`w-full text-left rounded-control border px-3 py-2.5 transition-colors ${
-                      compEffectiveScope === 'next_month'
-                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-1)] hover:border-[var(--border-strong)]'
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 ${
+                      isNextSelected
+                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--text-primary)]">
-                        {language === 'bn'
-                          ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
-                          : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
-                      </span>
-                      {recommendNextMonth && (
-                        <span className="rounded border border-[#75E900]/60 dark:border-[#B8FF35]/40 bg-[#B8FF35]/22 px-1.5 py-0.5 text-[9.5px] font-bold text-[#090D0A] dark:text-[#B8FF35] shrink-0">
-                          {language === 'bn' ? 'প্রস্তাবিত' : 'Recommended'}
+                    <span
+                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        isNextSelected
+                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                          {language === 'bn'
+                            ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
+                            : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
                         </span>
-                      )}
+                        {recommendNextMonth && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#0B0D0E] text-[#B8FF35] border border-[#B8FF35]/35 dark:bg-[#B8FF35] dark:text-[#0B0D0E] dark:border-transparent px-2 py-0.5 text-[10px] font-bold tracking-tight leading-none shrink-0">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full bg-[#39FF14] dark:bg-[#0B0D0E]"
+                              aria-hidden="true"
+                            />
+                            {language === 'bn' ? 'প্রস্তাবিত' : 'Recommended'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                        {language === 'bn'
+                          ? 'বর্তমান ও আগের সব মাসের হিসাব অপরিবর্তিত থাকবে; নতুন রেট আগামী মাসের ১ তারিখ থেকে চালু হবে।'
+                          : 'Current and earlier months stay completely untouched; new rates begin on the 1st of next month.'}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
-                      {language === 'bn'
-                        ? 'বর্তমান ও আগের সব মাসের হিসাব অপরিবর্তিত থাকবে; নতুন রেট আগামী মাসের ১ তারিখ থেকে চালু হবে।'
-                        : 'Current and earlier months stay completely untouched; new rates begin on the 1st of next month.'}
-                    </p>
                   </button>
 
                   {/* Option 2: Current Month (Full month from 1st) */}
                   <button
                     type="button"
                     disabled={isCurMonthLockedUI}
+                    aria-pressed={isCurrentSelected}
                     onClick={() => {
                       setCompEffectiveScope('current_month');
                       setCompEffectiveFrom(curMonthStartUI);
                     }}
-                    className={`w-full text-left rounded-control border px-3 py-2.5 transition-colors disabled:opacity-55 disabled:cursor-not-allowed ${
-                      compEffectiveScope === 'current_month'
-                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-1)] hover:border-[var(--border-strong)]'
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
+                      isCurrentSelected
+                        ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--text-primary)]">
-                        {language === 'bn'
-                          ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
-                          : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
-                      </span>
-                      {isCurMonthLockedUI && (
-                        <span className="rounded border border-[#FF4545]/40 bg-[#FF4545]/12 px-1.5 py-0.5 text-[9.5px] font-bold text-[#C81E1E] dark:text-[#FF7B7B] shrink-0">
-                          {language === 'bn' ? 'লক করা' : 'Locked'}
+                    <span
+                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        isCurrentSelected
+                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                          {language === 'bn'
+                            ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
+                            : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
                         </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
-                      {isCurMonthLockedUI
-                        ? language === 'bn'
-                          ? 'এই মাসের পে-স্লিপ লক করা থাকায় বর্তমান মাসে পরিবর্তন করা যাবে না।'
-                          : 'This month’s pay slip is locked; select Next Month instead.'
-                        : curMonthOtCountUI > 0
+                        {isCurMonthLockedUI && (
+                          <span className="inline-flex items-center rounded-full border border-[#FF4545]/35 bg-[#FF4545]/10 px-2 py-0.5 text-[10px] font-bold leading-none text-[#C81E1E] dark:text-[#FF7B7B] shrink-0">
+                            {language === 'bn' ? 'লক করা' : 'Locked'}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                        {isCurMonthLockedUI
                           ? language === 'bn'
-                            ? `এই মাসের ${formatNumberLocalized(curMonthOtCountUI, language)}টি ওটি এন্ট্রিও নতুন রেটে আপডেট হবে। আগের কোনো মাস পরিবর্তন হবে না।`
-                            : `All ${curMonthOtCountUI} saved OT record(s) in this month will update to the new rates. Earlier months stay untouched.`
-                          : language === 'bn'
-                            ? 'এই মাসের ১ তারিখ থেকে নতুন রেট কার্যকর হবে। আগের কোনো মাস পরিবর্তন হবে না।'
-                            : 'Applies to the full current month from the 1st. Earlier months stay untouched.'}
-                    </p>
+                            ? 'এই মাসের পে-স্লিপ লক করা থাকায় বর্তমান মাসে পরিবর্তন করা যাবে না।'
+                            : 'This month’s pay slip is locked; select Next Month instead.'
+                          : curMonthOtCountUI > 0
+                            ? language === 'bn'
+                              ? `এই মাসের ${formatNumberLocalized(curMonthOtCountUI, language)}টি ওটি এন্ট্রিও নতুন রেটে আপডেট হবে। আগের কোনো মাস পরিবর্তন হবে না।`
+                              : `All ${curMonthOtCountUI} saved OT record(s) in this month will update to the new rates. Earlier months stay untouched.`
+                            : language === 'bn'
+                              ? 'এই মাসের ১ তারিখ থেকে নতুন রেট কার্যকর হবে। আগের কোনো মাস পরিবর্তন হবে না।'
+                              : 'Applies to the full current month from the 1st. Earlier months stay untouched.'}
+                      </p>
+                    </div>
                   </button>
                 </div>
 
-                {compEffectiveScope === 'current_month' && !isCurMonthLockedUI && curMonthOtCountUI > 0 && (
-                  <label className="flex items-start gap-2 rounded-control border border-[#D97706]/40 bg-[#D97706]/10 px-2.5 py-2 text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] cursor-pointer">
+                {isCurrentSelected && !isCurMonthLockedUI && curMonthOtCountUI > 0 && (
+                  <label className="flex items-start gap-2.5 rounded-control border border-[#D97706]/35 bg-[#D97706]/8 px-3 py-2.5 text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={confirmCurrentMonthRecalc}
@@ -3225,7 +3257,7 @@ export const ProfilePage: React.FC = () => {
                         setCompEffectiveFrom(recommendNextMonth ? nextMonthStartUI : curMonthStartUI);
                       }
                     }}
-                    className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2"
+                    className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors"
                   >
                     {showCustomEffectiveDate
                       ? language === 'bn'
