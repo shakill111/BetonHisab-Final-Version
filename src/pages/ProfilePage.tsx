@@ -992,7 +992,8 @@ export const ProfilePage: React.FC = () => {
       if (!result.ok) {
         if (
           result.errorMessage !== 'effective_date_overlap_blocked' &&
-          result.errorMessage !== 'protected_same_day_blocked'
+          result.errorMessage !== 'protected_same_day_blocked' &&
+          result.errorMessage !== 'db_immutability_rejected'
         ) {
           toast.error(t('profile.saveFailedCloudError'));
         }

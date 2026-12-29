@@ -1694,5 +1694,118 @@ test('Test Z: reconcileAppDataForSettlement applies effective-dated monthly comp
   assert.equal(janMid.targetBonusConfigured, 500);
 });
 
+// ============================================================================
+// TEST AA: Repeated unlocked-month rate updates (60 -> 70 -> 80) and
+//          accurate blockedExistingEndDate reporting
+// ============================================================================
+test('Test AA: repeated unlocked current-month edits (60 -> 70 -> 80) always apply latest value and report blockedExistingEndDate honestly', () => {
+  const p60 = makeProfile({ custom_ot_rate: 60, base_salary: 15000, snack_bill_rate: 40, night_bill_rate: 100 });
+  const p70 = makeProfile({ custom_ot_rate: 70, base_salary: 15000, snack_bill_rate: 40, night_bill_rate: 100 });
+  const p80 = makeProfile({ custom_ot_rate: 80, base_salary: 15000, snack_bill_rate: 40, night_bill_rate: 100 });
+
+  const vInit: WorkplaceSettingsVersion = {
+    ...createBlankWorkplaceSettingsVersion({
+      id: 'wps-aa-init',
+      effectiveFrom: '2026-10-01',
+      weeklyOffDay: 5,
+    }),
+    user_id: 'user-a',
+    effective_to: null,
+    compensation: {
+      ...createBlankWorkplaceSettingsVersion({ id: 'wps-aa-init', effectiveFrom: '2026-10-01', weeklyOffDay: 5 }).compensation,
+      wage_basis: 'contractual',
+      base_salary: 15000,
+      custom_ot_rate: 60,
+      attendance_bonus: 900,
+    },
+    allowances: {
+      snack_bill_amount: 40,
+      snack_bill_provenance: 'user_entered',
+      snack_trigger_condition: '',
+      night_bill_amount: 100,
+      night_bill_provenance: 'user_entered',
+      night_trigger_condition: '',
+    },
+  };
+
+  const novLocked: PaySlip = {
+    id: 'ps-aa-nov',
+    user_id: 'user-a',
+    month_year: '2026-11',
+    basic_salary: 15000,
+    ot_hours: 4,
+    ot_amount: 240,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 900,
+    deductions: 0,
+    net_salary: 16140,
+    locked: true,
+  };
+
+  const otDec60 = makeSnapshotOt({ id: 'ot-aa-dec', date: '2026-12-05', hours: 2, rate: 60, versionId: 'wps-aa-init' });
+
+  // Edit 1: 60 -> 70 on 2026-12-01 (even while 2026-11 is locked!)
+  const r1 = createCompensationVersionFromProfileChange({
+    existing: [vInit],
+    prevProfile: p60,
+    nextProfile: p70,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [otDec60],
+    paySlips: [novLocked],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(r1.changed, true);
+  assert.equal(r1.createdVersion?.compensation.custom_ot_rate, 70);
+  assert.equal(r1.versions.find((v) => v.id === 'wps-aa-init')?.effective_to, '2026-11-30');
+
+  const rec1 = recalculateUnlockedMonthOvertimeSnapshots({
+    overtimeRecords: [otDec60],
+    monthYear: '2026-12',
+    userId: 'user-a',
+    hourlyOtRate: 70,
+    snackRate: 40,
+    nightRate: 100,
+    compensationVersionId: r1.createdVersion!.id,
+    paySlips: [novLocked],
+  });
+  assert.equal(rec1.changedRecords[0].applied_hourly_ot_rate, 70);
+
+  // Edit 2: 70 -> 80 on 2026-12-01 (same month again, now referencing r1.createdVersion.id)
+  const r2 = createCompensationVersionFromProfileChange({
+    existing: r1.versions,
+    prevProfile: p70,
+    nextProfile: p80,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: rec1.updatedOvertime,
+    paySlips: [novLocked],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(r2.changed, true);
+  assert.equal(r2.protectedSameDayBlocked, undefined);
+  assert.equal(r2.createdVersion?.compensation.custom_ot_rate, 80);
+
+  // Earlier protected version with an ALREADY-SET effective_to ('2026-12-27') surfaces blockedExistingEndDate
+  const vPriorClosed: WorkplaceSettingsVersion = {
+    ...vInit,
+    effective_to: '2026-12-27',
+  };
+  const blockedRes = createCompensationVersionFromProfileChange({
+    existing: [vPriorClosed],
+    prevProfile: p60,
+    nextProfile: p70,
+    effectiveFrom: '2026-12-01',
+    userId: 'user-a',
+    overtimeRecords: [otDec60],
+    paySlips: [novLocked],
+    allowOverrideUnlockedMonth: '2026-12',
+  });
+  assert.equal(blockedRes.effectiveDateOverlapBlocked, true);
+  assert.equal(blockedRes.blockedExistingEndDate, '2026-12-27');
+});
+
+
 
 

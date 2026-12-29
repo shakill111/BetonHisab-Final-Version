@@ -1213,6 +1213,7 @@ export function createCompensationVersionFromProfileChange(params: {
   blockedByVersionId?: string | null;
   blockedLockedPaySlipMonths?: string[];
   blockedReferencedDates?: string[];
+  blockedExistingEndDate?: string | null;
 } {
   const {
     existing,
@@ -1509,6 +1510,9 @@ export function createCompensationVersionFromProfileChange(params: {
         blockedByVersionId: orig.id,
         blockedLockedPaySlipMonths: closeCheck.lockedPaySlipMonths,
         blockedReferencedDates: closeCheck.referencedDates,
+        ...(closeCheck.reason === 'invalid_effective_to_close' && orig.effective_to
+          ? { blockedExistingEndDate: orig.effective_to }
+          : {}),
         ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
       };
     }

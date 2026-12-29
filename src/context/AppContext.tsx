@@ -54,6 +54,7 @@ import {
   createCompensationVersionFromProfileChange,
   detectEffectiveDateOverlaps,
   filterCloudVersionsByOwner,
+  getNextMonthStartIso,
   hasCompensationProfileChanged,
   isImmutableTriggerError,
   loadUserDobFromStorage,
@@ -2955,18 +2956,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (compResult.effectiveDateOverlapBlocked || compResult.protectedSameDayBlocked) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
           const months = (compResult.blockedLockedPaySlipMonths ?? []).join(', ');
+          const endDate = compResult.blockedExistingEndDate ?? null;
           toast.error(
             compResult.protectedSameDayBlocked
               ? isBn
                 ? 'এই তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে একই তারিখের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। পরবর্তী কার্যকর তারিখ নির্বাচন করুন।'
                 : 'Cannot overwrite this date’s compensation rule because saved overtime or a locked pay slip protects it. Select a later effective date.'
-              : isBn
-                ? months
-                  ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
-                  : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
-                : months
-                  ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
-                  : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
+              : endDate
+                ? isBn
+                  ? `আগের একটি সুরক্ষিত নিয়মের শেষ তারিখ ইতিমধ্যে ${endDate} হিসেবে নির্ধারিত আছে, তাই বর্তমান মাস (${effectiveFrom}) থেকে সেটি ছোট করা যায়নি। অনুগ্রহ করে আগামী মাস (${getNextMonthStartIso(endDate)}) নির্বাচন করুন।`
+                  : `A previous protected rule already ends on ${endDate}, so it cannot be shortened to start a new rule on ${effectiveFrom}. Please choose Next Month (${getNextMonthStartIso(endDate)}).`
+                : isBn
+                  ? months
+                    ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
+                    : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
+                  : months
+                    ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
+                    : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
           );
           return {
             ok: false,
@@ -3014,6 +3020,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : 'Protected historical shift or locked pay-slip rule was preserved unchanged; new rates apply from the new effective date.'
           );
         }
+
+        const isUnlockedMonthOverride = Boolean(
+          options?.recalculateUnlockedMonth &&
+            /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom) &&
+            !isFutureCompChange &&
+            compResult.createdVersion
+        );
+        const targetMonthYear = isUnlockedMonthOverride ? effectiveFrom.slice(0, 7) : '';
+        const touchedVersionIds = new Set<string>();
+        if (isUnlockedMonthOverride) {
+          if (compResult.createdVersion) touchedVersionIds.add(compResult.createdVersion.id);
+          for (const cv of compResult.closedVersions) {
+            touchedVersionIds.add(cv.id);
+          }
+        }
+        const prevMonthOtToDetach = isUnlockedMonthOverride
+          ? stateRef.current.overtime.filter(
+              (rec) =>
+                matchesScopedUser(rec.user_id, resolvedUid) &&
+                rec.date.startsWith(`${targetMonthYear}-`) &&
+                Boolean(rec.compensation_version_id) &&
+                touchedVersionIds.has(rec.compensation_version_id as string)
+            )
+          : [];
+        const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const canDetachInCloud =
+          isUnlockedMonthOverride &&
+          prevMonthOtToDetach.length > 0 &&
+          isSupabaseConfigured &&
+          supabase &&
+          isUuid(resolvedUid) &&
+          !isOfflineNow;
+        let detachedInCloud = false;
+
+        // STEP 1 (for repeated edits like 60 -> 70 -> 80 in an unlocked current month):
+        // Temporarily detach ONLY the unlocked target month's OT rows from the version IDs being
+        // updated/closed so the live PostgreSQL trigger `trg_prevent_referenced_workplace_version_mutation`
+        // sees zero references and allows updating the unlocked month's rate cleanly.
+        if (canDetachInCloud && supabase) {
+          const { error: detachErr } = await supabase
+            .from('overtime')
+            .update({ compensation_version_id: null })
+            .eq('user_id', resolvedUid)
+            .in(
+              'date',
+              prevMonthOtToDetach.map((r) => r.date)
+            );
+          if (!detachErr) {
+            detachedInCloud = true;
+          }
+        }
+
+        const restoreDetachedOtInCloud = async () => {
+          if (!detachedInCloud || !supabase) return;
+          const byOldVersion = new Map<string, string[]>();
+          for (const r of prevMonthOtToDetach) {
+            const oldVid = r.compensation_version_id;
+            if (!oldVid) continue;
+            const list = byOldVersion.get(oldVid) ?? [];
+            list.push(r.date);
+            byOldVersion.set(oldVid, list);
+          }
+          for (const [oldVid, dates] of byOldVersion.entries()) {
+            await supabase
+              .from('overtime')
+              .update({ compensation_version_id: oldVid })
+              .eq('user_id', resolvedUid)
+              .in('date', dates);
+          }
+        };
+
         if (compResult.changed) {
           setWorkplaceSettingsVersions(compResult.versions);
           workplaceSettingsRef.current = compResult.versions;
@@ -3055,10 +3132,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   compCloudSynced = true;
                 } else if (isImmutableTriggerError(error)) {
                   compVersionRejectedByDb = true;
+                  await restoreDetachedOtInCloud();
                   if (isSessionEpochActive(resolvedUid, epochAtCall)) {
                     setWorkplaceSettingsVersions(prevVersionsSnapshot);
                     workplaceSettingsRef.current = prevVersionsSnapshot;
                     saveWorkplaceSettingsVersions(resolvedUid, prevVersionsSnapshot);
+                    setState((prev) => {
+                      const reverted: PersistedState = {
+                        ...prev,
+                        grades: curState.grades,
+                        profile: prevProfile,
+                      };
+                      stateRef.current = reverted;
+                      return reverted;
+                    });
                   }
                   const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
                   toast.error(
@@ -3066,7 +3153,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                       ? 'ডাটাবেস সুরক্ষা নীতির কারণে পুরোনো বেতনের নিয়মটি পরিবর্তন করা যায়নি; আগের ইতিহাস অপরিবর্তিত আছে।'
                       : 'Database immutability protection rejected modifying a protected historical compensation rule; existing history was preserved.'
                   );
+                  return {
+                    ok: false,
+                    status: 'cloud_failed',
+                    dbSynced: false,
+                    savedLocally: false,
+                    errorMessage: 'db_immutability_rejected',
+                  };
                 } else {
+                  await restoreDetachedOtInCloud();
                   const code = typeof error.code === 'string' ? error.code : '';
                   const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
                   const missingTable =
@@ -3090,12 +3185,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // month stays consistent while all earlier months and locked PaySlips stay untouched.
         if (
           !compVersionRejectedByDb &&
-          options?.recalculateUnlockedMonth &&
-          /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom) &&
-          !isFutureCompChange &&
+          isUnlockedMonthOverride &&
           compResult.createdVersion
         ) {
-          const targetMonthYear = effectiveFrom.slice(0, 7);
           const resolvedGradeForRecalc = nextGrade ?? prevGrade;
           const nextHourlyOtRate =
             compResult.createdVersion.compensation.hourly_ot_rate ??
