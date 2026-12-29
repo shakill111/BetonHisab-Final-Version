@@ -3172,8 +3172,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   if (!missingTable) {
                     if (isLikelyNetworkError(error)) {
                       enqueueRows();
+                      notifyNetworkFailure();
+                    } else {
+                      compVersionRejectedByDb = true;
+                      if (isSessionEpochActive(resolvedUid, epochAtCall)) {
+                        setWorkplaceSettingsVersions(prevVersionsSnapshot);
+                        workplaceSettingsRef.current = prevVersionsSnapshot;
+                        saveWorkplaceSettingsVersions(resolvedUid, prevVersionsSnapshot);
+                        setState((prev) => {
+                          const reverted: PersistedState = {
+                            ...prev,
+                            grades: curState.grades,
+                            profile: prevProfile,
+                          };
+                          stateRef.current = reverted;
+                          return reverted;
+                        });
+                      }
+                      const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
+                      toast.error(
+                        isBn
+                          ? 'ডাটাবেসে নতুন বেতন/রেটের নিয়ম সংরক্ষণ করা যায়নি; আগের তথ্য অপরিবর্তিত রাখা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+                          : 'Could not save the new compensation rule to the database; previous records were preserved. Please try again.'
+                      );
+                      return {
+                        ok: false,
+                        status: 'cloud_failed',
+                        dbSynced: false,
+                        savedLocally: false,
+                        errorMessage: 'workplace_version_db_failed',
+                      };
                     }
-                    notifyNetworkFailure();
                   }
                 }
               }
@@ -3221,6 +3250,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
 
           if (!recalcRes.blockedByLockedPaySlip && recalcRes.changedRecords.length > 0) {
+            const prevOvertimeSnapshot = stateRef.current.overtime;
+            const epochAtOtCall = hydrationEpochRef.current;
             setState((prev) => {
               const nextState: PersistedState = {
                 ...prev,
@@ -3263,6 +3294,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   });
                 }
               };
+              const handleOtNonNetworkFailure = async () => {
+                await restoreDetachedOtInCloud();
+                if (isSessionEpochActive(resolvedUid, epochAtOtCall)) {
+                  setState((prev) => {
+                    const reverted: PersistedState = {
+                      ...prev,
+                      overtime: prevOvertimeSnapshot,
+                      grades: curState.grades,
+                      profile: prevProfile,
+                    };
+                    stateRef.current = reverted;
+                    return reverted;
+                  });
+                }
+                const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
+                toast.error(
+                  isBn
+                    ? 'ডাটাবেসে এই মাসের ওভারটাইম হিসাব আপডেট করা যায়নি। কোনো আংশিক পরিবর্তন না করতে আগের ওটি লিংক পুনরুদ্ধার করা হয়েছে; অনুগ্রহ করে আবার সেভ করুন।'
+                    : 'Could not update this month’s overtime records in the database. Detached links were restored to avoid silent drift; please save again.'
+                );
+                return {
+                  ok: false as const,
+                  status: 'cloud_failed' as const,
+                  dbSynced: false,
+                  savedLocally: false,
+                  errorMessage: 'overtime_recalc_db_failed',
+                };
+              };
               const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
               if (isOffline) {
                 enqueueOtRows();
@@ -3282,13 +3341,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   const fallbackRes = await supabase
                     .from('overtime')
                     .upsert(otRowsFallback, { onConflict: 'user_id,date' });
-                  if (fallbackRes.error && isLikelyNetworkError(fallbackRes.error)) {
+                  if (fallbackRes.error) {
+                    if (isLikelyNetworkError(fallbackRes.error)) {
+                      enqueueOtRows();
+                      notifyNetworkFailure();
+                    } else {
+                      return await handleOtNonNetworkFailure();
+                    }
+                  }
+                } else if (otErr) {
+                  if (isLikelyNetworkError(otErr)) {
                     enqueueOtRows();
                     notifyNetworkFailure();
+                  } else {
+                    return await handleOtNonNetworkFailure();
                   }
-                } else if (otErr && isLikelyNetworkError(otErr)) {
-                  enqueueOtRows();
-                  notifyNetworkFailure();
                 }
               }
             }
