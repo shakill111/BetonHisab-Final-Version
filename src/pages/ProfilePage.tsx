@@ -2796,15 +2796,27 @@ export const ProfilePage: React.FC = () => {
                 {t('profile.wageSchedule')}
               </label>
               <span
-                className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                className={`inline-flex items-center gap-1.5 rounded-chip border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.25] text-left shadow-[0_1px_2px_rgba(9,13,10,0.14)] ${
                   formCategoryScheduleMeta.isLegallyEffective
-                    ? 'border-[#75E900]/45 bg-[#B8FF35]/14 text-[#3B8F00] dark:text-[#B8FF35]'
-                    : 'border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                    ? 'border-[#090D0A] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                    : formCategoryScheduleMeta.isUnverified
+                      ? 'border-[#9A3412] bg-[#C2410C] text-white dark:border-[#FF8A24] dark:bg-[#FF8A24] dark:text-[#090D0A]'
+                      : 'border-[#D97706] bg-[#F59E0B] text-[#090D0A] dark:border-[#FBBF24] dark:bg-[#F59E0B] dark:text-[#090D0A]'
                 }`}
               >
-                {language === 'bn'
-                  ? formCategoryScheduleMeta.statusLabelBn
-                  : formCategoryScheduleMeta.statusLabelEn}
+                {formCategoryScheduleMeta.isLegallyEffective ? (
+                  <ShieldCheck className="h-3 w-3 shrink-0 stroke-[2.4]" aria-hidden="true" />
+                ) : (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-current opacity-85 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {language === 'bn'
+                    ? formCategoryScheduleMeta.statusLabelBn
+                    : formCategoryScheduleMeta.statusLabelEn}
+                </span>
               </span>
             </div>
             <ModernSelect
