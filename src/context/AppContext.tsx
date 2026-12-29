@@ -2971,12 +2971,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (compResult.effectiveDateOverlapBlocked || compResult.protectedSameDayBlocked) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
           const months = (compResult.blockedLockedPaySlipMonths ?? []).join(', ');
+          const refDates = (compResult.blockedReferencedDates ?? []).slice(0, 3).join(', ');
           const endDate = compResult.blockedExistingEndDate ?? null;
           toast.error(
             compResult.protectedSameDayBlocked
-              ? isBn
-                ? 'এই তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে একই তারিখের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। পরবর্তী কার্যকর তারিখ নির্বাচন করুন।'
-                : 'Cannot overwrite this date’s compensation rule because saved overtime or a locked pay slip protects it. Select a later effective date.'
+              ? months
+                ? isBn
+                  ? `এই তারিখের নিয়মটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত। অন্য একটি আনলকড মাস নির্বাচন করুন।`
+                  : `This date’s rule is protected by locked pay slip month(s) (${months}). Choose an unlocked month.`
+                : refDates
+                  ? isBn
+                    ? `এই তারিখের নিয়মটি আগের ওভারটাইম এন্ট্রি (${refDates}) দ্বারা ব্যবহৃত হচ্ছে। পরবর্তী আনলকড মাস নির্বাচন করুন।`
+                    : `This date’s rule is referenced by saved overtime (${refDates}). Select a later unlocked month.`
+                  : isBn
+                    ? 'এই তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে একই তারিখের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। পরবর্তী কার্যকর তারিখ নির্বাচন করুন।'
+                    : 'Cannot overwrite this date’s compensation rule because saved overtime or a locked pay slip protects it. Select a later effective date.'
               : endDate
                 ? isBn
                   ? `আগের একটি সুরক্ষিত নিয়মের শেষ তারিখ ইতিমধ্যে ${endDate} হিসেবে নির্ধারিত আছে, তাই বর্তমান মাস (${effectiveFrom}) থেকে সেটি ছোট করা যায়নি। অনুগ্রহ করে আগামী মাস (${getNextMonthStartIso(endDate)}) নির্বাচন করুন।`
@@ -2984,10 +2993,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 : isBn
                   ? months
                     ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
-                    : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
+                    : refDates
+                      ? `সুরক্ষিত ওভারটাইম রেকর্ড (${refDates})-এর কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।`
+                      : 'সুরক্ষিত পুরোনো ওভারটাইম রেকর্ডের কারণে আগের নিয়মটি বন্ধ করা যায়নি; ওভারল্যাপ এড়াতে নতুন কার্যকর তারিখ দিন।'
                   : months
                     ? `Cannot create an overlapping version while locked pay slip month(s) (${months}) protect the previous rule. Choose an effective date after the locked month (policy decision required for mid-month changes).`
-                    : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.'
+                    : refDates
+                      ? `Cannot create an overlapping version because saved overtime (${refDates}) protects the previous rule. Choose a later effective date.`
+                      : 'Cannot create an overlapping version because saved overtime protects the previous rule. Choose a later effective date.',
+            { id: 'comp-save-blocked' }
           );
           return {
             ok: false,
@@ -3039,7 +3053,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const isUnlockedMonthOverride = Boolean(
           options?.recalculateUnlockedMonth &&
             /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom) &&
-            !isFutureCompChange &&
             compResult.createdVersion
         );
         const targetMonthYear = isUnlockedMonthOverride ? effectiveFrom.slice(0, 7) : '';

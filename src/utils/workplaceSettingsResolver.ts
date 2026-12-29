@@ -1462,6 +1462,14 @@ export function createCompensationVersionFromProfileChange(params: {
   if (sameDayExisting && isProtected(sameDayExisting) && !canOverrideSameDayForUnlockedMonth(sameDayExisting)) {
     protectedSameDayBlocked = true;
     skippedProtectedVersionId = sameDayExisting.id;
+    const slipOverlap = getLockedPaySlipOverlap(sameDayExisting, paySlips);
+    const refDates = Array.from(
+      new Set(
+        overtimeRecords
+          .filter((o) => o.compensation_version_id === sameDayExisting.id)
+          .map((o) => o.date)
+      )
+    ).sort();
     const closedVersions = collectClosedVersions(prevById, working, baselineVersion?.id ?? null);
     return {
       versions: working,
@@ -1473,6 +1481,8 @@ export function createCompensationVersionFromProfileChange(params: {
       ...(protectedBaselineSkipped ? { protectedBaselineSkipped } : {}),
       protectedSameDayBlocked,
       skippedProtectedVersionId,
+      blockedLockedPaySlipMonths: slipOverlap.lockedMonths,
+      blockedReferencedDates: refDates,
     };
   }
 
@@ -2370,4 +2380,38 @@ export function hasCompensationDiffAgainstTargetDate(params: {
     target_bonus: nonNegFiniteOrNull(nextProfile.target_bonus) ?? 0,
     festival_bonus: nonNegFiniteOrNull(nextProfile.festival_bonus) ?? 0,
   });
+}
+
+/**
+ * Merges ONLY the fields the user explicitly edited (`dirtyFields`) onto an
+ * existing scheduled future compensation baseline — keeping the Edit Job Details
+ * input boxes showing the CURRENT active values while ensuring repeat edits for
+ * Next Month never revert untouched scheduled fields back to current values.
+ */
+export function mergeDirtyCompFieldsOntoTarget(params: {
+  targetBaseline: JobEditCompensationDefaults;
+  draft: JobEditCompDraftValues;
+  dirtyFields: ReadonlySet<string>;
+}): JobEditCompDraftValues {
+  const { targetBaseline, draft, dirtyFields } = params;
+  if (!targetBaseline.hasTargetVersion) {
+    return draft;
+  }
+  const pick = <K extends keyof JobEditCompDraftValues>(key: K): JobEditCompDraftValues[K] =>
+    dirtyFields.has(key) ? draft[key] : (targetBaseline[key] as JobEditCompDraftValues[K]);
+
+  return {
+    wage_schedule_id: pick('wage_schedule_id'),
+    employment_category: pick('employment_category'),
+    grade_id: pick('grade_id'),
+    base_salary: pick('base_salary'),
+    contract_basic_wage: pick('contract_basic_wage'),
+    custom_ot_rate: pick('custom_ot_rate'),
+    dearness_allowance: pick('dearness_allowance'),
+    snack_bill_rate: pick('snack_bill_rate'),
+    night_bill_rate: pick('night_bill_rate'),
+    attendance_bonus: pick('attendance_bonus'),
+    target_bonus: pick('target_bonus'),
+    festival_bonus: pick('festival_bonus'),
+  };
 }

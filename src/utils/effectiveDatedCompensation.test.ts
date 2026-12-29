@@ -31,6 +31,7 @@ import {
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
   mergeCloudAndLocalWorkplaceVersions,
+  mergeDirtyCompFieldsOntoTarget,
   recalculateUnlockedMonthOvertimeSnapshots,
   resolveCompensationForDate,
   resolveJobEditCompensationDefaults,
@@ -2034,6 +2035,123 @@ test('Test AD & AE: explicit 0/null saved on future version are preserved and fo
   assert.equal(defaultsB.hasTargetVersion, false);
   assert.equal(defaultsB.snack_bill_rate, 40);
   assert.equal(defaultsB.custom_ot_rate, 100);
+});
+
+// ============================================================================
+// TEST AF: Current-value inputs + mergeDirtyCompFieldsOntoTarget + repeated
+//          unlocked next-month overrides + exact blocking metadata
+// ============================================================================
+test('Test AF: mergeDirtyCompFieldsOntoTarget keeps untouched scheduled next-month fields and unlocked next-month allows repeated updates', () => {
+  const decProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const jan1 = makeProfile({
+    base_salary: 17000,
+    custom_ot_rate: 110,
+    snack_bill_rate: 50,
+    night_bill_rate: 150,
+    attendance_bonus: 1200,
+  });
+  const saved1 = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: decProfile,
+    nextProfile: jan1,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+  const janDefaults = resolveJobEditCompensationDefaults({
+    versions: saved1.versions,
+    targetDate: '2027-01-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: decProfile,
+  });
+
+  // Form inputs display CURRENT Dec values (40, 100, 100, 15000); user only edits OT -> 120
+  const merged = mergeDirtyCompFieldsOntoTarget({
+    targetBaseline: janDefaults,
+    draft: {
+      wage_schedule_id: decProfile.wage_schedule_id ?? 'rmg_2023',
+      employment_category: decProfile.employment_category ?? 'worker',
+      grade_id: decProfile.grade_id ?? null,
+      base_salary: 15000,
+      contract_basic_wage: null,
+      custom_ot_rate: 120,
+      dearness_allowance: 0,
+      snack_bill_rate: 40,
+      night_bill_rate: 100,
+      attendance_bonus: 900,
+      target_bonus: 0,
+      festival_bonus: 0,
+    },
+    dirtyFields: new Set(['custom_ot_rate']),
+  });
+  assert.equal(merged.custom_ot_rate, 120);
+  assert.equal(merged.snack_bill_rate, 50);
+  assert.equal(merged.night_bill_rate, 150);
+  assert.equal(merged.base_salary, 17000);
+  assert.equal(merged.attendance_bonus, 1200);
+  assert.equal(hasJobEditCompChanged(janDefaults, merged), true);
+
+  // Explicit revert: user types current Dec OT (100) into input box -> detected & preserved
+  const mergedRevert = mergeDirtyCompFieldsOntoTarget({
+    targetBaseline: janDefaults,
+    draft: {
+      ...merged,
+      custom_ot_rate: 100,
+    },
+    dirtyFields: new Set(['custom_ot_rate']),
+  });
+  assert.equal(mergedRevert.custom_ot_rate, 100);
+  assert.equal(mergedRevert.snack_bill_rate, 50);
+  assert.equal(hasJobEditCompChanged(janDefaults, mergedRevert), true);
+
+  // Repeated update to 2027-01-01 even when an UNLOCKED test OT entry exists in 2027-01-05
+  const janVerId = saved1.createdVersion!.id;
+  const janOt = makeSnapshotOt({
+    id: 'ot-jan-test',
+    date: '2027-01-05',
+    hours: 2,
+    rate: 110,
+    versionId: janVerId,
+  });
+  const saved2 = createCompensationVersionFromProfileChange({
+    existing: saved1.versions,
+    prevProfile: decProfile,
+    nextProfile: makeProfile({ ...jan1, custom_ot_rate: 120 }),
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+    overtimeRecords: [janOt],
+    paySlips: [],
+    allowOverrideUnlockedMonth: '2027-01',
+  });
+  assert.equal(saved2.protectedSameDayBlocked, undefined);
+  assert.equal(saved2.createdVersion?.compensation.custom_ot_rate, 120);
+
+  // If blocked by a DIFFERENT month OT ref, exact referenced date is surfaced
+  const rogueDecOt = makeSnapshotOt({
+    id: 'ot-dec-rogue',
+    date: '2026-12-28',
+    hours: 2,
+    rate: 110,
+    versionId: janVerId,
+  });
+  const blocked = createCompensationVersionFromProfileChange({
+    existing: saved1.versions,
+    prevProfile: decProfile,
+    nextProfile: makeProfile({ ...jan1, custom_ot_rate: 130 }),
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+    overtimeRecords: [rogueDecOt],
+    paySlips: [],
+    allowOverrideUnlockedMonth: '2027-01',
+  });
+  assert.equal(blocked.protectedSameDayBlocked, true);
+  assert.deepEqual(blocked.blockedReferencedDates, ['2026-12-28']);
 });
 
 
