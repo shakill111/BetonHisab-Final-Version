@@ -3435,28 +3435,26 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveFrom(nextMonthStartUI);
                       setConfirmCurrentMonthRecalc(false);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 ${
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all ${
                       isNextSelected
                         ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        isNextSelected
-                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
-                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
-                          {language === 'bn'
-                            ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
-                            : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                          {isNextSelected && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[#3B8F00] dark:text-[#B8FF35] stroke-[3]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>
+                            {language === 'bn'
+                              ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
+                              : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
+                          </span>
                         </span>
                         {recommendNextMonth && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#0B0D0E] text-[#B8FF35] border border-[#B8FF35]/35 dark:bg-[#B8FF35] dark:text-[#0B0D0E] dark:border-transparent px-2 py-0.5 text-[10px] font-bold tracking-tight leading-none shrink-0">
@@ -3489,28 +3487,26 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveScope('current_month');
                       setCompEffectiveFrom(curMonthStartUI);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
+                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-all disabled:opacity-55 disabled:cursor-not-allowed ${
                       isCurrentSelected
                         ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        isCurrentSelected
-                          ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
-                          : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
-                          {language === 'bn'
-                            ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
-                            : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-primary)] leading-snug">
+                          {isCurrentSelected && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[#3B8F00] dark:text-[#B8FF35] stroke-[3]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>
+                            {language === 'bn'
+                              ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`
+                              : `From Current Month (${formatDateLocalized(curMonthStartUI, language)})`}
+                          </span>
                         </span>
                         {isCurMonthLockedUI && (
                           <span className="inline-flex items-center rounded-full border border-[#FF4545]/35 bg-[#FF4545]/10 px-2 py-0.5 text-[10px] font-bold leading-none text-[#C81E1E] dark:text-[#FF7B7B] shrink-0">
