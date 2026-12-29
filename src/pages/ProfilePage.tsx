@@ -113,7 +113,9 @@ import {
   getMonthStartIso,
   getNextMonthStartIso,
   hasExplicitCompensationSnapshot,
+  hasJobEditCompChanged,
   resolveCompensationForDate,
+  resolveJobEditCompensationDefaults,
 } from '../utils/workplaceSettingsResolver';
 
 
@@ -296,6 +298,7 @@ export const ProfilePage: React.FC = () => {
     getNextMonthStartIso(getTodayIsoDate())
   );
   const [showCustomEffectiveDate, setShowCustomEffectiveDate] = useState(false);
+  const dirtyCompFieldsRef = useRef<Set<string>>(new Set());
   const [personalErrors, setPersonalErrors] = useState<PersonalProfileValidationErrors>({});
   const [jobErrors, setJobErrors] = useState<JobProfileValidationErrors>({});
   const [categorySwitchedNotice, setCategorySwitchedNotice] = useState<
@@ -480,66 +483,108 @@ export const ProfilePage: React.FC = () => {
     setPersonalEditOpen(true);
   };
 
-  const openJobEditSheet = () => {
+  const activeEditEffectiveDate = useMemo(() => {
+    const todayIso = getTodayIsoDate();
+    if (compEffectiveScope === 'next_month') return getNextMonthStartIso(todayIso);
+    if (compEffectiveScope === 'current_month') return getMonthStartIso(todayIso);
+    return /^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim())
+      ? compEffectiveFrom.trim()
+      : getNextMonthStartIso(todayIso);
+  }, [compEffectiveFrom, compEffectiveScope]);
+
+  const targetCompDefaults = useMemo(
+    () =>
+      resolveJobEditCompensationDefaults({
+        versions: workplaceSettingsVersions,
+        targetDate: activeEditEffectiveDate,
+        todayIso: getTodayIsoDate(),
+        userId: user?.id ?? profile.id,
+        profile,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [activeEditEffectiveDate, profile, user?.id, workplaceSettingsVersions]
+  );
+
+  const applyCompDefaultsForDate = (targetDate: string, onlyUntouched: boolean) => {
+    const defaults = resolveJobEditCompensationDefaults({
+      versions: workplaceSettingsVersions,
+      targetDate,
+      todayIso: getTodayIsoDate(),
+      userId: user?.id ?? profile.id,
+      profile,
+      defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+      defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+    });
+    const dirty = dirtyCompFieldsRef.current;
+    const shouldSet = (key: string) => !onlyUntouched || !dirty.has(key);
+
     const curSchedule: WageScheduleId =
-      normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-    const curCategory = normalizeEmploymentCategory(profile.employment_category);
+      normalizeWageScheduleId(defaults.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+    const curCategory = normalizeEmploymentCategory(defaults.employment_category);
     const availableGrades = getCategoryGradesForSchedule(curCategory, curSchedule);
-    const isCustomGrade = isCustomGradeId(profile.grade_id);
+    const isCustomGrade = isCustomGradeId(defaults.grade_id);
     const hasCompatiblePreset = Boolean(
-      profile.grade_id && availableGrades.some((g) => g.id === profile.grade_id)
+      defaults.grade_id && availableGrades.some((g) => g.id === defaults.grade_id)
     );
     const resolvedGradeId =
-      isCustomGrade && profile.grade_id
-        ? profile.grade_id
+      isCustomGrade && defaults.grade_id
+        ? defaults.grade_id
         : hasCompatiblePreset
-          ? (profile.grade_id as string)
+          ? (defaults.grade_id as string)
           : curCategory === 'employee'
             ? ''
             : availableGrades[availableGrades.length - 1]?.id ?? '';
-    const rawDesig =
-      profile.designation?.trim() ||
-      (curCategory === 'worker' ? getDefaultDesignationIdForGrade(resolvedGradeId) : 'supervisor');
-    const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
 
-    setWorkerId(profile.worker_id);
-    setJoinDate(profile.join_date || getTodayIsoDate());
-    setCompanyId(profile.company_id ?? companies[0]?.id ?? '');
-    setBranch(profile.branch);
-    setWageScheduleId(curSchedule);
-    setEmploymentCategory(curCategory);
-    setGradeId(resolvedGradeId);
-    setGradeNeedsSelection(
-      Boolean(
-        curCategory === 'employee' &&
-          profile.grade_id &&
-          !isCustomGrade &&
-          !hasCompatiblePreset &&
-          availableGrades.length > 0
-      )
-    );
-    if (isCustomGrade && resolvedGradeId) {
-      setCustomAddedGrades((prev) =>
-        prev.includes(resolvedGradeId) ? prev : [resolvedGradeId, ...prev]
+    if (shouldSet('wage_schedule_id')) setWageScheduleId(curSchedule);
+    if (shouldSet('employment_category')) setEmploymentCategory(curCategory);
+    if (shouldSet('grade_id')) {
+      setGradeId(resolvedGradeId);
+      setGradeNeedsSelection(
+        Boolean(
+          curCategory === 'employee' &&
+            defaults.grade_id &&
+            !isCustomGrade &&
+            !hasCompatiblePreset &&
+            availableGrades.length > 0
+        )
+      );
+      if (isCustomGrade && resolvedGradeId) {
+        setCustomAddedGrades((prev) =>
+          prev.includes(resolvedGradeId) ? prev : [resolvedGradeId, ...prev]
+        );
+      }
+    }
+    if (shouldSet('base_salary')) setBaseSalary(String(defaults.base_salary));
+    if (shouldSet('contract_basic_wage')) {
+      setContractBasicWage(
+        defaults.contract_basic_wage != null && defaults.contract_basic_wage > 0
+          ? String(defaults.contract_basic_wage)
+          : ''
       );
     }
-    setDesignationChoice(rawDesig);
-    if (!isPreset && rawDesig) {
-      setCustomAddedDesignations((prev) => (prev.includes(rawDesig) ? prev : [rawDesig, ...prev]));
+    if (shouldSet('custom_ot_rate')) {
+      setCustomOtRate(defaults.custom_ot_rate != null ? String(defaults.custom_ot_rate) : '');
     }
-    setBaseSalary(String(profile.base_salary));
-    setContractBasicWage(
-      profile.contract_basic_wage != null && profile.contract_basic_wage > 0
-        ? String(profile.contract_basic_wage)
-        : ''
-    );
-    setCustomOtRate(profile.custom_ot_rate != null ? String(profile.custom_ot_rate) : '');
-    setDearnessAllowance(String(profile.dearness_allowance ?? 0));
-    setSnackBillRate(String(profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT));
-    setNightBillRate(String(profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT));
-    setTargetBonus(String(profile.target_bonus));
-    setAttendanceBonus(String(profile.attendance_bonus));
-    setFestivalBonus(profile.festival_bonus > 0 ? String(profile.festival_bonus) : '');
+    if (shouldSet('dearness_allowance')) {
+      setDearnessAllowance(String(defaults.dearness_allowance ?? 0));
+    }
+    if (shouldSet('snack_bill_rate')) {
+      setSnackBillRate(String(defaults.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT));
+    }
+    if (shouldSet('night_bill_rate')) {
+      setNightBillRate(String(defaults.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT));
+    }
+    if (shouldSet('target_bonus')) setTargetBonus(String(defaults.target_bonus ?? 0));
+    if (shouldSet('attendance_bonus')) setAttendanceBonus(String(defaults.attendance_bonus ?? 0));
+    if (shouldSet('festival_bonus')) {
+      setFestivalBonus(defaults.festival_bonus > 0 ? String(defaults.festival_bonus) : '');
+    }
+    return { curCategory, resolvedGradeId };
+  };
+
+  const openJobEditSheet = () => {
+    dirtyCompFieldsRef.current = new Set();
     const todayIso = getTodayIsoDate();
     const curMonthYear = todayIso.slice(0, 7);
     const activeUid = user?.id ?? profile.id;
@@ -549,12 +594,26 @@ export const ProfilePage: React.FC = () => {
     const isCurMonthLocked = paySlips.some(
       (s) => s.locked && s.month_year === curMonthYear && (!s.user_id || s.user_id === activeUid)
     );
-    if (isCurMonthLocked || hasCurMonthOt) {
-      setCompEffectiveScope('next_month');
-      setCompEffectiveFrom(getNextMonthStartIso(todayIso));
-    } else {
-      setCompEffectiveScope('current_month');
-      setCompEffectiveFrom(getMonthStartIso(todayIso));
+    const initialScope: 'next_month' | 'current_month' =
+      isCurMonthLocked || hasCurMonthOt ? 'next_month' : 'current_month';
+    const initialTargetDate =
+      initialScope === 'next_month' ? getNextMonthStartIso(todayIso) : getMonthStartIso(todayIso);
+
+    setCompEffectiveScope(initialScope);
+    setCompEffectiveFrom(initialTargetDate);
+    setWorkerId(profile.worker_id);
+    setJoinDate(profile.join_date || todayIso);
+    setCompanyId(profile.company_id ?? companies[0]?.id ?? '');
+    setBranch(profile.branch);
+
+    const { curCategory, resolvedGradeId } = applyCompDefaultsForDate(initialTargetDate, false);
+    const rawDesig =
+      profile.designation?.trim() ||
+      (curCategory === 'worker' ? getDefaultDesignationIdForGrade(resolvedGradeId) : 'supervisor');
+    const isPreset = RMG_DESIGNATIONS.some((d) => d.id === rawDesig);
+    setDesignationChoice(rawDesig);
+    if (!isPreset && rawDesig) {
+      setCustomAddedDesignations((prev) => (prev.includes(rawDesig) ? prev : [rawDesig, ...prev]));
     }
     setConfirmCurrentMonthRecalc(false);
     setShowCustomEffectiveDate(false);
@@ -564,6 +623,10 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleScheduleChange = (nextSched: string) => {
+    dirtyCompFieldsRef.current.add('wage_schedule_id');
+    dirtyCompFieldsRef.current.add('grade_id');
+    dirtyCompFieldsRef.current.add('base_salary');
+    dirtyCompFieldsRef.current.add('custom_ot_rate');
     const plan = planScheduleSwitch({
       nextScheduleRaw: nextSched,
       employmentCategory,
@@ -579,6 +642,7 @@ export const ProfilePage: React.FC = () => {
     setGradeId(plan.nextGradeId);
     setBaseSalary(plan.nextBaseSalary);
     if (plan.nextContractBasicWage !== undefined) {
+      dirtyCompFieldsRef.current.add('contract_basic_wage');
       setContractBasicWage(plan.nextContractBasicWage);
     }
     setCustomOtRate(plan.nextOtRate);
@@ -588,6 +652,8 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleEmploymentCategoryChange = (val: string) => {
+    dirtyCompFieldsRef.current.add('employment_category');
+    dirtyCompFieldsRef.current.add('grade_id');
     const plan = planEmploymentCategorySwitch({
       nextCategoryRaw: val,
       wageScheduleId,
@@ -619,11 +685,13 @@ export const ProfilePage: React.FC = () => {
   };
 
   const handleEditGradeChange = (nextGradeId: string) => {
+    dirtyCompFieldsRef.current.add('grade_id');
     setGradeId(nextGradeId);
     setGradeNeedsSelection(false);
     if (!isCustomGradeId(nextGradeId)) {
       const chosen = formGrades.find((g) => g.id === nextGradeId);
       if (chosen) {
+        dirtyCompFieldsRef.current.add('base_salary');
         setBaseSalary(String(calculateGrossFromGrade(chosen)));
       }
       // Only auto-sync worker designation defaults when category is 'worker'
@@ -676,6 +744,7 @@ export const ProfilePage: React.FC = () => {
   const handleAddCustomGrade = (gradeLabel: string) => {
     const clean = gradeLabel.trim();
     if (!clean) return;
+    dirtyCompFieldsRef.current.add('grade_id');
     const nextId = createCustomGradeId(clean);
     setCustomAddedGrades((prev) => (prev.includes(nextId) ? prev : [nextId, ...prev]));
     setGradeId(nextId);
@@ -764,35 +833,20 @@ export const ProfilePage: React.FC = () => {
       const n = Number(raw.trim());
       return raw.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
     };
-    const curSchedule =
-      normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
-    const curCategory = normalizeEmploymentCategory(profile.employment_category);
-    if (wageScheduleId !== curSchedule) return true;
-    if (employmentCategory !== curCategory) return true;
-    if ((gradeId || null) !== (profile.grade_id || null)) return true;
-    if (numOrZero(baseSalary) !== (profile.base_salary ?? 0)) return true;
-    if (
-      employmentCategory === 'employee' &&
-      posOrNull(contractBasicWage) !== (profile.contract_basic_wage ?? null)
-    ) {
-      return true;
-    }
-    if (posOrNull(customOtRate) !== (profile.custom_ot_rate ?? null)) return true;
-    if (numOrZero(dearnessAllowance) !== (profile.dearness_allowance ?? 0)) return true;
-    if (
-      numOrZero(snackBillRate) !== (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT)
-    ) {
-      return true;
-    }
-    if (
-      numOrZero(nightBillRate) !== (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT)
-    ) {
-      return true;
-    }
-    if (numOrZero(attendanceBonus) !== (profile.attendance_bonus ?? 0)) return true;
-    if (numOrZero(targetBonus) !== (profile.target_bonus ?? 0)) return true;
-    if (numOrZero(festivalBonus) !== (profile.festival_bonus ?? 0)) return true;
-    return false;
+    return hasJobEditCompChanged(targetCompDefaults, {
+      wage_schedule_id: wageScheduleId,
+      employment_category: employmentCategory,
+      grade_id: gradeId || null,
+      base_salary: numOrZero(baseSalary),
+      contract_basic_wage: posOrNull(contractBasicWage),
+      custom_ot_rate: posOrNull(customOtRate),
+      dearness_allowance: numOrZero(dearnessAllowance),
+      snack_bill_rate: numOrZero(snackBillRate),
+      night_bill_rate: numOrZero(nightBillRate),
+      attendance_bonus: numOrZero(attendanceBonus),
+      target_bonus: numOrZero(targetBonus),
+      festival_bonus: numOrZero(festivalBonus),
+    });
   }, [
     attendanceBonus,
     baseSalary,
@@ -803,20 +857,9 @@ export const ProfilePage: React.FC = () => {
     festivalBonus,
     gradeId,
     nightBillRate,
-    profile.attendance_bonus,
-    profile.base_salary,
-    profile.contract_basic_wage,
-    profile.custom_ot_rate,
-    profile.dearness_allowance,
-    profile.employment_category,
-    profile.festival_bonus,
-    profile.grade_id,
-    profile.night_bill_rate,
-    profile.snack_bill_rate,
-    profile.target_bonus,
-    profile.wage_schedule_id,
     snackBillRate,
     targetBonus,
+    targetCompDefaults,
     wageScheduleId,
   ]);
 
@@ -953,31 +996,39 @@ export const ProfilePage: React.FC = () => {
         (curMonthOtCountForSave === 0 || confirmCurrentMonthRecalc);
 
       const result = await updateProfile(
-        {
-          worker_id: sanitized.worker_id || profile.worker_id,
-          join_date: sanitized.join_date,
-          company_id: sanitized.company_id,
-          branch: sanitized.branch,
-          wage_schedule_id: sanitized.wage_schedule_id,
-          employment_category: sanitized.employment_category,
-          grade_id: sanitized.grade_id,
-          designation: finalDesignation,
-          base_salary: sanitized.base_salary,
-          contract_basic_wage:
-            sanitized.employment_category === 'employee'
-              ? sanitized.contract_basic_wage
-              : profile.contract_basic_wage ?? null,
-          custom_ot_rate: sanitized.custom_ot_rate,
-          dearness_allowance: sanitized.dearness_allowance,
-          snack_bill_rate: sanitized.snack_bill_rate,
-          night_bill_rate: sanitized.night_bill_rate,
-          target_bonus: sanitized.target_bonus,
-          attendance_bonus: sanitized.attendance_bonus,
-          festival_bonus:
-            sanitized.festival_bonus !== undefined
-              ? sanitized.festival_bonus
-              : profile.festival_bonus,
-        },
+        hasPendingCompChange
+          ? {
+              worker_id: sanitized.worker_id || profile.worker_id,
+              join_date: sanitized.join_date,
+              company_id: sanitized.company_id,
+              branch: sanitized.branch,
+              designation: finalDesignation,
+              wage_schedule_id: sanitized.wage_schedule_id,
+              employment_category: sanitized.employment_category,
+              grade_id: sanitized.grade_id,
+              base_salary: sanitized.base_salary,
+              contract_basic_wage:
+                sanitized.employment_category === 'employee'
+                  ? sanitized.contract_basic_wage
+                  : profile.contract_basic_wage ?? null,
+              custom_ot_rate: sanitized.custom_ot_rate,
+              dearness_allowance: sanitized.dearness_allowance,
+              snack_bill_rate: sanitized.snack_bill_rate,
+              night_bill_rate: sanitized.night_bill_rate,
+              target_bonus: sanitized.target_bonus,
+              attendance_bonus: sanitized.attendance_bonus,
+              festival_bonus:
+                sanitized.festival_bonus !== undefined
+                  ? sanitized.festival_bonus
+                  : profile.festival_bonus,
+            }
+          : {
+              worker_id: sanitized.worker_id || profile.worker_id,
+              join_date: sanitized.join_date,
+              company_id: sanitized.company_id,
+              branch: sanitized.branch,
+              designation: finalDesignation,
+            },
         hasPendingCompChange
           ? {
               effectiveFrom: effectiveFromToUse,
@@ -2795,6 +2846,45 @@ export const ProfilePage: React.FC = () => {
             </div>
           </div>
 
+          {targetCompDefaults.isFromFutureScheduledVersion &&
+            targetCompDefaults.sourceEffectiveFrom && (() => {
+              const todayNotice = getTodayIsoDate();
+              const curMonthYearNotice = todayNotice.slice(0, 7);
+              const curMonthStartNotice = getMonthStartIso(todayNotice);
+              const activeUidNotice = user?.id ?? profile.id;
+              const isCurLockedNotice = paySlips.some(
+                (s) =>
+                  s.locked &&
+                  s.month_year === curMonthYearNotice &&
+                  (!s.user_id || s.user_id === activeUidNotice)
+              );
+              return (
+                <div className="rounded-card border border-[#75E900]/40 bg-[#B8FF35]/10 dark:bg-[#B8FF35]/8 px-3 py-2.5 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
+                    {language === 'bn'
+                      ? `${formatDateLocalized(targetCompDefaults.sourceEffectiveFrom, language)} থেকে সংরক্ষিত আপনার সর্বশেষ রেট এখানে দেখানো হচ্ছে। যেটি পরিবর্তন করবেন শুধু সেটি এডিট করুন — বাকিগুলো আগের মতোই থাকবে।`
+                      : `Showing your latest saved rates from ${formatDateLocalized(targetCompDefaults.sourceEffectiveFrom, language)}. Edit only what you want to change — all other saved rates stay intact.`}
+                  </p>
+                  {!isCurLockedNotice && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompEffectiveScope('current_month');
+                        setCompEffectiveFrom(curMonthStartNotice);
+                        setConfirmCurrentMonthRecalc(false);
+                        applyCompDefaultsForDate(curMonthStartNotice, true);
+                      }}
+                      className="text-[11px] font-bold text-[#3B8F00] dark:text-[#B8FF35] underline underline-offset-2"
+                    >
+                      {language === 'bn'
+                        ? `বর্তমান মাসের রেট (${formatDateLocalized(curMonthStartNotice, language)}) দেখতে ও বদলাতে চান?`
+                        : `View / edit current month (${formatDateLocalized(curMonthStartNotice, language)}) instead`}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col justify-end">
               <div className="flex items-center gap-1.5 mb-1">
@@ -2819,6 +2909,7 @@ export const ProfilePage: React.FC = () => {
                   min="0"
                   value={baseSalary}
                   onChange={(e) => {
+                    dirtyCompFieldsRef.current.add('base_salary');
                     setBaseSalary(e.target.value);
                     if (jobErrors.base_salary) {
                       setJobErrors((prev) => ({ ...prev, base_salary: undefined }));
@@ -2866,6 +2957,7 @@ export const ProfilePage: React.FC = () => {
                   }
                   value={customOtRate}
                   onChange={(e) => {
+                    dirtyCompFieldsRef.current.add('custom_ot_rate');
                     setCustomOtRate(e.target.value);
                     if (jobErrors.custom_ot_rate) {
                       setJobErrors((prev) => ({ ...prev, custom_ot_rate: undefined }));
@@ -2909,6 +3001,7 @@ export const ProfilePage: React.FC = () => {
                 min="0"
                 value={dearnessAllowance}
                 onChange={(e) => {
+                  dirtyCompFieldsRef.current.add('dearness_allowance');
                   setDearnessAllowance(e.target.value);
                   if (jobErrors.dearness_allowance) {
                     setJobErrors((prev) => ({ ...prev, dearness_allowance: undefined }));
@@ -2945,7 +3038,10 @@ export const ProfilePage: React.FC = () => {
                       min="0"
                       placeholder={t('onboarding.contractBasicWagePlaceholder')}
                       value={contractBasicWage}
-                      onChange={(e) => setContractBasicWage(e.target.value)}
+                      onChange={(e) => {
+                        dirtyCompFieldsRef.current.add('contract_basic_wage');
+                        setContractBasicWage(e.target.value);
+                      }}
                       className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     {contractBasicWage.trim() !== '' && <FilledCheckBadge />}
@@ -2969,7 +3065,10 @@ export const ProfilePage: React.FC = () => {
                       min="0"
                       placeholder={t('onboarding.contractFestivalBonusPlaceholder')}
                       value={festivalBonus}
-                      onChange={(e) => setFestivalBonus(e.target.value)}
+                      onChange={(e) => {
+                        dirtyCompFieldsRef.current.add('festival_bonus');
+                        setFestivalBonus(e.target.value);
+                      }}
                       className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                     {festivalBonus.trim() !== '' && <FilledCheckBadge />}
@@ -3003,7 +3102,10 @@ export const ProfilePage: React.FC = () => {
                   type="number"
                   min="0"
                   value={attendanceBonus}
-                  onChange={(e) => setAttendanceBonus(e.target.value)}
+                  onChange={(e) => {
+                    dirtyCompFieldsRef.current.add('attendance_bonus');
+                    setAttendanceBonus(e.target.value);
+                  }}
                   className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 {attendanceBonus.trim() !== '' && <FilledCheckBadge />}
@@ -3023,7 +3125,10 @@ export const ProfilePage: React.FC = () => {
                   type="number"
                   min="0"
                   value={targetBonus}
-                  onChange={(e) => setTargetBonus(e.target.value)}
+                  onChange={(e) => {
+                    dirtyCompFieldsRef.current.add('target_bonus');
+                    setTargetBonus(e.target.value);
+                  }}
                   className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 {targetBonus.trim() !== '' && <FilledCheckBadge />}
@@ -3062,7 +3167,10 @@ export const ProfilePage: React.FC = () => {
                     type="number"
                     min="0"
                     value={snackBillRate}
-                    onChange={(e) => setSnackBillRate(e.target.value)}
+                    onChange={(e) => {
+                      dirtyCompFieldsRef.current.add('snack_bill_rate');
+                      setSnackBillRate(e.target.value);
+                    }}
                     className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   {snackBillRate.trim() !== '' && <FilledCheckBadge />}
@@ -3081,7 +3189,10 @@ export const ProfilePage: React.FC = () => {
                     type="number"
                     min="0"
                     value={nightBillRate}
-                    onChange={(e) => setNightBillRate(e.target.value)}
+                    onChange={(e) => {
+                      dirtyCompFieldsRef.current.add('night_bill_rate');
+                      setNightBillRate(e.target.value);
+                    }}
                     className="app-input pr-9 font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   {nightBillRate.trim() !== '' && <FilledCheckBadge />}
@@ -3134,6 +3245,7 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveScope('next_month');
                       setCompEffectiveFrom(nextMonthStartUI);
                       setConfirmCurrentMonthRecalc(false);
+                      applyCompDefaultsForDate(nextMonthStartUI, true);
                     }}
                     className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 ${
                       isNextSelected
@@ -3184,6 +3296,7 @@ export const ProfilePage: React.FC = () => {
                     onClick={() => {
                       setCompEffectiveScope('current_month');
                       setCompEffectiveFrom(curMonthStartUI);
+                      applyCompDefaultsForDate(curMonthStartUI, true);
                     }}
                     className={`w-full text-left rounded-card border px-3.5 py-3 transition-all flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
                       isCurrentSelected
@@ -3256,8 +3369,10 @@ export const ProfilePage: React.FC = () => {
                       if (nextOpen) {
                         setCompEffectiveScope('custom');
                       } else {
+                        const fallbackDate = recommendNextMonth ? nextMonthStartUI : curMonthStartUI;
                         setCompEffectiveScope(recommendNextMonth ? 'next_month' : 'current_month');
-                        setCompEffectiveFrom(recommendNextMonth ? nextMonthStartUI : curMonthStartUI);
+                        setCompEffectiveFrom(fallbackDate);
+                        applyCompDefaultsForDate(fallbackDate, true);
                       }
                     }}
                     className="text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2 transition-colors"
@@ -3278,8 +3393,12 @@ export const ProfilePage: React.FC = () => {
                         required
                         value={compEffectiveFrom}
                         onChange={(e) => {
+                          const nextDate = e.target.value;
                           setCompEffectiveScope('custom');
-                          setCompEffectiveFrom(e.target.value);
+                          setCompEffectiveFrom(nextDate);
+                          if (/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+                            applyCompDefaultsForDate(nextDate, true);
+                          }
                         }}
                         className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
                       />

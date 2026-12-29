@@ -2151,3 +2151,223 @@ export function recalculateUnlockedMonthOvertimeSnapshots(params: {
     blockedByLockedPaySlip: false,
   };
 }
+
+export interface JobEditCompensationDefaults {
+  wage_schedule_id: string;
+  employment_category: WorkerProfile['employment_category'];
+  grade_id: string | null;
+  base_salary: number;
+  contract_basic_wage: number | null;
+  custom_ot_rate: number | null;
+  dearness_allowance: number;
+  snack_bill_rate: number;
+  night_bill_rate: number;
+  attendance_bonus: number;
+  target_bonus: number;
+  festival_bonus: number;
+  sourceVersionId: string | null;
+  sourceEffectiveFrom: string | null;
+  hasTargetVersion: boolean;
+  isFromFutureScheduledVersion: boolean;
+}
+
+/**
+ * Resolves the exact saved compensation values to prefill in Edit Job Details
+ * for a chosen `targetDate` (e.g., Next Month `2027-01-01` or Current Month `2026-12-01`).
+ *
+ * Ensures repeated edits like:
+ *   Dec active: snack 40, OT 100
+ *   1st edit for Jan: snack 50, OT 110
+ *   2nd edit for Jan: change only OT -> 120
+ * automatically keep snack = 50 (never silently reverting untouched fields to Dec's 40).
+ */
+export function resolveJobEditCompensationDefaults(params: {
+  versions?: WorkplaceSettingsVersion[];
+  targetDate: string;
+  todayIso: string;
+  userId?: string | null;
+  profile: Partial<WorkerProfile>;
+  defaultSnackRate?: number;
+  defaultNightRate?: number;
+}): JobEditCompensationDefaults {
+  const {
+    versions = [],
+    targetDate,
+    todayIso,
+    userId,
+    profile,
+    defaultSnackRate = 40,
+    defaultNightRate = 100,
+  } = params;
+
+  const ownerVersions = userId ? filterVersionsByOwner(versions, userId) : versions;
+  const resolved = resolveWorkplaceSettingsForDate({
+    versions: ownerVersions,
+    referenceDate: targetDate,
+    profileFallback: {
+      snack_bill_rate: profile.snack_bill_rate,
+      night_bill_rate: profile.night_bill_rate,
+      dearness_allowance: profile.dearness_allowance,
+      contract_basic_wage: profile.contract_basic_wage,
+    },
+  });
+
+  const active = resolved.activeVersion;
+  const isFutureScheduled = Boolean(
+    active && todayIso && compareIsoDates(active.effective_from, todayIso) > 0
+  );
+  const hasExplicitComp = hasExplicitCompensationSnapshot(active);
+  const shouldReadFromVersion = Boolean(active && (isFutureScheduled || hasExplicitComp));
+  const comp = shouldReadFromVersion ? active?.compensation : undefined;
+
+  const baseProfile: JobEditCompensationDefaults = {
+    wage_schedule_id: profile.wage_schedule_id ?? 'rmg_2023',
+    employment_category: profile.employment_category ?? 'worker',
+    grade_id: profile.grade_id ?? null,
+    base_salary: nonNegFiniteOrNull(profile.base_salary) ?? 0,
+    contract_basic_wage: posFiniteOrNull(profile.contract_basic_wage),
+    custom_ot_rate: posFiniteOrNull(profile.custom_ot_rate),
+    dearness_allowance: nonNegFiniteOrNull(profile.dearness_allowance) ?? 0,
+    snack_bill_rate: nonNegFiniteOrNull(profile.snack_bill_rate) ?? defaultSnackRate,
+    night_bill_rate: nonNegFiniteOrNull(profile.night_bill_rate) ?? defaultNightRate,
+    attendance_bonus: nonNegFiniteOrNull(profile.attendance_bonus) ?? 0,
+    target_bonus: nonNegFiniteOrNull(profile.target_bonus) ?? 0,
+    festival_bonus: nonNegFiniteOrNull(profile.festival_bonus) ?? 0,
+    sourceVersionId: shouldReadFromVersion && active ? active.id : null,
+    sourceEffectiveFrom: shouldReadFromVersion && active ? active.effective_from : null,
+    hasTargetVersion: shouldReadFromVersion,
+    isFromFutureScheduledVersion: Boolean(shouldReadFromVersion && isFutureScheduled),
+  };
+
+  if (!shouldReadFromVersion || !active) {
+    return baseProfile;
+  }
+
+  const versionSnack = nonNegFiniteOrNull(active.allowances.snack_bill_amount);
+  const versionNight = nonNegFiniteOrNull(active.allowances.night_bill_amount);
+
+  return {
+    wage_schedule_id:
+      comp && typeof comp.wage_schedule_id === 'string' && comp.wage_schedule_id.trim()
+        ? comp.wage_schedule_id
+        : baseProfile.wage_schedule_id,
+    employment_category: baseProfile.employment_category,
+    grade_id:
+      comp && comp.grade_id !== undefined ? comp.grade_id ?? null : baseProfile.grade_id,
+    base_salary: nonNegFiniteOrNull(comp?.base_salary) ?? baseProfile.base_salary,
+    contract_basic_wage:
+      comp && comp.contract_basic_wage !== undefined
+        ? posFiniteOrNull(comp.contract_basic_wage)
+        : baseProfile.contract_basic_wage,
+    custom_ot_rate:
+      comp && comp.custom_ot_rate !== undefined
+        ? posFiniteOrNull(comp.custom_ot_rate)
+        : baseProfile.custom_ot_rate,
+    dearness_allowance:
+      nonNegFiniteOrNull(comp?.da_component) ?? baseProfile.dearness_allowance,
+    snack_bill_rate: versionSnack ?? baseProfile.snack_bill_rate,
+    night_bill_rate: versionNight ?? baseProfile.night_bill_rate,
+    attendance_bonus:
+      nonNegFiniteOrNull(comp?.attendance_bonus) ?? baseProfile.attendance_bonus,
+    target_bonus: nonNegFiniteOrNull(comp?.target_bonus) ?? baseProfile.target_bonus,
+    festival_bonus: nonNegFiniteOrNull(comp?.festival_bonus) ?? baseProfile.festival_bonus,
+    sourceVersionId: active.id,
+    sourceEffectiveFrom: active.effective_from,
+    hasTargetVersion: true,
+    isFromFutureScheduledVersion: isFutureScheduled,
+  };
+}
+
+export interface JobEditCompDraftValues {
+  wage_schedule_id: string;
+  employment_category: WorkerProfile['employment_category'];
+  grade_id: string | null;
+  base_salary: number;
+  contract_basic_wage: number | null;
+  custom_ot_rate: number | null;
+  dearness_allowance: number;
+  snack_bill_rate: number;
+  night_bill_rate: number;
+  attendance_bonus: number;
+  target_bonus: number;
+  festival_bonus: number;
+}
+
+/**
+ * Compares the Edit Job Details form values against the resolved baseline
+ * for the selected effective date (so both forward updates and reverts back
+ * to active-month values are detected accurately).
+ */
+export function hasJobEditCompChanged(
+  baseline: JobEditCompensationDefaults,
+  draft: JobEditCompDraftValues
+): boolean {
+  const numEq = (a: unknown, b: unknown) =>
+    (nonNegFiniteOrNull(a) ?? null) === (nonNegFiniteOrNull(b) ?? null);
+  return (
+    draft.wage_schedule_id !== baseline.wage_schedule_id ||
+    draft.employment_category !== baseline.employment_category ||
+    (draft.grade_id || null) !== (baseline.grade_id || null) ||
+    !numEq(draft.base_salary, baseline.base_salary) ||
+    (draft.employment_category === 'employee' &&
+      (posFiniteOrNull(draft.contract_basic_wage) ?? null) !==
+        (posFiniteOrNull(baseline.contract_basic_wage) ?? null)) ||
+    (posFiniteOrNull(draft.custom_ot_rate) ?? null) !==
+      (posFiniteOrNull(baseline.custom_ot_rate) ?? null) ||
+    !numEq(draft.dearness_allowance, baseline.dearness_allowance) ||
+    !numEq(draft.snack_bill_rate, baseline.snack_bill_rate) ||
+    !numEq(draft.night_bill_rate, baseline.night_bill_rate) ||
+    !numEq(draft.attendance_bonus, baseline.attendance_bonus) ||
+    !numEq(draft.target_bonus, baseline.target_bonus) ||
+    !numEq(draft.festival_bonus, baseline.festival_bonus)
+  );
+}
+
+/**
+ * Checks whether `nextProfile` differs from the saved compensation version
+ * effective on `effectiveFrom` (including reverting a scheduled future rule
+ * back to the current active profile's values).
+ */
+export function hasCompensationDiffAgainstTargetDate(params: {
+  versions?: WorkplaceSettingsVersion[];
+  effectiveFrom: string;
+  todayIso: string;
+  userId?: string | null;
+  nextProfile: WorkerProfile;
+  defaultSnackRate?: number;
+  defaultNightRate?: number;
+}): boolean {
+  const {
+    versions = [],
+    effectiveFrom,
+    todayIso,
+    userId,
+    nextProfile,
+    defaultSnackRate = 40,
+    defaultNightRate = 100,
+  } = params;
+  const baseline = resolveJobEditCompensationDefaults({
+    versions,
+    targetDate: effectiveFrom,
+    todayIso,
+    userId,
+    profile: nextProfile,
+    defaultSnackRate,
+    defaultNightRate,
+  });
+  if (!baseline.hasTargetVersion) return false;
+  return hasJobEditCompChanged(baseline, {
+    wage_schedule_id: nextProfile.wage_schedule_id ?? 'rmg_2023',
+    employment_category: nextProfile.employment_category ?? 'worker',
+    grade_id: nextProfile.grade_id ?? null,
+    base_salary: nonNegFiniteOrNull(nextProfile.base_salary) ?? 0,
+    contract_basic_wage: posFiniteOrNull(nextProfile.contract_basic_wage),
+    custom_ot_rate: posFiniteOrNull(nextProfile.custom_ot_rate),
+    dearness_allowance: nonNegFiniteOrNull(nextProfile.dearness_allowance) ?? 0,
+    snack_bill_rate: nonNegFiniteOrNull(nextProfile.snack_bill_rate) ?? defaultSnackRate,
+    night_bill_rate: nonNegFiniteOrNull(nextProfile.night_bill_rate) ?? defaultNightRate,
+    attendance_bonus: nonNegFiniteOrNull(nextProfile.attendance_bonus) ?? 0,
+    target_bonus: nonNegFiniteOrNull(nextProfile.target_bonus) ?? 0,
+    festival_bonus: nonNegFiniteOrNull(nextProfile.festival_bonus) ?? 0,
+  });
+}

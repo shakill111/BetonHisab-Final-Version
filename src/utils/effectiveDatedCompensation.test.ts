@@ -25,12 +25,15 @@ import {
   filterVersionsByOwner,
   getMonthStartIso,
   getNextMonthStartIso,
+  hasCompensationDiffAgainstTargetDate,
   hasExplicitCompensationSnapshot,
+  hasJobEditCompChanged,
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
   mergeCloudAndLocalWorkplaceVersions,
   recalculateUnlockedMonthOvertimeSnapshots,
   resolveCompensationForDate,
+  resolveJobEditCompensationDefaults,
 } from './workplaceSettingsResolver';
 import {
   enqueueOfflineSyncOp,
@@ -1804,6 +1807,233 @@ test('Test AA: repeated unlocked current-month edits (60 -> 70 -> 80) always app
   });
   assert.equal(blockedRes.effectiveDateOverlapBlocked, true);
   assert.equal(blockedRes.blockedExistingEndDate, '2026-12-27');
+});
+
+// ============================================================================
+// TEST AB: Repeated edits on Next Month preserve ALL untouched saved fields
+//          (e.g., Dec snack 40/OT 100 -> Jan snack 50/OT 110 -> Jan OT 120 keeps snack 50)
+// ============================================================================
+test('Test AB: resolveJobEditCompensationDefaults preserves untouched scheduled fields across repeated future edits', () => {
+  const decProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    dearness_allowance: 200,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+    target_bonus: 300,
+    festival_bonus: 0,
+  });
+
+  // 1st edit: schedule 2027-01-01 with snack 50, OT 110, night 150, attendance_bonus 1200, base_salary 17000
+  const janProfile1 = makeProfile({
+    base_salary: 17000,
+    custom_ot_rate: 110,
+    dearness_allowance: 400,
+    snack_bill_rate: 50,
+    night_bill_rate: 150,
+    attendance_bonus: 1200,
+    target_bonus: 500,
+    festival_bonus: 0,
+  });
+  const firstSave = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: decProfile,
+    nextProfile: janProfile1,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+  assert.equal(firstSave.changed, true);
+
+  // Reopen modal targeting 2027-01-01 (today is 2026-12-29)
+  const janDefaults = resolveJobEditCompensationDefaults({
+    versions: firstSave.versions,
+    targetDate: '2027-01-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: decProfile,
+  });
+  assert.equal(janDefaults.isFromFutureScheduledVersion, true);
+  assert.equal(janDefaults.sourceEffectiveFrom, '2027-01-01');
+  assert.equal(janDefaults.snack_bill_rate, 50);
+  assert.equal(janDefaults.custom_ot_rate, 110);
+  assert.equal(janDefaults.night_bill_rate, 150);
+  assert.equal(janDefaults.attendance_bonus, 1200);
+  assert.equal(janDefaults.target_bonus, 500);
+  assert.equal(janDefaults.dearness_allowance, 400);
+  assert.equal(janDefaults.base_salary, 17000);
+
+  // 2nd edit: user ONLY changes OT 110 -> 120 without touching snack, night, salary, bonuses
+  const draftOnlyOt120 = {
+    wage_schedule_id: janDefaults.wage_schedule_id,
+    employment_category: janDefaults.employment_category,
+    grade_id: janDefaults.grade_id,
+    base_salary: janDefaults.base_salary,
+    contract_basic_wage: janDefaults.contract_basic_wage,
+    custom_ot_rate: 120,
+    dearness_allowance: janDefaults.dearness_allowance,
+    snack_bill_rate: janDefaults.snack_bill_rate,
+    night_bill_rate: janDefaults.night_bill_rate,
+    attendance_bonus: janDefaults.attendance_bonus,
+    target_bonus: janDefaults.target_bonus,
+    festival_bonus: janDefaults.festival_bonus,
+  };
+  assert.equal(hasJobEditCompChanged(janDefaults, draftOnlyOt120), true);
+
+  const janProfile2 = makeProfile({
+    base_salary: draftOnlyOt120.base_salary,
+    custom_ot_rate: draftOnlyOt120.custom_ot_rate,
+    dearness_allowance: draftOnlyOt120.dearness_allowance,
+    snack_bill_rate: draftOnlyOt120.snack_bill_rate,
+    night_bill_rate: draftOnlyOt120.night_bill_rate,
+    attendance_bonus: draftOnlyOt120.attendance_bonus,
+    target_bonus: draftOnlyOt120.target_bonus,
+    festival_bonus: draftOnlyOt120.festival_bonus,
+  });
+  const secondSave = createCompensationVersionFromProfileChange({
+    existing: firstSave.versions,
+    prevProfile: decProfile,
+    nextProfile: janProfile2,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+  const janVersion = secondSave.versions.find((v) => v.effective_from === '2027-01-01');
+  assert.ok(janVersion);
+  assert.equal(janVersion.compensation.custom_ot_rate, 120);
+  assert.equal(janVersion.allowances.snack_bill_amount, 50); // NOT reverted to 40!
+  assert.equal(janVersion.allowances.night_bill_amount, 150);
+  assert.equal(janVersion.compensation.attendance_bonus, 1200);
+  assert.equal(janVersion.compensation.base_salary, 17000);
+
+  // Switching scope back to Current Month (2026-12-01) shows Dec's real active values
+  const decDefaults = resolveJobEditCompensationDefaults({
+    versions: secondSave.versions,
+    targetDate: '2026-12-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: decProfile,
+  });
+  assert.equal(decDefaults.isFromFutureScheduledVersion, false);
+  assert.equal(decDefaults.snack_bill_rate, 40);
+  assert.equal(decDefaults.custom_ot_rate, 100);
+  assert.equal(decDefaults.night_bill_rate, 100);
+  assert.equal(decDefaults.attendance_bonus, 900);
+});
+
+// ============================================================================
+// TEST AC: Reverting a scheduled future rule back to active Dec values IS
+//          detected, while editing only non-comp fields reports no comp change
+// ============================================================================
+test('Test AC: reverting future-scheduled rates back to active values is detected and no-op comp edits stay false', () => {
+  const decProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const janProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 110,
+    snack_bill_rate: 50,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const saved = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: decProfile,
+    nextProfile: janProfile,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+
+  const janDefaults = resolveJobEditCompensationDefaults({
+    versions: saved.versions,
+    targetDate: '2027-01-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: decProfile,
+  });
+
+  // No comp edit (e.g. user only changed worker_id or branch) -> false!
+  assert.equal(
+    hasJobEditCompChanged(janDefaults, {
+      wage_schedule_id: janDefaults.wage_schedule_id,
+      employment_category: janDefaults.employment_category,
+      grade_id: janDefaults.grade_id,
+      base_salary: janDefaults.base_salary,
+      contract_basic_wage: janDefaults.contract_basic_wage,
+      custom_ot_rate: janDefaults.custom_ot_rate,
+      dearness_allowance: janDefaults.dearness_allowance,
+      snack_bill_rate: janDefaults.snack_bill_rate,
+      night_bill_rate: janDefaults.night_bill_rate,
+      attendance_bonus: janDefaults.attendance_bonus,
+      target_bonus: janDefaults.target_bonus,
+      festival_bonus: janDefaults.festival_bonus,
+    }),
+    false
+  );
+
+  // Reverting Jan back to Dec values (snack 40, OT 100) -> detected as changed!
+  assert.equal(
+    hasCompensationDiffAgainstTargetDate({
+      versions: saved.versions,
+      effectiveFrom: '2027-01-01',
+      todayIso: '2026-12-29',
+      userId: 'user-a',
+      nextProfile: decProfile,
+    }),
+    true
+  );
+});
+
+// ============================================================================
+// TEST AD & AE: Explicit zeros/nulls preserved & foreign user versions ignored
+// ============================================================================
+test('Test AD & AE: explicit 0/null saved on future version are preserved and foreign user versions are ignored', () => {
+  const decProfile = makeProfile({
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const zeroFutureProfile = makeProfile({
+    custom_ot_rate: null,
+    snack_bill_rate: 0,
+    night_bill_rate: 0,
+    attendance_bonus: 0,
+  });
+  const saved = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: decProfile,
+    nextProfile: zeroFutureProfile,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+
+  const defaultsA = resolveJobEditCompensationDefaults({
+    versions: saved.versions,
+    targetDate: '2027-01-01',
+    todayIso: '2026-12-29',
+    userId: 'user-a',
+    profile: decProfile,
+  });
+  assert.equal(defaultsA.snack_bill_rate, 0);
+  assert.equal(defaultsA.night_bill_rate, 0);
+  assert.equal(defaultsA.attendance_bonus, 0);
+  assert.equal(defaultsA.custom_ot_rate, null);
+
+  // Foreign user ('user-b') must NOT inherit user-a's scheduled version
+  const defaultsB = resolveJobEditCompensationDefaults({
+    versions: saved.versions,
+    targetDate: '2027-01-01',
+    todayIso: '2026-12-29',
+    userId: 'user-b',
+    profile: decProfile,
+  });
+  assert.equal(defaultsB.hasTargetVersion, false);
+  assert.equal(defaultsB.snack_bill_rate, 40);
+  assert.equal(defaultsB.custom_ot_rate, 100);
 });
 
 

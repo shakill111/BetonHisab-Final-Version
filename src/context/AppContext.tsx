@@ -55,6 +55,7 @@ import {
   detectEffectiveDateOverlaps,
   filterCloudVersionsByOwner,
   getNextMonthStartIso,
+  hasCompensationDiffAgainstTargetDate,
   hasCompensationProfileChanged,
   isImmutableTriggerError,
   loadUserDobFromStorage,
@@ -2874,8 +2875,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : todayIso;
 
       const prevGrade = curState.grades.find((g) => g.id === prevProfile.grade_id) ?? null;
+      const prevVersionsForCheck = workplaceSettingsRef.current;
+      const hasTargetDateVersionDiff =
+        !isDobOnlyPatch &&
+        hasCompensationDiffAgainstTargetDate({
+          versions: prevVersionsForCheck,
+          effectiveFrom,
+          todayIso,
+          userId: resolvedUid,
+          nextProfile: nextProfileSnapshot,
+          defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+          defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+        });
       const shouldCreateCompVersion =
-        !isDobOnlyPatch && hasCompensationProfileChanged(prevProfile, nextProfileSnapshot);
+        !isDobOnlyPatch &&
+        (hasCompensationProfileChanged(prevProfile, nextProfileSnapshot) ||
+          hasTargetDateVersionDiff);
       const isFutureCompChange = shouldCreateCompVersion && effectiveFrom > todayIso;
       const compKeys = new Set<keyof WorkerProfile>([
         'wage_schedule_id',
