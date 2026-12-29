@@ -2821,8 +2821,8 @@ export const ProfilePage: React.FC = () => {
                 : formCategoryScheduleMeta.sourceEn}
             </p>
             {formCategoryScheduleMeta.isDraft && !formCategoryScheduleMeta.isUnverified && (
-              <div className="mt-1.5 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 space-y-1">
-                <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+              <div className="mt-1.5 space-y-0.5">
+                <p className="text-[10.5px] font-bold text-amber-800 dark:text-amber-200 leading-snug line-clamp-2">
                   {t('profile.draft2026Banner')}
                 </p>
                 {formCategoryScheduleMeta.hasGrade4TransportDiscrepancy && (

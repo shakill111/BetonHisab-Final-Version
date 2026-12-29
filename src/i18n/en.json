@@ -886,7 +886,7 @@
     "baseSalaryInfoTitle": "Monthly Gross Salary vs Basic",
     "baseSalaryInfoBody": "Gross Salary is your total monthly wage (Basic + House Rent + Medical + Transport + Food). Select a verified 2023 Gazette grade, preview the 2026 Draft Proposal, or enter your exact contractual pay slip gross.",
     "employeeGradeLabel": "Employee Grade (Schedule \"Kha\")",
-    "draft2026Banner": "Draft Proposal — Not Yet Enacted. The verified 2023 Gazette remains legally effective for statutory calculations until a final SRO is enacted.",
+    "draft2026Banner": "Draft Proposal — Not Yet Enacted. Until final SRO, the 2023 Gazette applies legally.",
     "draft2026Grade4TransportWarning": "Verification warning: 2026 Draft Worker Grade 4 transport allowance has an unresolved source discrepancy (৳730 reported vs possible printed ৳700) pending direct inspection of the official PDF.",
     "unverified2026StaffTitle": "2026 Employee Schedule \"Kha\" is Unverified",
     "unverified2026StaffBody": "The official 2026 draft PDF is unavailable for verification. No Employee grades or apprentice figures are fabricated or copied from Worker Schedule \"Ka\". You may continue using custom contractual compensation.",
