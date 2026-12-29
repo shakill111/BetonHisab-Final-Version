@@ -5,6 +5,7 @@ import {
   Calculator,
   CalendarCheck2,
   CalendarOff,
+  Check,
   Clock,
   FileText,
   PhoneCall,
@@ -161,10 +162,24 @@ const FeatureLiveScene: React.FC<{
               </motion.div>
             ))}
           </div>
-          <div className="flex items-center justify-between gap-2 pt-1 text-[10.5px] font-medium text-[#A2B0A5]">
-            <span className="truncate">
-              {isBn ? 'উপস্থিত · ছুটি · অনুপস্থিত · শুক্রবার ওটি' : 'Present · Leave · Absent · Friday OT'}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px] font-medium text-[#A2B0A5]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {[
+                { label: isBn ? 'উপস্থিত' : 'Present', color: '#0369A1' },
+                { label: isBn ? 'ছুটি' : 'Leave', color: '#0F766E' },
+                { label: isBn ? 'অনুপস্থিত' : 'Absent', color: '#C83237' },
+                { label: isBn ? 'ওটি' : 'OT', color: '#FF8A24' },
+              ].map((dot) => (
+                <span key={dot.label} className="inline-flex items-center gap-1 shrink-0">
+                  <span
+                    className="h-2 w-2 rounded-[2px] shrink-0"
+                    style={{ backgroundColor: dot.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{dot.label}</span>
+                </span>
+              ))}
+            </div>
             <span className="font-bold shrink-0" style={{ color: onDarkAccent }}>
               {t('auth.heroAttMetric')}
             </span>
@@ -200,69 +215,129 @@ const FeatureLiveScene: React.FC<{
               <span>{t('auth.heroPayBills')}</span>
             </div>
           </div>
-          <div className="grid grid-cols-7 items-end gap-2 h-[78px] pt-2 border-b border-[#232C25] pb-2">
-            {bars.map((bar, i) => (
-              <div key={i} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                <motion.div
-                  initial={reduced ? false : { scaleY: 0 }}
-                  animate={{ scaleY: bar.h }}
-                  transition={{ duration: 0.4, delay: i * 0.04, ease: SETTLE_EASE }}
-                  className="w-full max-w-[26px] h-[52px] origin-bottom rounded-t-[5px]"
-                  style={{
-                    backgroundColor: i === 6 ? '#FF8A24' : '#C96610',
-                  }}
-                />
-                <span className="text-[10.5px] font-semibold text-[#9BA99E] leading-none">
-                  {bar.day}
-                </span>
-              </div>
-            ))}
+          <div className="grid grid-cols-7 items-end gap-2 h-[86px] pt-2 border-b border-[#232C25] pb-2">
+            {bars.map((bar, i) => {
+              const isFriday = i === 6;
+              return (
+                <div key={i} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                  <motion.div
+                    initial={reduced ? false : { scaleY: 0 }}
+                    animate={{ scaleY: bar.h }}
+                    transition={{ duration: 0.4, delay: i * 0.04, ease: SETTLE_EASE }}
+                    className="w-full max-w-[28px] h-[54px] origin-bottom rounded-t-[5px] relative overflow-hidden"
+                    style={{
+                      backgroundColor: isFriday ? '#FF8A24' : '#B85A0D',
+                    }}
+                  >
+                    {isFriday && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 h-[3px] bg-[#FFCE9E]"
+                      />
+                    )}
+                  </motion.div>
+                  <span
+                    className={`text-[10.5px] font-semibold leading-none ${
+                      isFriday ? 'text-[#FF8A24]' : 'text-[#9BA99E]'
+                    }`}
+                  >
+                    {bar.day}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       );
     }
 
     case 'slip': {
+      // Exact 100% component share proportions — zero fake Taka figures
       const rows = [
-        { label: t('auth.heroPayBasic'), w: '68%', color: '#090D0A' },
-        { label: t('auth.heroPayOt'), w: '46%', color: '#15803D' },
-        { label: t('auth.heroPayBills'), w: '32%', color: '#0F766E' },
-        { label: t('auth.heroPayBonus'), w: '38%', color: '#37433A' },
+        { label: t('auth.heroPayBasic'), pct: 56, color: '#090D0A' },
+        { label: t('auth.heroPayOt'), pct: 22, color: '#15803D' },
+        { label: t('auth.heroPayBills'), pct: 10, color: '#0F766E' },
+        { label: t('auth.heroPayBonus'), pct: 12, color: '#475569' },
       ];
       return (
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: SETTLE_EASE }}
-          className="rounded-[10px] bg-white text-[#090D0A] border border-[#DCE4D5] p-3.5"
+          initial={reduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.34, ease: SETTLE_EASE }}
+          className="rounded-[10px] bg-white text-[#090D0A] border border-[#CBD5C0] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE4D5]">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#15803D]" aria-hidden="true" />
-              <span className="text-[12px] font-bold tracking-tight">
-                {isBn ? 'মাসিক পে-স্লিপ · A4 PDF' : 'Monthly Pay Slip · A4 PDF'}
+          {/* Solid Emerald Top Header Strip inside A4 Paper */}
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#15803D] text-white">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="h-5 w-5 rounded-[5px] bg-white text-[#15803D] flex items-center justify-center shrink-0">
+                <FileText className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
+              </span>
+              <span className="text-[11.5px] font-bold tracking-tight truncate">
+                {isBn ? 'মাসিক পে-স্লিপ' : 'Monthly Pay Slip'}
               </span>
             </div>
-            <span className="text-[10.5px] font-bold text-[#15803D]">BetonHisab</span>
+            <motion.span
+              initial={reduced ? false : { opacity: 0, x: 6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.28, delay: 0.08, ease: SETTLE_EASE }}
+              className="text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-[4px] bg-[#090D0A] text-white shrink-0"
+            >
+              {t('auth.heroSlipMetric')}
+            </motion.span>
           </div>
-          <div className="mt-2.5 space-y-1.5">
-            {rows.map((row) => (
-              <div key={row.label} className="grid grid-cols-[62px_1fr] items-center gap-2">
-                <span className="text-[11px] font-semibold text-[#37433A]">{row.label}</span>
+
+          {/* Animated Itemized Earnings Bars */}
+          <div className="px-3.5 py-2.5 space-y-1.5">
+            {rows.map((row, i) => (
+              <div key={row.label} className="grid grid-cols-[54px_1fr_34px] items-center gap-2">
+                <span className="text-[11px] font-semibold text-[#232C25] truncate">
+                  {row.label}
+                </span>
                 <div className="h-2 rounded-full bg-[#E5ECE0] overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: row.w, backgroundColor: row.color }}
+                  <motion.div
+                    initial={reduced ? false : { scaleX: 0 }}
+                    animate={{ scaleX: row.pct / 100 }}
+                    transition={{ duration: 0.44, delay: 0.08 + i * 0.06, ease: SETTLE_EASE }}
+                    className="h-full w-full origin-left rounded-full"
+                    style={{ backgroundColor: row.color }}
                   />
                 </div>
+                <motion.span
+                  initial={reduced ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.24, delay: 0.16 + i * 0.06 }}
+                  className={`${numFont} tabular-nums text-[10.5px] font-bold text-[#37433A] text-right`}
+                >
+                  {n(row.pct)}%
+                </motion.span>
               </div>
             ))}
           </div>
-          <div className="mt-2.5 pt-2 border-t border-[#DCE4D5] flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#090D0A]">
+
+          {/* Receipt Perforation & Animated Net Total Row */}
+          <div className="px-3.5 py-2 border-t border-dashed border-[#B7C4AA] bg-[#F2F6EE] flex items-center justify-between gap-3">
+            <span className="text-[11px] font-bold text-[#090D0A] shrink-0">
               {isBn ? 'নিট প্রাপ্য বেতন' : 'Net Payable'}
             </span>
-            <span className="h-2.5 w-20 rounded-full bg-[#090D0A]" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <div className="w-[74px] sm:w-[92px] h-2 rounded-full bg-[#DCE4D5] overflow-hidden">
+                <motion.div
+                  initial={reduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.46, delay: 0.34, ease: SETTLE_EASE }}
+                  className="h-full w-full origin-left rounded-full bg-[#090D0A]"
+                />
+              </div>
+              <motion.span
+                initial={reduced ? false : { opacity: 0, scale: 0.55 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.28, delay: 0.42, ease: SETTLE_EASE }}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#15803D] text-white text-[10px] font-bold leading-none shrink-0"
+              >
+                <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
+                PDF
+              </motion.span>
+            </div>
           </div>
         </motion.div>
       );
@@ -297,9 +372,14 @@ const FeatureLiveScene: React.FC<{
                     transition={{ duration: 0.5, delay: i * 0.07, ease: SETTLE_EASE }}
                   />
                 </svg>
-                <span className={`absolute ${numFont} tabular-nums text-[12px] font-bold text-white`}>
+                <motion.span
+                  initial={reduced ? false : { opacity: 0, scale: 0.78 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.28, delay: 0.1 + i * 0.07, ease: SETTLE_EASE }}
+                  className={`absolute ${numFont} tabular-nums text-[12px] font-bold text-white`}
+                >
                   {ring.value}
-                </span>
+                </motion.span>
               </div>
               <p className="mt-1.5 text-[11.5px] font-semibold text-[#F4F7F4] leading-tight">{ring.label}</p>
               <p className="text-[10px] text-[#8E9D92] leading-tight mt-0.5">{ring.sub}</p>
@@ -664,8 +744,12 @@ export const AuthHeroPanel: React.FC = () => {
           {/* Solid Header Bar inside Preview Stage */}
           <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#121713] border-b border-[#232C25]">
             <span className="inline-flex items-center gap-2.5 min-w-0">
-              <span
-                className="h-7 w-7 rounded-[7px] border flex items-center justify-center shrink-0 transition-colors duration-200"
+              <motion.span
+                key={`icon-${active.key}`}
+                initial={reduced ? false : { scale: 0.82, opacity: 0.6 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.18, ease: SETTLE_EASE }}
+                className="h-7 w-7 rounded-[7px] border flex items-center justify-center shrink-0"
                 style={{
                   backgroundColor: active.solid,
                   borderColor: active.solidBorder,
@@ -674,21 +758,27 @@ export const AuthHeroPanel: React.FC = () => {
               >
                 <ActiveIcon
                   className="w-4 h-4"
-                  strokeWidth={2.2}
+                  strokeWidth={2.25}
                   aria-hidden="true"
                 />
-              </span>
-              <span className="text-[12.5px] font-bold text-white truncate">
+              </motion.span>
+              <motion.span
+                key={`title-${active.key}`}
+                initial={reduced ? false : { opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: SETTLE_EASE }}
+                className="text-[12.5px] font-bold text-white truncate"
+              >
                 {active.title}
-              </span>
+              </motion.span>
             </span>
-            <span className="font-mono tabular-nums text-[11px] font-semibold text-[#95A498] shrink-0">
+            <span className="px-2 py-0.5 rounded-[5px] bg-[#1A231C] border border-[#28332B] font-mono tabular-nums text-[10.5px] font-semibold text-[#C7D0C8] shrink-0">
               {counterText}
             </span>
           </div>
 
-          {/* Crisp Mini-UI Canvas */}
-          <div className="p-4 sm:px-5 sm:py-4 min-h-[160px] sm:min-h-[168px] flex flex-col justify-center">
+          {/* Crisp Mini-UI Canvas — fixed height band avoids jitter between scenes */}
+          <div className="p-4 sm:px-5 sm:py-4 min-h-[178px] sm:min-h-[186px] flex flex-col justify-center">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div
                 key={active.key}
@@ -712,13 +802,20 @@ export const AuthHeroPanel: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* Clean Footer Description Row */}
-          <div className="px-4 py-2.5 bg-[#121713] border-t border-[#232C25] text-[11.5px]">
-            <p className="text-[#C7D0C8] font-medium leading-snug truncate">{active.desc}</p>
+          {/* Clean Footer Description Row with Solid Left Key Bar */}
+          <div className="px-4 py-2.5 bg-[#121713] border-t border-[#232C25] flex items-center gap-2.5">
+            <span
+              className="h-3.5 w-[3px] rounded-full shrink-0 transition-colors duration-150"
+              style={{ backgroundColor: active.solid }}
+              aria-hidden="true"
+            />
+            <p className="text-[11.5px] text-[#C7D0C8] font-medium leading-snug truncate flex-1 min-w-0">
+              {active.desc}
+            </p>
           </div>
         </div>
 
-        {/* Zone 3: Solid-Color Bento Selector Grid (WCAG AA solid active fill + solid icon badge on inactive obsidian tiles) */}
+        {/* Zone 3: Solid-Color Bento Selector Grid (uniform icon frame + high-contrast active inversion) */}
         <div
           role="tablist"
           aria-label={t('auth.heroSlideLabel')}
@@ -727,6 +824,7 @@ export const AuthHeroPanel: React.FC = () => {
           {features.map((item, idx) => {
             const TileIcon = item.icon;
             const isSelected = idx === activeIndex;
+            const numLabel = String(idx + 1).padStart(2, '0');
             return (
               <button
                 key={item.key}
@@ -743,26 +841,36 @@ export const AuthHeroPanel: React.FC = () => {
                       }
                     : undefined
                 }
-                className={`min-h-[42px] sm:min-h-[58px] px-2.5 py-2 rounded-[10px] border flex sm:flex-col items-center sm:items-start justify-start sm:justify-between gap-2 sm:gap-1.5 text-left transition-colors active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
+                className={`min-h-[46px] sm:min-h-[60px] px-2.5 py-2 rounded-[10px] border flex sm:flex-col items-center sm:items-stretch justify-start sm:justify-between gap-2.5 sm:gap-2 text-left transition-colors active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
                   isSelected
                     ? 'font-bold'
-                    : 'bg-[#141A16] border-[#263129] text-[#E8EFE9] font-semibold hover:border-[#39483D] hover:bg-[#19211C]'
+                    : 'bg-[#141A16] border-[#263129] text-[#E8EFE9] font-semibold hover:border-[#3A4A3E] hover:bg-[#1A221D]'
                 }`}
               >
-                <span
-                  className="h-6 w-6 rounded-[6px] flex items-center justify-center shrink-0 transition-colors"
-                  style={
-                    isSelected
-                      ? { backgroundColor: 'transparent', color: item.solidInk }
-                      : { backgroundColor: item.solid, color: item.solidInk }
-                  }
-                >
-                  <TileIcon
-                    className={isSelected ? 'w-[17px] h-[17px]' : 'w-[13.5px] h-[13.5px]'}
-                    strokeWidth={2.25}
-                    aria-hidden="true"
-                  />
-                </span>
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <span
+                    className="h-6 w-6 rounded-[6px] flex items-center justify-center shrink-0"
+                    style={
+                      isSelected
+                        ? { backgroundColor: item.solidInk, color: item.solid }
+                        : { backgroundColor: item.solid, color: item.solidInk }
+                    }
+                  >
+                    <TileIcon
+                      className="w-[13.5px] h-[13.5px]"
+                      strokeWidth={2.3}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span
+                    className="hidden sm:inline font-mono tabular-nums text-[10px] font-bold leading-none"
+                    style={{
+                      color: isSelected ? item.solidInk : '#6F7E73',
+                    }}
+                  >
+                    {numLabel}
+                  </span>
+                </div>
                 <span className="text-[11.5px] leading-tight truncate w-full">
                   {item.shortTitle}
                 </span>
