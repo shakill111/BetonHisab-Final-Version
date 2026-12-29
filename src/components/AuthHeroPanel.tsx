@@ -30,11 +30,12 @@ interface HeroFeatureItem {
   shortTitle: string;
   title: string;
   desc: string;
-  caption: string;
-  accent: string;
-  tileBg: string;
-  tileBorder: string;
-  stageTint: string;
+  /** WCAG AA–verified solid fill + high-contrast ink matching BetonHisab's flat obsidian design system */
+  solid: string;
+  solidBorder: string;
+  solidInk: string;
+  /** Crisp high-contrast foreground color when rendered on dark #090D0A / #141A16 surfaces */
+  onDarkAccent: string;
 }
 
 const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
@@ -45,17 +46,19 @@ const SWIPE_THRESHOLD_PX = 36;
 const positiveMod = (n: number, m: number) => ((n % m) + m) % m;
 
 /**
- * Bespoke miniature UI preview rendered inside the Live Showcase Viewport.
+ * Crisp solid-flat miniature UI scenes aligned with BetonHisab's obsidian system.
  * Uses only official statutory formulas, real reference values from rmgReference.ts,
- * and neutral visual proportions — zero fake personal payroll claims.
+ * and neutral visual proportions — zero gradients, zero alpha-mush, zero fake claims.
  */
 const FeatureLiveScene: React.FC<{
   featureKey: HeroFeatureKey;
   isBn: boolean;
   reduced: boolean;
-  accent: string;
+  solid: string;
+  solidInk: string;
+  onDarkAccent: string;
   t: (k: string) => string;
-}> = ({ featureKey, isBn, reduced, accent, t }) => {
+}> = ({ featureKey, isBn, reduced, solid, solidInk, onDarkAccent, t }) => {
   const n = (v: number | string) => (isBn ? toBengaliDigits(v) : String(v));
   const numFont = isBn ? 'font-sans' : 'font-mono';
 
@@ -64,22 +67,24 @@ const FeatureLiveScene: React.FC<{
       const bars = [
         { label: isBn ? 'মূল মজুরি' : 'Basic', pct: 0.56, color: '#B8FF35' },
         { label: isBn ? 'বাড়িভাড়া' : 'House Rent', pct: 0.28, color: '#75E900' },
-        { label: isBn ? 'চিকিৎসা ও ভাতা' : 'Allowances', pct: 0.16, color: '#526A58' },
+        { label: isBn ? 'চিকিৎসা ও ভাতা' : 'Allowances', pct: 0.16, color: '#4A6150' },
       ];
       return (
         <div className="space-y-3">
-          <div className="flex items-end justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+          <div className="flex items-end justify-between gap-2 pb-2.5 border-b border-[#232C25]">
             <div>
               <p className="text-[11px] font-medium text-[#95A498]">
                 {isBn ? 'সরকারি ওভারটাইম সূত্র · ধারা ১০৮' : 'Statutory OT Formula · Sec. 108'}
               </p>
-              <p className={`mt-1 ${numFont} tabular-nums text-[22px] sm:text-[25px] font-bold tracking-tight leading-none text-white`}>
+              <p
+                className={`mt-1 ${numFont} tabular-nums text-[22px] sm:text-[25px] font-bold tracking-tight leading-none text-white`}
+              >
                 {t('auth.heroLedgerMetric')}
               </p>
             </div>
             <span
-              className="text-[11px] font-bold tabular-nums shrink-0"
-              style={{ color: accent }}
+              className="px-2 py-0.5 rounded-[5px] text-[11px] font-bold tabular-nums shrink-0"
+              style={{ backgroundColor: solid, color: solidInk }}
             >
               {n('2')}×
             </span>
@@ -87,17 +92,17 @@ const FeatureLiveScene: React.FC<{
           <div className="space-y-2">
             {bars.map((bar, i) => (
               <div key={bar.label} className="grid grid-cols-[92px_1fr_36px] items-center gap-2.5">
-                <span className="text-[11px] font-medium text-[#C2CEC4] truncate">{bar.label}</span>
-                <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
+                <span className="text-[11px] font-medium text-[#C7D0C8] truncate">{bar.label}</span>
+                <div className="h-2 rounded-full bg-[#1C251E] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: bar.pct }}
-                    transition={{ duration: 0.45, delay: i * 0.06, ease: SETTLE_EASE }}
+                    transition={{ duration: 0.42, delay: i * 0.05, ease: SETTLE_EASE }}
                     className="h-full w-full origin-left rounded-full"
                     style={{ backgroundColor: bar.color }}
                   />
                 </div>
-                <span className={`${numFont} tabular-nums text-[11px] text-[#95A498] text-right`}>
+                <span className={`${numFont} tabular-nums text-[11px] font-semibold text-[#95A498] text-right`}>
                   {n(Math.round(bar.pct * 100))}%
                 </span>
               </div>
@@ -108,7 +113,6 @@ const FeatureLiveScene: React.FC<{
     }
 
     case 'attendance': {
-      // 14-day compact calendar matrix (2 weeks, Sat–Fri)
       const dayNames = isBn
         ? ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র']
         : ['S', 'S', 'M', 'T', 'W', 'T', 'F'];
@@ -129,11 +133,11 @@ const FeatureLiveScene: React.FC<{
         { d: 14, kind: 'ot' },
       ];
       const cellStyle = (kind: string) => {
-        if (kind === 'p') return 'bg-[#38BDF8]/20 text-[#9ADFFF] border-[#38BDF8]/35';
-        if (kind === 'ot') return 'bg-[#FF8A24]/25 text-[#FFC085] border-[#FF8A24]/45';
-        if (kind === 'lv') return 'bg-[#2DD4BF]/20 text-[#86ECE0] border-[#2DD4BF]/35';
-        if (kind === 'ab') return 'bg-[#FB7185]/18 text-[#FDA4AF] border-[#FB7185]/35';
-        return 'bg-white/[0.04] text-[#8B988E] border-white/[0.08]';
+        if (kind === 'p') return 'bg-[#0369A1] text-white border-[#0284C7]';
+        if (kind === 'ot') return 'bg-[#FF8A24] text-[#090D0A] border-[#E37412]';
+        if (kind === 'lv') return 'bg-[#0F766E] text-white border-[#0D9488]';
+        if (kind === 'ab') return 'bg-[#C83237] text-white border-[#A8272B]';
+        return 'bg-[#1A231C] text-[#9BA99E] border-[#28332B]';
       };
       return (
         <div className="space-y-2.5">
@@ -148,18 +152,22 @@ const FeatureLiveScene: React.FC<{
             {cells.map((cell, i) => (
               <motion.div
                 key={cell.d}
-                initial={reduced ? false : { opacity: 0, scale: 0.88 }}
+                initial={reduced ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.24, delay: i * 0.018, ease: SETTLE_EASE }}
-                className={`h-8 sm:h-9 rounded-[8px] border flex items-center justify-center ${numFont} tabular-nums text-[12px] font-bold ${cellStyle(cell.kind)}`}
+                transition={{ duration: 0.22, delay: i * 0.015, ease: SETTLE_EASE }}
+                className={`h-8 sm:h-9 rounded-[7px] border flex items-center justify-center ${numFont} tabular-nums text-[12px] font-bold ${cellStyle(cell.kind)}`}
               >
                 {n(cell.d)}
               </motion.div>
             ))}
           </div>
           <div className="flex items-center justify-between gap-2 pt-1 text-[10.5px] font-medium text-[#A2B0A5]">
-            <span className="truncate">{isBn ? 'উপস্থিত · ছুটি · শুক্রবার ওটি' : 'Present · Leave · Friday OT'}</span>
-            <span className="text-[#38BDF8] font-semibold shrink-0">{t('auth.heroAttMetric')}</span>
+            <span className="truncate">
+              {isBn ? 'উপস্থিত · ছুটি · অনুপস্থিত · শুক্রবার ওটি' : 'Present · Leave · Absent · Friday OT'}
+            </span>
+            <span className="font-bold shrink-0" style={{ color: onDarkAccent }}>
+              {t('auth.heroAttMetric')}
+            </span>
           </div>
         </div>
       );
@@ -186,28 +194,27 @@ const FeatureLiveScene: React.FC<{
                 {t('auth.heroOtMetric')}
               </p>
             </div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#FFB36B]">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-[#FF8A24]">
               <span>{t('auth.heroPayOt')}</span>
-              <span aria-hidden="true" className="text-[#56635A]">·</span>
+              <span aria-hidden="true" className="text-[#4F5D53]">·</span>
               <span>{t('auth.heroPayBills')}</span>
             </div>
           </div>
-          <div className="grid grid-cols-7 items-end gap-2 h-[74px] pt-2">
+          <div className="grid grid-cols-7 items-end gap-2 h-[78px] pt-2 border-b border-[#232C25] pb-2">
             {bars.map((bar, i) => (
               <div key={i} className="flex flex-col items-center gap-1.5 h-full justify-end">
                 <motion.div
                   initial={reduced ? false : { scaleY: 0 }}
                   animate={{ scaleY: bar.h }}
-                  transition={{ duration: 0.42, delay: i * 0.04, ease: SETTLE_EASE }}
-                  className="w-full max-w-[26px] h-[52px] origin-bottom rounded-t-[6px]"
+                  transition={{ duration: 0.4, delay: i * 0.04, ease: SETTLE_EASE }}
+                  className="w-full max-w-[26px] h-[52px] origin-bottom rounded-t-[5px]"
                   style={{
-                    background:
-                      i === 6
-                        ? 'linear-gradient(180deg, #FF8A24 0%, #B85200 100%)'
-                        : 'linear-gradient(180deg, #FFB36B 0%, rgba(255,138,36,0.35) 100%)',
+                    backgroundColor: i === 6 ? '#FF8A24' : '#C96610',
                   }}
                 />
-                <span className="text-[10.5px] font-semibold text-[#94A397] leading-none">{bar.day}</span>
+                <span className="text-[10.5px] font-semibold text-[#9BA99E] leading-none">
+                  {bar.day}
+                </span>
               </div>
             ))}
           </div>
@@ -217,26 +224,26 @@ const FeatureLiveScene: React.FC<{
 
     case 'slip': {
       const rows = [
-        { label: t('auth.heroPayBasic'), w: '68%', color: '#0F1711' },
-        { label: t('auth.heroPayOt'), w: '46%', color: '#059669' },
+        { label: t('auth.heroPayBasic'), w: '68%', color: '#090D0A' },
+        { label: t('auth.heroPayOt'), w: '46%', color: '#15803D' },
         { label: t('auth.heroPayBills'), w: '32%', color: '#0F766E' },
-        { label: t('auth.heroPayBonus'), w: '38%', color: '#334136' },
+        { label: t('auth.heroPayBonus'), w: '38%', color: '#37433A' },
       ];
       return (
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 8 }}
+          initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: SETTLE_EASE }}
-          className="rounded-[12px] bg-[#F7F9F4] text-[#090D0A] p-3.5 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.85)]"
+          transition={{ duration: 0.25, ease: SETTLE_EASE }}
+          className="rounded-[10px] bg-white text-[#090D0A] border border-[#DCE4D5] p-3.5"
         >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE4D5]">
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#059669]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-[3px] bg-[#15803D]" aria-hidden="true" />
               <span className="text-[12px] font-bold tracking-tight">
                 {isBn ? 'মাসিক পে-স্লিপ · A4 PDF' : 'Monthly Pay Slip · A4 PDF'}
               </span>
             </div>
-            <span className="text-[10.5px] font-bold text-[#059669]">BetonHisab</span>
+            <span className="text-[10.5px] font-bold text-[#15803D]">BetonHisab</span>
           </div>
           <div className="mt-2.5 space-y-1.5">
             {rows.map((row) => (
@@ -263,9 +270,9 @@ const FeatureLiveScene: React.FC<{
 
     case 'leave': {
       const rings = [
-        { label: isBn ? 'নৈমিত্তিক' : 'Casual', value: n(10), sub: isBn ? 'দিন/বছর' : 'days/yr', pct: 0.72, color: '#2DD4BF' },
-        { label: isBn ? 'অসুস্থতা' : 'Sick', value: n(14), sub: isBn ? 'দিন/বছর' : 'days/yr', pct: 0.88, color: '#34D399' },
-        { label: isBn ? 'অর্জিত' : 'Earned', value: `${n(1)}/${n(18)}`, sub: isBn ? 'কাজের দিন' : 'workdays', pct: 0.6, color: '#38BDF8' },
+        { label: isBn ? 'নৈমিত্তিক' : 'Casual', value: n(10), sub: isBn ? 'দিন/বছর' : 'days/yr', pct: 0.72, color: '#0F766E' },
+        { label: isBn ? 'অসুস্থতা' : 'Sick', value: n(14), sub: isBn ? 'দিন/বছর' : 'days/yr', pct: 0.88, color: '#15803D' },
+        { label: isBn ? 'অর্জিত' : 'Earned', value: `${n(1)}/${n(18)}`, sub: isBn ? 'কাজের দিন' : 'workdays', pct: 0.6, color: '#0369A1' },
       ];
       const r = 24;
       const c = 2 * Math.PI * r;
@@ -275,26 +282,26 @@ const FeatureLiveScene: React.FC<{
             <div key={ring.label} className="flex flex-col items-center text-center">
               <div className="relative h-[64px] w-[64px] flex items-center justify-center">
                 <svg viewBox="0 0 60 60" className="h-full w-full -rotate-90" aria-hidden="true">
-                  <circle cx="30" cy="30" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="5" />
+                  <circle cx="30" cy="30" r={r} fill="none" stroke="#1E2821" strokeWidth="5.5" />
                   <motion.circle
                     cx="30"
                     cy="30"
                     r={r}
                     fill="none"
                     stroke={ring.color}
-                    strokeWidth="5"
+                    strokeWidth="5.5"
                     strokeLinecap="round"
                     strokeDasharray={c}
                     initial={reduced ? false : { strokeDashoffset: c }}
                     animate={{ strokeDashoffset: c * (1 - ring.pct) }}
-                    transition={{ duration: 0.55, delay: i * 0.08, ease: SETTLE_EASE }}
+                    transition={{ duration: 0.5, delay: i * 0.07, ease: SETTLE_EASE }}
                   />
                 </svg>
                 <span className={`absolute ${numFont} tabular-nums text-[12px] font-bold text-white`}>
                   {ring.value}
                 </span>
               </div>
-              <p className="mt-1.5 text-[11.5px] font-semibold text-[#E8EFE9] leading-tight">{ring.label}</p>
+              <p className="mt-1.5 text-[11.5px] font-semibold text-[#F4F7F4] leading-tight">{ring.label}</p>
               <p className="text-[10px] text-[#8E9D92] leading-tight mt-0.5">{ring.sub}</p>
             </div>
           ))}
@@ -303,37 +310,35 @@ const FeatureLiveScene: React.FC<{
     }
 
     case 'grades': {
-      // Exact official 2026 Draft Schedule "Kha" basic wages from src/data/rmgReference.ts
+      // Official 2026 Draft Schedule "Kha" basic wages from src/data/rmgReference.ts
       const tiers = [
-        { code: isBn ? 'গ্রেড ১' : 'Grade 1', basic: 12180, pct: 1.0 },
-        { code: isBn ? 'গ্রেড ২' : 'Grade 2', basic: 11180, pct: 0.918 },
-        { code: isBn ? 'গ্রেড ৩' : 'Grade 3', basic: 10648, pct: 0.874 },
-        { code: isBn ? 'গ্রেড ৪' : 'Grade 4', basic: 9180, pct: 0.754 },
+        { code: isBn ? 'গ্রেড ১' : 'Grade 1', basic: 12180, pct: 1.0, color: '#F5B82E' },
+        { code: isBn ? 'গ্রেড ২' : 'Grade 2', basic: 11180, pct: 0.918, color: '#D99B16' },
+        { code: isBn ? 'গ্রেড ৩' : 'Grade 3', basic: 10648, pct: 0.874, color: '#B88212' },
+        { code: isBn ? 'গ্রেড ৪' : 'Grade 4', basic: 9180, pct: 0.754, color: '#96690E' },
       ];
       return (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-medium text-[#9BA99E]">
               {isBn ? 'তফসিল-খ (২০২৬ খসড়া মূল মজুরি)' : 'Schedule "Kha" (2026 Draft Basic)'}
             </span>
-            <span className="font-semibold text-[#F5B82E]">{t('auth.heroGradesMetric')}</span>
+            <span className="font-bold text-[#F5B82E]">{t('auth.heroGradesMetric')}</span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {tiers.map((tier, i) => (
               <div key={tier.code} className="grid grid-cols-[54px_1fr_56px] items-center gap-2.5">
                 <span className="text-[11px] font-semibold text-[#E5ECE6]">{tier.code}</span>
-                <div className="h-2.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-[#1C251E] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: tier.pct }}
-                    transition={{ duration: 0.44, delay: i * 0.05, ease: SETTLE_EASE }}
+                    transition={{ duration: 0.42, delay: i * 0.05, ease: SETTLE_EASE }}
                     className="h-full w-full origin-left rounded-full"
-                    style={{
-                      backgroundColor: i === 0 ? '#F5B82E' : i === 1 ? '#E0A422' : i === 2 ? '#C28A18' : '#9B6F14',
-                    }}
+                    style={{ backgroundColor: tier.color }}
                   />
                 </div>
-                <span className={`${numFont} tabular-nums text-[11px] font-bold text-[#FAD473] text-right`}>
+                <span className={`${numFont} tabular-nums text-[11px] font-bold text-[#F5B82E] text-right`}>
                   ৳{n(tier.basic.toLocaleString('en-US'))}
                 </span>
               </div>
@@ -345,10 +350,10 @@ const FeatureLiveScene: React.FC<{
 
     case 'settlement': {
       const segments = [
-        { label: isBn ? 'গ্র্যাচুইটি' : 'Gratuity', flex: 38, color: '#A78BFA' },
-        { label: isBn ? 'নোটিশ পে' : 'Notice', flex: 26, color: '#8B5CF6' },
-        { label: isBn ? 'অর্জিত ছুটি' : 'Earned Leave', flex: 20, color: '#C4B5FD' },
-        { label: isBn ? 'অন্যান্য' : 'Other', flex: 16, color: '#6D28D9' },
+        { label: isBn ? 'গ্র্যাচুইটি' : 'Gratuity', flex: 38, color: '#6D28D9' },
+        { label: isBn ? 'নোটিশ পে' : 'Notice', flex: 26, color: '#7C3AED' },
+        { label: isBn ? 'অর্জিত ছুটি' : 'Earned Leave', flex: 20, color: '#8B5CF6' },
+        { label: isBn ? 'অন্যান্য' : 'Other', flex: 16, color: '#4C1D95' },
       ];
       return (
         <div className="space-y-3.5">
@@ -366,7 +371,7 @@ const FeatureLiveScene: React.FC<{
                 key={seg.label}
                 initial={reduced ? false : { scaleX: 0 }}
                 animate={{ scaleX: 1 }}
-                transition={{ duration: 0.4, delay: i * 0.06, ease: SETTLE_EASE }}
+                transition={{ duration: 0.38, delay: i * 0.05, ease: SETTLE_EASE }}
                 className="h-full origin-left rounded-[3px]"
                 style={{ flex: seg.flex, backgroundColor: seg.color }}
               />
@@ -375,7 +380,7 @@ const FeatureLiveScene: React.FC<{
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
             {segments.map((seg) => (
               <div key={seg.label} className="flex items-center gap-2 text-[11.5px] font-medium text-[#D6DEF0]">
-                <span className="h-2 w-2 rounded-[2px] shrink-0" style={{ backgroundColor: seg.color }} aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: seg.color }} aria-hidden="true" />
                 <span className="truncate">{seg.label}</span>
               </div>
             ))}
@@ -385,7 +390,7 @@ const FeatureLiveScene: React.FC<{
     }
 
     case 'helpline': {
-      // Real verified Bangladesh helpline numbers from supabase migration 007 & rmgReference.ts
+      // Verified official Bangladesh helplines from supabase migration 007 & rmgReference.ts
       const lines = [
         { num: '16357', title: isBn ? 'DIFE মজুরি হেল্পলাইন' : 'DIFE Wage Helpline', sub: isBn ? 'কলকারখানা পরিদর্শন অধিদপ্তর' : 'Toll-free labor inspection' },
         { num: '16430', title: isBn ? 'আইনগত সহায়তা' : 'National Legal Aid', sub: isBn ? 'সরকারি আইনি পরামর্শ' : 'Government legal support' },
@@ -397,16 +402,18 @@ const FeatureLiveScene: React.FC<{
           {lines.map((line, i) => (
             <motion.div
               key={line.num}
-              initial={reduced ? false : { opacity: 0, y: 6 }}
+              initial={reduced ? false : { opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: i * 0.04, ease: SETTLE_EASE }}
-              className="rounded-[10px] bg-white/[0.04] border border-white/[0.08] px-3 py-2 flex flex-col justify-between"
+              transition={{ duration: 0.22, delay: i * 0.035, ease: SETTLE_EASE }}
+              className="rounded-[10px] bg-[#141A16] border border-[#263129] px-3 py-2 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className={`${numFont} tabular-nums text-[15px] font-bold text-[#FDA4AF] leading-none`}>
+                <span className={`${numFont} tabular-nums text-[15px] font-bold text-white leading-none`}>
                   {n(line.num)}
                 </span>
-                <PhoneCall className="w-3.5 h-3.5 text-[#FB7185] shrink-0" aria-hidden="true" />
+                <span className="h-6 w-6 rounded-[6px] bg-[#C83237] flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-3.5 h-3.5 text-white" strokeWidth={2.2} aria-hidden="true" />
+                </span>
               </div>
               <p className="mt-1.5 text-[11px] font-semibold text-white truncate">{line.title}</p>
               <p className="text-[10px] text-[#95A498] truncate">{line.sub}</p>
@@ -431,11 +438,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroLedgerShort'),
         title: t('auth.heroLedgerTitle'),
         desc: t('auth.heroLedgerDesc'),
-        caption: t('auth.heroLedgerCaption'),
-        accent: '#B8FF35',
-        tileBg: 'rgba(184, 255, 53, 0.12)',
-        tileBorder: 'rgba(184, 255, 53, 0.42)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(184, 255, 53, 0.13) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#B8FF35',
+        solidBorder: '#8ED600',
+        solidInk: '#090D0A',
+        onDarkAccent: '#B8FF35',
       },
       {
         key: 'attendance',
@@ -443,11 +449,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroAttShort'),
         title: t('auth.heroAttTitle'),
         desc: t('auth.heroAttDesc'),
-        caption: t('auth.heroAttCaption'),
-        accent: '#38BDF8',
-        tileBg: 'rgba(56, 189, 248, 0.12)',
-        tileBorder: 'rgba(56, 189, 248, 0.42)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#0369A1',
+        solidBorder: '#0284C7',
+        solidInk: '#FFFFFF',
+        onDarkAccent: '#38BDF8',
       },
       {
         key: 'ot',
@@ -455,11 +460,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroOtShort'),
         title: t('auth.heroOtTitle'),
         desc: t('auth.heroOtDesc'),
-        caption: t('auth.heroOtCaption'),
-        accent: '#FF8A24',
-        tileBg: 'rgba(255, 138, 36, 0.13)',
-        tileBorder: 'rgba(255, 138, 36, 0.44)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(255, 138, 36, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#FF8A24',
+        solidBorder: '#D96808',
+        solidInk: '#090D0A',
+        onDarkAccent: '#FF8A24',
       },
       {
         key: 'slip',
@@ -467,11 +471,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroSlipShort'),
         title: t('auth.heroSlipTitle'),
         desc: t('auth.heroSlipDesc'),
-        caption: t('auth.heroSlipCaption'),
-        accent: '#34D399',
-        tileBg: 'rgba(52, 211, 153, 0.12)',
-        tileBorder: 'rgba(52, 211, 153, 0.42)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(52, 211, 153, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#15803D',
+        solidBorder: '#16A34A',
+        solidInk: '#FFFFFF',
+        onDarkAccent: '#4ADE80',
       },
       {
         key: 'leave',
@@ -479,11 +482,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroLeaveShort'),
         title: t('auth.heroLeaveTitle'),
         desc: t('auth.heroLeaveDesc'),
-        caption: t('auth.heroLeaveCaption'),
-        accent: '#2DD4BF',
-        tileBg: 'rgba(45, 212, 191, 0.12)',
-        tileBorder: 'rgba(45, 212, 191, 0.42)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(45, 212, 191, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#0F766E',
+        solidBorder: '#0D9488',
+        solidInk: '#FFFFFF',
+        onDarkAccent: '#2DD4BF',
       },
       {
         key: 'grades',
@@ -491,11 +493,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroGradesShort'),
         title: t('auth.heroGradesTitle'),
         desc: t('auth.heroGradesDesc'),
-        caption: t('auth.heroGradesCaption'),
-        accent: '#F5B82E',
-        tileBg: 'rgba(245, 184, 46, 0.13)',
-        tileBorder: 'rgba(245, 184, 46, 0.44)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(245, 184, 46, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#F5B82E',
+        solidBorder: '#C78806',
+        solidInk: '#090D0A',
+        onDarkAccent: '#F5B82E',
       },
       {
         key: 'settlement',
@@ -503,11 +504,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroSettleShort'),
         title: t('auth.heroSettleTitle'),
         desc: t('auth.heroSettleDesc'),
-        caption: t('auth.heroSettleCaption'),
-        accent: '#A78BFA',
-        tileBg: 'rgba(167, 139, 250, 0.13)',
-        tileBorder: 'rgba(167, 139, 250, 0.44)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(167, 139, 250, 0.15) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#6D28D9',
+        solidBorder: '#7C3AED',
+        solidInk: '#FFFFFF',
+        onDarkAccent: '#C4B5FD',
       },
       {
         key: 'helpline',
@@ -515,11 +515,10 @@ export const AuthHeroPanel: React.FC = () => {
         shortTitle: t('auth.heroHelpShort'),
         title: t('auth.heroHelpTitle'),
         desc: t('auth.heroHelpDesc'),
-        caption: t('auth.heroHelpCaption'),
-        accent: '#FB7185',
-        tileBg: 'rgba(251, 113, 133, 0.13)',
-        tileBorder: 'rgba(251, 113, 133, 0.44)',
-        stageTint: 'radial-gradient(120% 90% at 100% 0%, rgba(251, 113, 133, 0.14) 0%, rgba(8, 12, 9, 0) 62%)',
+        solid: '#C83237',
+        solidBorder: '#A8272B',
+        solidInk: '#FFFFFF',
+        onDarkAccent: '#F87171',
       },
     ],
     [t]
@@ -528,7 +527,6 @@ export const AuthHeroPanel: React.FC = () => {
   const total = features.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [progressSeq, setProgressSeq] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isManualHold, setIsManualHold] = useState(false);
 
@@ -554,14 +552,12 @@ export const AuthHeroPanel: React.FC = () => {
         setDirection(forward <= backward ? 1 : -1);
         return normalized;
       });
-      setProgressSeq((s) => s + 1);
 
       clearHoldTimer();
       if (manual) {
         setIsManualHold(true);
         holdTimerRef.current = window.setTimeout(() => {
           setIsManualHold(false);
-          setProgressSeq((s) => s + 1);
         }, MANUAL_HOLD_MS);
       } else {
         setIsManualHold(false);
@@ -577,10 +573,9 @@ export const AuthHeroPanel: React.FC = () => {
     const timer = window.setTimeout(() => {
       setDirection(1);
       setActiveIndex((prev) => positiveMod(prev + 1, total));
-      setProgressSeq((s) => s + 1);
     }, AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
-  }, [activeIndex, isPaused, isManualHold, progressSeq, reduced, total]);
+  }, [activeIndex, isPaused, isManualHold, reduced, total]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -622,7 +617,6 @@ export const AuthHeroPanel: React.FC = () => {
   const active = features[activeIndex];
   const ActiveIcon = active.icon;
   const counterText = `${String(activeIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-  const showLiveProgress = !reduced && !isPaused && !isManualHold;
 
   const facts = [
     { value: t('auth.heroFact1Value'), label: t('auth.heroFact1Label'), color: '#B8FF35' },
@@ -637,7 +631,7 @@ export const AuthHeroPanel: React.FC = () => {
       onMouseLeave={() => setIsPaused(false)}
       className="rounded-card glossy-hero p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
     >
-      {/* Zone 1: Crisp Editorial Title */}
+      {/* Zone 1: Clean Editorial Header */}
       <div>
         <p className="text-[12px] font-semibold text-[#B8FF35] leading-snug">
           {t('appTagline')}
@@ -650,7 +644,7 @@ export const AuthHeroPanel: React.FC = () => {
         </p>
       </div>
 
-      {/* Zone 2: Live Interactive Mini-App Showcase Stage (swipeable, zero Prev/Next buttons) */}
+      {/* Zone 2: Flat Architectural Live Mini-App Stage (no progress bar, no radial glow, no arrows) */}
       <div className="space-y-3">
         <div
           role="region"
@@ -664,82 +658,71 @@ export const AuthHeroPanel: React.FC = () => {
           onKeyDown={handleStageKeyDown}
           onFocus={() => setIsPaused(true)}
           onBlur={() => setIsPaused(false)}
-          style={{
-            backgroundColor: '#080C09',
-            backgroundImage: active.stageTint,
-            touchAction: 'pan-y',
-          }}
-          className="relative rounded-[16px] border border-[#1E2A21] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
+          style={{ touchAction: 'pan-y' }}
+          className="relative rounded-[14px] bg-[#090D0A] border border-[#232C25] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
         >
-          {/* Subtle top header strip inside preview stage */}
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/[0.06]">
-            <span className="inline-flex items-center gap-2 min-w-0">
-              <ActiveIcon
-                className="w-4 h-4 shrink-0"
-                style={{ color: active.accent }}
-                strokeWidth={2.2}
-                aria-hidden="true"
-              />
-              <span className="text-[12px] font-bold text-white truncate">
+          {/* Solid Header Bar inside Preview Stage */}
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#121713] border-b border-[#232C25]">
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <span
+                className="h-7 w-7 rounded-[7px] border flex items-center justify-center shrink-0 transition-colors duration-200"
+                style={{
+                  backgroundColor: active.solid,
+                  borderColor: active.solidBorder,
+                  color: active.solidInk,
+                }}
+              >
+                <ActiveIcon
+                  className="w-4 h-4"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="text-[12.5px] font-bold text-white truncate">
                 {active.title}
               </span>
             </span>
-            <span className="font-mono tabular-nums text-[11px] font-semibold text-[#8E9D92] shrink-0">
+            <span className="font-mono tabular-nums text-[11px] font-semibold text-[#95A498] shrink-0">
               {counterText}
             </span>
           </div>
 
-          {/* Morphing Live Mini-UI Canvas */}
-          <div className="p-4 sm:px-5 sm:py-4 min-h-[156px] sm:min-h-[164px] flex flex-col justify-center">
+          {/* Crisp Mini-UI Canvas */}
+          <div className="p-4 sm:px-5 sm:py-4 min-h-[160px] sm:min-h-[168px] flex flex-col justify-center">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div
                 key={active.key}
                 custom={direction}
-                initial={reduced ? false : { opacity: 0, x: direction > 0 ? 18 : -18 }}
+                initial={reduced ? false : { opacity: 0, x: direction > 0 ? 16 : -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={reduced ? undefined : { opacity: 0, x: direction > 0 ? -18 : 18 }}
-                transition={{ duration: 0.2, ease: SETTLE_EASE }}
+                exit={reduced ? undefined : { opacity: 0, x: direction > 0 ? -16 : 16 }}
+                transition={{ duration: 0.18, ease: SETTLE_EASE }}
                 className="w-full"
               >
                 <FeatureLiveScene
                   featureKey={active.key}
                   isBn={isBn}
                   reduced={reduced}
-                  accent={active.accent}
+                  solid={active.solid}
+                  solidInk={active.solidInk}
+                  onDarkAccent={active.onDarkAccent}
                   t={t}
                 />
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* Clean bottom description footer inside showcase window */}
-          <div className="px-4 py-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="text-[#B6C2B9] font-medium truncate">{active.desc}</span>
-          </div>
-
-          {/* Whisper-thin auto-cycle progress line */}
-          <div className="h-[2.5px] w-full bg-white/[0.05] overflow-hidden">
-            <motion.span
-              key={`stage-rail-${active.key}-${progressSeq}-${showLiveProgress ? 'play' : 'hold'}`}
-              aria-hidden="true"
-              className="block h-full w-full origin-left"
-              style={{ backgroundColor: active.accent }}
-              initial={showLiveProgress ? { scaleX: 0 } : { scaleX: 1 }}
-              animate={{ scaleX: 1 }}
-              transition={
-                showLiveProgress
-                  ? { duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }
-                  : { duration: 0.16, ease: SETTLE_EASE }
-              }
-            />
+          {/* Clean Footer Description Row */}
+          <div className="px-4 py-2.5 bg-[#121713] border-t border-[#232C25] text-[11.5px]">
+            <p className="text-[#C7D0C8] font-medium leading-snug truncate">{active.desc}</p>
           </div>
         </div>
 
-        {/* Zone 3: Crisp Bento Feature Selector Grid (2×4 mobile, 4×2 desktop — zero wrapping, zero arrows) */}
+        {/* Zone 3: Solid-Color Bento Selector Grid (WCAG AA solid active fill + solid icon badge on inactive obsidian tiles) */}
         <div
           role="tablist"
           aria-label={t('auth.heroSlideLabel')}
-          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2"
         >
           {features.map((item, idx) => {
             const TileIcon = item.icon;
@@ -754,24 +737,33 @@ export const AuthHeroPanel: React.FC = () => {
                 style={
                   isSelected
                     ? {
-                        backgroundColor: item.tileBg,
-                        borderColor: item.tileBorder,
+                        backgroundColor: item.solid,
+                        borderColor: item.solidBorder,
+                        color: item.solidInk,
                       }
                     : undefined
                 }
-                className={`relative min-h-[40px] sm:min-h-[54px] px-2.5 py-2 rounded-[11px] border flex sm:flex-col items-center sm:items-start justify-start sm:justify-between gap-2 sm:gap-1.5 text-left transition-colors overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
+                className={`min-h-[42px] sm:min-h-[58px] px-2.5 py-2 rounded-[10px] border flex sm:flex-col items-center sm:items-start justify-start sm:justify-between gap-2 sm:gap-1.5 text-left transition-colors active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
                   isSelected
-                    ? 'text-white'
-                    : 'bg-white/[0.025] border-[#1D2820] text-[#9BA99E] hover:bg-white/[0.055] hover:text-white'
+                    ? 'font-bold'
+                    : 'bg-[#141A16] border-[#263129] text-[#E8EFE9] font-semibold hover:border-[#39483D] hover:bg-[#19211C]'
                 }`}
               >
-                <TileIcon
-                  className="w-4 h-4 shrink-0"
-                  style={{ color: isSelected ? item.accent : '#7A897E' }}
-                  strokeWidth={isSelected ? 2.2 : 1.85}
-                  aria-hidden="true"
-                />
-                <span className="text-[11.5px] font-semibold leading-tight truncate w-full">
+                <span
+                  className="h-6 w-6 rounded-[6px] flex items-center justify-center shrink-0 transition-colors"
+                  style={
+                    isSelected
+                      ? { backgroundColor: 'transparent', color: item.solidInk }
+                      : { backgroundColor: item.solid, color: item.solidInk }
+                  }
+                >
+                  <TileIcon
+                    className={isSelected ? 'w-[17px] h-[17px]' : 'w-[13.5px] h-[13.5px]'}
+                    strokeWidth={2.25}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="text-[11.5px] leading-tight truncate w-full">
                   {item.shortTitle}
                 </span>
               </button>
@@ -781,7 +773,7 @@ export const AuthHeroPanel: React.FC = () => {
       </div>
 
       {/* Zone 4: Bottom Factual Highlights Strip */}
-      <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#1F2B22]">
+      <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#232C25]">
         {facts.map((fact) => (
           <div key={fact.value} className="min-w-0 text-center sm:text-left">
             <p
