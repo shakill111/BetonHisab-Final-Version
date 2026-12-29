@@ -582,7 +582,10 @@ interface AppContextValue {
   }) => Promise<CompanyPersistResult>;
   addCompanyBranch: (companyId: string, branchName: string) => Promise<BranchPersistResult>;
   completeOnboarding: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
-  updateProfile: (patch: Partial<WorkerProfile>) => Promise<ProfileSaveResult>;
+  updateProfile: (
+    patch: Partial<WorkerProfile>,
+    options?: { effectiveFrom?: string }
+  ) => Promise<ProfileSaveResult>;
   upsertAttendanceAndOt: (params: {
     date: string;
     status: AttendanceStatus;
@@ -920,41 +923,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         const persisted = next.find((v) => v.id === stamped.id) ?? stamped;
         persistMap.set(persisted.id, persisted);
-        const epochAtCall = hydrationEpochRef.current;
-        void supabase
-          .from('workplace_settings_versions')
-          .upsert(
-            Array.from(persistMap.values()).map((v) => mapWorkplaceVersionToSupabaseRow(uid, v)),
-            { onConflict: 'user_id,client_version_id' }
-          )
-          .then(({ error }) => {
-            if (error) {
-              if (isImmutableTriggerError(error)) {
-                if (isSessionEpochActive(uid, epochAtCall)) {
-                  workplaceSettingsRef.current = prevVersions;
-                  saveWorkplaceSettingsVersions(uid, prevVersions);
-                  setWorkplaceSettingsVersions(prevVersions);
+        const rowsToUpsert = Array.from(persistMap.values()).map((v) =>
+          mapWorkplaceVersionToSupabaseRow(uid, v)
+        );
+        const enqueueRows = () => {
+          for (const row of rowsToUpsert) {
+            enqueueOfflineSyncOp({
+              userId: uid,
+              type: 'upsert_workplace_version',
+              dedupeKey: `wpsv:${String(row.client_version_id)}`,
+              payload: row,
+            });
+          }
+        };
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline) {
+          enqueueRows();
+        } else {
+          const epochAtCall = hydrationEpochRef.current;
+          void supabase
+            .from('workplace_settings_versions')
+            .upsert(rowsToUpsert, { onConflict: 'user_id,client_version_id' })
+            .then(({ error }) => {
+              if (error) {
+                if (isImmutableTriggerError(error)) {
+                  if (isSessionEpochActive(uid, epochAtCall)) {
+                    workplaceSettingsRef.current = prevVersions;
+                    saveWorkplaceSettingsVersions(uid, prevVersions);
+                    setWorkplaceSettingsVersions(prevVersions);
+                  }
+                  const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
+                  toast.error(
+                    isBn
+                      ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত ঐতিহাসিক নিয়ম পরিবর্তন করা যাবে না। নতুন কার্যকর তারিখ দিয়ে নতুন নিয়ম তৈরি করুন।'
+                      : 'Cannot alter a historical rule protected by saved overtime or a locked pay slip. Create a new rule with a new effective date.'
+                  );
+                  return;
                 }
-                const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
-                toast.error(
-                  isBn
-                    ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত ঐতিহাসিক নিয়ম পরিবর্তন করা যাবে না। নতুন কার্যকর তারিখ দিয়ে নতুন নিয়ম তৈরি করুন।'
-                    : 'Cannot alter a historical rule protected by saved overtime or a locked pay slip. Create a new rule with a new effective date.'
-                );
-                return;
+                const code = typeof error.code === 'string' ? error.code : '';
+                const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+                const missingTable =
+                  code === '42P01' ||
+                  code === 'PGRST205' ||
+                  msg.includes('does not exist') ||
+                  msg.includes('could not find the table');
+                if (!missingTable) {
+                  if (isLikelyNetworkError(error)) {
+                    enqueueRows();
+                  }
+                  notifyNetworkFailure();
+                }
               }
-              const code = typeof error.code === 'string' ? error.code : '';
-              const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
-              const missingTable =
-                code === '42P01' ||
-                code === 'PGRST205' ||
-                msg.includes('does not exist') ||
-                msg.includes('could not find the table');
-              if (!missingTable) {
-                notifyNetworkFailure();
-              }
-            }
-          });
+            });
+        }
       }
       return { ok: true };
     },
@@ -997,40 +1018,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveWorkplaceSettingsVersions(uid, next);
       setWorkplaceSettingsVersions(next);
       if (isSupabaseConfigured && supabase && isUuid(uid)) {
-        const epochAtCall = hydrationEpochRef.current;
-        void supabase
-          .from('workplace_settings_versions')
-          .delete()
-          .eq('user_id', uid)
-          .eq('client_version_id', versionId)
-          .then(({ error }) => {
-            if (error) {
-              if (isImmutableTriggerError(error)) {
-                if (isSessionEpochActive(uid, epochAtCall)) {
-                  workplaceSettingsRef.current = prevVersions;
-                  saveWorkplaceSettingsVersions(uid, prevVersions);
-                  setWorkplaceSettingsVersions(prevVersions);
-                }
-                const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
-                toast.error(
-                  isBn
-                    ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত নিয়মটি মুছা যাবে না।'
-                    : 'Cannot delete a rule protected by saved overtime or a locked pay slip.'
-                );
-                return;
-              }
-              const code = typeof error.code === 'string' ? error.code : '';
-              const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
-              const missingTable =
-                code === '42P01' ||
-                code === 'PGRST205' ||
-                msg.includes('does not exist') ||
-                msg.includes('could not find the table');
-              if (!missingTable) {
-                notifyNetworkFailure();
-              }
-            }
+        const enqueueDelete = () => {
+          enqueueOfflineSyncOp({
+            userId: uid,
+            type: 'delete_workplace_version',
+            dedupeKey: `wpsv:${versionId}`,
+            payload: { client_version_id: versionId },
           });
+        };
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline) {
+          enqueueDelete();
+        } else {
+          const epochAtCall = hydrationEpochRef.current;
+          void supabase
+            .from('workplace_settings_versions')
+            .delete()
+            .eq('user_id', uid)
+            .eq('client_version_id', versionId)
+            .then(({ error }) => {
+              if (error) {
+                if (isImmutableTriggerError(error)) {
+                  if (isSessionEpochActive(uid, epochAtCall)) {
+                    workplaceSettingsRef.current = prevVersions;
+                    saveWorkplaceSettingsVersions(uid, prevVersions);
+                    setWorkplaceSettingsVersions(prevVersions);
+                  }
+                  const isBn = (stateRef.current.user?.language_pref ?? i18nConfig.language) === 'bn';
+                  toast.error(
+                    isBn
+                      ? 'সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের সাথে যুক্ত নিয়মটি মুছা যাবে না।'
+                      : 'Cannot delete a rule protected by saved overtime or a locked pay slip.'
+                  );
+                  return;
+                }
+                const code = typeof error.code === 'string' ? error.code : '';
+                const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+                const missingTable =
+                  code === '42P01' ||
+                  code === 'PGRST205' ||
+                  msg.includes('does not exist') ||
+                  msg.includes('could not find the table');
+                if (!missingTable) {
+                  if (isLikelyNetworkError(error)) {
+                    enqueueDelete();
+                  }
+                  notifyNetworkFailure();
+                }
+              }
+            });
+        }
       }
       return { ok: true };
     },
@@ -1892,6 +1929,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state.profile.wage_schedule_id,
     ]
   );
+  const activeGradeRef = useRef(activeGrade);
+  activeGradeRef.current = activeGrade;
 
   const signIn = useCallback(
     async ({
@@ -2684,7 +2723,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateProfile = useCallback(
-    async (patch: Partial<WorkerProfile>): Promise<ProfileSaveResult> => {
+    async (
+      patch: Partial<WorkerProfile>,
+      options?: { effectiveFrom?: string }
+    ): Promise<ProfileSaveResult> => {
       const curState = stateRef.current;
       const prevProfile = curState.profile;
       const nextScheduleId =
@@ -2807,9 +2849,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const isDobOnlyPatch =
         hasDobPatch && Object.keys(patch).every((key) => key === 'date_of_birth');
 
+      const todayIso = getTodayIsoDate();
+      const requestedEffectiveFrom = options?.effectiveFrom?.trim();
+      const effectiveFrom =
+        requestedEffectiveFrom && isValidIsoDate(requestedEffectiveFrom)
+          ? requestedEffectiveFrom
+          : todayIso;
+
       const prevGrade = curState.grades.find((g) => g.id === prevProfile.grade_id) ?? null;
       const shouldCreateCompVersion =
         !isDobOnlyPatch && hasCompensationProfileChanged(prevProfile, nextProfileSnapshot);
+      const isFutureCompChange = shouldCreateCompVersion && effectiveFrom > todayIso;
+      const compKeys = new Set<keyof WorkerProfile>([
+        'wage_schedule_id',
+        'employment_category',
+        'grade_id',
+        'base_salary',
+        'contract_basic_wage',
+        'custom_ot_rate',
+        'dearness_allowance',
+        'snack_bill_rate',
+        'night_bill_rate',
+        'attendance_bonus',
+        'target_bonus',
+        'festival_bonus',
+      ]);
+      const hasNonCompFieldChange = Object.keys(patch).some(
+        (key) => !compKeys.has(key as keyof WorkerProfile)
+      );
+      const effectiveProfileToSave: WorkerProfile = isFutureCompChange
+        ? {
+            ...nextProfileSnapshot,
+            wage_schedule_id: prevProfile.wage_schedule_id,
+            employment_category: prevProfile.employment_category,
+            grade_id: prevProfile.grade_id,
+            base_salary: prevProfile.base_salary,
+            contract_basic_wage: prevProfile.contract_basic_wage,
+            custom_ot_rate: prevProfile.custom_ot_rate,
+            dearness_allowance: prevProfile.dearness_allowance,
+            snack_bill_rate: prevProfile.snack_bill_rate,
+            night_bill_rate: prevProfile.night_bill_rate,
+            attendance_bonus: prevProfile.attendance_bonus,
+            target_bonus: prevProfile.target_bonus,
+            festival_bonus: prevProfile.festival_bonus,
+          }
+        : nextProfileSnapshot;
+
       const prevVersionsSnapshot = workplaceSettingsRef.current;
       let compResult: ReturnType<typeof createCompensationVersionFromProfileChange> | null = null;
       if (shouldCreateCompVersion && resolvedUid) {
@@ -2835,7 +2920,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           nextProfile: nextProfileSnapshot,
           prevGrade,
           nextGrade: nextGrade ?? prevGrade,
-          effectiveFrom: getTodayIsoDate(),
+          effectiveFrom,
           earliestHistoricalDate: historicalDates[0] ?? null,
           defaultWeeklyOffDay: curState.leavePolicy.weekly_off_day,
           overtimeRecords: scopedOtForComp,
@@ -2847,8 +2932,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           toast.error(
             compResult.protectedSameDayBlocked
               ? isBn
-                ? 'আজকের তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে আজকের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। নতুন পরিবর্তনটি পরবর্তী কার্যকর তারিখ থেকে সেট করুন।'
-                : 'Cannot overwrite today’s compensation rule because saved overtime or a locked pay slip protects it. Set the new rate using a later effective date in Workplace Settings.'
+                ? 'এই তারিখে সংরক্ষিত ওভারটাইম বা লক করা পে-স্লিপের কারণে একই তারিখের বেতন/রেট পুনরায় পরিবর্তন করা যাবে না। পরবর্তী কার্যকর তারিখ নির্বাচন করুন।'
+                : 'Cannot overwrite this date’s compensation rule because saved overtime or a locked pay slip protects it. Select a later effective date.'
               : isBn
                 ? months
                   ? `এই মাসটি লক করা পে-স্লিপ (${months}) দ্বারা সুরক্ষিত; আগের নিয়ম বন্ধ না করে ওভারল্যাপ ভার্সন তৈরি করা যাবে না। অনুগ্রহ করে লক করা মাসের পরের কার্যকর তারিখ দিন।`
@@ -2869,26 +2954,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      profileMutationSeqRef.current += 1;
-      if (!isDobOnlyPatch) {
+      const shouldSkipProfileWrite = isDobOnlyPatch || (isFutureCompChange && !hasNonCompFieldChange);
+      if (!shouldSkipProfileWrite) {
+        profileMutationSeqRef.current += 1;
         pendingProfileSyncUidRef.current = resolvedUid;
       }
 
-      setState((prev) => {
-        const nextState: PersistedState = {
-          ...prev,
-          grades: nextGrades,
-          profile: nextProfileSnapshot,
-          registeredAccounts: prev.registeredAccounts.map((acc) =>
-            acc.email === prev.user?.email
-              ? { ...acc, gender: normalizeGender(nextProfileSnapshot.gender) }
-              : acc
-          ),
-        };
-        stateRef.current = nextState;
-        return nextState;
-      });
+      if (!isFutureCompChange || hasNonCompFieldChange) {
+        setState((prev) => {
+          const nextState: PersistedState = {
+            ...prev,
+            grades: isFutureCompChange ? prev.grades : nextGrades,
+            profile: effectiveProfileToSave,
+            registeredAccounts: prev.registeredAccounts.map((acc) =>
+              acc.email === prev.user?.email
+                ? { ...acc, gender: normalizeGender(effectiveProfileToSave.gender) }
+                : acc
+            ),
+          };
+          stateRef.current = nextState;
+          return nextState;
+        });
+      }
 
+      let compCloudSynced = false;
       if (compResult && resolvedUid) {
         if (compResult.protectedBaselineSkipped) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
@@ -2906,6 +2995,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const persistMap = new Map<string, WorkplaceSettingsVersion>();
             for (const item of [
               compResult.baselineVersion,
+              ...(compResult.backfilledVersions ?? []),
               ...compResult.closedVersions,
               compResult.createdVersion,
             ]) {
@@ -2913,48 +3003,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
             const toPersist = Array.from(persistMap.values());
             if (toPersist.length > 0) {
-              const epochAtCall = hydrationEpochRef.current;
-              void supabase
-                .from('workplace_settings_versions')
-                .upsert(
-                  toPersist.map((v) => mapWorkplaceVersionToSupabaseRow(resolvedUid, v)),
-                  { onConflict: 'user_id,client_version_id' }
-                )
-                .then(({ error }) => {
-                  if (error) {
-                    if (isImmutableTriggerError(error)) {
-                      if (isSessionEpochActive(resolvedUid, epochAtCall)) {
-                        setWorkplaceSettingsVersions(prevVersionsSnapshot);
-                        workplaceSettingsRef.current = prevVersionsSnapshot;
-                        saveWorkplaceSettingsVersions(resolvedUid, prevVersionsSnapshot);
-                      }
-                      const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
-                      toast.error(
-                        isBn
-                          ? 'ডাটাবেস সুরক্ষা নীতির কারণে পুরোনো বেতনের নিয়মটি পরিবর্তন করা যায়নি; আগের ইতিহাস অপরিবর্তিত আছে।'
-                          : 'Database immutability protection rejected modifying a protected historical compensation rule; existing history was preserved.'
-                      );
-                      return;
-                    }
-                    const code = typeof error.code === 'string' ? error.code : '';
-                    const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
-                    const missingTable =
-                      code === '42P01' ||
-                      code === 'PGRST205' ||
-                      msg.includes('does not exist') ||
-                      msg.includes('could not find the table');
-                    if (!missingTable) {
-                      notifyNetworkFailure();
-                    }
+              const rowsToUpsert = toPersist.map((v) =>
+                mapWorkplaceVersionToSupabaseRow(resolvedUid, v)
+              );
+              const enqueueRows = () => {
+                for (const row of rowsToUpsert) {
+                  enqueueOfflineSyncOp({
+                    userId: resolvedUid,
+                    type: 'upsert_workplace_version',
+                    dedupeKey: `wpsv:${String(row.client_version_id)}`,
+                    payload: row,
+                  });
+                }
+              };
+              const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+              if (isOffline) {
+                enqueueRows();
+              } else {
+                const epochAtCall = hydrationEpochRef.current;
+                const { error } = await supabase
+                  .from('workplace_settings_versions')
+                  .upsert(rowsToUpsert, { onConflict: 'user_id,client_version_id' });
+                if (!error) {
+                  compCloudSynced = true;
+                } else if (isImmutableTriggerError(error)) {
+                  if (isSessionEpochActive(resolvedUid, epochAtCall)) {
+                    setWorkplaceSettingsVersions(prevVersionsSnapshot);
+                    workplaceSettingsRef.current = prevVersionsSnapshot;
+                    saveWorkplaceSettingsVersions(resolvedUid, prevVersionsSnapshot);
                   }
-                });
+                  const isBn = (stateRef.current.user?.language_pref ?? language) === 'bn';
+                  toast.error(
+                    isBn
+                      ? 'ডাটাবেস সুরক্ষা নীতির কারণে পুরোনো বেতনের নিয়মটি পরিবর্তন করা যায়নি; আগের ইতিহাস অপরিবর্তিত আছে।'
+                      : 'Database immutability protection rejected modifying a protected historical compensation rule; existing history was preserved.'
+                  );
+                } else {
+                  const code = typeof error.code === 'string' ? error.code : '';
+                  const msg = typeof error.message === 'string' ? error.message.toLowerCase() : '';
+                  const missingTable =
+                    code === '42P01' ||
+                    code === 'PGRST205' ||
+                    msg.includes('does not exist') ||
+                    msg.includes('could not find the table');
+                  if (!missingTable) {
+                    if (isLikelyNetworkError(error)) {
+                      enqueueRows();
+                    }
+                    notifyNetworkFailure();
+                  }
+                }
+              }
             }
           }
         }
       }
 
-      if (isDobOnlyPatch) {
-        return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
+      if (shouldSkipProfileWrite) {
+        return {
+          ok: true,
+          status: compCloudSynced ? 'synced' : 'local_only',
+          dbSynced: compCloudSynced,
+          savedLocally: true,
+        };
       }
 
       const persistenceClient = createSupabasePersistenceClient();
@@ -2965,13 +3076,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           execute: (ctx) =>
             persistProfileSnapshotToSupabase({
               client: persistenceClient,
-              userId: nextProfileSnapshot.id,
+              userId: effectiveProfileToSave.id,
               fallbackEmail: curState.user?.email ?? '',
               languagePref: curState.user?.language_pref ?? language,
-              profile: nextProfileSnapshot,
+              profile: effectiveProfileToSave,
               ctx,
               onDbSynced: () => {
-                if (pendingProfileSyncUidRef.current === nextProfileSnapshot.id) {
+                if (pendingProfileSyncUidRef.current === effectiveProfileToSave.id) {
                   pendingProfileSyncUidRef.current = null;
                 }
               },
@@ -2984,7 +3095,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return { ok: true, status: 'local_only', dbSynced: false, savedLocally: true };
     },
-    [createSupabasePersistenceClient, language, notifyNetworkFailure]
+    [createSupabasePersistenceClient, isSessionEpochActive, language, notifyNetworkFailure]
   );
 
   const markQuickAttendance = useCallback(
@@ -3146,25 +3257,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       overtimeBreakDuration?: number;
       removeExistingAttendance?: boolean;
     }): Promise<AttendanceSaveResult> => {
-      const userId = state.user?.id ?? state.profile.id;
+      const curState = stateRef.current;
+      const userId = curState.user?.id ?? curState.profile.id;
+      const currentProfile = curState.profile;
+      const currentActiveGrade =
+        curState.grades.find((g) => g.id === currentProfile.grade_id) ?? activeGradeRef.current;
       const isSameActiveSession = () =>
         (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
       const dateComp = resolveCompensationForDate({
         versions: workplaceSettingsRef.current,
         referenceDate: params.date,
         userId,
-        profileFallback: state.profile,
-        gradeFallback: activeGrade,
+        profileFallback: currentProfile,
+        gradeFallback: currentActiveGrade,
         defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
         defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
       });
       const hourlyRate =
         dateComp.hourlyOtRate ??
         resolveEffectiveHourlyOtRate({
-          basicWage: activeGrade.basic_wage,
-          customOtRate: state.profile.custom_ot_rate,
-          dearnessAllowance: state.profile.dearness_allowance ?? 0,
-          isContractualUnverified: activeGrade.is_contractual_unverified,
+          basicWage: currentActiveGrade.basic_wage,
+          customOtRate: currentProfile.custom_ot_rate,
+          dearnessAllowance: currentProfile.dearness_allowance ?? 0,
+          isContractualUnverified:
+            currentActiveGrade === activeGradeRef.current
+              ? activeGrade.is_contractual_unverified
+              : currentActiveGrade.is_contractual_unverified,
         });
       const effectiveHours = Math.min(
         16,
@@ -3709,25 +3827,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       overtimeBreakDuration?: number;
       replaceHolidayConflictWorkDate?: string | null;
     }): Promise<AttendanceSaveResult> => {
-      const userId = state.user?.id ?? state.profile.id;
+      const curState = stateRef.current;
+      const userId = curState.user?.id ?? curState.profile.id;
+      const currentProfile = curState.profile;
+      const currentActiveGrade =
+        curState.grades.find((g) => g.id === currentProfile.grade_id) ?? activeGradeRef.current;
       const isSameActiveSession = () =>
         (stateRef.current.user?.id ?? stateRef.current.profile.id) === userId;
       const dateComp = resolveCompensationForDate({
         versions: workplaceSettingsRef.current,
         referenceDate: params.date,
         userId,
-        profileFallback: state.profile,
-        gradeFallback: activeGrade,
+        profileFallback: currentProfile,
+        gradeFallback: currentActiveGrade,
         defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
         defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
       });
       const hourlyRate =
         dateComp.hourlyOtRate ??
         resolveEffectiveHourlyOtRate({
-          basicWage: activeGrade.basic_wage,
-          customOtRate: state.profile.custom_ot_rate,
-          dearnessAllowance: state.profile.dearness_allowance ?? 0,
-          isContractualUnverified: activeGrade.is_contractual_unverified,
+          basicWage: currentActiveGrade.basic_wage,
+          customOtRate: currentProfile.custom_ot_rate,
+          dearnessAllowance: currentProfile.dearness_allowance ?? 0,
+          isContractualUnverified:
+            currentActiveGrade === activeGradeRef.current
+              ? activeGrade.is_contractual_unverified
+              : currentActiveGrade.is_contractual_unverified,
         });
       const effectiveHours =
         params.status === 'absent'

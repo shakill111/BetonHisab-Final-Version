@@ -165,9 +165,13 @@ export interface CalculatedMonthSalary {
   otBreakdownsByDate: Record<string, AuthoritativeOvertimeBreakdown>;
   absentDays: number;
   attendanceBonusMinPresentDays: number;
+  attendanceBonusConfigured?: number;
   attendanceBonusEligible: boolean;
   attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonus: number;
+  hasMixedOtRates?: boolean;
+  hasMixedSnackRates?: boolean;
+  hasMixedNightRates?: boolean;
   targetBonus: number;
   targetBonusConfigured?: number;
   targetBonusUnverifiedAmount?: number;
@@ -258,11 +262,15 @@ export function calculateMonthSalary(
     monthYear,
     userId,
   });
+  const monthEndIso = `${monthYear}-${String(calendarDaysInMonth).padStart(2, '0')}`;
+  const monthRefDateForComp = midMonthAnalysisEarly.hasMidMonthChange
+    ? monthEndIso
+    : `${monthYear}-01`;
   const monthRefComp =
-    !midMonthAnalysisEarly.hasMidMonthChange && scopedVersions.length > 0
+    scopedVersions.length > 0
       ? resolveCompensationForDate({
           versions: scopedVersions,
-          referenceDate: `${monthYear}-01`,
+          referenceDate: monthRefDateForComp,
           userId,
           profileFallback: profile,
           gradeFallback: providedGrade
@@ -681,6 +689,26 @@ export function calculateMonthSalary(
   nightAllowance = roundCurrency(nightAllowance);
   const snackAndNightAllowances = roundCurrency(snackAllowance + nightAllowance);
 
+  const distinctOtRates = new Set<number>();
+  const distinctSnackRates = new Set<number>();
+  const distinctNightRates = new Set<number>();
+  for (const entry of uniqueOvertime) {
+    const b = otBreakdownsByDate[entry.date];
+    if (!b || b.storedAmountProvenance === 'unknown_legacy') continue;
+    if (b.payableHours > 0) {
+      distinctOtRates.add(roundCurrency(b.appliedHourlyOtRate ?? b.hourlyOtRate));
+    }
+    if (entry.snack_bill) {
+      distinctSnackRates.add(roundCurrency(b.snackAllowance));
+    }
+    if (entry.night_bill) {
+      distinctNightRates.add(roundCurrency(b.nightAllowance));
+    }
+  }
+  const hasMixedOtRates = distinctOtRates.size > 1;
+  const hasMixedSnackRates = distinctSnackRates.size > 1;
+  const hasMixedNightRates = distinctNightRates.size > 1;
+
   const generalDutyDays = uniqueAttendance.filter(
     (a) => !a.is_holiday_adjustment && isGeneralDutyRecord(a)
   ).length;
@@ -871,9 +899,13 @@ export function calculateMonthSalary(
     otBreakdownsByDate,
     absentDays,
     attendanceBonusMinPresentDays: safeMinPresent,
+    attendanceBonusConfigured: attendanceBonusEval.configuredAmount,
     attendanceBonusEligible,
     attendanceBonusStatus: attendanceBonusEval.status,
     attendanceBonus,
+    hasMixedOtRates,
+    hasMixedSnackRates,
+    hasMixedNightRates,
     targetBonus,
     targetBonusConfigured: targetBonusEval.configuredAmount,
     targetBonusUnverifiedAmount: targetBonusEval.unverifiedAmount,

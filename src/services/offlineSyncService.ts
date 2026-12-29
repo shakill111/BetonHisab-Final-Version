@@ -100,6 +100,38 @@ async function replaySingleOp(op: OfflineSyncOp): Promise<{ ok: boolean; error?:
       return { ok: true };
     }
 
+    if (op.type === 'upsert_workplace_version') {
+      const rows = Array.isArray(op.payload.rows)
+        ? (op.payload.rows as Record<string, unknown>[]).filter(
+            (r) => r && r.user_id === op.userId
+          )
+        : op.payload.user_id === op.userId
+          ? [op.payload as Record<string, unknown>]
+          : [];
+      if (rows.length === 0) return { ok: true };
+      const { error } = await supabase
+        .from('workplace_settings_versions')
+        .upsert(rows, { onConflict: 'user_id,client_version_id' });
+      if (error) {
+        return { ok: false, error: error.message, networkError: isLikelyNetworkError(error) };
+      }
+      return { ok: true };
+    }
+
+    if (op.type === 'delete_workplace_version') {
+      const clientVersionId = String(op.payload.client_version_id ?? '');
+      if (!clientVersionId) return { ok: true };
+      const { error } = await supabase
+        .from('workplace_settings_versions')
+        .delete()
+        .eq('user_id', op.userId)
+        .eq('client_version_id', clientVersionId);
+      if (error) {
+        return { ok: false, error: error.message, networkError: isLikelyNetworkError(error) };
+      }
+      return { ok: true };
+    }
+
     return { ok: true };
   } catch (err) {
     return {

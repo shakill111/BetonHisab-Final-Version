@@ -19,13 +19,19 @@ import {
   analyzeBackdatedVersionImpact,
   canDeleteCompensationVersion,
   classifyHistoricalOvertimeRecord,
+  createBlankWorkplaceSettingsVersion,
   createCompensationVersionFromProfileChange,
   detectMidMonthCompensationChanges,
   filterVersionsByOwner,
+  hasExplicitCompensationSnapshot,
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
   resolveCompensationForDate,
 } from './workplaceSettingsResolver';
+import {
+  enqueueOfflineSyncOp,
+  readOfflineSyncQueue,
+} from './offlineSyncQueue';
 import { buildYearlyReportData } from './yearlyReportEngine';
 
 const grade1 = OFFICIAL_2023_GRADES[0];
@@ -930,3 +936,271 @@ test('Test Q: Unlocked past month, History daily earnings, and Settlement monthl
   assert.equal(juneSettlement.otAmount, 130);
 });
 
+// ============================================================================
+// TEST R: Mid-month change in May followed by a June raise MUST NOT leak June's
+//         salary/bonus/rate into May, and lifetime OT stays exact (11h / 1130)
+// ============================================================================
+test('Test R: Mid-month change does not leak future month salary/bonus/OT into earlier unlocked month', () => {
+  const gradeStart = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-4') ?? OFFICIAL_2023_GRADES[0];
+  const gradeMayRaise = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-3') ?? OFFICIAL_2023_GRADES[0];
+  const gradeJuneRaise = OFFICIAL_2023_GRADES.find((g) => g.id === 'grade-1') ?? OFFICIAL_2023_GRADES[0];
+
+  const p1 = makeProfile({
+    grade_id: gradeStart.id,
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const p2 = makeProfile({
+    grade_id: gradeMayRaise.id,
+    base_salary: 17000,
+    custom_ot_rate: 130,
+    snack_bill_rate: 40,
+    night_bill_rate: 150,
+    attendance_bonus: 1100,
+  });
+  const p3 = makeProfile({
+    grade_id: gradeJuneRaise.id,
+    base_salary: 20000,
+    custom_ot_rate: 180,
+    snack_bill_rate: 70,
+    night_bill_rate: 220,
+    attendance_bonus: 1500,
+  });
+
+  const c1 = createCompensationVersionFromProfileChange({
+    existing: [],
+    userId: 'user-a',
+    prevProfile: p1,
+    nextProfile: p2,
+    prevGrade: gradeStart,
+    nextGrade: gradeMayRaise,
+    effectiveFrom: '2026-05-16',
+    earliestHistoricalDate: '2026-05-01',
+  });
+  const c2 = createCompensationVersionFromProfileChange({
+    existing: c1.versions,
+    userId: 'user-a',
+    prevProfile: p2,
+    nextProfile: p3,
+    prevGrade: gradeMayRaise,
+    nextGrade: gradeJuneRaise,
+    effectiveFrom: '2026-06-01',
+    earliestHistoricalDate: '2026-05-01',
+  });
+
+  const attendance: AttendanceRecord[] = [
+    { id: 'r-a1', user_id: 'user-a', date: '2026-05-10', status: 'present', note: '', is_holiday_adjustment: false },
+    { id: 'r-a2', user_id: 'user-a', date: '2026-05-20', status: 'present', note: '', is_holiday_adjustment: false },
+  ];
+  const overtime: OvertimeRecord[] = [
+    makeSnapshotOt({ id: 'r-o1', date: '2026-05-10', hours: 10, rate: 100, snackBill: true, snackRate: 40, nightBill: true, nightRate: 100 }),
+    makeSnapshotOt({ id: 'r-o2', date: '2026-05-20', hours: 1, rate: 130, snackBill: true, snackRate: 40, nightBill: true, nightRate: 150 }),
+  ];
+
+  // Evaluate May under p3 (June's 20,000 salary & 1,500 bonus!)
+  const mayCalc = calculateMonthSalary('user-a', 5, 2026, {
+    profile: p3,
+    grade: gradeJuneRaise,
+    attendance,
+    overtime,
+    workplaceSettingsVersions: c2.versions,
+  });
+
+  // Must resolve to May's end-of-month version (17,000 / 1,100), NEVER leak June's 20,000 / 1,500
+  assert.equal(mayCalc.baseSalary, 17000);
+  assert.equal(mayCalc.attendanceBonusConfigured, 1100);
+  assert.equal(mayCalc.otHours, 11);
+  assert.equal(mayCalc.otAmount, 1130);
+  assert.equal(mayCalc.nightAllowance, 250);
+  assert.equal(mayCalc.snackAllowance, 80);
+
+  // Mixed-rate flags must be true for OT (100 vs 130) and night (100 vs 150), false for snack (40 vs 40)
+  assert.equal(mayCalc.hasMixedOtRates, true);
+  assert.equal(mayCalc.hasMixedNightRates, true);
+  assert.equal(mayCalc.hasMixedSnackRates, false);
+
+  const lifetime = calculateLifetimeOtSummary({
+    overtime,
+    hourlyOtRate: 180,
+    snackRate: 70,
+    nightRate: 220,
+    workplaceSettingsVersions: c2.versions,
+    profile: p3,
+    userId: 'user-a',
+  });
+  assert.equal(lifetime.totalHours, 11);
+  assert.equal(lifetime.otPayOnly, 1130);
+  assert.equal(lifetime.nightPay, 250);
+  assert.equal(lifetime.snackPay, 80);
+  assert.equal(lifetime.hasMixedOtRates, true);
+  assert.equal(lifetime.hasMixedNightRates, true);
+  assert.equal(lifetime.hasMixedSnackRates, false);
+});
+
+// ============================================================================
+// TEST S: Unprotected intermediate shift_allowance_only version gets backfilled
+//         with baseline compensation and returned in backfilledVersions, while
+//         protected shift_allowance_only version stays untouched
+// ============================================================================
+test('Test S: Intermediate shift_allowance_only version is backfilled when unprotected and preserved when protected', () => {
+  const prevProfile = makeProfile({
+    base_salary: 15000,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+    attendance_bonus: 900,
+  });
+  const nextProfile = makeProfile({
+    base_salary: 17000,
+    custom_ot_rate: 130,
+    snack_bill_rate: 50,
+    night_bill_rate: 150,
+    attendance_bonus: 1200,
+  });
+
+  const shiftOnlyUnprotected: WorkplaceSettingsVersion = {
+    ...createBlankWorkplaceSettingsVersion({
+      id: 'wps-shift-mid',
+      effectiveFrom: '2026-04-10',
+      weeklyOffDay: 5,
+    }),
+    user_id: 'user-a',
+    shift_start: '08:00',
+    shift_end: '17:00',
+    normal_daily_working_hours: 8,
+    break_duration_minutes: 60,
+    shift_provenance: 'user_entered',
+  };
+  assert.equal(hasExplicitCompensationSnapshot(shiftOnlyUnprotected), false);
+
+  const resUnprotected = createCompensationVersionFromProfileChange({
+    existing: [shiftOnlyUnprotected],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-05-01',
+    earliestHistoricalDate: '2026-03-01',
+  });
+  assert.equal((resUnprotected.backfilledVersions ?? []).length, 1);
+  assert.equal(resUnprotected.backfilledVersions?.[0].id, 'wps-shift-mid');
+  assert.equal(resUnprotected.backfilledVersions?.[0].compensation.base_salary, 15000);
+  assert.equal(resUnprotected.backfilledVersions?.[0].compensation.custom_ot_rate, 100);
+
+  // Lookup on 2026-04-15 must resolve to 15000 / 100, NOT leak new 17000 / 130
+  const midComp = resolveCompensationForDate({
+    versions: resUnprotected.versions,
+    referenceDate: '2026-04-15',
+    userId: 'user-a',
+    profileFallback: nextProfile,
+    gradeFallback: grade1,
+  });
+  assert.equal(midComp.baseSalary, 15000);
+  assert.equal(midComp.hourlyOtRate, 100);
+
+  // Protected shift_allowance_only version (referenced by OT) MUST NOT be mutated
+  const protectedShiftRefOt: OvertimeRecord = {
+    id: 's-ot-1',
+    user_id: 'user-a',
+    date: '2026-04-12',
+    hours: 2,
+    snack_bill: false,
+    night_bill: false,
+    calculated_amount: 200,
+    compensation_version_id: 'wps-shift-mid',
+  };
+  const resProtected = createCompensationVersionFromProfileChange({
+    existing: [shiftOnlyUnprotected],
+    userId: 'user-a',
+    prevProfile,
+    nextProfile,
+    prevGrade: grade1,
+    nextGrade: grade1,
+    effectiveFrom: '2026-05-01',
+    earliestHistoricalDate: '2026-03-01',
+    overtimeRecords: [protectedShiftRefOt],
+  });
+  assert.equal((resProtected.backfilledVersions ?? []).length, 0);
+  const untouched = resProtected.versions.find((v) => v.id === 'wps-shift-mid');
+  assert.ok(untouched);
+  assert.equal(hasExplicitCompensationSnapshot(untouched), false);
+});
+
+// ============================================================================
+// TEST T: Uniform rates set all hasMixed*Rates flags to false
+// ============================================================================
+test('Test T: Uniform historical rates keep hasMixed*Rates flags false', () => {
+  const overtime: OvertimeRecord[] = [
+    makeSnapshotOt({ id: 't-o1', date: '2026-05-01', hours: 2, rate: 100, snackBill: true, snackRate: 40, nightBill: true, nightRate: 100 }),
+    makeSnapshotOt({ id: 't-o2', date: '2026-05-02', hours: 3, rate: 100, snackBill: true, snackRate: 40, nightBill: true, nightRate: 100 }),
+  ];
+  const lifetime = calculateLifetimeOtSummary({
+    overtime,
+    userId: 'user-a',
+    hourlyOtRate: 100,
+    snackRate: 40,
+    nightRate: 100,
+  });
+  assert.equal(lifetime.totalHours, 5);
+  assert.equal(lifetime.otPayOnly, 500);
+  assert.equal(lifetime.hasMixedOtRates, false);
+  assert.equal(lifetime.hasMixedSnackRates, false);
+  assert.equal(lifetime.hasMixedNightRates, false);
+});
+
+// ============================================================================
+// TEST U: offlineSyncQueue coalesces upsert_workplace_version and
+//         delete_workplace_version operations by dedupeKey
+// ============================================================================
+test('Test U: offlineSyncQueue enqueues and coalesces workplace version sync ops', () => {
+  const store = new Map<string, string>();
+  const mockLocalStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  };
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = { localStorage: mockLocalStorage };
+  try {
+    enqueueOfflineSyncOp({
+      userId: 'user-q',
+      type: 'upsert_workplace_version',
+      dedupeKey: 'wpsv:v-1',
+      payload: { user_id: 'user-q', client_version_id: 'v-1', effective_from: '2026-05-01' },
+    });
+    enqueueOfflineSyncOp({
+      userId: 'user-q',
+      type: 'upsert_workplace_version',
+      dedupeKey: 'wpsv:v-1',
+      payload: { user_id: 'user-q', client_version_id: 'v-1', effective_from: '2026-05-02' },
+    });
+    const afterUpsert = readOfflineSyncQueue('user-q');
+    assert.equal(afterUpsert.length, 1);
+    assert.equal(afterUpsert[0].type, 'upsert_workplace_version');
+    assert.equal(afterUpsert[0].payload.effective_from, '2026-05-02');
+
+    enqueueOfflineSyncOp({
+      userId: 'user-q',
+      type: 'delete_workplace_version',
+      dedupeKey: 'wpsv:v-1',
+      payload: { client_version_id: 'v-1' },
+    });
+    const afterDelete = readOfflineSyncQueue('user-q');
+    assert.equal(afterDelete.length, 1);
+    assert.equal(afterDelete[0].type, 'delete_workplace_version');
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  }
+});

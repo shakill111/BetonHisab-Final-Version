@@ -350,19 +350,25 @@ export const DashboardPage: React.FC = () => {
     );
   }, [activeUserId, currentMonth, overtime, payroll.uncertainOtDates]);
   const monthOtRateMatches =
+    !payroll.hasMixedOtRates &&
     payroll.totalOtHours > 0 &&
     Math.abs(roundCurrency(payroll.hourlyOtRate * payroll.totalOtHours) - payroll.otAmount) <= 0.1;
   const monthEffectiveSnackRate =
     payroll.snackBillCount > 0 ? roundCurrency(monthSnackPay / payroll.snackBillCount) : snackRate;
   const monthSnackRateMatches =
+    !payroll.hasMixedSnackRates &&
     payroll.snackBillCount > 0 &&
     Math.abs(roundCurrency(monthEffectiveSnackRate * payroll.snackBillCount) - monthSnackPay) <= 0.01;
   const monthEffectiveNightRate =
     payroll.nightBillCount > 0 ? roundCurrency(monthNightPay / payroll.nightBillCount) : nightRate;
   const monthNightRateMatches =
+    !payroll.hasMixedNightRates &&
     payroll.nightBillCount > 0 &&
     Math.abs(roundCurrency(monthEffectiveNightRate * payroll.nightBillCount) - monthNightPay) <= 0.01;
+  const effectiveAttendanceBonusConfigured =
+    payroll.attendanceBonusConfigured ?? profile.attendance_bonus;
   const lifetimeOtRateMatches =
+    !lifetimeOtSummary.hasMixedOtRates &&
     lifetimeOtSummary.totalHours > 0 &&
     Math.abs(
       roundCurrency(lifetimeOtSummary.hourlyOtRate * lifetimeOtSummary.totalHours) -
@@ -373,6 +379,7 @@ export const DashboardPage: React.FC = () => {
       ? roundCurrency(lifetimeOtSummary.snackPay / lifetimeOtSummary.snackCount)
       : lifetimeOtSummary.snackRate;
   const lifetimeSnackRateMatches =
+    !lifetimeOtSummary.hasMixedSnackRates &&
     lifetimeOtSummary.snackCount > 0 &&
     Math.abs(
       roundCurrency(lifetimeEffectiveSnackRate * lifetimeOtSummary.snackCount) -
@@ -383,6 +390,7 @@ export const DashboardPage: React.FC = () => {
       ? roundCurrency(lifetimeOtSummary.nightPay / lifetimeOtSummary.nightCount)
       : lifetimeOtSummary.nightRate;
   const lifetimeNightRateMatches =
+    !lifetimeOtSummary.hasMixedNightRates &&
     lifetimeOtSummary.nightCount > 0 &&
     Math.abs(
       roundCurrency(lifetimeEffectiveNightRate * lifetimeOtSummary.nightCount) -
@@ -748,10 +756,10 @@ export const DashboardPage: React.FC = () => {
                         {t('dashboard.bonusMissedTitle')}
                       </p>
                       <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
-                        {profile.attendance_bonus > 0
+                        {effectiveAttendanceBonusConfigured > 0
                           ? t('dashboard.bonusMissedDesc', {
                               days: formatNumberLocalized(payroll.absentDays, language),
-                              amount: formatCurrencyBDT(profile.attendance_bonus, language),
+                              amount: formatCurrencyBDT(effectiveAttendanceBonusConfigured, language),
                             })
                           : t('dashboard.absentDaysCountLabel', {
                               days: formatNumberLocalized(payroll.absentDays, language),
@@ -770,7 +778,7 @@ export const DashboardPage: React.FC = () => {
                         {t('dashboard.bonusWillGetTitle')}
                       </p>
                       <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
-                        {profile.attendance_bonus > 0
+                        {effectiveAttendanceBonusConfigured > 0
                           ? t('dashboard.bonusWillGetDesc', {
                               amount: formatCurrencyBDT(payroll.attendanceBonusEarned, language),
                             })
@@ -785,12 +793,12 @@ export const DashboardPage: React.FC = () => {
                   <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0 leading-tight">
                     <p className="text-[9.5px] sm:text-[10.5px] font-bold">
-                      {profile.attendance_bonus > 0
+                      {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressTitle')
                         : t('dashboard.zeroAbsentContinuous')}
                     </p>
                     <p className="text-[8.5px] sm:text-[9.5px] font-semibold opacity-95 tabular-nums">
-                      {profile.attendance_bonus > 0
+                      {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressDesc', {
                             present: formatNumberLocalized(presentDays, language),
                             target: formatNumberLocalized(

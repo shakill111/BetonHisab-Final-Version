@@ -284,6 +284,7 @@ export const ProfilePage: React.FC = () => {
   const [festivalBonus, setFestivalBonus] = useState(
     profile.festival_bonus > 0 ? String(profile.festival_bonus) : ''
   );
+  const [compEffectiveFrom, setCompEffectiveFrom] = useState<string>(() => getTodayIsoDate());
   const [personalErrors, setPersonalErrors] = useState<PersonalProfileValidationErrors>({});
   const [jobErrors, setJobErrors] = useState<JobProfileValidationErrors>({});
   const [categorySwitchedNotice, setCategorySwitchedNotice] = useState<
@@ -477,6 +478,15 @@ export const ProfilePage: React.FC = () => {
     setTargetBonus(String(profile.target_bonus));
     setAttendanceBonus(String(profile.attendance_bonus));
     setFestivalBonus(profile.festival_bonus > 0 ? String(profile.festival_bonus) : '');
+    const todayIso = getTodayIsoDate();
+    const hasTodayOt = overtime.some((o) => o.date === todayIso);
+    if (hasTodayOt) {
+      const tomorrow = new Date(`${todayIso}T00:00:00Z`);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      setCompEffectiveFrom(tomorrow.toISOString().slice(0, 10));
+    } else {
+      setCompEffectiveFrom(todayIso);
+    }
     setJobErrors({});
     setCategorySwitchedNotice('none');
     setJobEditOpen(true);
@@ -674,6 +684,71 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
+  const hasPendingCompChange = useMemo(() => {
+    const numOrZero = (raw: string): number => {
+      const n = Number(raw.trim());
+      return raw.trim() !== '' && Number.isFinite(n) ? Math.max(0, n) : 0;
+    };
+    const posOrNull = (raw: string): number | null => {
+      const n = Number(raw.trim());
+      return raw.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const curSchedule =
+      normalizeWageScheduleId(profile.wage_schedule_id) ?? DEFAULT_LEGAL_WAGE_SCHEDULE_ID;
+    const curCategory = normalizeEmploymentCategory(profile.employment_category);
+    if (wageScheduleId !== curSchedule) return true;
+    if (employmentCategory !== curCategory) return true;
+    if ((gradeId || null) !== (profile.grade_id || null)) return true;
+    if (numOrZero(baseSalary) !== (profile.base_salary ?? 0)) return true;
+    if (
+      employmentCategory === 'employee' &&
+      posOrNull(contractBasicWage) !== (profile.contract_basic_wage ?? null)
+    ) {
+      return true;
+    }
+    if (posOrNull(customOtRate) !== (profile.custom_ot_rate ?? null)) return true;
+    if (numOrZero(dearnessAllowance) !== (profile.dearness_allowance ?? 0)) return true;
+    if (
+      numOrZero(snackBillRate) !== (profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT)
+    ) {
+      return true;
+    }
+    if (
+      numOrZero(nightBillRate) !== (profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT)
+    ) {
+      return true;
+    }
+    if (numOrZero(attendanceBonus) !== (profile.attendance_bonus ?? 0)) return true;
+    if (numOrZero(targetBonus) !== (profile.target_bonus ?? 0)) return true;
+    if (numOrZero(festivalBonus) !== (profile.festival_bonus ?? 0)) return true;
+    return false;
+  }, [
+    attendanceBonus,
+    baseSalary,
+    contractBasicWage,
+    customOtRate,
+    dearnessAllowance,
+    employmentCategory,
+    festivalBonus,
+    gradeId,
+    nightBillRate,
+    profile.attendance_bonus,
+    profile.base_salary,
+    profile.contract_basic_wage,
+    profile.custom_ot_rate,
+    profile.dearness_allowance,
+    profile.employment_category,
+    profile.festival_bonus,
+    profile.grade_id,
+    profile.night_bill_rate,
+    profile.snack_bill_rate,
+    profile.target_bonus,
+    profile.wage_schedule_id,
+    snackBillRate,
+    targetBonus,
+    wageScheduleId,
+  ]);
+
   const handleSaveJobDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     const validation = validateJobProfileInput({
@@ -740,31 +815,39 @@ export const ProfilePage: React.FC = () => {
         }
       }
 
-      const result = await updateProfile({
-        worker_id: sanitized.worker_id || profile.worker_id,
-        join_date: sanitized.join_date,
-        company_id: sanitized.company_id,
-        branch: sanitized.branch,
-        wage_schedule_id: sanitized.wage_schedule_id,
-        employment_category: sanitized.employment_category,
-        grade_id: sanitized.grade_id,
-        designation: finalDesignation,
-        base_salary: sanitized.base_salary,
-        contract_basic_wage:
-          sanitized.employment_category === 'employee'
-            ? sanitized.contract_basic_wage
-            : profile.contract_basic_wage ?? null,
-        custom_ot_rate: sanitized.custom_ot_rate,
-        dearness_allowance: sanitized.dearness_allowance,
-        snack_bill_rate: sanitized.snack_bill_rate,
-        night_bill_rate: sanitized.night_bill_rate,
-        target_bonus: sanitized.target_bonus,
-        attendance_bonus: sanitized.attendance_bonus,
-        festival_bonus:
-          sanitized.festival_bonus !== undefined
-            ? sanitized.festival_bonus
-            : profile.festival_bonus,
-      });
+      const todayIsoForSave = getTodayIsoDate();
+      const effectiveFromToUse =
+        /^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim())
+          ? compEffectiveFrom.trim()
+          : todayIsoForSave;
+      const result = await updateProfile(
+        {
+          worker_id: sanitized.worker_id || profile.worker_id,
+          join_date: sanitized.join_date,
+          company_id: sanitized.company_id,
+          branch: sanitized.branch,
+          wage_schedule_id: sanitized.wage_schedule_id,
+          employment_category: sanitized.employment_category,
+          grade_id: sanitized.grade_id,
+          designation: finalDesignation,
+          base_salary: sanitized.base_salary,
+          contract_basic_wage:
+            sanitized.employment_category === 'employee'
+              ? sanitized.contract_basic_wage
+              : profile.contract_basic_wage ?? null,
+          custom_ot_rate: sanitized.custom_ot_rate,
+          dearness_allowance: sanitized.dearness_allowance,
+          snack_bill_rate: sanitized.snack_bill_rate,
+          night_bill_rate: sanitized.night_bill_rate,
+          target_bonus: sanitized.target_bonus,
+          attendance_bonus: sanitized.attendance_bonus,
+          festival_bonus:
+            sanitized.festival_bonus !== undefined
+              ? sanitized.festival_bonus
+              : profile.festival_bonus,
+        },
+        hasPendingCompChange ? { effectiveFrom: effectiveFromToUse } : undefined
+      );
 
       if (result.status === 'superseded' || result.status === 'session_changed') {
         return;
@@ -786,7 +869,15 @@ export const ProfilePage: React.FC = () => {
           })
         );
       }
-      toast.success(t('profile.savedToast'));
+      if (hasPendingCompChange && effectiveFromToUse > todayIsoForSave) {
+        toast.success(
+          language === 'bn'
+            ? `নতুন বেতন/রেট ${formatDateLocalized(effectiveFromToUse, language)} থেকে কার্যকর হবে। আজকের এবং আগের সব হিসাব অপরিবর্তিত থাকবে।`
+            : `New salary/rates scheduled from ${formatDateLocalized(effectiveFromToUse, language)}. Today's and past records stay unchanged.`
+        );
+      } else {
+        toast.success(t('profile.savedToast'));
+      }
       setJobEditOpen(false);
     } finally {
       setIsSavingJob(false);
@@ -2811,6 +2902,36 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {hasPendingCompChange && (
+            <div className="rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/10 px-3.5 py-3 space-y-1.5">
+              <label
+                htmlFor="edit-comp-effective-from"
+                className="block text-xs font-bold text-[var(--text-primary)]"
+              >
+                {language === 'bn'
+                  ? 'নতুন বেতন/রেট কার্যকর তারিখ'
+                  : 'Effective Date for New Salary / Rates'}
+              </label>
+              <input
+                id="edit-comp-effective-from"
+                type="date"
+                required
+                value={compEffectiveFrom}
+                onChange={(e) => setCompEffectiveFrom(e.target.value)}
+                className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
+              />
+              <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                {compEffectiveFrom > getTodayIsoDate()
+                  ? language === 'bn'
+                    ? 'ভবিষ্যতের তারিখ নির্বাচিত: আজকের এবং আগের সব এন্ট্রিতে পুরোনো রেট অপরিবর্তিত থাকবে; এই তারিখ থেকে নতুন রেট চালু হবে।'
+                    : 'Future date selected: today and earlier entries keep the old rate; new rates apply from this date onward.'
+                  : language === 'bn'
+                    ? 'এই তারিখের আগের সব এন্ট্রিতে পুরোনো বেতন/রেট স্থায়ীভাবে অপরিবর্তিত থাকবে। আজকে ওটি সেভ করা থাকলে আগামীকালের তারিখ নির্বাচন করুন।'
+                    : 'All records before this date keep the old salary/rates permanently. If OT is already saved today, pick tomorrow.'}
+              </p>
+            </div>
+          )}
 
           <p className="rounded-control bg-[var(--bg-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)] leading-snug">
             {t('profile.historySnapshotPreservedNote')}

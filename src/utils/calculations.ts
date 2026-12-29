@@ -393,9 +393,13 @@ export interface MonthlyPayrollSummary {
   unadjustedHolidayDutyDays: number;
   holidayDutyBonus: number;
   attendanceBonusMinPresentDays: number;
+  attendanceBonusConfigured?: number;
   attendanceBonusEligible: boolean;
   attendanceBonusStatus?: AttendanceBonusEligibilityStatus;
   attendanceBonusEarned: number;
+  hasMixedOtRates?: boolean;
+  hasMixedSnackRates?: boolean;
+  hasMixedNightRates?: boolean;
   targetBonus: number;
   targetBonusConfigured?: number;
   targetBonusUnverifiedAmount?: number;
@@ -536,9 +540,13 @@ export function calculateMonthlyPayroll(params: {
     unadjustedHolidayDutyDays: calc.unadjustedHolidayDutyDays,
     holidayDutyBonus: calc.holidayDutyBonus,
     attendanceBonusMinPresentDays: calc.attendanceBonusMinPresentDays,
+    attendanceBonusConfigured: calc.attendanceBonusConfigured,
     attendanceBonusEligible: calc.attendanceBonusEligible,
     attendanceBonusStatus: calc.attendanceBonusStatus,
     attendanceBonusEarned: calc.attendanceBonus,
+    hasMixedOtRates: calc.hasMixedOtRates,
+    hasMixedSnackRates: calc.hasMixedSnackRates,
+    hasMixedNightRates: calc.hasMixedNightRates,
     targetBonus: calc.targetBonus,
     targetBonusConfigured: calc.targetBonusConfigured,
     targetBonusUnverifiedAmount: calc.targetBonusUnverifiedAmount,
@@ -588,6 +596,9 @@ export interface LifetimeOtSummary {
   nightRate: number;
   nightPay: number;
   totalCombinedPay: number;
+  hasMixedOtRates?: boolean;
+  hasMixedSnackRates?: boolean;
+  hasMixedNightRates?: boolean;
   uncertainOtDates: string[];
 }
 
@@ -637,6 +648,9 @@ export function calculateLifetimeOtSummary(params: {
   let nightPay = 0;
   let snackCount = 0;
   let nightCount = 0;
+  const distinctOtRates = new Set<number>();
+  const distinctSnackRates = new Set<number>();
+  const distinctNightRates = new Set<number>();
   const uncertainOtDates: string[] = [];
 
   for (const entry of uniqueOvertime) {
@@ -680,8 +694,17 @@ export function calculateLifetimeOtSummary(params: {
     snackPay += resolved.snackAllowance;
     nightPay += resolved.nightAllowance;
     if (resolved.storedAmountProvenance !== 'unknown_legacy') {
-      if (entry.snack_bill) snackCount += 1;
-      if (entry.night_bill) nightCount += 1;
+      if (resolved.payableHours > 0) {
+        distinctOtRates.add(roundCurrency(resolved.appliedHourlyOtRate ?? resolved.hourlyOtRate));
+      }
+      if (entry.snack_bill) {
+        snackCount += 1;
+        distinctSnackRates.add(roundCurrency(resolved.snackAllowance));
+      }
+      if (entry.night_bill) {
+        nightCount += 1;
+        distinctNightRates.add(roundCurrency(resolved.nightAllowance));
+      }
     } else if (entry.date) {
       uncertainOtDates.push(entry.date);
     }
@@ -706,6 +729,9 @@ export function calculateLifetimeOtSummary(params: {
     nightRate: safeNightRate,
     nightPay,
     totalCombinedPay,
+    hasMixedOtRates: distinctOtRates.size > 1,
+    hasMixedSnackRates: distinctSnackRates.size > 1,
+    hasMixedNightRates: distinctNightRates.size > 1,
     uncertainOtDates: uncertainOtDates.sort(),
   };
 }

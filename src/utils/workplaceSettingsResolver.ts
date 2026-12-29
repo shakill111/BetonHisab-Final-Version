@@ -1075,7 +1075,7 @@ export function resolveCompensationForDate(params: {
   };
 }
 
-function buildCompensationSnapshot(params: {
+export function buildCompensationSnapshot(params: {
   profile: WorkerProfile;
   grade?: Pick<
     WageGrade,
@@ -1203,6 +1203,7 @@ export function createCompensationVersionFromProfileChange(params: {
   createdVersion: WorkplaceSettingsVersion | null;
   baselineVersion: WorkplaceSettingsVersion | null;
   closedVersions: WorkplaceSettingsVersion[];
+  backfilledVersions?: WorkplaceSettingsVersion[];
   changed: boolean;
   protectedBaselineSkipped?: boolean;
   protectedSameDayBlocked?: boolean;
@@ -1240,6 +1241,7 @@ export function createCompensationVersionFromProfileChange(params: {
   const prevById = new Map(existing.map((v) => [v.id, v]));
   let working = [...existing].sort((a, b) => compareIsoDates(a.effective_from, b.effective_from));
   let baselineVersion: WorkplaceSettingsVersion | null = null;
+  const collectedBackfilled: WorkplaceSettingsVersion[] = [];
   let protectedBaselineSkipped = false;
   let protectedSameDayBlocked = false;
   let skippedProtectedVersionId: string | null = null;
@@ -1327,6 +1329,55 @@ export function createCompensationVersionFromProfileChange(params: {
         working = upsertWorkplaceSettingsVersion(working, baselineVersion);
       }
     }
+
+    // Fill any unprotected shift_allowance_only intermediate versions strictly before effectiveFrom
+    // so creating a baseline does not get truncated before a shift-only edit and leave a compensation hole.
+    const baselineSnapshot = buildCompensationSnapshot({
+      profile: prevProfile,
+      grade: prevGrade,
+      note: 'Historical compensation preserved across shift/allowance rule',
+    });
+    const backfilledVersions: WorkplaceSettingsVersion[] = [];
+    working = working.map((ver) => {
+      if (compareIsoDates(ver.effective_from, effectiveFrom) >= 0) return ver;
+      if (baselineStart && compareIsoDates(ver.effective_from, baselineStart) < 0) return ver;
+      if (hasExplicitCompensationSnapshot(ver)) return ver;
+      if (isProtected(ver)) return ver;
+      const updated: WorkplaceSettingsVersion = {
+        ...ver,
+        allowances: {
+          ...ver.allowances,
+          snack_bill_amount:
+            ver.allowances.snack_bill_amount ??
+            nonNegFiniteOrNull(prevProfile.snack_bill_rate) ??
+            40,
+          snack_bill_provenance:
+            ver.allowances.snack_bill_amount != null
+              ? ver.allowances.snack_bill_provenance
+              : 'user_entered',
+          night_bill_amount:
+            ver.allowances.night_bill_amount ??
+            nonNegFiniteOrNull(prevProfile.night_bill_rate) ??
+            100,
+          night_bill_provenance:
+            ver.allowances.night_bill_amount != null
+              ? ver.allowances.night_bill_provenance
+              : 'user_entered',
+        },
+        compensation: {
+          ...baselineSnapshot,
+          adhoc_interim_allowance: ver.compensation.adhoc_interim_allowance,
+          adhoc_interim_label: ver.compensation.adhoc_interim_label,
+          adhoc_interim_provenance: ver.compensation.adhoc_interim_provenance,
+          source_note: ver.compensation.source_note || baselineSnapshot.source_note,
+        },
+        updated_at: nowIso,
+      };
+      backfilledVersions.push(updated);
+      return updated;
+    });
+    // Store in outer scope variable via assignment below
+    collectedBackfilled.push(...backfilledVersions);
   }
 
   const sameDayExisting = working.find((v) => v.effective_from === effectiveFrom) ?? null;
@@ -1381,7 +1432,8 @@ export function createCompensationVersionFromProfileChange(params: {
       createdVersion: null,
       baselineVersion,
       closedVersions,
-      changed: baselineVersion !== null || closedVersions.length > 0,
+      backfilledVersions: collectedBackfilled,
+      changed: baselineVersion !== null || closedVersions.length > 0 || collectedBackfilled.length > 0,
       ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
     };
   }
@@ -1396,7 +1448,8 @@ export function createCompensationVersionFromProfileChange(params: {
       createdVersion: null,
       baselineVersion,
       closedVersions,
-      changed: baselineVersion !== null || closedVersions.length > 0,
+      backfilledVersions: collectedBackfilled,
+      changed: baselineVersion !== null || closedVersions.length > 0 || collectedBackfilled.length > 0,
       ...(protectedBaselineSkipped ? { protectedBaselineSkipped } : {}),
       protectedSameDayBlocked,
       skippedProtectedVersionId,
@@ -1425,6 +1478,7 @@ export function createCompensationVersionFromProfileChange(params: {
         createdVersion: null,
         baselineVersion: null,
         closedVersions: [],
+        backfilledVersions: [],
         changed: false,
         effectiveDateOverlapBlocked: true,
         blockedByVersionId: orig.id,
@@ -1435,11 +1489,16 @@ export function createCompensationVersionFromProfileChange(params: {
     }
   }
 
+  const finalBackfilled = collectedBackfilled.map(
+    (bv) => candidateNextVersions.find((v) => v.id === bv.id) ?? bv
+  );
+
   return {
     versions: candidateNextVersions,
     createdVersion: candidateNextVersions.find((v) => v.id === nextVersionId) ?? candidate,
     baselineVersion,
     closedVersions: autoClosed,
+    backfilledVersions: finalBackfilled,
     changed: true,
     ...(protectedBaselineSkipped ? { protectedBaselineSkipped, skippedProtectedVersionId } : {}),
   };

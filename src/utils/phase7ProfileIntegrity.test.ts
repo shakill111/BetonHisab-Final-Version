@@ -443,7 +443,10 @@ describe('Phase 7 — Integration, historical snapshots & save reliability contr
 
   it('enforces honest ProfileSaveResult, serialized per-user write coordinator, and gender-specific retry', () => {
     const appCtx = readSource('src/context/AppContext.tsx');
-    assert.match(appCtx, /updateProfile: \(patch: Partial<WorkerProfile>\) => Promise<ProfileSaveResult>/);
+    assert.match(
+      appCtx,
+      /updateProfile:\s*\(\s*patch: Partial<WorkerProfile>(?:,\s*options\?:\s*\{\s*effectiveFrom\?: string\s*\})?\s*\)\s*=>\s*Promise<ProfileSaveResult>/
+    );
     assert.match(appCtx, /profileWriteCoordinatorRef = useRef\(createProfileWriteCoordinator\(\)\)/);
     assert.match(appCtx, /profileWriteCoordinatorRef\.current\.enqueue\(/);
     assert.match(appCtx, /persistProfileSnapshotToSupabase\(/);

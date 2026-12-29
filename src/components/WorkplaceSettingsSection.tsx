@@ -26,8 +26,10 @@ import {
   resolveSection117EarnedLeaveRule,
 } from '../utils/leaveHolidayEngine';
 import {
+  buildCompensationSnapshot,
   canModifyCompensationVersion,
   createBlankWorkplaceSettingsVersion,
+  hasExplicitCompensationSnapshot,
 } from '../utils/workplaceSettingsResolver';
 
 function provenanceLabel(prov: ConfigProvenance, bn: boolean): string {
@@ -65,6 +67,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
   const {
     language,
     profile,
+    activeGrade,
     leavePolicy,
     workplaceSettingsVersions,
     activeWorkplaceSettings,
@@ -275,13 +278,25 @@ export const WorkplaceSettingsSection: React.FC = () => {
     const existingVer = editingId
       ? workplaceSettingsVersions.find((v) => v.id === editingId) ?? null
       : null;
+    const inheritedComp =
+      activeWorkplaceSettings.activeVersion &&
+      hasExplicitCompensationSnapshot(activeWorkplaceSettings.activeVersion)
+        ? activeWorkplaceSettings.activeVersion.compensation
+        : buildCompensationSnapshot({
+            profile,
+            grade: activeGrade,
+            note: 'Inherited from active profile when adding workplace rule',
+          });
     const base =
       existingVer ??
-      createBlankWorkplaceSettingsVersion({
-        id: editingId ?? `wps-${Date.now()}`,
-        effectiveFrom: cleanFrom,
-        weeklyOffDay,
-      });
+      {
+        ...createBlankWorkplaceSettingsVersion({
+          id: editingId ?? `wps-${Date.now()}`,
+          effectiveFrom: cleanFrom,
+          weeklyOffDay,
+        }),
+        compensation: { ...inheritedComp },
+      };
 
     const parsedHours = hoursRes.value;
     const parsedBreak = breakRes.value;
@@ -539,6 +554,15 @@ export const WorkplaceSettingsSection: React.FC = () => {
                         ? 'শিফট অনির্ধারিত'
                         : 'Shift unset'}{' '}
                     · ৳{ver.allowances.snack_bill_amount ?? '—'}/৳{ver.allowances.night_bill_amount ?? '—'}
+                    {ver.compensation.base_salary != null
+                      ? ` · ${bn ? 'বেতন' : 'Sal'} ৳${ver.compensation.base_salary}`
+                      : ''}
+                    {ver.compensation.custom_ot_rate != null
+                      ? ` · OT ৳${ver.compensation.custom_ot_rate}`
+                      : ''}
+                    {ver.compensation.attendance_bonus != null && ver.compensation.attendance_bonus > 0
+                      ? ` · ${bn ? 'বোনাস' : 'Bonus'} ৳${ver.compensation.attendance_bonus}`
+                      : ''}
                   </p>
                 </div>
                 <button

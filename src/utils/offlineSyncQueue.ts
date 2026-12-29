@@ -15,7 +15,9 @@ export type OfflineSyncOpType =
   | 'upsert_overtime'
   | 'delete_overtime'
   | 'delete_day_log'
-  | 'upsert_payslip';
+  | 'upsert_payslip'
+  | 'upsert_workplace_version'
+  | 'delete_workplace_version';
 
 export interface OfflineSyncOp<TPayload = Record<string, unknown>> extends ScopedPendingOp {
   type: OfflineSyncOpType;
