@@ -109,6 +109,10 @@ import {
   unsubscribeFromWebPush,
   type WebPushState,
 } from '../utils/webPushManager';
+import {
+  hasExplicitCompensationSnapshot,
+  resolveCompensationForDate,
+} from '../utils/workplaceSettingsResolver';
 
 
 
@@ -384,24 +388,75 @@ export const ProfilePage: React.FC = () => {
     [attendance, leaves, overtime, profile.id, user?.id]
   );
 
+  const todayIsoForComp = getTodayIsoDate();
+  const todayEffectiveComp = useMemo(
+    () =>
+      resolveCompensationForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: todayIsoForComp,
+        userId: user?.id ?? profile.id,
+        profileFallback: profile,
+        gradeFallback: activeGrade,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [activeGrade, profile, todayIsoForComp, user?.id, workplaceSettingsVersions]
+  );
+  const hasEffectiveTodayComp = todayEffectiveComp.snapshotCompleteness === 'complete_snapshot';
+  const displayBaseSalary =
+    hasEffectiveTodayComp && todayEffectiveComp.baseSalary !== null
+      ? todayEffectiveComp.baseSalary
+      : profile.base_salary;
+  const displayCustomOtRate =
+    hasEffectiveTodayComp && todayEffectiveComp.customOtRate !== undefined
+      ? todayEffectiveComp.customOtRate
+      : profile.custom_ot_rate;
+  const displayDearnessAllowance = hasEffectiveTodayComp
+    ? todayEffectiveComp.dearnessAllowance
+    : profile.dearness_allowance ?? 0;
+  const displayAttendanceBonus =
+    hasEffectiveTodayComp && todayEffectiveComp.attendanceBonus !== null
+      ? todayEffectiveComp.attendanceBonus
+      : profile.attendance_bonus;
+  const displayTargetBonus =
+    hasEffectiveTodayComp && todayEffectiveComp.targetBonus !== null
+      ? todayEffectiveComp.targetBonus
+      : profile.target_bonus;
+  const displayFestivalBonus =
+    hasEffectiveTodayComp && todayEffectiveComp.festivalBonus !== null
+      ? todayEffectiveComp.festivalBonus
+      : profile.festival_bonus;
+  const upcomingCompVersion = useMemo(() => {
+    const future = workplaceSettingsVersions
+      .filter(
+        (v) => v.effective_from > todayIsoForComp && hasExplicitCompensationSnapshot(v)
+      )
+      .sort((a, b) => a.effective_from.localeCompare(b.effective_from));
+    return future[0] ?? null;
+  }, [todayIsoForComp, workplaceSettingsVersions]);
+
   const effectiveOtRate = useMemo(
     () =>
-      profileGradeIsUnverifiedContract
-        ? typeof profile.custom_ot_rate === 'number' &&
-          Number.isFinite(profile.custom_ot_rate) &&
-          profile.custom_ot_rate > 0
-          ? Math.round(profile.custom_ot_rate * 100) / 100
-          : 0
-        : calculateHourlyOtRate(
-            activeGrade.basic_wage,
-            profile.custom_ot_rate,
-            profile.dearness_allowance ?? 0
-          ),
+      hasEffectiveTodayComp && todayEffectiveComp.hourlyOtRate !== null
+        ? todayEffectiveComp.hourlyOtRate
+        : profileGradeIsUnverifiedContract
+          ? typeof displayCustomOtRate === 'number' &&
+            Number.isFinite(displayCustomOtRate) &&
+            displayCustomOtRate > 0
+            ? Math.round(displayCustomOtRate * 100) / 100
+            : 0
+          : calculateHourlyOtRate(
+              activeGrade.basic_wage,
+              displayCustomOtRate,
+              displayDearnessAllowance
+            ),
     [
       activeGrade.basic_wage,
-      profile.custom_ot_rate,
-      profile.dearness_allowance,
+      displayCustomOtRate,
+      displayDearnessAllowance,
+      hasEffectiveTodayComp,
       profileGradeIsUnverifiedContract,
+      todayEffectiveComp.hourlyOtRate,
     ]
   );
 
@@ -1323,8 +1378,12 @@ export const ProfilePage: React.FC = () => {
       ? `${formatNumberLocalized(profile.weight, language, profile.weight % 1 !== 0 ? 1 : 0)} ${t('profile.weightUnit')}`
       : '';
 
-  const configuredSnack = profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
-  const configuredNight = profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
+  const configuredSnack = hasEffectiveTodayComp
+    ? todayEffectiveComp.snackRate
+    : profile.snack_bill_rate ?? DEFAULT_SNACK_BILL_BDT;
+  const configuredNight = hasEffectiveTodayComp
+    ? todayEffectiveComp.nightRate
+    : profile.night_bill_rate ?? DEFAULT_NIGHT_BILL_BDT;
 
   return (
     <div className="space-y-4 pb-4">
@@ -1659,7 +1718,7 @@ export const ProfilePage: React.FC = () => {
                     : t('profile.baseSalaryField')}
                 </dt>
                 <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                  {formatCurrencyBDT(profile.base_salary, language)}
+                  {formatCurrencyBDT(displayBaseSalary, language)}
                   {profileGradeIsUnverifiedContract && (
                     <span className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 align-middle">
                       {t('profile.contractCompensationBadge')}
@@ -1700,13 +1759,13 @@ export const ProfilePage: React.FC = () => {
                 </dd>
               </div>
 
-              {(profile.dearness_allowance ?? 0) > 0 && (
+              {displayDearnessAllowance > 0 && (
                 <div className="flex items-center justify-between gap-4 py-2.5">
                   <dt className="text-xs font-bold text-[var(--text-muted)]">
                     {t('profile.dearnessAllowanceLabel')}
                   </dt>
                   <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                    {formatCurrencyBDT(profile.dearness_allowance ?? 0, language)}
+                    {formatCurrencyBDT(displayDearnessAllowance, language)}
                   </dd>
                 </div>
               )}
@@ -1725,7 +1784,7 @@ export const ProfilePage: React.FC = () => {
                   {t('profile.attendanceBonusLabel')}
                 </dt>
                 <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                  {formatCurrencyBDT(profile.attendance_bonus, language)}
+                  {formatCurrencyBDT(displayAttendanceBonus, language)}
                 </dd>
               </div>
 
@@ -1735,7 +1794,7 @@ export const ProfilePage: React.FC = () => {
                     {t('profile.contractFestivalBonusField')}
                   </dt>
                   <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                    {formatCurrencyBDT(profile.festival_bonus, language)}
+                    {formatCurrencyBDT(displayFestivalBonus, language)}
                   </dd>
                 </div>
               )}
@@ -1743,10 +1802,41 @@ export const ProfilePage: React.FC = () => {
               <div className="flex items-center justify-between gap-4 pt-2.5">
                 <dt className="text-xs font-bold text-[var(--text-muted)]">{t('profile.targetBonusField')}</dt>
                 <dd className="text-right font-bold text-[var(--text-primary)] tabular-nums">
-                  {formatCurrencyBDT(profile.target_bonus, language)}
+                  {formatCurrencyBDT(displayTargetBonus, language)}
                 </dd>
               </div>
             </dl>
+
+            {upcomingCompVersion && (
+              <div className="mt-3 rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/10 px-3.5 py-2.5 space-y-1">
+                <p className="text-xs font-bold text-[var(--text-primary)]">
+                  {language === 'bn'
+                    ? `আসন্ন বেতন/রেট পরিবর্তন (${formatDateLocalized(upcomingCompVersion.effective_from, language)} থেকে)`
+                    : `Upcoming Compensation Change (from ${formatDateLocalized(upcomingCompVersion.effective_from, language)})`}
+                </p>
+                <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-relaxed tabular-nums">
+                  {[
+                    upcomingCompVersion.compensation.base_salary != null
+                      ? `${language === 'bn' ? 'বেতন' : 'Salary'} ${formatCurrencyBDT(upcomingCompVersion.compensation.base_salary, language)}`
+                      : null,
+                    upcomingCompVersion.compensation.custom_ot_rate != null
+                      ? `OT ${formatCurrencyBDT(upcomingCompVersion.compensation.custom_ot_rate, language, 2)}`
+                      : null,
+                    upcomingCompVersion.allowances.snack_bill_amount != null
+                      ? `${language === 'bn' ? 'নাস্তা' : 'Snack'} ${formatCurrencyBDT(upcomingCompVersion.allowances.snack_bill_amount, language)}`
+                      : null,
+                    upcomingCompVersion.allowances.night_bill_amount != null
+                      ? `${language === 'bn' ? 'নাইট' : 'Night'} ${formatCurrencyBDT(upcomingCompVersion.allowances.night_bill_amount, language)}`
+                      : null,
+                    upcomingCompVersion.compensation.attendance_bonus != null && upcomingCompVersion.compensation.attendance_bonus > 0
+                      ? `${language === 'bn' ? 'হাজিরা বোনাস' : 'Att. Bonus'} ${formatCurrencyBDT(upcomingCompVersion.compensation.attendance_bonus, language)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+            )}
 
             {(profileContractBasicMissing || profileOtNeedsContractInfo) && (
               <div className="mt-3 rounded-card border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 space-y-1">

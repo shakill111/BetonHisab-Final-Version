@@ -60,6 +60,7 @@ import {
   loadWorkplaceSettingsVersions,
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
+  mergeCloudAndLocalWorkplaceVersions,
   resolveCompensationForDate,
   resolveWorkplaceSettingsForDate,
   saveUserDobToStorage,
@@ -137,6 +138,7 @@ import { recordCloudFailure } from '../utils/pwaLifecycle';
 import {
   enqueueOfflineSyncOp,
   isLikelyNetworkError,
+  readOfflineSyncQueue,
 } from '../utils/offlineSyncQueue';
 import { replayOfflineSyncQueue } from '../services/offlineSyncService';
 import {
@@ -1328,8 +1330,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           notifyNetworkFailure();
         }
 
-        // Merge strictly owner-verified cloud versions (cloud wins per client_version_id)
-        // with explicitly owner-bound legacy local versions from this user's scoped cache key.
+        // Merge strictly owner-verified cloud versions with owner-bound local versions,
+        // while preserving any pending offline upserts and respecting pending offline deletes.
         // Ownerless or foreign cloud rows are NEVER accepted.
         if (!workplaceVersionsRes.error && Array.isArray(workplaceVersionsRes.data)) {
           const mappedCloud = workplaceVersionsRes.data
@@ -1340,16 +1342,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             loadWorkplaceSettingsVersions(uid),
             uid
           ).owned;
-          const mergedMap = new Map<string, WorkplaceSettingsVersion>();
-          for (const lv of localBound) {
-            mergedMap.set(lv.id, lv);
+          const queuedOps = readOfflineSyncQueue(uid);
+          const pendingUpsertIds = new Set<string>();
+          const pendingDeleteIds = new Set<string>();
+          for (const op of queuedOps) {
+            const clientVersionId =
+              typeof op.payload?.client_version_id === 'string'
+                ? op.payload.client_version_id.trim()
+                : '';
+            if (!clientVersionId) continue;
+            if (op.type === 'upsert_workplace_version') {
+              pendingUpsertIds.add(clientVersionId);
+              pendingDeleteIds.delete(clientVersionId);
+            } else if (op.type === 'delete_workplace_version') {
+              pendingDeleteIds.add(clientVersionId);
+              pendingUpsertIds.delete(clientVersionId);
+            }
           }
-          for (const cv of cloudVersions) {
-            mergedMap.set(cv.id, cv);
-          }
-          const mergedList = Array.from(mergedMap.values()).sort((a, b) =>
-            a.effective_from.localeCompare(b.effective_from)
-          );
+          const mergedList = mergeCloudAndLocalWorkplaceVersions({
+            cloudVersions,
+            localVersions: localBound,
+            pendingUpsertIds,
+            pendingDeleteIds,
+          });
           setWorkplaceSettingsVersions(mergedList);
           workplaceSettingsRef.current = mergedList;
           saveWorkplaceSettingsVersions(uid, mergedList);

@@ -1983,3 +1983,33 @@ export function mapSupabaseRowToWorkplaceVersion(
     user_id: typeof row.user_id === 'string' ? row.user_id : undefined,
   });
 }
+
+export function mergeCloudAndLocalWorkplaceVersions(params: {
+  cloudVersions: WorkplaceSettingsVersion[];
+  localVersions: WorkplaceSettingsVersion[];
+  pendingUpsertIds?: ReadonlySet<string>;
+  pendingDeleteIds?: ReadonlySet<string>;
+}): WorkplaceSettingsVersion[] {
+  const {
+    cloudVersions,
+    localVersions,
+    pendingUpsertIds = new Set<string>(),
+    pendingDeleteIds = new Set<string>(),
+  } = params;
+
+  const mergedMap = new Map<string, WorkplaceSettingsVersion>();
+  for (const lv of localVersions) {
+    if (pendingDeleteIds.has(lv.id)) continue;
+    mergedMap.set(lv.id, lv);
+  }
+  for (const cv of cloudVersions) {
+    // Never let stale cloud rows resurrect a pending offline delete
+    // or overwrite a pending offline upsert before sync replay finishes.
+    if (pendingDeleteIds.has(cv.id)) continue;
+    if (pendingUpsertIds.has(cv.id) && mergedMap.has(cv.id)) continue;
+    mergedMap.set(cv.id, cv);
+  }
+  return Array.from(mergedMap.values()).sort((a, b) =>
+    compareIsoDates(a.effective_from, b.effective_from)
+  );
+}

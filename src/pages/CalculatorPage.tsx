@@ -44,6 +44,7 @@ import {
 } from '../utils/calculatorPreview';
 import {
   resolveAllowanceRatesForDate,
+  resolveCompensationForDate,
   resolveWorkplaceSettingsForDate,
 } from '../utils/workplaceSettingsResolver';
 import {
@@ -110,19 +111,56 @@ export const CalculatorPage: React.FC = () => {
     return 17 * 60;
   }, [resolvedTodayWorkplace.shiftEnd]);
 
-  const snackRate = resolvedTodayRates.snackRate;
-  const nightRate = resolvedTodayRates.nightRate;
+  const resolvedTodayComp = useMemo(
+    () =>
+      resolveCompensationForDate({
+        versions: workplaceSettingsVersions,
+        referenceDate: todayIso,
+        userId: profile.id,
+        profileFallback: profile,
+        gradeFallback: activeGrade,
+        defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+        defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+      }),
+    [activeGrade, profile, todayIso, workplaceSettingsVersions]
+  );
+  const hasCompleteTodayComp = resolvedTodayComp.snapshotCompleteness === 'complete_snapshot';
+
+  const snackRate = hasCompleteTodayComp
+    ? resolvedTodayComp.snackRate
+    : resolvedTodayRates.snackRate;
+  const nightRate = hasCompleteTodayComp
+    ? resolvedTodayComp.nightRate
+    : resolvedTodayRates.nightRate;
+  const effectiveTodayCustomOtRate =
+    hasCompleteTodayComp &&
+    typeof resolvedTodayComp.customOtRate === 'number' &&
+    Number.isFinite(resolvedTodayComp.customOtRate) &&
+    resolvedTodayComp.customOtRate > 0
+      ? resolvedTodayComp.customOtRate
+      : typeof profile.custom_ot_rate === 'number' &&
+          Number.isFinite(profile.custom_ot_rate) &&
+          profile.custom_ot_rate > 0
+        ? profile.custom_ot_rate
+        : null;
+  const effectiveTodayDa = hasCompleteTodayComp
+    ? resolvedTodayComp.dearnessAllowance
+    : profile.dearness_allowance;
+  const effectiveTodayFestivalBonus =
+    hasCompleteTodayComp && resolvedTodayComp.festivalBonus !== null
+      ? resolvedTodayComp.festivalBonus
+      : profile.festival_bonus;
   const dearnessAllowance =
-    typeof profile.dearness_allowance === 'number' &&
-    Number.isFinite(profile.dearness_allowance) &&
-    profile.dearness_allowance > 0
-      ? profile.dearness_allowance
+    typeof effectiveTodayDa === 'number' &&
+    Number.isFinite(effectiveTodayDa) &&
+    effectiveTodayDa > 0
+      ? effectiveTodayDa
       : 0;
   const profileFestivalBonus =
-    typeof profile.festival_bonus === 'number' &&
-    Number.isFinite(profile.festival_bonus) &&
-    profile.festival_bonus > 0
-      ? profile.festival_bonus
+    typeof effectiveTodayFestivalBonus === 'number' &&
+    Number.isFinite(effectiveTodayFestivalBonus) &&
+    effectiveTodayFestivalBonus > 0
+      ? effectiveTodayFestivalBonus
       : 0;
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -198,11 +236,11 @@ export const CalculatorPage: React.FC = () => {
     scheduleGrades.find((g) => g.id === gradeId)?.basic_wage ?? activeGrade.basic_wage;
   const [basicWageInput, setBasicWageInput] = useState<string>(String(resolvedDefaultBasic));
   const [useCustomOtRate, setUseCustomOtRate] = useState<boolean>(
-    typeof profile.custom_ot_rate === 'number' && profile.custom_ot_rate > 0
+    effectiveTodayCustomOtRate !== null && effectiveTodayCustomOtRate > 0
   );
   const [customOtInput, setCustomOtInput] = useState<string>(
-    profile.custom_ot_rate != null
-      ? String(profile.custom_ot_rate)
+    effectiveTodayCustomOtRate != null
+      ? String(effectiveTodayCustomOtRate)
       : activeGrade.is_contractual_unverified
         ? ''
         : String(calculateHourlyOtRate(activeGrade.basic_wage, null, dearnessAllowance))

@@ -26,6 +26,7 @@ import {
   hasExplicitCompensationSnapshot,
   mapSupabaseRowToWorkplaceVersion,
   mapWorkplaceVersionToSupabaseRow,
+  mergeCloudAndLocalWorkplaceVersions,
   resolveCompensationForDate,
 } from './workplaceSettingsResolver';
 import {
@@ -1204,3 +1205,46 @@ test('Test U: offlineSyncQueue enqueues and coalesces workplace version sync ops
     }
   }
 });
+
+// ============================================================================
+// TEST V: mergeCloudAndLocalWorkplaceVersions protects pending offline upserts
+//         and prevents stale cloud rows from resurrecting pending deletes
+// ============================================================================
+test('Test V: mergeCloudAndLocalWorkplaceVersions respects pending offline upserts and deletes', () => {
+  const makeVer = (id: string, effectiveFrom: string, baseSalary: number): WorkplaceSettingsVersion => ({
+    ...createBlankWorkplaceSettingsVersion({ id, effectiveFrom, weeklyOffDay: 5 }),
+    user_id: 'user-a',
+    compensation: {
+      ...createBlankWorkplaceSettingsVersion({ id, effectiveFrom, weeklyOffDay: 5 }).compensation,
+      base_salary: baseSalary,
+      custom_ot_rate: 100,
+    },
+  });
+
+  const v1Cloud = makeVer('v1', '2026-01-01', 15000);
+  const v2CloudStale = makeVer('v2', '2026-06-01', 16000);
+  const v2LocalPending = makeVer('v2', '2026-06-01', 17000);
+  const v3CloudToDelete = makeVer('v3', '2026-07-01', 18000);
+  const v3LocalToDelete = makeVer('v3', '2026-07-01', 18000);
+  const v4CloudFresh = makeVer('v4', '2026-08-01', 19000);
+
+  const merged = mergeCloudAndLocalWorkplaceVersions({
+    cloudVersions: [v1Cloud, v2CloudStale, v3CloudToDelete, v4CloudFresh],
+    localVersions: [v2LocalPending, v3LocalToDelete],
+    pendingUpsertIds: new Set(['v2']),
+    pendingDeleteIds: new Set(['v3']),
+  });
+
+  assert.deepEqual(
+    merged.map((v) => v.id),
+    ['v1', 'v2', 'v4']
+  );
+  // Pending offline upsert keeps local 17000 over stale cloud 16000
+  assert.equal(merged.find((v) => v.id === 'v2')?.compensation.base_salary, 17000);
+  // Pending offline delete stays removed even though cloud still has it
+  assert.equal(merged.find((v) => v.id === 'v3'), undefined);
+  // Fresh cloud rows without conflicts merge cleanly
+  assert.equal(merged.find((v) => v.id === 'v1')?.compensation.base_salary, 15000);
+  assert.equal(merged.find((v) => v.id === 'v4')?.compensation.base_salary, 19000);
+});
+
