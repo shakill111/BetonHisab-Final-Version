@@ -357,7 +357,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col justify-center px-4 py-6 safe-pb relative overflow-hidden">
       {/* Top Header Bar */}
-      <div className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto flex items-center justify-between mb-5">
+      <div className="relative z-10 w-full max-w-md lg:max-w-[1040px] mx-auto flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
           <BrandLogo size={38} />
           <BrandWordmark className="text-xl font-bold tracking-tight text-[var(--text-primary)]" />
@@ -372,7 +372,7 @@ export const LoginPage: React.FC = () => {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 w-full max-w-md lg:max-w-4xl mx-auto lg:grid lg:grid-cols-2 lg:gap-6 items-stretch"
+        className="relative z-10 w-full max-w-md lg:max-w-[1040px] mx-auto lg:grid lg:grid-cols-[1.18fr_0.82fr] lg:gap-6 items-stretch"
       >
         {/* Left Brand & RMG Summary Panel */}
         <AuthHeroPanel />
