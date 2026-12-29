@@ -30,6 +30,7 @@ import {
 } from '../../services/migrationDiagnosticsService';
 import {
   buildVerificationSqlQuery,
+  computeSqlContentFingerprint,
   formatBytesCompact,
   formatPendingSqlBundle,
   MIGRATION_STATUS_UPDATED_EVENT,
@@ -104,7 +105,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   const [showVerifyPanel, setShowVerifyPanel] = useState(false);
 
   const inFlightRef = useRef(false);
-  const prevPendingRef = useRef<Set<string> | null>(null);
+  const prevStatusMapRef = useRef<Map<string, MigrationStatus> | null>(null);
   const copiedTimerRef = useRef<number | null>(null);
 
   const flashCopied = (key: string) => {
@@ -136,16 +137,32 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
       }
       try {
         const nextReport = await runFullMigrationDiagnostics();
-        const prevPending = prevPendingRef.current;
-        const nextPendingSet = new Set(nextReport.summary.pendingNumbers);
+        const prevMap = prevStatusMapRef.current;
+        const nextStatusMap = new Map<string, MigrationStatus>();
+        for (const r of nextReport.results) {
+          nextStatusMap.set(r.meta.number, r.status);
+        }
 
-        // Notify immediately when a pending migration is detected as applied in real time.
-        if (prevPending && nextReport.supabaseConfigured) {
-          const newlyApplied = Array.from(prevPending).filter((num) => {
-            if (nextPendingSet.has(num)) return false;
-            const match = nextReport.results.find((r) => r.meta.number === num);
-            return match?.status === 'applied';
-          });
+        // Notify immediately when a pending or outdated migration transitions to applied.
+        if (prevMap && nextReport.supabaseConfigured) {
+          const newlyUpdated: string[] = [];
+          const newlyApplied: string[] = [];
+          for (const r of nextReport.results) {
+            if (r.status !== 'applied') continue;
+            const prevStatus = prevMap.get(r.meta.number);
+            if (prevStatus === 'outdated') {
+              newlyUpdated.push(r.meta.number);
+            } else if (prevStatus === 'missing' || prevStatus === 'partial') {
+              newlyApplied.push(r.meta.number);
+            }
+          }
+          if (newlyUpdated.length > 0) {
+            toast.success(
+              isBn
+                ? `মাইগ্রেশন ${newlyUpdated.join(', ')} আপডেট সফলভাবে সম্পন্ন হয়েছে।`
+                : `Migration ${newlyUpdated.join(', ')} has been updated.`
+            );
+          }
           if (newlyApplied.length > 0) {
             toast.success(
               isBn
@@ -154,7 +171,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
             );
           }
         }
-        prevPendingRef.current = nextPendingSet;
+        prevStatusMapRef.current = nextStatusMap;
 
         setReport(nextReport);
         window.dispatchEvent(
@@ -236,7 +253,9 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   } | null> => {
     if (!report) return null;
     const pendingItems = report.results.filter(
-      (r) => r.meta.required && (r.status === 'missing' || r.status === 'partial')
+      (r) =>
+        r.status === 'outdated' ||
+        (r.meta.required && (r.status === 'missing' || r.status === 'partial'))
     );
     if (pendingItems.length === 0) return null;
 
@@ -341,7 +360,12 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
     const q = search.trim().toLowerCase();
     return report.results.filter((r) => {
       if (statusFilter === 'action_needed') {
-        if (r.status !== 'missing' && r.status !== 'partial' && r.status !== 'error') {
+        if (
+          r.status !== 'outdated' &&
+          r.status !== 'missing' &&
+          r.status !== 'partial' &&
+          r.status !== 'error'
+        ) {
           return false;
         }
       } else if (statusFilter !== 'all' && r.status !== statusFilter) {
@@ -371,6 +395,9 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
   const statusBadge = (status: MigrationStatus) => {
     if (status === 'applied') {
       return { label: isBn ? 'চালু আছে' : 'Applied', cls: 'bg-[#30A46C] text-white' };
+    }
+    if (status === 'outdated') {
+      return { label: isBn ? 'আপডেট বাকি' : 'Update Needed', cls: 'bg-[#E5A000] text-[#09090B]' };
     }
     if (status === 'partial') {
       return { label: isBn ? 'আংশিক' : 'Partial', cls: 'bg-[#E5A000] text-[#09090B]' };
@@ -426,15 +453,25 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           accent="green"
         />
         <AdminStatCard
-          label={isBn ? 'বাকি / আংশিক' : 'Pending / Partial'}
+          label={isBn ? 'বাকি / আপডেট' : 'Pending / Update'}
           value={summary?.actionNeeded ?? 0}
           hint={
             summary && summary.actionNeeded > 0
-              ? summary.pendingNumbers.join(', ')
+              ? summary.outdated > 0 && summary.missing + summary.partial === 0
+                ? isBn
+                  ? `আপডেট: ${summary.pendingNumbers.join(', ')}`
+                  : `Update: ${summary.pendingNumbers.join(', ')}`
+                : summary.pendingNumbers.join(', ')
               : undefined
           }
           icon={<AlertTriangle className="h-3.5 w-3.5" />}
-          accent={summary && summary.actionNeeded > 0 ? 'red' : 'neutral'}
+          accent={
+            summary && summary.actionNeeded > 0
+              ? summary.missing + summary.partial > 0 && summary.overallHealth === 'critical'
+                ? 'red'
+                : 'amber'
+              : 'neutral'
+          }
         />
         <AdminStatCard
           label={isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Verify'}
@@ -464,47 +501,80 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
             </span>
           </div>
         </div>
-      ) : summary && summary.actionNeeded > 0 ? (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5484D] bg-[#141418] px-3.5 py-2.5">
-          <div className="flex items-start sm:items-center gap-2 min-w-0 text-xs">
-            <AlertTriangle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#F27E82]" aria-hidden="true" />
-            <div className="min-w-0">
-              <span className="font-semibold text-[#F4F4F5] tabular-nums">
-                {isBn
-                  ? `${summary.actionNeeded}টি SQL বাকি (${summary.pendingNumbers.join(', ')})`
-                  : `${summary.actionNeeded} pending (${summary.pendingNumbers.join(', ')})`}
-              </span>
-              <span className="text-[#A1A1AA] ml-1.5">
-                {isBn ? '— Supabase-এ রান করে ফিরলেই আপডেট হবে।' : '— updates automatically after running in Supabase.'}
-              </span>
+      ) : summary && summary.actionNeeded > 0 ? (() => {
+        const onlyOutdated =
+          summary.outdated > 0 && summary.overallHealth !== 'critical';
+        const borderAccent = onlyOutdated ? 'border-l-[#E5A000]' : 'border-l-[#E5484D]';
+        const iconColor = onlyOutdated ? 'text-[#F0B429]' : 'text-[#F27E82]';
+        return (
+          <div
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] ${borderAccent} bg-[#141418] px-3.5 py-2.5`}
+          >
+            <div className="flex items-start sm:items-center gap-2 min-w-0 text-xs">
+              <AlertTriangle
+                className={`h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 ${iconColor}`}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <span className="font-semibold text-[#F4F4F5] tabular-nums">
+                  {onlyOutdated
+                    ? isBn
+                      ? `${summary.outdated}টি SQL আপডেট বাকি (${summary.pendingNumbers.join(', ')})`
+                      : `${summary.outdated} SQL update(s) available (${summary.pendingNumbers.join(', ')})`
+                    : summary.outdated > 0
+                      ? isBn
+                        ? `${summary.actionNeeded}টি SQL বাকি/আপডেট বাকি (${summary.pendingNumbers.join(', ')})`
+                        : `${summary.actionNeeded} pending / outdated (${summary.pendingNumbers.join(', ')})`
+                      : isBn
+                        ? `${summary.actionNeeded}টি SQL বাকি (${summary.pendingNumbers.join(', ')})`
+                        : `${summary.actionNeeded} pending (${summary.pendingNumbers.join(', ')})`}
+                </span>
+                <span className="text-[#A1A1AA] ml-1.5">
+                  {onlyOutdated
+                    ? isBn
+                      ? '— আপডেট SQL Supabase-এ পুনরায় রান করে ফিরলেই চালু হবে।'
+                      : '— re-run the updated SQL in Supabase to mark as current.'
+                    : isBn
+                      ? '— Supabase-এ রান করে ফিরলেই আপডেট হবে।'
+                      : '— updates automatically after running in Supabase.'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={bundlingPending}
+                onClick={() => void handleCopyAllPending()}
+                className="admin-primary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
+              >
+                {copiedKey === 'all_pending' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {onlyOutdated
+                    ? isBn
+                      ? 'আপডেট SQL কপি'
+                      : 'Copy Updates'
+                    : isBn
+                      ? 'বাকি/আপডেট কপি'
+                      : 'Copy Pending'}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={bundlingPending}
+                onClick={() => void handleDownloadAllPending()}
+                className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>.sql</span>
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={bundlingPending}
-              onClick={() => void handleCopyAllPending()}
-              className="admin-primary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
-            >
-              {copiedKey === 'all_pending' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              <span>{isBn ? 'বাকি কপি' : 'Copy Pending'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={bundlingPending}
-              onClick={() => void handleDownloadAllPending()}
-              className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>.sql</span>
-            </button>
-          </div>
-        </div>
-      ) : summary && summary.error > 0 ? (
+        );
+      })() : summary && summary.error > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5A000] bg-[#141418] px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F0B429]" aria-hidden="true" />
@@ -639,8 +709,9 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
             }
             options={[
               { value: 'all', label: isBn ? 'সব অবস্থা' : 'All Statuses' },
-              { value: 'action_needed', label: isBn ? 'বাকি / আংশিক / এরর' : 'Action Needed' },
+              { value: 'action_needed', label: isBn ? 'বাকি / আপডেট / এরর' : 'Action Needed' },
               { value: 'applied', label: isBn ? 'চালু আছে' : 'Applied' },
+              { value: 'outdated', label: isBn ? 'আপডেট বাকি' : 'Update Needed' },
               { value: 'partial', label: isBn ? 'আংশিক' : 'Partial' },
               { value: 'missing', label: isBn ? 'বাকি আছে' : 'Missing' },
               { value: 'manual_verify', label: isBn ? 'ম্যানুয়াল যাচাই' : 'Manual Check' },
@@ -693,9 +764,18 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                   const isExpanded = expandedFile === item.meta.filename;
                   const sqlContent = sqlPreviews[item.meta.filename];
                   const isLoadingSql = loadingSqlFile === item.meta.filename;
-                  const needsAction = item.status === 'missing' || item.status === 'partial';
+                  const needsAction =
+                    item.status === 'outdated' ||
+                    item.status === 'missing' ||
+                    item.status === 'partial';
+                  const hasRevisionUpdate = Boolean(
+                    item.meta.revision && item.meta.revision > 1
+                  );
                   const lineCount = sqlContent ? sqlContent.split('\n').length : null;
                   const byteSize = sqlContent ? new Blob([sqlContent]).size : null;
+                  const fingerprint = sqlContent
+                    ? computeSqlContentFingerprint(sqlContent)
+                    : null;
 
                   return (
                     <React.Fragment key={item.meta.filename}>
@@ -719,6 +799,17 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                             <div className="min-w-0">
                               <p className="text-[13px] font-medium text-[#F4F4F5] group-hover:text-white truncate">
                                 {isBn ? item.meta.titleBn : item.meta.titleEn}
+                                {hasRevisionUpdate && (
+                                  <span
+                                    className={`ml-1.5 font-mono text-[11px] font-semibold ${
+                                      item.status === 'outdated'
+                                        ? 'text-[#F0B429]'
+                                        : 'text-[#71717A]'
+                                    }`}
+                                  >
+                                    v{item.meta.revision}
+                                  </span>
+                                )}
                                 {!item.meta.required && (
                                   <span className="ml-1.5 text-[11px] font-normal text-[#71717A]">
                                     ({isBn ? 'ঐচ্ছিক' : 'optional'})
@@ -771,7 +862,9 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                               <span>
                                 {copiedKey === item.meta.filename
                                   ? isBn ? 'কপি' : 'Copied'
-                                  : isBn ? 'কপি SQL' : 'Copy'}
+                                  : item.status === 'outdated'
+                                    ? isBn ? 'আপডেট SQL' : 'Copy Update'
+                                    : isBn ? 'কপি SQL' : 'Copy'}
                               </span>
                             </button>
                             <button
@@ -800,6 +893,44 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                                 </span>
                               )}
                             </div>
+
+                            {hasRevisionUpdate && (item.meta.updateNoteBn || item.meta.updateNoteEn) && (
+                              <div
+                                className={`rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] ${
+                                  item.status === 'outdated'
+                                    ? 'border-l-[#E5A000] bg-[#1C170D]/60'
+                                    : 'border-l-[#3B82F6] bg-[#141418]'
+                                } px-3 py-2 text-xs space-y-1`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span
+                                    className={`font-semibold ${
+                                      item.status === 'outdated'
+                                        ? 'text-[#F0B429]'
+                                        : 'text-[#93C5FD]'
+                                    }`}
+                                  >
+                                    {item.status === 'outdated'
+                                      ? isBn
+                                        ? `আপডেট বাকি · v${item.meta.revision}${item.meta.updatedAt ? ` (${item.meta.updatedAt})` : ''}`
+                                        : `Update Available · v${item.meta.revision}${item.meta.updatedAt ? ` (${item.meta.updatedAt})` : ''}`
+                                      : isBn
+                                        ? `রিভিশন নোট · v${item.meta.revision}${item.meta.updatedAt ? ` (${item.meta.updatedAt})` : ''}`
+                                        : `Revision Note · v${item.meta.revision}${item.meta.updatedAt ? ` (${item.meta.updatedAt})` : ''}`}
+                                  </span>
+                                  {item.status === 'outdated' && (
+                                    <span className="text-[11px] text-[#D4D4D8]">
+                                      {isBn
+                                        ? 'নিচের আপডেট SQL Supabase-এ পুনরায় রান করুন'
+                                        : 'Re-run the updated SQL below in Supabase'}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[#D4D4D8] leading-relaxed">
+                                  {isBn ? item.meta.updateNoteBn : item.meta.updateNoteEn}
+                                </p>
+                              </div>
+                            )}
 
                             {item.status === 'manual_verify' && (
                               <p className="text-xs text-[#93C5FD]">
@@ -856,10 +987,14 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                             <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] overflow-hidden">
                               <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[#232329] text-[11px] text-[#A1A1AA]">
                                 <span className="font-mono truncate">
+                                  {hasRevisionUpdate
+                                    ? `${isBn ? 'আপডেট SQL' : 'Updated SQL'} · v${item.meta.revision} · `
+                                    : ''}
                                   {item.meta.filename}
                                   {lineCount !== null && byteSize !== null
                                     ? ` · ${lineCount} lines · ${formatBytesCompact(byteSize)}`
                                     : ''}
+                                  {fingerprint ? ` · fnv:${fingerprint}` : ''}
                                 </span>
                                 <button
                                   type="button"
@@ -896,6 +1031,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           {isBn ? (
             <>
               <span className="text-[#5DC491] font-medium">চালু আছে</span> সব চেক পাস ·{' '}
+              <span className="text-[#F0B429] font-medium">আপডেট বাকি</span> পুরনো SQL সংস্করণ (পুনরায় রান করুন) ·{' '}
               <span className="text-[#F0B429] font-medium">আংশিক</span> কিছু অংশ বাকি ·{' '}
               <span className="text-[#F27E82] font-medium">বাকি আছে</span> রান হয়নি ·{' '}
               <span className="text-[#93C5FD] font-medium">ম্যানুয়াল</span> RLS/ট্রিগার (#023 চালালে সরাসরি যাচাই) ·{' '}
@@ -904,6 +1040,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           ) : (
             <>
               <span className="text-[#5DC491] font-medium">Applied</span> all checks passed ·{' '}
+              <span className="text-[#F0B429] font-medium">Update Needed</span> outdated SQL revision (re-run) ·{' '}
               <span className="text-[#F0B429] font-medium">Partial</span> some items missing ·{' '}
               <span className="text-[#F27E82] font-medium">Missing</span> not applied ·{' '}
               <span className="text-[#93C5FD] font-medium">Manual</span> RLS/trigger (run #023 to verify) ·{' '}

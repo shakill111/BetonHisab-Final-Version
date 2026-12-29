@@ -1926,3 +1926,69 @@ export async function bulkSetAdminUserStatus(params: {
 
   return { ok: true, data: { succeeded, failed, errors } };
 }
+
+export interface SupportTicketAttachment {
+  name: string;
+  path: string;
+  signedUrl: string;
+  sizeBytes?: number;
+}
+
+const SAFE_SEGMENT_RE = /^[a-zA-Z0-9._-]+$/;
+
+/**
+ * Lists and signs private screenshot attachments uploaded by a worker for a ticket
+ * under `support-attachments/<userId>/<ticketId>/`. Requires Migration 021 RLS.
+ */
+export async function fetchTicketAttachments(params: {
+  userId: string | null | undefined;
+  ticketId: string;
+}): Promise<AdminServiceResult<SupportTicketAttachment[]>> {
+  const client = ensureClient();
+  if (!client.ok) return client.res;
+  if (!params.userId || !SAFE_SEGMENT_RE.test(params.userId) || !SAFE_SEGMENT_RE.test(params.ticketId)) {
+    return { ok: true, data: [] };
+  }
+
+  const folder = `${params.userId}/${params.ticketId}`;
+  const { data: objects, error: listErr } = await client.sb.storage
+    .from('support-attachments')
+    .list(folder, { limit: 10, sortBy: { column: 'name', order: 'asc' } });
+
+  if (listErr) {
+    const msg = String(listErr.message ?? '').toLowerCase();
+    if (msg.includes('bucket') || msg.includes('not found')) {
+      return { ok: true, data: [] };
+    }
+    return mapError(listErr);
+  }
+
+  const files = (objects ?? []).filter(
+    (obj) =>
+      Boolean(obj.name) &&
+      !obj.name.startsWith('.') &&
+      obj.name !== '.emptyFolderPlaceholder' &&
+      !obj.name.includes('/') &&
+      !obj.name.includes('..')
+  );
+  if (files.length === 0) return { ok: true, data: [] };
+
+  const results: SupportTicketAttachment[] = [];
+  for (const obj of files) {
+    const path = `${folder}/${obj.name}`;
+    const { data: signed, error: signErr } = await client.sb.storage
+      .from('support-attachments')
+      .createSignedUrl(path, 3600);
+    if (signErr || !signed?.signedUrl) continue;
+    if (!/^https?:\/\//i.test(signed.signedUrl)) continue;
+    results.push({
+      name: obj.name,
+      path,
+      signedUrl: signed.signedUrl,
+      sizeBytes: typeof obj.metadata?.size === 'number' ? obj.metadata.size : undefined,
+    });
+  }
+
+  return { ok: true, data: results };
+}
+

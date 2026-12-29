@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   History,
+  Image as ImageIcon,
   Inbox,
   LifeBuoy,
   MapPin,
@@ -42,8 +43,10 @@ import {
   assignSupportTicket,
   bulkUpdateSupportTickets,
   fetchSupportTickets,
+  fetchTicketAttachments,
   fetchTicketNotes,
   updateSupportTicket,
+  type SupportTicketAttachment,
 } from '../../services/adminService';
 import type {
   SupportTicket,
@@ -136,6 +139,10 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
   const [notes, setNotes] = useState<SupportTicketNote[]>([]);
   const [notesError, setNotesError] = useState<string | null>(null);
   const [loadingNotes, setLoadingNotes] = useState(false);
+  const [attachments, setAttachments] = useState<SupportTicketAttachment[]>([]);
+  const [attachmentsError, setAttachmentsError] = useState<string | null>(null);
+  const [loadingAttachments, setLoadingAttachments] = useState(false);
+  const [previewAttachment, setPreviewAttachment] = useState<SupportTicketAttachment | null>(null);
   const [newNote, setNewNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -157,18 +164,26 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
     id: 'admin-ticket-detail-drawer',
     isOpen: Boolean(activeTicket),
     onDismiss: () => {
-      if (!busy && !historyOpen) setActiveTicket(null);
+      if (!busy && !historyOpen && !previewAttachment) setActiveTicket(null);
     },
+  });
+
+  useOverlayLayer({
+    id: 'admin-ticket-attachment-lightbox',
+    isOpen: Boolean(previewAttachment),
+    onDismiss: () => setPreviewAttachment(null),
   });
 
   useEffect(() => {
     if (!activeTicket || busy || historyOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveTicket(null);
+      if (e.key !== 'Escape') return;
+      if (previewAttachment) setPreviewAttachment(null);
+      else setActiveTicket(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTicket, busy, historyOpen]);
+  }, [activeTicket, busy, historyOpen, previewAttachment]);
 
   const loadTickets = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -220,9 +235,19 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
       setReplyLang(isBn ? 'bn' : 'en');
       setNewNote('');
       setNotesError(null);
+      setAttachments([]);
+      setAttachmentsError(null);
+      setPreviewAttachment(null);
       setHistoryOpen(false);
       setLoadingNotes(true);
-      const nRes = await fetchTicketNotes(t.id);
+      setLoadingAttachments(Boolean(t.user_id));
+
+      const [nRes, aRes] = await Promise.all([
+        fetchTicketNotes(t.id),
+        t.user_id
+          ? fetchTicketAttachments({ userId: t.user_id, ticketId: t.id })
+          : Promise.resolve({ ok: true as const, data: [] as SupportTicketAttachment[] }),
+      ]);
       if (latestTicketIdRef.current !== t.id) return;
       if (nRes.ok && nRes.data) {
         setNotes(nRes.data);
@@ -233,7 +258,16 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             (isBn ? 'অভ্যন্তরীণ নোট লোড করা যায়নি।' : 'Failed to load internal notes.')
         );
       }
+      if (aRes.ok && aRes.data) {
+        setAttachments(aRes.data);
+      } else if (!aRes.ok) {
+        setAttachmentsError(
+          aRes.message ??
+            (isBn ? 'স্ক্রিনশট লোড করা যায়নি।' : 'Failed to load screenshot attachments.')
+        );
+      }
       setLoadingNotes(false);
+      setLoadingAttachments(false);
     },
     [isBn]
   );
@@ -1220,6 +1254,53 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               </div>
             )}
 
+            {/* Attached Screenshots (Private support-attachments bucket) */}
+            {(loadingAttachments || attachments.length > 0 || attachmentsError) && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded bg-[#30A46C] text-white shrink-0"
+                    aria-hidden="true"
+                  >
+                    <ImageIcon className="h-3 w-3" />
+                  </span>
+                  <span>
+                    {isBn
+                      ? `সংযুক্ত স্ক্রিনশট (${attachments.length})`
+                      : `Attached Screenshots (${attachments.length})`}
+                  </span>
+                </p>
+                {loadingAttachments ? (
+                  <AdminLoadingRows rows={1} />
+                ) : attachmentsError ? (
+                  <AdminErrorBanner
+                    variant="warning"
+                    title={isBn ? 'স্ক্রিনশট লোড ব্যর্থ' : 'Attachments Unavailable'}
+                    message={attachmentsError}
+                  />
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    {attachments.map((att) => (
+                      <button
+                        key={att.path}
+                        type="button"
+                        onClick={() => setPreviewAttachment(att)}
+                        className="group relative aspect-square overflow-hidden rounded-[var(--admin-radius-control)] border border-[#2D2D35] bg-[#141418] hover:border-[#3B82F6] transition-colors"
+                      >
+                        <img
+                          src={att.signedUrl}
+                          alt={att.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="sr-only">{att.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Admin Actions */}
             {can('manage_support') && (
               <div className="space-y-3 border-t border-[#232329] pt-4">
@@ -1537,6 +1618,52 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         canRestore={false}
         refreshKey={historyRefreshKey}
       />
+
+      {/* Screenshot Preview Lightbox */}
+      {previewAttachment && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewAttachment.name}
+          onClick={() => setPreviewAttachment(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] max-w-3xl w-full rounded-[var(--admin-radius-card)] border border-[#2D2D35] bg-[#0F0F12] p-3 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="truncate font-mono text-[#E4E4E7]">{previewAttachment.name}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={previewAttachment.signedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="admin-secondary-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>{isBn ? 'নতুন ট্যাবে খুলুন' : 'Open'}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewAttachment(null)}
+                  aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
+                  className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[75vh] overflow-auto rounded-[var(--admin-radius-control)] bg-[#09090B] flex items-center justify-center">
+              <img
+                src={previewAttachment.signedUrl}
+                alt={previewAttachment.name}
+                className="max-h-[74vh] w-auto object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

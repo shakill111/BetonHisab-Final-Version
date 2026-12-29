@@ -18,6 +18,8 @@ export interface MigrationProbeDef {
   label: string;
 }
 
+export type MigrationRevisionCheckKey = 'migration_023_v2_ok';
+
 export interface MigrationMeta {
   number: string;
   filename: string;
@@ -31,6 +33,11 @@ export interface MigrationMeta {
   verifyMethod: 'direct_schema' | 'policy_only';
   manualVerifyNoteEn?: string;
   manualVerifyNoteBn?: string;
+  revision?: number;
+  updatedAt?: string;
+  updateNoteEn?: string;
+  updateNoteBn?: string;
+  revisionCheckKey?: MigrationRevisionCheckKey;
   probes: MigrationProbeDef[];
 }
 
@@ -46,6 +53,7 @@ export interface MigrationProbeResult {
 
 export type MigrationStatus =
   | 'applied'
+  | 'outdated'
   | 'partial'
   | 'missing'
   | 'manual_verify'
@@ -64,6 +72,7 @@ export interface MigrationDiagnosticResult {
 export interface MigrationDiagnosticsSummary {
   total: number;
   applied: number;
+  outdated: number;
   partial: number;
   missing: number;
   manualVerify: number;
@@ -95,6 +104,8 @@ export interface MigrationInspectorSnapshot {
     migration_020_ok: boolean;
     migration_021_ok: boolean;
     migration_022_constraint_ok: boolean;
+    migration_023_v2_ok?: boolean;
+    inspector_version?: number;
     grade_2023_count?: number;
     grade_2026_count?: number;
   };
@@ -479,6 +490,13 @@ export const MIGRATION_REGISTRY: readonly MigrationMeta[] = [
     required: false,
     dependsOn: ['018'],
     verifyMethod: 'direct_schema',
+    revision: 2,
+    updatedAt: '2026-12-29',
+    updateNoteEn:
+      "Fixed Migration 020 check to inspect 'raw_user_meta_data' instead of 'language_pref', and added revision self-check (migration_023_v2_ok / inspector_version: 2) so outdated live SQL is detected automatically.",
+    updateNoteBn:
+      "মাইগ্রেশন 020-এর ভুল 'language_pref' চেক ঠিক করে 'raw_user_meta_data' যাচাই যুক্ত করা হয়েছে এবং সেলফ-চেক (migration_023_v2_ok / inspector_version: 2) যোগ করা হয়েছে যাতে পুরনো SQL স্বয়ংক্রিয়ভাবে ধরা পড়ে।",
+    revisionCheckKey: 'migration_023_v2_ok',
     probes: [
       { id: 'rpc:admin_inspect_migrations', kind: 'rpc', rpcName: 'admin_inspect_migrations', label: 'rpc.admin_inspect_migrations()' },
     ],
@@ -599,6 +617,7 @@ export function evaluateFromInspectorSnapshot(
   snapshot: MigrationInspectorSnapshot
 ): MigrationDiagnosticResult[] {
   const settingsSet = new Set(snapshot.app_settings_keys ?? []);
+  const isInspectorV2 = snapshot.checks?.migration_023_v2_ok === true;
 
   return MIGRATION_REGISTRY.map((meta) => {
     const probes: MigrationProbeResult[] = [];
@@ -622,6 +641,8 @@ export function evaluateFromInspectorSnapshot(
         detail: ok ? 'Verified by PostgreSQL catalog' : 'Not found in PostgreSQL catalog',
       });
     }
+
+    const basePassedCount = probes.filter((p) => p.outcome === 'ok').length;
 
     // Add authoritative server catalog checks for policy/trigger/data migrations
     if (meta.number === '010') {
@@ -677,6 +698,10 @@ export function evaluateFromInspectorSnapshot(
         kind: 'rpc',
         label: 'handle_new_auth_user preserves language_pref',
         outcome: snapshot.checks.migration_020_ok ? 'ok' : 'missing',
+        detail:
+          !snapshot.checks.migration_020_ok && !isInspectorV2
+            ? 'Outdated #023 v1 inspector running — re-run updated #023 (v2) to verify raw_user_meta_data accurately.'
+            : undefined,
       });
     } else if (meta.number === '021') {
       probes.push({
@@ -702,6 +727,25 @@ export function evaluateFromInspectorSnapshot(
       );
     }
 
+    // Verify revision currency for already-installed migrations with a server revision check key.
+    let isOutdatedRevision = false;
+    if (meta.revisionCheckKey && basePassedCount > 0) {
+      const revOk = snapshot.checks?.[meta.revisionCheckKey] === true;
+      const revNum = meta.revision ?? 2;
+      probes.push({
+        id: `rev:${meta.number}:v${revNum}`,
+        kind: 'rpc',
+        label: `SQL revision v${revNum}`,
+        outcome: revOk ? 'ok' : 'missing',
+        detail: revOk
+          ? `Latest v${revNum} verified by PostgreSQL catalog`
+          : `Outdated SQL running in database — re-run updated ${meta.filename} (v${revNum})`,
+      });
+      if (!revOk) {
+        isOutdatedRevision = true;
+      }
+    }
+
     const passedCount = probes.filter((p) => p.outcome === 'ok').length;
     const missingItems = probes.filter((p) => p.outcome === 'missing');
     const totalCount = probes.length;
@@ -709,6 +753,8 @@ export function evaluateFromInspectorSnapshot(
     let status: MigrationStatus;
     if (passedCount === totalCount) {
       status = 'applied';
+    } else if (isOutdatedRevision && passedCount > 0 && missingItems.length === 1) {
+      status = 'outdated';
     } else if (missingItems.length === totalCount) {
       status = 'missing';
     } else {
@@ -731,6 +777,7 @@ export function buildMigrationSummary(
   results: MigrationDiagnosticResult[]
 ): MigrationDiagnosticsSummary {
   let applied = 0;
+  let outdated = 0;
   let partial = 0;
   let missing = 0;
   let manualVerify = 0;
@@ -738,13 +785,20 @@ export function buildMigrationSummary(
   const pendingNumbers: string[] = [];
   const optionalPendingNumbers: string[] = [];
   let nextRecommended: MigrationDiagnosticResult | null = null;
+  let hasCriticalPending = false;
 
   for (const r of results) {
     if (r.status === 'applied') applied += 1;
-    else if (r.status === 'partial') {
+    else if (r.status === 'outdated') {
+      outdated += 1;
+      // An already-installed SQL file with a newer revision always requires update attention.
+      pendingNumbers.push(r.meta.number);
+      if (!nextRecommended) nextRecommended = r;
+    } else if (r.status === 'partial') {
       partial += 1;
       if (r.meta.required) {
         pendingNumbers.push(r.meta.number);
+        hasCriticalPending = true;
         if (!nextRecommended) nextRecommended = r;
       } else {
         optionalPendingNumbers.push(r.meta.number);
@@ -753,6 +807,7 @@ export function buildMigrationSummary(
       missing += 1;
       if (r.meta.required) {
         pendingNumbers.push(r.meta.number);
+        hasCriticalPending = true;
         if (!nextRecommended) nextRecommended = r;
       } else {
         optionalPendingNumbers.push(r.meta.number);
@@ -766,11 +821,12 @@ export function buildMigrationSummary(
 
   const actionNeeded = pendingNumbers.length;
   const overallHealth: MigrationDiagnosticsSummary['overallHealth'] =
-    actionNeeded > 0 ? 'critical' : error > 0 ? 'attention' : 'healthy';
+    hasCriticalPending ? 'critical' : outdated > 0 || error > 0 ? 'attention' : 'healthy';
 
   return {
     total: results.length,
     applied,
+    outdated,
     partial,
     missing,
     manualVerify,
@@ -879,11 +935,20 @@ where routine_schema = 'public'
 union all
 
 select 'migration_020_check' as object_type, 'handle_new_auth_user(language_pref)' as name,
-  case when position('language_pref' in pg_get_functiondef(p.oid)) > 0 then 'APPLIED' else 'OUTDATED' end as status
+  case when position('raw_user_meta_data' in pg_get_functiondef(p.oid)) > 0 then 'APPLIED' else 'OUTDATED' end as status
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname = 'handle_new_auth_user'
+
+union all
+
+select 'migration_023_check' as object_type, 'admin_inspect_migrations(v2)' as name,
+  case when position('migration_023_v2_ok' in pg_get_functiondef(p.oid)) > 0 then 'APPLIED (v2)' else 'OUTDATED (v1)' end as status
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname = 'admin_inspect_migrations'
 
 union all
 
@@ -932,4 +997,17 @@ export function formatBytesCompact(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
   return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+/**
+ * Deterministic lightweight FNV-1a 32-bit hex fingerprint for SQL preview display.
+ * Lets admins verify the exact revision text loaded in the panel.
+ */
+export function computeSqlContentFingerprint(sql: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < sql.length; i += 1) {
+    hash ^= sql.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }

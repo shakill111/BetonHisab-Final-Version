@@ -6,6 +6,7 @@ import {
   buildMigrationSummary,
   buildVerificationSqlQuery,
   classifyPostgrestProbeError,
+  computeSqlContentFingerprint,
   evaluateFromInspectorSnapshot,
   evaluateMigrationStatus,
   formatBytesCompact,
@@ -203,13 +204,16 @@ describe('SQL helpers', () => {
     assert.ok(out.indexOf('select 1;') < out.indexOf('select 2;'));
   });
 
-  it('keeps Verification SQL strictly read-only and covers triggers, 020 body, bucket, 023 RPC, and grade rows', () => {
+  it('keeps Verification SQL strictly read-only and covers triggers, 020 body, bucket, 023 RPC/v2 check, and grade rows', () => {
     const sql = buildVerificationSqlQuery().toLowerCase();
     assert.ok(sql.includes('information_schema.tables'));
     assert.ok(sql.includes('pg_policies'));
     assert.ok(sql.includes('pg_trigger'));
     assert.ok(sql.includes('storage.buckets'));
     assert.ok(sql.includes('migration_020_check'));
+    assert.ok(sql.includes('raw_user_meta_data'));
+    assert.ok(sql.includes('migration_023_check'));
+    assert.ok(sql.includes('migration_023_v2_ok'));
     assert.ok(sql.includes('admin_inspect_migrations'));
     assert.ok(sql.includes('grade_rows'));
     assert.equal(/\b(drop|truncate|delete\s+from|update\s+public|insert\s+into|alter\s+table)\b/.test(sql), false);
@@ -218,6 +222,15 @@ describe('SQL helpers', () => {
   it('formats byte sizes compactly', () => {
     assert.equal(formatBytesCompact(512), '512 B');
     assert.equal(formatBytesCompact(2048), '2.0 KB');
+  });
+
+  it('computes deterministic SQL content fingerprints that change when SQL changes', () => {
+    const a = computeSqlContentFingerprint('select 1;');
+    const b = computeSqlContentFingerprint('select 1;');
+    const c = computeSqlContentFingerprint('select 2;');
+    assert.equal(a, b);
+    assert.equal(a.length, 8);
+    assert.notEqual(a, c);
   });
 });
 
@@ -257,6 +270,8 @@ describe('evaluateFromInspectorSnapshot (Migration 023)', () => {
         migration_020_ok: true,
         migration_021_ok: true,
         migration_022_constraint_ok: true,
+        migration_023_v2_ok: true,
+        inspector_version: 2,
         grade_2023_count: 4,
         grade_2026_count: 4,
       },
@@ -316,5 +331,33 @@ describe('evaluateFromInspectorSnapshot (Migration 023)', () => {
     assert.deepEqual(summary.pendingNumbers, []);
     assert.deepEqual(summary.optionalPendingNumbers, ['023']);
     assert.equal(summary.overallHealth, 'healthy');
+  });
+
+  it('flags already-installed Migration 023 as outdated when v2 self-check flag is absent', () => {
+    const snap = makeFullSnapshot();
+    delete snap.checks.migration_023_v2_ok;
+    delete snap.checks.inspector_version;
+    const results = evaluateFromInspectorSnapshot(snap);
+    const r023 = results.find((r) => r.meta.number === '023')!;
+    assert.equal(r023.status, 'outdated');
+    assert.equal(r023.passedCount, 1);
+    assert.equal(r023.totalCount, 2);
+
+    const summary = buildMigrationSummary(results);
+    assert.equal(summary.outdated, 1);
+    assert.equal(summary.actionNeeded, 1);
+    assert.deepEqual(summary.pendingNumbers, ['023']);
+    assert.equal(summary.overallHealth, 'attention');
+    assert.equal(summary.nextRecommended?.meta.number, '023');
+  });
+
+  it('explains v1 inspector limitation on Migration 020 without faking applied status', () => {
+    const snap = makeFullSnapshot();
+    delete snap.checks.migration_023_v2_ok;
+    snap.checks.migration_020_ok = false;
+    const results = evaluateFromInspectorSnapshot(snap);
+    const r020 = results.find((r) => r.meta.number === '020')!;
+    assert.equal(r020.status, 'missing');
+    assert.ok(r020.probeResults[0]?.detail?.includes('Outdated #023 v1'));
   });
 });

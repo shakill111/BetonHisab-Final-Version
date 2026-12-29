@@ -1,11 +1,15 @@
 -- =============================================================================
 -- Migration 023: Read-Only Admin Migration & Schema Inspector RPC
 -- Purely additive, zero data mutation, strictly locked to authorized admins.
+-- Revision: v2 (2026-12-29)
+--   - Fixed Migration 020 check to inspect 'raw_user_meta_data' in handle_new_auth_user()
+--   - Added 'inspector_version' (2) and 'migration_023_v2_ok' (true) so the Admin
+--     SQL & Migrations Center can honestly detect when an older v1 copy is running.
 -- =============================================================================
 -- Enables the BetonHisab Admin Console (/admin/system/migrations) to verify
 -- ALL migrations (001–023) — including RLS policies, trigger definitions,
--- function search_path, Migration 020 language_pref body, Migration 016 grade
--- rows, Migration 019 storage bucket, and Migration 022 check constraint —
+-- function search_path, Migration 020 raw_user_meta_data body, Migration 016
+-- grade rows, Migration 019 storage bucket, and Migration 022 check constraint —
 -- in ONE fast read-only server call with 100% accuracy.
 --
 -- Security:
@@ -184,13 +188,13 @@ begin
     select 1 from storage.buckets where id = 'support-attachments' and public = false
   ) into v_m019_bucket_ok;
 
-  -- Migration 020: handle_new_auth_user() preserves language_pref
+  -- Migration 020: handle_new_auth_user() reads raw_user_meta_data->>'language_pref'
   select exists (
     select 1 from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and p.proname = 'handle_new_auth_user'
-      and position('language_pref' in pg_get_functiondef(p.oid)) > 0
+      and position('raw_user_meta_data' in pg_get_functiondef(p.oid)) > 0
   ) into v_m020_ok;
 
   -- Migration 021: admin RLS policies on deletion requests and support attachments
@@ -235,6 +239,8 @@ begin
       'migration_020_ok', v_m020_ok,
       'migration_021_ok', v_m021_ok,
       'migration_022_constraint_ok', v_m022_constraint_ok,
+      'migration_023_v2_ok', true,
+      'inspector_version', 2,
       'grade_2023_count', v_grade_2023_count,
       'grade_2026_count', v_grade_2026_count
     ),
