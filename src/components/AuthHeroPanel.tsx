@@ -41,8 +41,8 @@ interface HeroFeatureItem {
 }
 
 const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
-const AUTO_SPEED_ITEMS_PER_SEC = 0.23; // ~4.35s per feature at silky 60/90/120Hz rAF
-const MANUAL_HOLD_MS = 5800;
+const AUTO_STEP_INTERVAL_MS = 1000; // Crisp 1-by-1 step every 1 second
+const MANUAL_HOLD_MS = 5000;
 const SWIPE_THRESHOLD_PX = 36;
 const DRAG_CLICK_GUARD_PX = 8;
 
@@ -627,7 +627,8 @@ export const AuthHeroPanel: React.FC = () => {
   // 120fps GPU 3D Icon Dock refs (zero React re-renders during drag/loop)
   const dockTrackRef = useRef<HTMLDivElement | null>(null);
   const dockItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const dockStepPxRef = useRef(74);
+  const dockHalfWidthRef = useRef(210);
+  const autoStepElapsedRef = useRef(0);
   const dockDraggingRef = useRef(false);
   const dockPointerIdRef = useRef<number | null>(null);
   const dockStartXRef = useRef(0);
@@ -647,34 +648,38 @@ export const AuthHeroPanel: React.FC = () => {
 
   const triggerManualHold = useCallback(() => {
     clearHoldTimer();
+    autoStepElapsedRef.current = 0;
     isManualHoldRef.current = true;
     holdTimerRef.current = window.setTimeout(() => {
+      autoStepElapsedRef.current = 0;
       isManualHoldRef.current = false;
     }, MANUAL_HOLD_MS);
   }, [clearHoldTimer]);
 
   const applyDockTransforms = useCallback(
     (offset: number) => {
-      const step = dockStepPxRef.current;
+      const halfWidth = dockHalfWidthRef.current;
       for (let i = 0; i < total; i += 1) {
         const el = dockItemRefs.current[i];
         if (!el) continue;
 
         const raw = shortestSignedDelta(offset, i, total);
         const abs = Math.abs(raw);
-        const x = Math.sin(raw * 0.56) * step * 1.9;
-        const y = abs * abs * 2.1;
-        const z = Math.max(-88, -abs * 28);
-        const rotateY = Math.max(-48, Math.min(48, -raw * 22));
-        const scale = Math.max(0.56, 1.07 - abs * 0.19);
+        // Full card-width edge-to-edge 3D spread aligned with the Live Preview Card above
+        const norm = Math.max(-1, Math.min(1, raw / 3.15));
+        const x = Math.sign(norm) * Math.pow(Math.abs(norm), 0.92) * halfWidth;
+        const y = abs * abs * 1.4;
+        const z = Math.max(-84, -abs * 24);
+        const rotateY = Math.max(-38, Math.min(38, -raw * 14));
+        const scale = Math.max(0.62, 1.08 - abs * 0.145);
         const opacity =
-          abs > 3.55 ? 0 : abs > 2.65 ? (3.55 - abs) / 0.9 : Math.max(0.36, 1 - abs * 0.21);
+          abs > 3.55 ? 0 : abs > 3.0 ? (3.55 - abs) / 0.55 : Math.max(0.48, 1 - abs * 0.15);
         const zIndex = Math.round(100 - abs * 20);
 
         el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = abs > 3.2 ? 'none' : 'auto';
+        el.style.pointerEvents = abs > 3.25 ? 'none' : 'auto';
       }
     },
     [total]
@@ -711,13 +716,14 @@ export const AuthHeroPanel: React.FC = () => {
 
   useEffect(() => () => clearHoldTimer(), [clearHoldTimer]);
 
-  // Measure dock width cleanly so 3D curve scales across mobile & desktop
+  // Measure dock width cleanly so 3D icons span the exact width of the card above
   useEffect(() => {
     const node = dockTrackRef.current;
     if (!node) return;
     const measure = () => {
       const w = node.clientWidth || 320;
-      dockStepPxRef.current = Math.max(58, Math.min(78, w / 5.9));
+      const edgePad = w >= 480 ? 36 : 30;
+      dockHalfWidthRef.current = Math.max(116, w / 2 - edgePad);
       applyDockTransforms(offsetRef.current);
     };
     measure();
@@ -727,7 +733,7 @@ export const AuthHeroPanel: React.FC = () => {
     return () => ro.disconnect();
   }, [applyDockTransforms]);
 
-  // Dedicated 120fps requestAnimationFrame loop (GPU transform only, zero React thrashing)
+  // Dedicated 120fps requestAnimationFrame loop: steps 1-by-1 every 1s with crisp ease
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -743,11 +749,18 @@ export const AuthHeroPanel: React.FC = () => {
             offsetRef.current = positiveMod(Math.round(targetOffsetRef.current), total);
             targetOffsetRef.current = null;
           } else {
-            const ease = 1 - Math.exp(-10.5 * dt);
+            const ease = 1 - Math.exp(-12.5 * dt);
             offsetRef.current += diff * ease;
           }
         } else if (!reduced && !isPausedRef.current && !isManualHoldRef.current) {
-          offsetRef.current = positiveMod(offsetRef.current + dt * AUTO_SPEED_ITEMS_PER_SEC, total);
+          autoStepElapsedRef.current += dt * 1000;
+          if (autoStepElapsedRef.current >= AUTO_STEP_INTERVAL_MS) {
+            autoStepElapsedRef.current = 0;
+            const nextIdx = positiveMod(activeIndexRef.current + 1, total);
+            const delta = shortestSignedDelta(offsetRef.current, nextIdx, total);
+            targetOffsetRef.current = offsetRef.current + delta;
+            commitActiveIndex(nextIdx);
+          }
         }
 
         const nearest = positiveMod(Math.round(offsetRef.current), total);
@@ -829,7 +842,7 @@ export const AuthHeroPanel: React.FC = () => {
       }
     }
 
-    const pxPerItem = Math.max(54, dockStepPxRef.current * 0.96);
+    const pxPerItem = Math.max(46, dockHalfWidthRef.current / 3.1);
     const nextOffset = dockStartOffsetRef.current - dxTotal / pxPerItem;
     offsetRef.current = nextOffset;
 
@@ -1025,7 +1038,7 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Zone 3: 120fps Continuous Infinite-Loop 3D Icon Carousel (borderless sculpted keycaps) */}
+        {/* Zone 3: Full-Width 120fps 3D Icon Carousel (steps 1-by-1 every 1s, borderless sculpted keycaps) */}
         <div
           ref={dockTrackRef}
           role="tablist"
@@ -1042,13 +1055,13 @@ export const AuthHeroPanel: React.FC = () => {
             if (!dockDraggingRef.current) isPausedRef.current = false;
           }}
           style={{
-            perspective: '760px',
+            perspective: '780px',
             transformStyle: 'preserve-3d',
             touchAction: 'pan-y',
             WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, black 11%, black 89%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
             maskImage:
-              'linear-gradient(to right, transparent 0%, black 11%, black 89%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
           }}
           className="relative h-[108px] sm:h-[116px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
@@ -1091,8 +1104,11 @@ export const AuthHeroPanel: React.FC = () => {
                   />
                 </span>
                 <span
-                  className={`text-[10.5px] sm:text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ${
-                    isSelected ? 'text-white font-bold' : 'text-[#8C9A8F] font-medium'
+                  aria-hidden={!isSelected}
+                  className={`text-[9.5px] sm:text-[10px] leading-tight whitespace-nowrap text-white font-semibold transition-[opacity,transform] duration-150 pointer-events-none ${
+                    isSelected
+                      ? 'opacity-100 translate-y-0'
+                      : 'opacity-0 translate-y-0.5'
                   }`}
                 >
                   {item.shortTitle}
