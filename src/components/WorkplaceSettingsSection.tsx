@@ -29,6 +29,8 @@ import {
   buildCompensationSnapshot,
   canModifyCompensationVersion,
   createBlankWorkplaceSettingsVersion,
+  getMonthStartIso,
+  getNextMonthStartIso,
   hasExplicitCompensationSnapshot,
 } from '../utils/workplaceSettingsResolver';
 
@@ -65,9 +67,12 @@ const WEEKDAY_OPTIONS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursda
 
 export const WorkplaceSettingsSection: React.FC = () => {
   const {
+    user,
     language,
     profile,
     activeGrade,
+    overtime,
+    paySlips,
     leavePolicy,
     workplaceSettingsVersions,
     activeWorkplaceSettings,
@@ -77,6 +82,29 @@ export const WorkplaceSettingsSection: React.FC = () => {
   } = useApp();
   const bn = language === 'bn';
   const todayIso = getTodayIsoDate();
+  const activeUid = user?.id ?? profile.id;
+  const currentMonthYear = todayIso.slice(0, 7);
+  const currentMonthStart = getMonthStartIso(todayIso);
+  const nextMonthStart = getNextMonthStartIso(todayIso);
+  const isCurrentMonthLocked = useMemo(
+    () =>
+      paySlips.some(
+        (s) =>
+          s.locked &&
+          s.month_year === currentMonthYear &&
+          (!s.user_id || s.user_id === activeUid)
+      ),
+    [activeUid, currentMonthYear, paySlips]
+  );
+  const hasCurrentMonthOt = useMemo(
+    () =>
+      overtime.some(
+        (o) =>
+          (!o.user_id || o.user_id === activeUid) &&
+          o.date.startsWith(`${currentMonthYear}-`)
+      ),
+    [activeUid, currentMonthYear, overtime]
+  );
 
   const [dobInput, setDobInput] = useState(profile.date_of_birth ?? '');
   useEffect(() => {
@@ -130,7 +158,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
   const openNewVersion = () => {
     setEditingId(null);
-    setEffectiveFrom(todayIso);
+    setEffectiveFrom(isCurrentMonthLocked || hasCurrentMonthOt ? nextMonthStart : currentMonthStart);
     setEffectiveTo('');
     setShiftStart(activeWorkplaceSettings.shiftStart ?? '');
     setShiftEnd(activeWorkplaceSettings.shiftEnd ?? '');
@@ -338,10 +366,13 @@ export const WorkplaceSettingsSection: React.FC = () => {
     };
 
     if (existingVer) {
+      const scopedOt = overtime.filter((o) => !o.user_id || o.user_id === activeUid);
+      const scopedSlips = paySlips.filter((s) => !s.user_id || s.user_id === activeUid);
       const modCheck = canModifyCompensationVersion({
         existingVersion: existingVer,
         nextVersion: version,
-        overtimeRecords: [],
+        overtimeRecords: scopedOt,
+        paySlips: scopedSlips,
       });
       if (!modCheck.canModify) {
         toast.error(
@@ -601,6 +632,33 @@ export const WorkplaceSettingsSection: React.FC = () => {
         onRestore={() => setSheetOpen(true)}
       >
         <form onSubmit={handleSaveVersion} className="space-y-3.5">
+          {!editingId && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setEffectiveFrom(nextMonthStart)}
+                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors ${
+                  effectiveFrom === nextMonthStart
+                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {bn ? `আগামী মাস (${formatDateLocalized(nextMonthStart, language)})` : `Next Month (${formatDateLocalized(nextMonthStart, language)})`}
+              </button>
+              <button
+                type="button"
+                disabled={isCurrentMonthLocked}
+                onClick={() => setEffectiveFrom(currentMonthStart)}
+                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                  effectiveFrom === currentMonthStart
+                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/18 text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {bn ? `বর্তমান মাস (${formatDateLocalized(currentMonthStart, language)})` : `Current Month (${formatDateLocalized(currentMonthStart, language)})`}
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col justify-end">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">

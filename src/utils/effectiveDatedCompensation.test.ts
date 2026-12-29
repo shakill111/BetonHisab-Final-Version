@@ -1532,4 +1532,131 @@ test('Test Y: allowOverrideUnlockedMonth closes prior open-ended version safely 
   assert.equal(blockedLockedRes.createdVersion, null);
 });
 
+// ============================================================================
+// TEST Z: reconcileAppDataForSettlement uses month-effective compensation
+//         for holiday duty bonus, attendance bonus, and target bonus
+// ============================================================================
+test('Test Z: reconcileAppDataForSettlement applies effective-dated monthly compensation per unpaid month', () => {
+  const baseProfile = makeProfile({
+    base_salary: 15000,
+    dearness_allowance: 0,
+    attendance_bonus: 900,
+    target_bonus: 0,
+    custom_ot_rate: 100,
+    snack_bill_rate: 40,
+    night_bill_rate: 100,
+  });
+
+  const vOld: WorkplaceSettingsVersion = {
+    ...createBlankWorkplaceSettingsVersion({
+      id: 'wps-z-old',
+      effectiveFrom: '2026-01-01',
+      weeklyOffDay: 5,
+    }),
+    user_id: 'user-a',
+    effective_to: '2026-12-31',
+    compensation: {
+      ...createBlankWorkplaceSettingsVersion({
+        id: 'wps-z-old',
+        effectiveFrom: '2026-01-01',
+        weeklyOffDay: 5,
+      }).compensation,
+      wage_basis: 'contractual',
+      base_salary: 15000,
+      basic_component: 9000,
+      da_component: 0,
+      custom_ot_rate: 100,
+      attendance_bonus: 900,
+      target_bonus: 0,
+      festival_bonus: 8000,
+      verification_status: 'verified',
+    },
+    allowances: {
+      snack_bill_amount: 40,
+      snack_bill_provenance: 'user_entered',
+      snack_trigger_condition: '',
+      night_bill_amount: 100,
+      night_bill_provenance: 'user_entered',
+      night_trigger_condition: '',
+    },
+  };
+
+  const vNext: WorkplaceSettingsVersion = {
+    ...createBlankWorkplaceSettingsVersion({
+      id: 'wps-z-next',
+      effectiveFrom: '2027-01-01',
+      weeklyOffDay: 5,
+    }),
+    user_id: 'user-a',
+    effective_to: null,
+    compensation: {
+      ...createBlankWorkplaceSettingsVersion({
+        id: 'wps-z-next',
+        effectiveFrom: '2027-01-01',
+        weeklyOffDay: 5,
+      }).compensation,
+      wage_basis: 'contractual',
+      base_salary: 18000,
+      basic_component: 12000,
+      da_component: 1000,
+      custom_ot_rate: 120,
+      attendance_bonus: 1500,
+      target_bonus: 500,
+      festival_bonus: 10000,
+      verification_status: 'verified',
+    },
+    allowances: {
+      snack_bill_amount: 50,
+      snack_bill_provenance: 'user_entered',
+      snack_trigger_condition: '',
+      night_bill_amount: 150,
+      night_bill_provenance: 'user_entered',
+      night_trigger_condition: '',
+    },
+  };
+
+  const makeFullMonthAtt = (ym: string, days: number): AttendanceRecord[] =>
+    Array.from({ length: days }, (_, idx) => ({
+      id: `att-${ym}-${idx + 1}`,
+      user_id: 'user-a',
+      date: `${ym}-${String(idx + 1).padStart(2, '0')}`,
+      status: idx === 15 ? 'holiday_duty' : 'present',
+      note: '',
+      is_holiday_adjustment: false,
+    }));
+
+  const recon = reconcileAppDataForSettlement({
+    userId: 'user-a',
+    joinDate: '2026-01-01',
+    separationDate: '2027-01-31',
+    profile: baseProfile,
+    grade: { ...grade1, basic_wage: 9000 },
+    attendance: [...makeFullMonthAtt('2026-12', 26), ...makeFullMonthAtt('2027-01', 26)],
+    overtime: [],
+    leaves: [],
+    leaveRules: [],
+    paySlips: [],
+    workplaceSettingsVersions: [vOld, vNext],
+  });
+
+  const dec = recon.unpaid.unpaidMonths.find((m) => m.monthYear === '2026-12');
+  const jan = recon.unpaid.unpaidMonths.find((m) => m.monthYear === '2027-01');
+  assert.ok(dec);
+  assert.ok(jan);
+
+  // December uses old rule (basic 9000, DA 0, att bonus 900, target bonus 0)
+  assert.equal(dec.attendanceBonus, 900);
+  assert.equal(dec.targetBonusConfigured, 0);
+  // Extra 1x daily wage on top of monthly base: 9000 / 30 = 300
+  assert.equal(dec.holidayDutyBonus, 300);
+
+  // January uses new rule effective 2027-01-01 (basic 12000, DA 1000, att bonus 1500, target bonus 500)
+  assert.equal(jan.attendanceBonus, 1500);
+  assert.equal(jan.targetBonusConfigured, 500);
+  // Extra 1x daily wage on top of monthly base: (12000 + 1000) / 30 = 433.33
+  assert.equal(jan.holidayDutyBonus, 433.33);
+  assert.ok(jan.holidayDutyBonus > dec.holidayDutyBonus);
+});
+
+
 

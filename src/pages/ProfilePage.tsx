@@ -909,6 +909,24 @@ export const ProfilePage: React.FC = () => {
               ? compEffectiveFrom.trim()
               : getNextMonthStartIso(todayIsoForSave);
 
+      if (hasPendingCompChange && compEffectiveScope === 'custom') {
+        const customMonth = effectiveFromToUse.slice(0, 7);
+        const isCustomMonthLocked = paySlips.some(
+          (s) =>
+            s.locked &&
+            s.month_year === customMonth &&
+            (!s.user_id || s.user_id === activeUidForSave)
+        );
+        if (isCustomMonthLocked) {
+          toast.error(
+            language === 'bn'
+              ? `নির্বাচিত মাসের (${customMonth}) পে-স্লিপ লক করা আছে। অনুগ্রহ করে লক না করা কোনো মাসের তারিখ নির্বাচন করুন।`
+              : `The pay slip for ${customMonth} is locked. Please pick a date in an unlocked month.`
+          );
+          return;
+        }
+      }
+
       if (hasPendingCompChange && compEffectiveScope === 'current_month') {
         if (isCurMonthLockedForSave) {
           toast.error(
@@ -3218,7 +3236,7 @@ export const ProfilePage: React.FC = () => {
                         : 'Choose a custom date instead (optional)'}
                   </button>
                   {showCustomEffectiveDate && (
-                    <div className="mt-2">
+                    <div className="mt-2 space-y-1.5">
                       <input
                         id="edit-comp-effective-from"
                         type="date"
@@ -3230,6 +3248,14 @@ export const ProfilePage: React.FC = () => {
                         }}
                         className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
                       />
+                      {/^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim()) &&
+                        !compEffectiveFrom.trim().endsWith('-01') && (
+                          <p className="text-[10.5px] font-semibold text-[#92400E] dark:text-[#FCD34D] leading-snug">
+                            {language === 'bn'
+                              ? 'সতর্কতা: মাসের মাঝের তারিখ দিলে ওই মাসে দুইটি আলাদা রেটে (ভাঙা মাস) হিসাব হবে।'
+                              : 'Note: Choosing a mid-month date will split that month across two rate periods.'}
+                          </p>
+                        )}
                     </div>
                   )}
                 </div>

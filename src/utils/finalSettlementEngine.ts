@@ -2154,12 +2154,34 @@ export function reconcileAppDataForSettlement(params: {
       }
     }
 
+    const monthRefComp =
+      workplaceSettingsVersions.length > 0
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: monthEnd,
+            userId: scopedUserId || undefined,
+            profileFallback: profile,
+            gradeFallback: grade,
+            defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+            defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+          })
+        : null;
+    const hasCompleteMonthRefComp = monthRefComp?.snapshotCompleteness === 'complete_snapshot';
+    const monthBasicWage =
+      hasCompleteMonthRefComp && monthRefComp.basicWage !== null
+        ? Math.max(0, roundCurrency(monthRefComp.basicWage))
+        : basicWage;
+    const monthDearnessAllowance =
+      hasCompleteMonthRefComp && monthRefComp.dearnessAllowance !== null
+        ? Math.max(0, roundCurrency(monthRefComp.dearnessAllowance))
+        : dearnessAllowance;
+
     const unadjustedHolidayDays = uniqueMAtt.filter(
       (a) => isExtraWageHolidayDutyRecord(a) && !suppressedFestivalDates.has(a.date)
     ).length;
     const holidayDutyBonus = calculateHolidayDutyBonus(
-      basicWage,
-      dearnessAllowance,
+      monthBasicWage,
+      monthDearnessAllowance,
       unadjustedHolidayDays
     );
 
@@ -2186,7 +2208,9 @@ export function reconcileAppDataForSettlement(params: {
     const monthAttendanceBonusConfigured =
       attendanceBonusAmountByMonth && ym in attendanceBonusAmountByMonth
         ? attendanceBonusAmountByMonth[ym]
-        : profile.attendance_bonus;
+        : hasCompleteMonthRefComp && monthRefComp.attendanceBonus !== null
+          ? monthRefComp.attendanceBonus
+          : profile.attendance_bonus;
     const savedUnlockedAttendanceBonus =
       slip &&
       slip.locked === false &&
@@ -2206,7 +2230,9 @@ export function reconcileAppDataForSettlement(params: {
     const monthTargetBonusConfigured =
       targetBonusAmountByMonth && ym in targetBonusAmountByMonth
         ? targetBonusAmountByMonth[ym]
-        : profile.target_bonus;
+        : hasCompleteMonthRefComp && monthRefComp.targetBonus !== null
+          ? monthRefComp.targetBonus
+          : profile.target_bonus;
     const savedUnlockedTargetBonus =
       slip && slip.locked === false
         ? typeof slip.target_bonus === 'number' && Number.isFinite(slip.target_bonus)

@@ -76,6 +76,7 @@ import type {
 } from '../types/rmg';
 import { resolveEffectiveHourlyOtRate } from '../utils/salaryCore';
 import type { HiddenSettlementFields } from '../utils/settlementCardExport';
+import { resolveCompensationForDate } from '../utils/workplaceSettingsResolver';
 
 const REASON_OPTIONS: Array<{
   key: SeparationReason;
@@ -291,6 +292,46 @@ export const FinalSettlementPage: React.FC = () => {
   };
 
   const activeUserId = user?.id ?? profile.id;
+
+  const effectiveSeparationComp = useMemo(
+    () =>
+      workplaceSettingsVersions.length > 0 && parseIsoDateParts(separationDate)
+        ? resolveCompensationForDate({
+            versions: workplaceSettingsVersions,
+            referenceDate: separationDate,
+            userId: activeUserId,
+            profileFallback: profile,
+            gradeFallback: activeGrade,
+          })
+        : null,
+    [activeGrade, activeUserId, profile, separationDate, workplaceSettingsVersions]
+  );
+  const hasCompleteSeparationComp =
+    effectiveSeparationComp?.snapshotCompleteness === 'complete_snapshot';
+  const separationDefaultBasic =
+    hasCompleteSeparationComp && effectiveSeparationComp.basicWage !== null
+      ? effectiveSeparationComp.basicWage
+      : activeGrade.basic_wage;
+  const separationDefaultDearness =
+    hasCompleteSeparationComp && effectiveSeparationComp.dearnessAllowance !== null
+      ? effectiveSeparationComp.dearnessAllowance
+      : profile.dearness_allowance ?? 0;
+  const separationDefaultGross =
+    hasCompleteSeparationComp &&
+    effectiveSeparationComp.baseSalary !== null &&
+    effectiveSeparationComp.baseSalary > 0
+      ? effectiveSeparationComp.baseSalary
+      : defaultGross;
+  const separationDefaultCustomOtRate =
+    hasCompleteSeparationComp && effectiveSeparationComp.customOtRate !== undefined
+      ? effectiveSeparationComp.customOtRate
+      : profile.custom_ot_rate;
+  const usesDifferentSeparationRate = Boolean(
+    hasCompleteSeparationComp &&
+      (separationDefaultGross !== defaultGross ||
+        separationDefaultBasic !== activeGrade.basic_wage ||
+        separationDefaultDearness !== (profile.dearness_allowance ?? 0))
+  );
 
   const appReconciliation = useMemo(
     () =>
@@ -559,13 +600,13 @@ export const FinalSettlementPage: React.FC = () => {
     takenAnnualLeaveInput,
   ]);
 
-  // Keep Basic, Dearness Allowance & Gross synced with profile/grade updates until manually edited
+  // Keep Basic, Dearness Allowance & Gross synced with effective compensation on separationDate until manually edited
   useEffect(() => {
     if (hasManualWageEditRef.current) return;
-    setBasicWageInput(String(activeGrade.basic_wage));
-    setDearnessAllowanceInput(String(profile.dearness_allowance ?? 0));
-    setGrossSalaryInput(String(defaultGross));
-  }, [activeGrade.basic_wage, defaultGross, profile.dearness_allowance]);
+    setBasicWageInput(String(separationDefaultBasic));
+    setDearnessAllowanceInput(String(separationDefaultDearness));
+    setGrossSalaryInput(String(separationDefaultGross));
+  }, [separationDefaultBasic, separationDefaultDearness, separationDefaultGross]);
 
   // Keep unpaid arrears synced with full-app reconciliation until user edits Step 4 dues manually
   useEffect(() => {
@@ -595,10 +636,10 @@ export const FinalSettlementPage: React.FC = () => {
       resolveEffectiveHourlyOtRate({
         basicWage: numericBasic,
         dearnessAllowance: numericDearness,
-        customOtRate: profile.custom_ot_rate,
+        customOtRate: separationDefaultCustomOtRate,
         isContractualUnverified: activeGrade.is_contractual_unverified,
       }),
-    [activeGrade.is_contractual_unverified, numericBasic, numericDearness, profile.custom_ot_rate]
+    [activeGrade.is_contractual_unverified, numericBasic, numericDearness, separationDefaultCustomOtRate]
   );
 
   const earnedLeavePreview = useMemo(
@@ -1034,9 +1075,9 @@ export const FinalSettlementPage: React.FC = () => {
     hasManualTakenLeaveEditRef.current = false;
     const nextJoin = profile.join_date || '';
     setJoinDate(nextJoin);
-    setBasicWageInput(String(activeGrade.basic_wage));
-    setDearnessAllowanceInput(String(profile.dearness_allowance ?? 0));
-    setGrossSalaryInput(String(defaultGross));
+    setBasicWageInput(String(separationDefaultBasic));
+    setDearnessAllowanceInput(String(separationDefaultDearness));
+    setGrossSalaryInput(String(separationDefaultGross));
     setLeaveSourceMode('hybrid');
     setAutoSyncLeaveFromTenure(true);
     toast.success(t('settlement.resetToast'));
@@ -1881,6 +1922,13 @@ export const FinalSettlementPage: React.FC = () => {
               <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
                 {t('settlement.steps.3.desc')}
               </p>
+              {usesDifferentSeparationRate && (
+                <p className="rounded-control border border-[#75E900]/40 dark:border-[#B8FF35]/30 bg-[#B8FF35]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
+                  {language === 'bn'
+                    ? `শেষ কর্মদিবস (${toBengaliDigits(separationDate)}) অনুযায়ী কার্যকর বেতন ৳${formatNumberLocalized(separationDefaultGross, language)} স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।`
+                    : `Auto-loaded the effective salary ৳${formatNumberLocalized(separationDefaultGross, language)} active on separation date (${separationDate}).`}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

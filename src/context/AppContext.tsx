@@ -3004,6 +3004,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       let compCloudSynced = false;
+      let compVersionRejectedByDb = false;
       if (compResult && resolvedUid) {
         if (compResult.protectedBaselineSkipped) {
           const isBn = (curState.user?.language_pref ?? i18nConfig.language) === 'bn';
@@ -3053,6 +3054,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 if (!error) {
                   compCloudSynced = true;
                 } else if (isImmutableTriggerError(error)) {
+                  compVersionRejectedByDb = true;
                   if (isSessionEpochActive(resolvedUid, epochAtCall)) {
                     setWorkplaceSettingsVersions(prevVersionsSnapshot);
                     workplaceSettingsRef.current = prevVersionsSnapshot;
@@ -3087,6 +3089,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // recalculate ONLY that month's OT snapshot records with the new rates so the entire
         // month stays consistent while all earlier months and locked PaySlips stay untouched.
         if (
+          !compVersionRejectedByDb &&
           options?.recalculateUnlockedMonth &&
           /^\d{4}-(0[1-9]|1[0-2])-01$/.test(effectiveFrom) &&
           !isFutureCompChange &&
@@ -3189,6 +3192,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     .upsert(otRowsFallback, { onConflict: 'user_id,date' });
                   if (fallbackRes.error && isLikelyNetworkError(fallbackRes.error)) {
                     enqueueOtRows();
+                    notifyNetworkFailure();
                   }
                 } else if (otErr && isLikelyNetworkError(otErr)) {
                   enqueueOtRows();
