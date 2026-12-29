@@ -23,6 +23,9 @@ create index if not exists idx_worker_loan_ledger_user_date
 
 alter table public.worker_loan_ledger enable row level security;
 
+revoke all on table public.worker_loan_ledger from public, anon;
+grant select, insert, update, delete on table public.worker_loan_ledger to authenticated;
+
 drop policy if exists "worker_loan_ledger_owner_all" on public.worker_loan_ledger;
 create policy "worker_loan_ledger_owner_all"
   on public.worker_loan_ledger
@@ -62,6 +65,9 @@ create index if not exists idx_salary_disputes_user_month
 
 alter table public.salary_disputes enable row level security;
 
+revoke all on table public.salary_disputes from public, anon;
+grant select, insert, update, delete on table public.salary_disputes to authenticated;
+
 drop policy if exists "salary_disputes_owner_all" on public.salary_disputes;
 create policy "salary_disputes_owner_all"
   on public.salary_disputes
@@ -85,6 +91,9 @@ create table if not exists public.push_subscriptions (
 );
 
 alter table public.push_subscriptions enable row level security;
+
+revoke all on table public.push_subscriptions from public, anon;
+grant select, insert, update, delete on table public.push_subscriptions to authenticated;
 
 drop policy if exists "push_subscriptions_owner_all" on public.push_subscriptions;
 create policy "push_subscriptions_owner_all"
@@ -110,6 +119,9 @@ create index if not exists idx_account_deletion_requests_user
   on public.account_deletion_requests (user_id, created_at desc);
 
 alter table public.account_deletion_requests enable row level security;
+
+revoke all on table public.account_deletion_requests from public, anon;
+grant select, insert, update on table public.account_deletion_requests to authenticated;
 
 drop policy if exists "account_deletion_requests_owner_insert" on public.account_deletion_requests;
 create policy "account_deletion_requests_owner_insert"
