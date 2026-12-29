@@ -355,7 +355,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col justify-center px-4 py-6 safe-pb relative overflow-hidden">
+    <div className="auth-editorial-type min-h-screen bg-[var(--bg-canvas)] flex flex-col justify-center px-4 py-6 safe-pb relative overflow-hidden">
       {/* Top Header Bar */}
       <div className="relative z-10 w-full max-w-md lg:max-w-[1040px] mx-auto flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
@@ -378,20 +378,20 @@ export const LoginPage: React.FC = () => {
         <AuthHeroPanel />
 
         {/* Right Auth Card */}
-        <div className="rounded-card glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
+        <div className="rounded-card glossy-card border-0! p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {loginAnnouncement && (
-            <div className="mb-4 rounded-control border border-[#75E900]/45 bg-[#75E900]/10 px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
+            <div className="mb-4 rounded-control bg-[#75E900]/12 px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
               {loginAnnouncement}
             </div>
           )}
           {mode !== 'forgot' && mode !== 'recovery' && (
-            <div className="grid grid-cols-2 gap-1 p-1 app-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] mb-5">
+            <div className="grid grid-cols-2 gap-1 p-1 app-control bg-[var(--bg-surface-2)] mb-5">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
                 className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
                   mode === 'login'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -402,7 +402,7 @@ export const LoginPage: React.FC = () => {
                 onClick={() => switchMode('signup')}
                 className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
                   mode === 'signup'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-2xs'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -737,10 +737,10 @@ export const LoginPage: React.FC = () => {
 
                 {(signupDisabled || registrationNotice) && (
                   <div
-                    className={`rounded-control px-3 py-2.5 text-xs font-semibold leading-relaxed border ${
+                    className={`rounded-control px-3 py-2.5 text-xs font-semibold leading-relaxed ${
                       signupDisabled
-                        ? 'border-[#FF8A24]/45 bg-[#FF8A24]/12 text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                        ? 'bg-[#FF8A24]/14 text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                     }`}
                   >
                     {registrationNotice ||
@@ -1038,7 +1038,7 @@ export const LoginPage: React.FC = () => {
 
           {mode !== 'forgot' && mode !== 'recovery' && (
             <>
-              <div className="my-4 h-px bg-[var(--border-subtle)]" />
+              <div className="my-4" />
 
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
@@ -1048,7 +1048,7 @@ export const LoginPage: React.FC = () => {
                     aria-busy={activeAction === 'google'}
                     onClick={handleGoogleAuth}
                     aria-label={t('auth.continueWithGoogle')}
-                    className={`min-h-[var(--btn-h-md)] w-full rounded-control bg-[#0284C7] hover:bg-[#0369A1] text-white border border-[#0369A1] px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] transition-colors active:scale-[0.985] disabled:opacity-60 ${
+                    className={`min-h-[var(--btn-h-md)] w-full rounded-control bg-[#0284C7] hover:bg-[#0369A1] text-white border-0 px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] transition-colors active:scale-[0.985] disabled:opacity-60 ${
                       activeAction === 'google' ? 'btn-loading-active' : ''
                     }`}
                   >
@@ -1086,7 +1086,7 @@ export const LoginPage: React.FC = () => {
                     disabled={submitting}
                     aria-busy={activeAction === 'demo'}
                     onClick={handleQuickDemoWorker}
-                    className={`min-h-[var(--btn-h-md)] w-full liquid-orange-btn px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
+                    className={`min-h-[var(--btn-h-md)] w-full liquid-orange-btn border-0! px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
                       activeAction === 'demo' ? 'btn-loading-active' : ''
                     }`}
                   >

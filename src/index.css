@@ -5,6 +5,9 @@
   --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-bn: "Hind Siliguri", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Schibsted Grotesk", "Anek Bangla", ui-sans-serif, system-ui, sans-serif;
+  --font-display-bn: "Anek Bangla", "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-neon-lime: #B8FF35;
   --color-neon-deep: #75E900;
@@ -121,6 +124,54 @@
   .lang-bn {
     font-family: var(--font-bn);
     line-height: 1.6;
+  }
+
+  /* Scoped editorial typography (SIL OFL: Schibsted Grotesk + Anek Bangla + IBM Plex Mono) */
+  .auth-editorial-type {
+    font-family: var(--font-display);
+  }
+
+  html[lang="bn"] .auth-editorial-type,
+  .lang-bn .auth-editorial-type {
+    font-family: var(--font-display-bn);
+  }
+
+  .auth-editorial-type .font-sans {
+    font-family: var(--font-display);
+  }
+
+  html[lang="bn"] .auth-editorial-type .font-sans,
+  .lang-bn .auth-editorial-type .font-sans {
+    font-family: var(--font-display-bn);
+  }
+
+  .auth-editorial-type .font-mono {
+    font-family: var(--font-display-mono);
+  }
+
+  /* Strictly borderless surface & button styling scoped to the Login/Sign-up page */
+  .auth-editorial-type .glossy-card,
+  .auth-editorial-type .glossy-hero,
+  .auth-editorial-type .liquid-neon-btn,
+  .auth-editorial-type .liquid-orange-btn,
+  .auth-editorial-type .app-btn-secondary,
+  .auth-editorial-type .app-btn-dark,
+  .auth-editorial-type button {
+    border-width: 0 !important;
+    border-color: transparent !important;
+  }
+
+  .auth-editorial-type .app-input {
+    border-width: 0 !important;
+    border-color: transparent !important;
+  }
+
+  .auth-editorial-type .app-input:focus {
+    box-shadow: inset 0 0 0 1.5px #67C500;
+  }
+
+  .dark .auth-editorial-type .app-input:focus {
+    box-shadow: inset 0 0 0 1.5px #B8FF35;
   }
 
   * {

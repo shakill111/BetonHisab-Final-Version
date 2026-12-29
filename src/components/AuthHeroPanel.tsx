@@ -33,18 +33,22 @@ interface HeroFeatureItem {
   desc: string;
   /** WCAG AA–verified solid fill + high-contrast ink matching BetonHisab's flat obsidian design system */
   solid: string;
-  solidBorder: string;
+  /** Solid darkened bottom bevel for sculpted 3D icon keycap extrusion (zero borders) */
+  solidDepth: string;
   solidInk: string;
   /** Crisp high-contrast foreground color when rendered on dark #090D0A / #141A16 surfaces */
   onDarkAccent: string;
 }
 
 const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
-const AUTO_ADVANCE_MS = 4600;
-const MANUAL_HOLD_MS = 6500;
+const AUTO_SPEED_ITEMS_PER_SEC = 0.23; // ~4.35s per feature at silky 60/90/120Hz rAF
+const MANUAL_HOLD_MS = 5800;
 const SWIPE_THRESHOLD_PX = 36;
+const DRAG_CLICK_GUARD_PX = 8;
 
 const positiveMod = (n: number, m: number) => ((n % m) + m) % m;
+const shortestSignedDelta = (from: number, to: number, total: number) =>
+  positiveMod(to - from + total / 2, total) - total / 2;
 
 /**
  * Crisp solid-flat miniature UI scenes aligned with BetonHisab's obsidian system.
@@ -72,7 +76,7 @@ const FeatureLiveScene: React.FC<{
       ];
       return (
         <div className="space-y-3">
-          <div className="flex items-end justify-between gap-2 pb-2.5 border-b border-[#232C25]">
+          <div className="flex items-end justify-between gap-2 pb-1.5">
             <div>
               <p className="text-[11px] font-medium text-[#95A498]">
                 {isBn ? 'সরকারি ওভারটাইম সূত্র · ধারা ১০৮' : 'Statutory OT Formula · Sec. 108'}
@@ -134,11 +138,11 @@ const FeatureLiveScene: React.FC<{
         { d: 14, kind: 'ot' },
       ];
       const cellStyle = (kind: string) => {
-        if (kind === 'p') return 'bg-[#0369A1] text-white border-[#0284C7]';
-        if (kind === 'ot') return 'bg-[#FF8A24] text-[#090D0A] border-[#E37412]';
-        if (kind === 'lv') return 'bg-[#0F766E] text-white border-[#0D9488]';
-        if (kind === 'ab') return 'bg-[#C83237] text-white border-[#A8272B]';
-        return 'bg-[#1A231C] text-[#9BA99E] border-[#28332B]';
+        if (kind === 'p') return 'bg-[#0369A1] text-white';
+        if (kind === 'ot') return 'bg-[#FF8A24] text-[#090D0A]';
+        if (kind === 'lv') return 'bg-[#0F766E] text-white';
+        if (kind === 'ab') return 'bg-[#C83237] text-white';
+        return 'bg-[#1A231C] text-[#9BA99E]';
       };
       return (
         <div className="space-y-2.5">
@@ -156,7 +160,7 @@ const FeatureLiveScene: React.FC<{
                 initial={reduced ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.22, delay: i * 0.015, ease: SETTLE_EASE }}
-                className={`h-8 sm:h-9 rounded-[7px] border flex items-center justify-center ${numFont} tabular-nums text-[12px] font-bold ${cellStyle(cell.kind)}`}
+                className={`h-8 sm:h-9 rounded-[7px] flex items-center justify-center ${numFont} tabular-nums text-[12px] font-bold ${cellStyle(cell.kind)}`}
               >
                 {n(cell.d)}
               </motion.div>
@@ -215,7 +219,7 @@ const FeatureLiveScene: React.FC<{
               <span>{t('auth.heroPayBills')}</span>
             </div>
           </div>
-          <div className="grid grid-cols-7 items-end gap-2 h-[86px] pt-2 border-b border-[#232C25] pb-2">
+          <div className="grid grid-cols-7 items-end gap-2 h-[86px] pt-2 pb-1">
             {bars.map((bar, i) => {
               const isFriday = i === 6;
               return (
@@ -264,7 +268,7 @@ const FeatureLiveScene: React.FC<{
           initial={reduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.34, ease: SETTLE_EASE }}
-          className="rounded-[10px] bg-white text-[#090D0A] border border-[#CBD5C0] overflow-hidden"
+          className="rounded-[10px] bg-white text-[#090D0A] overflow-hidden"
         >
           {/* Solid Emerald Top Header Strip inside A4 Paper */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#15803D] text-white">
@@ -315,7 +319,7 @@ const FeatureLiveScene: React.FC<{
           </div>
 
           {/* Receipt Perforation & Animated Net Total Row */}
-          <div className="px-3.5 py-2 border-t border-dashed border-[#B7C4AA] bg-[#F2F6EE] flex items-center justify-between gap-3">
+          <div className="px-3.5 py-2.5 bg-[#EAF2E4] flex items-center justify-between gap-3">
             <span className="text-[11px] font-bold text-[#090D0A] shrink-0">
               {isBn ? 'নিট প্রাপ্য বেতন' : 'Net Payable'}
             </span>
@@ -485,7 +489,7 @@ const FeatureLiveScene: React.FC<{
               initial={reduced ? false : { opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: i * 0.035, ease: SETTLE_EASE }}
-              className="rounded-[10px] bg-[#141A16] border border-[#263129] px-3 py-2 flex flex-col justify-between"
+              className="rounded-[10px] bg-[#161E18] px-3 py-2 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-1">
                 <span className={`${numFont} tabular-nums text-[15px] font-bold text-white leading-none`}>
@@ -519,7 +523,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroLedgerTitle'),
         desc: t('auth.heroLedgerDesc'),
         solid: '#B8FF35',
-        solidBorder: '#8ED600',
+        solidDepth: '#669900',
         solidInk: '#090D0A',
         onDarkAccent: '#B8FF35',
       },
@@ -530,7 +534,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroAttTitle'),
         desc: t('auth.heroAttDesc'),
         solid: '#0369A1',
-        solidBorder: '#0284C7',
+        solidDepth: '#024064',
         solidInk: '#FFFFFF',
         onDarkAccent: '#38BDF8',
       },
@@ -541,7 +545,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroOtTitle'),
         desc: t('auth.heroOtDesc'),
         solid: '#FF8A24',
-        solidBorder: '#D96808',
+        solidDepth: '#B35306',
         solidInk: '#090D0A',
         onDarkAccent: '#FF8A24',
       },
@@ -552,7 +556,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroSlipTitle'),
         desc: t('auth.heroSlipDesc'),
         solid: '#15803D',
-        solidBorder: '#16A34A',
+        solidDepth: '#0B5226',
         solidInk: '#FFFFFF',
         onDarkAccent: '#4ADE80',
       },
@@ -563,7 +567,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroLeaveTitle'),
         desc: t('auth.heroLeaveDesc'),
         solid: '#0F766E',
-        solidBorder: '#0D9488',
+        solidDepth: '#094B46',
         solidInk: '#FFFFFF',
         onDarkAccent: '#2DD4BF',
       },
@@ -574,7 +578,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroGradesTitle'),
         desc: t('auth.heroGradesDesc'),
         solid: '#F5B82E',
-        solidBorder: '#C78806',
+        solidDepth: '#A87405',
         solidInk: '#090D0A',
         onDarkAccent: '#F5B82E',
       },
@@ -585,7 +589,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroSettleTitle'),
         desc: t('auth.heroSettleDesc'),
         solid: '#6D28D9',
-        solidBorder: '#7C3AED',
+        solidDepth: '#461790',
         solidInk: '#FFFFFF',
         onDarkAccent: '#C4B5FD',
       },
@@ -596,7 +600,7 @@ export const AuthHeroPanel: React.FC = () => {
         title: t('auth.heroHelpTitle'),
         desc: t('auth.heroHelpDesc'),
         solid: '#C83237',
-        solidBorder: '#A8272B',
+        solidDepth: '#821C20',
         solidInk: '#FFFFFF',
         onDarkAccent: '#F87171',
       },
@@ -607,13 +611,32 @@ export const AuthHeroPanel: React.FC = () => {
   const total = features.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isManualHold, setIsManualHold] = useState(false);
 
+  const activeIndexRef = useRef(0);
+  const offsetRef = useRef(0);
+  const targetOffsetRef = useRef<number | null>(null);
+  const isPausedRef = useRef(false);
+  const isManualHoldRef = useRef(false);
   const holdTimerRef = useRef<number | null>(null);
-  const dragStartXRef = useRef<number | null>(null);
-  const dragPointerIdRef = useRef<number | null>(null);
-  const dragDeltaXRef = useRef(0);
+
+  // Live Preview Stage swipe refs
+  const stageStartXRef = useRef<number | null>(null);
+  const stagePointerIdRef = useRef<number | null>(null);
+  const stageDeltaXRef = useRef(0);
+
+  // 120fps GPU 3D Icon Dock refs (zero React re-renders during drag/loop)
+  const dockTrackRef = useRef<HTMLDivElement | null>(null);
+  const dockItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const dockStepPxRef = useRef(74);
+  const dockDraggingRef = useRef(false);
+  const dockPointerIdRef = useRef<number | null>(null);
+  const dockStartXRef = useRef(0);
+  const dockStartOffsetRef = useRef(0);
+  const dockLastXRef = useRef(0);
+  const dockLastTimeRef = useRef(0);
+  const dockVelocityRef = useRef(0); // items per sec
+  const dockMovedPxRef = useRef(0);
+  const dockCapturedRef = useRef(false);
 
   const clearHoldTimer = useCallback(() => {
     if (holdTimerRef.current !== null) {
@@ -622,75 +645,236 @@ export const AuthHeroPanel: React.FC = () => {
     }
   }, []);
 
+  const triggerManualHold = useCallback(() => {
+    clearHoldTimer();
+    isManualHoldRef.current = true;
+    holdTimerRef.current = window.setTimeout(() => {
+      isManualHoldRef.current = false;
+    }, MANUAL_HOLD_MS);
+  }, [clearHoldTimer]);
+
+  const applyDockTransforms = useCallback(
+    (offset: number) => {
+      const step = dockStepPxRef.current;
+      for (let i = 0; i < total; i += 1) {
+        const el = dockItemRefs.current[i];
+        if (!el) continue;
+
+        const raw = shortestSignedDelta(offset, i, total);
+        const abs = Math.abs(raw);
+        const x = Math.sin(raw * 0.56) * step * 1.9;
+        const y = abs * abs * 2.1;
+        const z = Math.max(-88, -abs * 28);
+        const rotateY = Math.max(-48, Math.min(48, -raw * 22));
+        const scale = Math.max(0.56, 1.07 - abs * 0.19);
+        const opacity =
+          abs > 3.55 ? 0 : abs > 2.65 ? (3.55 - abs) / 0.9 : Math.max(0.36, 1 - abs * 0.21);
+        const zIndex = Math.round(100 - abs * 20);
+
+        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(zIndex);
+        el.style.pointerEvents = abs > 3.2 ? 'none' : 'auto';
+      }
+    },
+    [total]
+  );
+
+  const commitActiveIndex = useCallback(
+    (nextIdx: number) => {
+      const normalized = positiveMod(nextIdx, total);
+      if (normalized === activeIndexRef.current) return;
+      const delta = shortestSignedDelta(activeIndexRef.current, normalized, total);
+      setDirection(delta >= 0 ? 1 : -1);
+      activeIndexRef.current = normalized;
+      setActiveIndex(normalized);
+    },
+    [total]
+  );
+
   const selectFeature = useCallback(
     (nextIdx: number, manual = true) => {
       const normalized = positiveMod(nextIdx, total);
-      setActiveIndex((prev) => {
-        if (prev === normalized) return prev;
-        const forward = positiveMod(normalized - prev, total);
-        const backward = positiveMod(prev - normalized, total);
-        setDirection(forward <= backward ? 1 : -1);
-        return normalized;
-      });
+      const delta = shortestSignedDelta(offsetRef.current, normalized, total);
+      targetOffsetRef.current = offsetRef.current + delta;
+      commitActiveIndex(normalized);
 
-      clearHoldTimer();
       if (manual) {
-        setIsManualHold(true);
-        holdTimerRef.current = window.setTimeout(() => {
-          setIsManualHold(false);
-        }, MANUAL_HOLD_MS);
+        triggerManualHold();
       } else {
-        setIsManualHold(false);
+        clearHoldTimer();
+        isManualHoldRef.current = false;
       }
     },
-    [total, clearHoldTimer]
+    [total, commitActiveIndex, triggerManualHold, clearHoldTimer]
   );
 
   useEffect(() => () => clearHoldTimer(), [clearHoldTimer]);
 
+  // Measure dock width cleanly so 3D curve scales across mobile & desktop
   useEffect(() => {
-    if (reduced || isPaused || isManualHold) return;
-    const timer = window.setTimeout(() => {
-      setDirection(1);
-      setActiveIndex((prev) => positiveMod(prev + 1, total));
-    }, AUTO_ADVANCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, isPaused, isManualHold, reduced, total]);
+    const node = dockTrackRef.current;
+    if (!node) return;
+    const measure = () => {
+      const w = node.clientWidth || 320;
+      dockStepPxRef.current = Math.max(58, Math.min(78, w / 5.9));
+      applyDockTransforms(offsetRef.current);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [applyDockTransforms]);
 
+  // Dedicated 120fps requestAnimationFrame loop (GPU transform only, zero React thrashing)
+  useEffect(() => {
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (!dockDraggingRef.current) {
+        if (targetOffsetRef.current !== null) {
+          const diff = targetOffsetRef.current - offsetRef.current;
+          if (Math.abs(diff) < 0.0025) {
+            offsetRef.current = positiveMod(Math.round(targetOffsetRef.current), total);
+            targetOffsetRef.current = null;
+          } else {
+            const ease = 1 - Math.exp(-10.5 * dt);
+            offsetRef.current += diff * ease;
+          }
+        } else if (!reduced && !isPausedRef.current && !isManualHoldRef.current) {
+          offsetRef.current = positiveMod(offsetRef.current + dt * AUTO_SPEED_ITEMS_PER_SEC, total);
+        }
+
+        const nearest = positiveMod(Math.round(offsetRef.current), total);
+        if (nearest !== activeIndexRef.current) {
+          commitActiveIndex(nearest);
+        }
+      }
+
+      applyDockTransforms(offsetRef.current);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    applyDockTransforms(offsetRef.current);
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [applyDockTransforms, commitActiveIndex, reduced, total]);
+
+  // Live Preview Stage swipe handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    dragStartXRef.current = e.clientX;
-    dragPointerIdRef.current = e.pointerId;
-    dragDeltaXRef.current = 0;
-    setIsPaused(true);
+    stageStartXRef.current = e.clientX;
+    stagePointerIdRef.current = e.pointerId;
+    stageDeltaXRef.current = 0;
+    isPausedRef.current = true;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current === null) return;
-    if (dragPointerIdRef.current !== null && e.pointerId !== dragPointerIdRef.current) return;
-    dragDeltaXRef.current = e.clientX - dragStartXRef.current;
+    if (stageStartXRef.current === null) return;
+    if (stagePointerIdRef.current !== null && e.pointerId !== stagePointerIdRef.current) return;
+    stageDeltaXRef.current = e.clientX - stageStartXRef.current;
   };
 
   const handlePointerEnd = () => {
-    if (dragStartXRef.current === null) return;
-    const dx = dragDeltaXRef.current;
-    dragStartXRef.current = null;
-    dragPointerIdRef.current = null;
-    dragDeltaXRef.current = 0;
-    setIsPaused(false);
+    if (stageStartXRef.current === null) return;
+    const dx = stageDeltaXRef.current;
+    stageStartXRef.current = null;
+    stagePointerIdRef.current = null;
+    stageDeltaXRef.current = 0;
+    isPausedRef.current = false;
 
     if (Math.abs(dx) >= SWIPE_THRESHOLD_PX) {
-      selectFeature(activeIndex + (dx < 0 ? 1 : -1), true);
+      selectFeature(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
     }
+  };
+
+  // 3D Icon Dock pointer drag handlers (1:1 GPU tracking + inertial snap)
+  const handleDockPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dockDraggingRef.current = true;
+    dockPointerIdRef.current = e.pointerId;
+    dockStartXRef.current = e.clientX;
+    dockLastXRef.current = e.clientX;
+    dockLastTimeRef.current = performance.now();
+    dockStartOffsetRef.current = offsetRef.current;
+    dockVelocityRef.current = 0;
+    dockMovedPxRef.current = 0;
+    dockCapturedRef.current = false;
+    targetOffsetRef.current = null;
+    isPausedRef.current = true;
+    triggerManualHold();
+  };
+
+  const handleDockPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dockDraggingRef.current) return;
+    if (dockPointerIdRef.current !== null && e.pointerId !== dockPointerIdRef.current) return;
+
+    const now = performance.now();
+    const dxTotal = e.clientX - dockStartXRef.current;
+    const dxStep = e.clientX - dockLastXRef.current;
+    const dtMs = Math.max(1, now - dockLastTimeRef.current);
+
+    dockMovedPxRef.current = Math.max(dockMovedPxRef.current, Math.abs(dxTotal));
+    if (!dockCapturedRef.current && dockMovedPxRef.current >= DRAG_CLICK_GUARD_PX) {
+      dockCapturedRef.current = true;
+      try {
+        dockTrackRef.current?.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+    }
+
+    const pxPerItem = Math.max(54, dockStepPxRef.current * 0.96);
+    const nextOffset = dockStartOffsetRef.current - dxTotal / pxPerItem;
+    offsetRef.current = nextOffset;
+
+    const instVel = -(dxStep / pxPerItem) / (dtMs / 1000);
+    dockVelocityRef.current = dockVelocityRef.current * 0.6 + instVel * 0.4;
+
+    dockLastXRef.current = e.clientX;
+    dockLastTimeRef.current = now;
+
+    const nearest = positiveMod(Math.round(nextOffset), total);
+    if (nearest !== activeIndexRef.current) {
+      commitActiveIndex(nearest);
+    }
+  };
+
+  const handleDockPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dockDraggingRef.current) return;
+    if (dockCapturedRef.current) {
+      try {
+        dockTrackRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore if already released
+      }
+      dockCapturedRef.current = false;
+    }
+    dockDraggingRef.current = false;
+    dockPointerIdRef.current = null;
+    isPausedRef.current = false;
+
+    if (dockMovedPxRef.current >= DRAG_CLICK_GUARD_PX) {
+      const momentumItems = Math.max(-2.2, Math.min(2.2, dockVelocityRef.current * 0.2));
+      const landing = Math.round(offsetRef.current + momentumItems);
+      targetOffsetRef.current = landing;
+      commitActiveIndex(landing);
+    }
+    triggerManualHold();
   };
 
   const handleStageKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      selectFeature(activeIndex - 1, true);
+      selectFeature(activeIndexRef.current - 1, true);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      selectFeature(activeIndex + 1, true);
+      selectFeature(activeIndexRef.current + 1, true);
     }
   };
 
@@ -707,19 +891,42 @@ export const AuthHeroPanel: React.FC = () => {
   return (
     <section
       aria-label={t('auth.welcomeTitle')}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="rounded-card glossy-hero p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
+      onMouseEnter={() => {
+        isPausedRef.current = true;
+      }}
+      onMouseLeave={() => {
+        if (!dockDraggingRef.current) isPausedRef.current = false;
+      }}
+      className="rounded-card glossy-hero border-0! p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
     >
       {/* Zone 1: Clean Editorial Header */}
       <div>
-        <p className="text-[12px] font-semibold text-[#B8FF35] leading-snug">
-          {t('appTagline')}
+        <p
+          className={`inline-flex items-center gap-2 text-[#B8FF35] ${
+            isBn
+              ? 'text-[12.5px] font-semibold tracking-normal leading-snug'
+              : 'text-[11px] font-bold uppercase tracking-[0.09em] leading-none'
+          }`}
+        >
+          <span className="h-1.5 w-1.5 rounded-[1px] bg-[#B8FF35] shrink-0" aria-hidden="true" />
+          <span>{t('appTagline')}</span>
         </p>
-        <h1 className="mt-1.5 text-[22px] sm:text-[26px] lg:text-[28px] font-bold tracking-tight leading-[1.18] text-white text-balance">
+        <h1
+          className={`mt-2 text-white text-balance ${
+            isBn
+              ? 'text-[25px] sm:text-[29px] lg:text-[32px] font-bold tracking-[-0.01em] leading-[1.24]'
+              : 'text-[26px] sm:text-[30px] lg:text-[33px] font-extrabold tracking-[-0.032em] leading-[1.08]'
+          }`}
+        >
           {t('auth.welcomeTitle')}
         </h1>
-        <p className="mt-1.5 text-[12.5px] sm:text-[13.5px] text-[#A2AFA5] leading-relaxed max-w-[46ch]">
+        <p
+          className={`mt-2 text-[#AEBAB0] max-w-[44ch] ${
+            isBn
+              ? 'text-[13.5px] sm:text-[14px] font-normal leading-[1.65]'
+              : 'text-[13px] sm:text-[13.5px] font-normal leading-[1.58]'
+          }`}
+        >
           {t('auth.welcomeSubtitle')}
         </p>
       </div>
@@ -736,23 +943,26 @@ export const AuthHeroPanel: React.FC = () => {
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           onKeyDown={handleStageKeyDown}
-          onFocus={() => setIsPaused(true)}
-          onBlur={() => setIsPaused(false)}
+          onFocus={() => {
+            isPausedRef.current = true;
+          }}
+          onBlur={() => {
+            if (!dockDraggingRef.current) isPausedRef.current = false;
+          }}
           style={{ touchAction: 'pan-y' }}
-          className="relative rounded-[14px] bg-[#090D0A] border border-[#232C25] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
+          className="relative rounded-[14px] bg-[#090D0A] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
         >
           {/* Solid Header Bar inside Preview Stage */}
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#121713] border-b border-[#232C25]">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#151D17]">
             <span className="inline-flex items-center gap-2.5 min-w-0">
               <motion.span
                 key={`icon-${active.key}`}
                 initial={reduced ? false : { scale: 0.82, opacity: 0.6 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.18, ease: SETTLE_EASE }}
-                className="h-7 w-7 rounded-[7px] border flex items-center justify-center shrink-0"
+                className="h-7 w-7 rounded-[7px] flex items-center justify-center shrink-0"
                 style={{
                   backgroundColor: active.solid,
-                  borderColor: active.solidBorder,
                   color: active.solidInk,
                 }}
               >
@@ -772,7 +982,7 @@ export const AuthHeroPanel: React.FC = () => {
                 {active.title}
               </motion.span>
             </span>
-            <span className="px-2 py-0.5 rounded-[5px] bg-[#1A231C] border border-[#28332B] font-mono tabular-nums text-[10.5px] font-semibold text-[#C7D0C8] shrink-0">
+            <span className="px-2 py-0.5 rounded-[5px] bg-[#1F2922] font-mono tabular-nums text-[10.5px] font-semibold text-[#C7D0C8] shrink-0">
               {counterText}
             </span>
           </div>
@@ -803,7 +1013,7 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
 
           {/* Clean Footer Description Row with Solid Left Key Bar */}
-          <div className="px-4 py-2.5 bg-[#121713] border-t border-[#232C25] flex items-center gap-2.5">
+          <div className="px-4 py-2.5 bg-[#151D17] flex items-center gap-2.5">
             <span
               className="h-3.5 w-[3px] rounded-full shrink-0 transition-colors duration-150"
               style={{ backgroundColor: active.solid }}
@@ -815,63 +1025,76 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Zone 3: Solid-Color Bento Selector Grid (uniform icon frame + high-contrast active inversion) */}
+        {/* Zone 3: 120fps Continuous Infinite-Loop 3D Icon Carousel (borderless sculpted keycaps) */}
         <div
+          ref={dockTrackRef}
           role="tablist"
           aria-label={t('auth.heroSlideLabel')}
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          onPointerDown={handleDockPointerDown}
+          onPointerMove={handleDockPointerMove}
+          onPointerUp={handleDockPointerEnd}
+          onPointerCancel={handleDockPointerEnd}
+          onKeyDown={handleStageKeyDown}
+          onFocus={() => {
+            isPausedRef.current = true;
+          }}
+          onBlur={() => {
+            if (!dockDraggingRef.current) isPausedRef.current = false;
+          }}
+          style={{
+            perspective: '760px',
+            transformStyle: 'preserve-3d',
+            touchAction: 'pan-y',
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent 0%, black 11%, black 89%, transparent 100%)',
+            maskImage:
+              'linear-gradient(to right, transparent 0%, black 11%, black 89%, transparent 100%)',
+          }}
+          className="relative h-[108px] sm:h-[116px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
           {features.map((item, idx) => {
             const TileIcon = item.icon;
             const isSelected = idx === activeIndex;
-            const numLabel = String(idx + 1).padStart(2, '0');
             return (
               <button
                 key={item.key}
+                ref={(el) => {
+                  dockItemRefs.current[idx] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => selectFeature(idx, true)}
-                style={
-                  isSelected
-                    ? {
-                        backgroundColor: item.solid,
-                        borderColor: item.solidBorder,
-                        color: item.solidInk,
-                      }
-                    : undefined
-                }
-                className={`min-h-[46px] sm:min-h-[60px] px-2.5 py-2 rounded-[10px] border flex sm:flex-col items-center sm:items-stretch justify-start sm:justify-between gap-2.5 sm:gap-2 text-left transition-colors active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
-                  isSelected
-                    ? 'font-bold'
-                    : 'bg-[#141A16] border-[#263129] text-[#E8EFE9] font-semibold hover:border-[#3A4A3E] hover:bg-[#1A221D]'
-                }`}
+                aria-label={item.title}
+                onClick={() => {
+                  if (dockMovedPxRef.current >= DRAG_CLICK_GUARD_PX) return;
+                  selectFeature(idx, true);
+                }}
+                style={{
+                  transform: 'translate3d(-50%, -50%, 0)',
+                  transformStyle: 'preserve-3d',
+                  willChange: 'transform, opacity',
+                }}
+                className="absolute left-1/2 top-[48%] flex flex-col items-center gap-2 focus:outline-none group"
               >
-                <div className="flex items-center justify-between gap-2 shrink-0">
-                  <span
-                    className="h-6 w-6 rounded-[6px] flex items-center justify-center shrink-0"
-                    style={
-                      isSelected
-                        ? { backgroundColor: item.solidInk, color: item.solid }
-                        : { backgroundColor: item.solid, color: item.solidInk }
-                    }
-                  >
-                    <TileIcon
-                      className="w-[13.5px] h-[13.5px]"
-                      strokeWidth={2.3}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span
-                    className="hidden sm:inline font-mono tabular-nums text-[10px] font-bold leading-none"
-                    style={{
-                      color: isSelected ? item.solidInk : '#6F7E73',
-                    }}
-                  >
-                    {numLabel}
-                  </span>
-                </div>
-                <span className="text-[11.5px] leading-tight truncate w-full">
+                <span
+                  style={{
+                    backgroundColor: item.solid,
+                    color: item.solidInk,
+                    boxShadow: `0 5px 0 0 ${item.solidDepth}, 0 12px 22px -10px rgba(0, 0, 0, 0.72)`,
+                  }}
+                  className="h-12 w-12 sm:h-[54px] sm:w-[54px] rounded-[15px] flex items-center justify-center transition-transform duration-75 group-active:translate-y-[2px]"
+                >
+                  <TileIcon
+                    className="w-[22px] h-[22px] sm:w-6 sm:h-6"
+                    strokeWidth={2.25}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span
+                  className={`text-[10.5px] sm:text-[11px] leading-none whitespace-nowrap transition-colors duration-150 ${
+                    isSelected ? 'text-white font-bold' : 'text-[#8C9A8F] font-medium'
+                  }`}
+                >
                   {item.shortTitle}
                 </span>
               </button>
@@ -881,18 +1104,24 @@ export const AuthHeroPanel: React.FC = () => {
       </div>
 
       {/* Zone 4: Bottom Factual Highlights Strip */}
-      <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#232C25]">
+      <div className="grid grid-cols-3 gap-3 pt-2">
         {facts.map((fact) => (
           <div key={fact.value} className="min-w-0 text-center sm:text-left">
             <p
               className={`${
-                isBn ? 'font-sans' : 'font-mono'
-              } tabular-nums text-[12.5px] sm:text-[13px] font-bold leading-tight truncate`}
+                isBn
+                  ? 'font-sans text-[13.5px] sm:text-[14.5px] font-bold tracking-normal'
+                  : 'font-mono text-[13px] sm:text-[14px] font-semibold tracking-[-0.02em]'
+              } tabular-nums leading-tight truncate`}
               style={{ color: fact.color }}
             >
               {fact.value}
             </p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-[#95A398] leading-snug truncate">
+            <p
+              className={`mt-1 text-[11px] font-medium text-[#98A69B] leading-snug truncate ${
+                isBn ? 'tracking-normal' : 'tracking-[0.01em]'
+              }`}
+            >
               {fact.label}
             </p>
           </div>
