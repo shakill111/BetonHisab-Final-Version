@@ -753,7 +753,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35] shadow-xs"
               aria-hidden="true"
             >
               <Headphones className="h-5 w-5" />
@@ -813,7 +813,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               onClick={() => handleSelectTab(key)}
               className={`relative min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#B8FF35] dark:text-[#090D0A]'
+                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -821,7 +821,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <motion.span
                   layoutId="support-center-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
+                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
               )}
@@ -831,8 +831,8 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <span
                   className={`relative z-10 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums shrink-0 ${
                     isActive
-                      ? 'bg-[#B8FF35] text-[#090D0A] dark:bg-[#090D0A] dark:text-[#B8FF35]'
-                      : 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                      ? 'bg-[#B8FF35] text-[#0C0E12] dark:bg-[#0C0E12] dark:text-[#B8FF35]'
+                      : 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                   }`}
                   aria-label={
                     isBn
@@ -904,7 +904,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   }
                   className="flex items-center gap-2.5 min-w-0 text-left text-xs font-bold text-[var(--text-primary)]"
                 >
-                  <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-1.5 text-[11px] font-bold tabular-nums shrink-0">
+                  <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-1.5 text-[11px] font-bold tabular-nums shrink-0">
                     {formatNumberLocalized(unreadSummary.totalUnread, language)}
                   </span>
                   <span className="leading-snug">
@@ -1012,7 +1012,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               </div>
             ) : filteredTickets.length === 0 ? (
               <div className="rounded-card border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 text-center space-y-3">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <Inbox className="h-5 w-5" />
                 </span>
                 <div>
@@ -1120,11 +1120,11 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         </div>
                         <div className="flex items-center gap-1.5">
                           {isUnreadReply ? (
-                            <span className="inline-flex items-center rounded-badge bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
+                            <span className="inline-flex items-center rounded-badge bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2 py-0.5 text-[10.5px] font-bold">
                               {isBn ? 'নতুন উত্তর' : 'New reply'}
                             </span>
                           ) : isUnreadUpdate ? (
-                            <span className="inline-flex items-center rounded-badge bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-0.5 text-[10.5px] font-bold">
+                            <span className="inline-flex items-center rounded-badge bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2 py-0.5 text-[10.5px] font-bold">
                               {isBn ? 'আপডেট হয়েছে' : 'Updated'}
                             </span>
                           ) : hasReply ? (
@@ -1194,7 +1194,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                     onClick={handleWriteCustom}
                     className={`shrink-0 min-h-[34px] inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                       selectedPresetId === null
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                        ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -1216,14 +1216,14 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         onClick={() => handleApplyPreset(preset)}
                         className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-all border ${
                           isSelected
-                            ? 'bg-[#090D0A] border-[#B8FF35]/60 text-white shadow-sm dark:bg-[#141F16]'
+                            ? 'bg-[#0C0E12] border-[#B8FF35]/60 text-white shadow-sm dark:bg-[#151820]'
                             : 'bg-[var(--bg-surface-2)]/55 border-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] hover:border-[var(--border-subtle)]'
                         }`}
                       >
                         <span
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
                             isSelected
-                              ? 'bg-[#B8FF35] text-[#090D0A]'
+                              ? 'bg-[#B8FF35] text-[#0C0E12]'
                               : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                           }`}
                           aria-hidden="true"
@@ -1424,14 +1424,14 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   {attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="relative rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[#090D0A]"
+                      className="relative rounded-control overflow-hidden border border-[var(--border-subtle)] bg-[#0C0E12]"
                     >
                       <img src={att.dataUrl} alt={att.name} className="h-20 w-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setAttachments((prev) => prev.filter((x) => x.id !== att.id))}
                         aria-label={isBn ? 'ছবি সরান' : 'Remove screenshot'}
-                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-[#090D0A]/85 text-white flex items-center justify-center"
+                        className="absolute top-1 right-1 h-6 w-6 rounded-full bg-[#0C0E12]/85 text-white flex items-center justify-center"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1464,17 +1464,17 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   role="switch"
                   aria-checked={attachDiagnostics}
                   onClick={() => setAttachDiagnostics((v) => !v)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                  className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] ${
                     attachDiagnostics
-                      ? 'bg-[#75E900] dark:bg-[#B8FF35]'
-                      : 'bg-[var(--border-strong)]'
+                      ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
+                      : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full shadow-sm transition-transform ${
+                    className={`pointer-events-none inline-block h-[18px] w-[18px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] transition-transform duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       attachDiagnostics
-                        ? 'translate-x-6 bg-white dark:bg-[#090D0A]'
-                        : 'translate-x-1 bg-white'
+                        ? '[transform:translate3d(22px,0,0)] bg-white dark:bg-[#0C0E12]'
+                        : '[transform:translate3d(2px,0,0)] bg-gradient-to-b from-white to-[#EDF0F5]'
                     }`}
                   />
                 </button>
@@ -1521,7 +1521,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
           className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[#75E900]/50 transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
               <PhoneCall className="h-4 w-4" />
             </span>
             <span className="min-w-0">

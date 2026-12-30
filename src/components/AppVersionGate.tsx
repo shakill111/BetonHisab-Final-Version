@@ -62,12 +62,12 @@ export const AppVersionGate: React.FC = () => {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="bh-force-update-title"
-        className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0B0D0E]/96 px-5 py-8 text-white backdrop-blur-sm"
+        className="fixed inset-0 z-[120] flex items-center justify-center bg-[#08090C]/92 px-5 py-8 text-white backdrop-blur-md"
       >
-        <div className="w-full max-w-sm rounded-card border border-[#263329] bg-[#111512] p-6 shadow-2xl space-y-5">
+        <div className="w-full max-w-sm rounded-card border border-white/14 bg-[#12151B] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_64px_-16px_rgba(0,0,0,0.88)] space-y-5">
           <div className="flex items-start gap-3">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]"
+              className="app-icon-gloss flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]"
               aria-hidden="true"
             >
               <ShieldAlert className="h-5 w-5" />
@@ -89,7 +89,7 @@ export const AppVersionGate: React.FC = () => {
           <button
             type="button"
             onClick={handleUpdateAction}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-control bg-[#39FF14] px-4 py-2.5 text-sm font-bold text-[#0B0D0E] hover:bg-[#52FF30] active:scale-[0.98] transition-colors"
+            className="btn-md liquid-neon-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5"
           >
             {safeUpdateUrl ? <Download className="h-4 w-4" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
             <span>{isBn ? 'এখনই আপডেট করুন' : 'Update Now'}</span>
@@ -114,11 +114,11 @@ export const AppVersionGate: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[58] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[58] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-white/14 bg-[#0E1117]/92 px-4 py-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_48px_-14px_rgba(0,0,0,0.82)] backdrop-blur-md"
     >
       <div className="flex items-start gap-3">
         <span
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]"
+          className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]"
           aria-hidden="true"
         >
           <Download className="h-4 w-4" />
@@ -138,7 +138,7 @@ export const AppVersionGate: React.FC = () => {
             <button
               type="button"
               onClick={handleUpdateAction}
-              className="btn-sm inline-flex items-center gap-1.5 rounded-control bg-[#39FF14] px-3.5 text-[#0B0D0E] hover:bg-[#52FF30] active:scale-[0.98] transition-colors"
+              className="btn-sm liquid-neon-btn inline-flex items-center gap-1.5 px-3.5"
             >
               {safeUpdateUrl ? <Download className="h-3.5 w-3.5" aria-hidden="true" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
               <span>{isBn ? 'আপডেট করুন' : 'Update'}</span>

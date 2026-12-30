@@ -94,13 +94,17 @@ const SidebarToggleRow: React.FC<SidebarToggleRowProps> = ({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none ${
-        checked ? 'bg-[#75E900] dark:bg-[#B8FF35]' : 'bg-[var(--border-strong)]'
+      className={`relative inline-flex h-[26px] w-[46px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
+        checked
+          ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
+          : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
-          checked ? 'translate-x-6 bg-white dark:bg-[#090D0A]' : 'translate-x-1 bg-white'
+        className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] transition-transform duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          checked
+            ? '[transform:translate3d(22px,0,0)] bg-white dark:bg-[#0C0E12]'
+            : '[transform:translate3d(2px,0,0)] bg-gradient-to-b from-white to-[#EDF0F5]'
         }`}
       />
     </button>
@@ -371,386 +375,472 @@ export const AppShell: React.FC = () => {
     });
   };
 
-  const renderSidebarContent = (isMobileDrawer: boolean) => (
-    <div className="flex flex-col h-full justify-between gap-4">
-      <div className="space-y-4">
-        {/* Section 1: Main 5 Tabs (with compact Close button inline on Mobile Drawer) */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between px-2">
-            <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
-              {t('nav.menuSection')}
-            </h2>
+  const renderSidebarSerial = (num: number, isActive = false) => {
+    const label = String(num).padStart(2, '0');
+    return (
+      <span
+        className={`inline-flex h-[20px] w-[22px] shrink-0 items-center justify-center rounded-[5px] font-mono text-[10px] font-semibold leading-none tabular-nums transition-colors ${
+          isActive
+            ? 'bg-[#B8FF35]/18 text-[#B8FF35] dark:bg-[#0C0E12]/14 dark:text-[#0C0E12]'
+            : 'bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-muted)]'
+        }`}
+        aria-hidden="true"
+      >
+        {label}
+      </span>
+    );
+  };
+
+  const renderSidebarContent = (isMobileDrawer: boolean) => {
+    const mainCount = primaryNavItems.length;
+    const toolsCount = toolsNavItems.length + 1;
+    const accountCount = 4;
+    const totalSections = mainCount + toolsCount + accountCount;
+    let serial = 0;
+
+    return (
+      <div className="flex flex-col h-full justify-between gap-4">
+        <div className="space-y-4">
+          {/* Brand Summary & Total Sections Counter */}
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <BrandLogo size={isMobileDrawer ? 28 : 30} />
+              <div className="min-w-0">
+                <BrandWordmark className="text-[15px] font-bold tracking-tight text-[var(--text-primary)] leading-tight block truncate" />
+                <p className="text-[10.5px] font-medium text-[var(--text-muted)] leading-none mt-0.5 flex items-center gap-1.5">
+                  <span>{language === 'bn' ? 'সব সেকশন' : 'All Sections'}</span>
+                  <span className="font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
+                    {String(totalSections).padStart(2, '0')}
+                  </span>
+                </p>
+              </div>
+            </div>
             {isMobileDrawer && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
                 aria-label={t('nav.closeMenu')}
-                className="min-h-[34px] min-w-[34px] -mr-1 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center active:scale-[0.98] transition-transform shrink-0"
+                className="app-press min-h-[34px] min-w-[34px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <nav className="space-y-0.5" aria-label={t('nav.menuSection')}>
-            {primaryNavItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  replace={isMobileDrawer}
-                  onClick={(e) => {
-                    if (location.pathname === item.to) {
-                      if (isMobileDrawer) e.preventDefault();
+          {/* Section 1: Main 5 Tabs */}
+          <section className="space-y-1.5">
+            <div className="flex items-center justify-between px-2">
+              <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
+                {t('nav.menuSection')}
+              </h2>
+              <span className="font-mono text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+                {mainCount}
+              </span>
+            </div>
+
+            <nav className="space-y-0.5" aria-label={t('nav.menuSection')}>
+              {primaryNavItems.map((item) => {
+                const Icon = item.icon;
+                const itemNumber = ++serial;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    replace={isMobileDrawer}
+                    onClick={(e) => {
+                      if (location.pathname === item.to) {
+                        if (isMobileDrawer) e.preventDefault();
+                        setSidebarOpen(false);
+                        return;
+                      }
+                      overlayHistory?.prepareRouteExit();
                       setSidebarOpen(false);
-                      return;
+                    }}
+                    className={({ isActive }) =>
+                      `app-press min-h-[var(--btn-h-sm)] flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight whitespace-nowrap ${
+                        isActive
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                      }`
                     }
-                    overlayHistory?.prepareRouteExit();
-                    setSidebarOpen(false);
-                  }}
-                  className={({ isActive }) =>
-                    `min-h-[var(--btn-h-sm)] flex items-center gap-3 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors whitespace-nowrap ${
-                      isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                        : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon
-                        className={`w-[17px] h-[17px] shrink-0 ${
-                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{item.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </nav>
-        </section>
-
-        {/* Section 2: Tools & Resources */}
-        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
-          <h2 className="px-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
-            {t('nav.toolsSection')}
-          </h2>
-          <nav className="space-y-0.5" aria-label={t('nav.toolsSection')}>
-            {toolsNavItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  replace={isMobileDrawer}
-                  onClick={(e) => {
-                    if (location.pathname === item.to) {
-                      if (isMobileDrawer) e.preventDefault();
-                      setSidebarOpen(false);
-                      return;
-                    }
-                    overlayHistory?.prepareRouteExit();
-                    setSidebarOpen(false);
-                  }}
-                  className={({ isActive }) =>
-                    `min-h-[var(--btn-h-sm)] flex items-center gap-3 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors whitespace-nowrap ${
-                      isActive
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                        : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon
-                        className={`w-[17px] h-[17px] shrink-0 ${
-                          isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{item.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarOpen(false);
-                setHolidayModalOpen(true);
-              }}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <CalendarHeart className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
-              </span>
-              <span className="px-2 py-0.5 rounded-badge bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
-                {formatNumberLocalized(completedHolidayAdjustments, language)}/
-                {formatNumberLocalized(holidayCompensationTarget, language)}
-              </span>
-            </button>
-          </nav>
-        </section>
-
-        {/* Section 3: Account, Security & Support */}
-        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
-          <div className="px-2 space-y-0.5">
-            <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
-              {t('nav.accountSection')}
-            </h2>
-            {isDemoAccount && (
-              <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FFA754] leading-snug">
-                {t('demo.sidebarStatus')}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-0.5">
-            {isDemoAccount && (
-              <button
-                type="button"
-                onClick={() => void handleCreateRealAccount()}
-                className="btn-sm w-full mb-1 flex items-center justify-between gap-2 liquid-neon-btn px-3 py-2 tracking-tight"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t('demo.sidebarSignUpCta')}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <KeyRound className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                <span className="truncate">{t('nav.accountSecurityLink')}</span>
-              </span>
-              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-            </button>
-
-            <NavLink
-              to="/support"
-              replace={isMobileDrawer}
-              onClick={(e) => {
-                if (location.pathname === '/support') {
-                  if (isMobileDrawer) e.preventDefault();
-                  setSidebarOpen(false);
-                  return;
-                }
-                overlayHistory?.prepareRouteExit();
-                setSidebarOpen(false);
-              }}
-              className={({ isActive }) =>
-                `w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors ${
-                  isActive
-                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                    : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Headphones
-                      className={`w-[17px] h-[17px] shrink-0 ${
-                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">
-                      {language === 'bn' ? 'সাপোর্ট, ফিডব্যাক ও বাগ' : 'Support & Feedback'}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    {supportUnreadCount > 0 && (
-                      <span
-                        className={`inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums ${
-                          isActive
-                            ? 'bg-[#B8FF35] text-[#090D0A] dark:bg-[#090D0A] dark:text-[#B8FF35]'
-                            : 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
-                        }`}
-                        aria-label={
-                          language === 'bn'
-                            ? `${formatNumberLocalized(supportUnreadCount, language)}টি নতুন আপডেট`
-                            : `${supportUnreadCount} unread updates`
-                        }
-                      >
-                        {formatNumberLocalized(supportUnreadCount > 99 ? 99 : supportUnreadCount, language)}
-                      </span>
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {renderSidebarSerial(itemNumber, isActive)}
+                        <Icon
+                          className={`w-[16px] h-[16px] shrink-0 ${
+                            isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </>
                     )}
-                    <ChevronRight
-                      className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </>
-              )}
-            </NavLink>
+                  </NavLink>
+                );
+              })}
+            </nav>
+          </section>
 
-            <NavLink
-              to="/privacy-policy"
-              state={{ from: location.pathname }}
-              replace={isMobileDrawer}
-              onClick={(e) => {
-                if (location.pathname === '/privacy-policy') {
-                  if (isMobileDrawer) e.preventDefault();
-                  setSidebarOpen(false);
-                  return;
-                }
-                overlayHistory?.prepareRouteExit();
-                setSidebarOpen(false);
-              }}
-              className={({ isActive }) =>
-                `w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] tracking-tight transition-colors ${
-                  isActive
-                    ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] font-bold'
-                    : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-3 min-w-0">
-                    <FileLock2
-                      className={`w-[17px] h-[17px] shrink-0 ${
-                        isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{t('profile.privacyPolicyLink')}</span>
-                  </span>
-                  <ChevronRight
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#B8FF35] dark:text-[#090D0A]' : 'text-[var(--text-muted)]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </>
-              )}
-            </NavLink>
-
-            <button
-              type="button"
-              onClick={handleLoginOrSwitch}
-              className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-3 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <LogIn className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {user ? t('nav.switchAccount') : t('nav.loginSignup')}
-                </span>
+          {/* Section 2: Tools & Resources */}
+          <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
+            <div className="flex items-center justify-between px-2">
+              <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
+                {t('nav.toolsSection')}
+              </h2>
+              <span className="font-mono text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+                {toolsCount}
               </span>
-              <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-            </button>
-          </div>
-        </section>
-
-        {/* Section 4: App & Preferences */}
-        <section className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
-          <h2 className="px-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
-            {t('nav.appSection')}
-          </h2>
-          <div className="space-y-2.5 px-1">
-            {/* Theme Mode (Light / Dark / System) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                <SunMoon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('profile.themeHeading')}</span>
-              </div>
-              <ThemeToggle variant="segmented" />
             </div>
+            <nav className="space-y-0.5" aria-label={t('nav.toolsSection')}>
+              {toolsNavItems.map((item) => {
+                const Icon = item.icon;
+                const itemNumber = ++serial;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    replace={isMobileDrawer}
+                    onClick={(e) => {
+                      if (location.pathname === item.to) {
+                        if (isMobileDrawer) e.preventDefault();
+                        setSidebarOpen(false);
+                        return;
+                      }
+                      overlayHistory?.prepareRouteExit();
+                      setSidebarOpen(false);
+                    }}
+                    className={({ isActive }) =>
+                      `app-press min-h-[var(--btn-h-sm)] flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight whitespace-nowrap ${
+                        isActive
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {renderSidebarSerial(itemNumber, isActive)}
+                        <Icon
+                          className={`w-[16px] h-[16px] shrink-0 ${
+                            isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
 
-            {/* Language Selector */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('profile.language')}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1 rounded-control p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
-                <button
-                  type="button"
-                  onClick={() => setLanguage('bn')}
-                  className={`min-h-[var(--btn-h-xs)] rounded-control text-[length:var(--btn-text-xs)] transition-colors ${
-                    language === 'bn'
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)]'
-                      : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  বাংলা
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage('en')}
-                  className={`min-h-[var(--btn-h-xs)] rounded-control text-[length:var(--btn-text-xs)] transition-colors ${
-                    language === 'en'
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)]'
-                      : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  English
-                </button>
-              </div>
-            </div>
-
-            {/* Reminders & Install App */}
-            <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSidebarOpen(false);
-                  setRemindersSheetOpen(true);
-                }}
-                className="w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-colors"
-              >
-                <span className="flex items-center gap-3 min-w-0">
-                  <Bell className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t('profile.notificationsHeading')}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-              </button>
-
-              <div className="flex items-center gap-2">
-                {isInstalled ? (
-                  <div className="flex-1 min-w-0 min-h-[38px] rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-accent-neon">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{t('nav.appInstalled')}</span>
-                  </div>
-                ) : (
+              {(() => {
+                const itemNumber = ++serial;
+                return (
                   <button
                     type="button"
-                    onClick={handleInstallClick}
-                    className="btn-sm flex-1 min-w-0 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#232C25] dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-white hover:border-[#B8FF35]/60 active:scale-[0.985] transition-colors"
+                    onClick={() => {
+                      setSidebarOpen(false);
+                      setHolidayModalOpen(true);
+                    }}
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
-                    <span className="truncate">{t('nav.installApp')}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {renderSidebarSerial(itemNumber, false)}
+                      <CalendarHeart className="w-[16px] h-[16px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('profile.holidayAdjustmentsLink')}</span>
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-badge bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[10.5px] font-mono font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+                      {formatNumberLocalized(completedHolidayAdjustments, language)}/
+                      {formatNumberLocalized(holidayCompensationTarget, language)}
+                    </span>
                   </button>
-                )}
+                );
+              })()}
+            </nav>
+          </section>
 
+          {/* Section 3: Account, Security & Support */}
+          <section className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
+            <div className="px-2 space-y-0.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
+                  {t('nav.accountSection')}
+                </h2>
+                <span className="font-mono text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+                  {accountCount}
+                </span>
+              </div>
+              {isDemoAccount && (
+                <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FFA754] leading-snug">
+                  {t('demo.sidebarStatus')}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-0.5">
+              {isDemoAccount && (
+                <button
+                  type="button"
+                  onClick={() => void handleCreateRealAccount()}
+                  className="btn-sm w-full mb-1.5 flex items-center justify-between gap-2 liquid-neon-btn px-3 py-2 tracking-tight"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('demo.sidebarSignUpCta')}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
+              {(() => {
+                const itemNumber = ++serial;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {renderSidebarSerial(itemNumber, false)}
+                      <KeyRound className="w-[16px] h-[16px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('nav.accountSecurityLink')}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })()}
+
+              {(() => {
+                const itemNumber = ++serial;
+                return (
+                  <NavLink
+                    to="/support"
+                    replace={isMobileDrawer}
+                    onClick={(e) => {
+                      if (location.pathname === '/support') {
+                        if (isMobileDrawer) e.preventDefault();
+                        setSidebarOpen(false);
+                        return;
+                      }
+                      overlayHistory?.prepareRouteExit();
+                      setSidebarOpen(false);
+                    }}
+                    className={({ isActive }) =>
+                      `app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight ${
+                        isActive
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          {renderSidebarSerial(itemNumber, isActive)}
+                          <Headphones
+                            className={`w-[16px] h-[16px] shrink-0 ${
+                              isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {language === 'bn' ? 'সাপোর্ট, ফিডব্যাক ও বাগ' : 'Support & Feedback'}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0">
+                          {supportUnreadCount > 0 && (
+                            <span
+                              className={`inline-flex min-w-[20px] h-5 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold tabular-nums ${
+                                isActive
+                                  ? 'bg-[#B8FF35] text-[#0C0E12] dark:bg-[#0C0E12] dark:text-[#B8FF35]'
+                                  : 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
+                              }`}
+                              aria-label={
+                                language === 'bn'
+                                  ? `${formatNumberLocalized(supportUnreadCount, language)}টি নতুন আপডেট`
+                                  : `${supportUnreadCount} unread updates`
+                              }
+                            >
+                              {formatNumberLocalized(supportUnreadCount > 99 ? 99 : supportUnreadCount, language)}
+                            </span>
+                          )}
+                          <ChevronRight
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })()}
+
+              {(() => {
+                const itemNumber = ++serial;
+                return (
+                  <NavLink
+                    to="/privacy-policy"
+                    state={{ from: location.pathname }}
+                    replace={isMobileDrawer}
+                    onClick={(e) => {
+                      if (location.pathname === '/privacy-policy') {
+                        if (isMobileDrawer) e.preventDefault();
+                        setSidebarOpen(false);
+                        return;
+                      }
+                      overlayHistory?.prepareRouteExit();
+                      setSidebarOpen(false);
+                    }}
+                    className={({ isActive }) =>
+                      `app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight ${
+                        isActive
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          {renderSidebarSerial(itemNumber, isActive)}
+                          <FileLock2
+                            className={`w-[16px] h-[16px] shrink-0 ${
+                              isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{t('profile.privacyPolicyLink')}</span>
+                        </span>
+                        <ChevronRight
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-[#B8FF35] dark:text-[#0C0E12]' : 'text-[var(--text-muted)]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })()}
+
+              {(() => {
+                const itemNumber = ++serial;
+                return (
+                  <button
+                    type="button"
+                    onClick={handleLoginOrSwitch}
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      {renderSidebarSerial(itemNumber, false)}
+                      <LogIn className="w-[16px] h-[16px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {user ? t('nav.switchAccount') : t('nav.loginSignup')}
+                      </span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })()}
+            </div>
+          </section>
+
+          {/* Section 4: App & Preferences */}
+          <section className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+            <h2 className="px-2 text-[11px] font-semibold text-[var(--text-muted)] tracking-wide">
+              {t('nav.appSection')}
+            </h2>
+            <div className="space-y-2.5 px-1">
+              {/* Theme Mode (Light / Dark / System) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                  <SunMoon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('profile.themeHeading')}</span>
+                </div>
+                <ThemeToggle variant="segmented" />
+              </div>
+
+              {/* Language Selector */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('profile.language')}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 rounded-control p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('bn')}
+                    className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
+                      language === 'bn'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.08)]'
+                        : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    বাংলা
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
+                      language === 'en'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.08)]'
+                        : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+
+              {/* Reminders & Install App */}
+              <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
                 <button
                   type="button"
                   onClick={() => {
-                    void handleShareApp();
+                    setSidebarOpen(false);
+                    setRemindersSheetOpen(true);
                   }}
-                  aria-label={t('nav.shareApp')}
-                  className="btn-sm shrink-0 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] hover:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[var(--text-primary)] active:scale-[0.985] transition-colors"
+                  className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                 >
-                  <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('nav.shareApp')}</span>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Bell className="w-[17px] h-[17px] text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('profile.notificationsHeading')}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 </button>
-              </div>
+
+                <div className="flex items-center gap-2">
+                  {isInstalled ? (
+                    <div className="flex-1 min-w-0 min-h-[38px] rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-accent-neon shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('nav.appInstalled')}</span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleInstallClick}
+                      className="btn-sm app-press flex-1 min-w-0 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#222732] dark:to-[#161A22] border border-white/14 dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-white hover:border-[#B8FF35]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_-2px_rgba(0,0,0,0.28)]"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('nav.installApp')}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleShareApp();
+                    }}
+                    aria-label={t('nav.shareApp')}
+                    className="btn-sm app-press shrink-0 rounded-control border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[var(--text-primary)] shadow-[inset_0_1px_0_var(--specular-top)]"
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('nav.shareApp')}</span>
+                  </button>
+                </div>
 
               {updateAvailable && (
                 <button
@@ -805,7 +895,8 @@ export const AppShell: React.FC = () => {
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   const maintenanceActive = isMaintenanceWindowActive(platformConfig?.maintenance);
   const currentFlagKey = getFeatureFlagKeyForWorkerPath(location.pathname);
@@ -851,7 +942,7 @@ export const AppShell: React.FC = () => {
                 transition={{ duration: 0.14 }}
                 onClick={() => setSidebarOpen(false)}
                 style={{ willChange: 'opacity' }}
-                className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+                className="fixed inset-0 bg-[#0C0E12]/68 overscroll-contain"
                 aria-hidden="true"
               />
               <motion.aside
@@ -889,7 +980,7 @@ export const AppShell: React.FC = () => {
                 transition={{ duration: 0.12 }}
                 onClick={() => setInstallGuideOpen(false)}
                 style={{ willChange: 'opacity' }}
-                className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+                className="fixed inset-0 bg-[#0C0E12]/68 overscroll-contain"
                 aria-hidden="true"
               />
               <motion.div
@@ -905,7 +996,7 @@ export const AppShell: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
                       <Smartphone className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -959,12 +1050,12 @@ export const AppShell: React.FC = () => {
                     : t('nav.openMenu')
                 }
                 aria-expanded={sidebarOpen}
-                className="relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-transform shrink-0"
+                className="app-press relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[inset_0_1px_0_var(--specular-top)] shrink-0"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
                 {supportUnreadCount > 0 && (
                   <span
-                    className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#090D0A] dark:bg-[#B8FF35] px-1 text-[10px] font-bold text-[#B8FF35] dark:text-[#090D0A] ring-2 ring-[var(--bg-surface)] tabular-nums"
+                    className="app-shimmer-badge absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D] px-1 text-[10px] font-bold text-[#B8FF35] dark:text-[#0C0E12] ring-2 ring-[var(--bg-surface)] tabular-nums"
                     aria-hidden="true"
                   >
                     {supportUnreadCount > 9 ? '9+' : formatNumberLocalized(supportUnreadCount, language)}
@@ -1018,9 +1109,9 @@ export const AppShell: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control active:scale-[0.98] transition-colors ${
+                      `app-press relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control ${
                         isActive
-                          ? 'text-[#B8FF35] dark:text-[#090D0A]'
+                          ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`
                     }
@@ -1031,7 +1122,7 @@ export const AppShell: React.FC = () => {
                           <motion.span
                             layoutId="bottom-nav-active-pill"
                             transition={{ type: 'spring', stiffness: 640, damping: 38, mass: 0.7 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-[#090D0A] dark:bg-[#B8FF35]"
+                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.3)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.32)]"
                             aria-hidden="true"
                           />
                         )}
@@ -1157,7 +1248,7 @@ export const AppShell: React.FC = () => {
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">
                   {to === '/support?tab=my_tickets' && supportUnreadCount > 0 && (
-                    <span className="inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-1.5 text-[10.5px] font-bold tabular-nums">
+                    <span className="inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-1.5 text-[10.5px] font-bold tabular-nums">
                       {formatNumberLocalized(supportUnreadCount > 99 ? 99 : supportUnreadCount, language)}
                     </span>
                   )}
@@ -1252,7 +1343,7 @@ export const AppShell: React.FC = () => {
                 if (ok) toast.success(t('nav.linkCopiedToast'));
                 setShareSheetOpen(false);
               }}
-              className="btn-md rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] px-4 py-2.5 flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              className="btn-md app-btn-dark px-4 py-2.5 flex items-center justify-center gap-2"
             >
               <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('nav.copyLinkBtn')}</span>

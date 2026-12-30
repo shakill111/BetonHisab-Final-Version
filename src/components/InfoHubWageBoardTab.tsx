@@ -37,7 +37,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           <span
             className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-bold ${
               isVerifiedGazette
-                ? 'border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
+                ? 'border-[#B8FF35]/35 bg-[#0C0E12] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
                 : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
             }`}
           >
@@ -110,7 +110,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]"
                 aria-hidden="true"
               >
                 <FileSpreadsheet className="h-5 w-5" />
@@ -140,10 +140,10 @@ export const InfoHubWageBoardTab: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-[#28312A] bg-[#090D0A] text-white">
+              <tr className="border-b border-[#272C37] bg-[#0C0E12] text-white">
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 bg-[#090D0A] px-4 py-3 font-semibold whitespace-nowrap border-r border-[#28312A]"
+                  className="sticky left-0 z-10 bg-[#0C0E12] px-4 py-3 font-semibold whitespace-nowrap border-r border-[#272C37]"
                 >
                   {t('infoHub.wageColumns.grade')}
                 </th>
@@ -164,7 +164,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                 </th>
                 <th
                   scope="col"
-                  className="px-4 py-3 text-right font-bold whitespace-nowrap bg-[#141A16] text-[#B8FF35]"
+                  className="px-4 py-3 text-right font-bold whitespace-nowrap bg-[#151820] text-[#B8FF35]"
                 >
                   {t('infoHub.wageColumns.totalGross')}
                 </th>

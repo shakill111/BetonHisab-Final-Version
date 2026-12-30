@@ -471,7 +471,7 @@ export const SalaryPage: React.FC = () => {
             </div>
             <Link
               to="/history"
-              className="btn-sm px-3 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/35 inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
+              className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/35 inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('salary.logAttendanceLink')}</span>
@@ -539,7 +539,7 @@ export const SalaryPage: React.FC = () => {
                   setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3.5 rounded-control bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="btn-sm px-3.5 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -626,7 +626,7 @@ export const SalaryPage: React.FC = () => {
           className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
               <Calculator className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -641,7 +641,7 @@ export const SalaryPage: React.FC = () => {
           className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
               <BarChart3 className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">
@@ -777,9 +777,9 @@ export const SalaryPage: React.FC = () => {
                   <span
                     className={`h-10 w-10 rounded-chip flex items-center justify-center shrink-0 ${
                       row.hasConflict
-                        ? 'bg-[#FF8A24] text-[#090D0A]'
+                        ? 'bg-[#FF8A24] text-[#0C0E12]'
                         : row.isLocked || hasNet
-                          ? 'bg-[#090D0A] text-[#B8FF35]'
+                          ? 'bg-[#0C0E12] text-[#B8FF35]'
                           : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                     }`}
                   >

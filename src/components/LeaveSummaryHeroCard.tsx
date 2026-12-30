@@ -243,7 +243,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
         {/* Amber pending dot indicator */}
         {item.pending > 0 && (
           <span
-            className="absolute top-0 right-0 h-2 w-2 rounded-full bg-[#FCD34D] ring-2 ring-[#0C1410]"
+            className="absolute top-0 right-0 h-2 w-2 rounded-full bg-[#FCD34D] ring-2 ring-[#0D1016]"
             aria-hidden="true"
           />
         )}

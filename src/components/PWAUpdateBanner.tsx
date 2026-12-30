@@ -60,11 +60,11 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-white/14 bg-[#0E1117]/92 px-4 py-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_48px_-14px_rgba(0,0,0,0.82)] backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#B8FF35]/15 text-[#B8FF35]"
+            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]"
             aria-hidden="true"
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -97,11 +97,11 @@ export const PWAUpdateBanner: React.FC = () => {
       <div
         role="status"
         aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#F59E0B]/40 bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#F59E0B]/40 bg-[#0E1117]/92 px-4 py-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_48px_-14px_rgba(0,0,0,0.82)] backdrop-blur-md"
       >
         <div className="flex items-start gap-3">
           <span
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-[#F59E0B]/15 text-[#FBBF24]"
+            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#0C0E12]"
             aria-hidden="true"
           >
             <AlertTriangle className="h-4 w-4" />
@@ -122,7 +122,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   retryRegistration();
                 }}
-                className="btn-sm inline-flex items-center gap-1.5 rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                className="btn-sm liquid-neon-btn inline-flex items-center gap-1.5 px-3.5 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isRegistering ? 'animate-spin' : ''}`}
@@ -162,14 +162,14 @@ export const PWAUpdateBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-[#263329] bg-[#090D0A]/96 px-4 py-3 text-white shadow-lg backdrop-blur-md"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-1.5rem)] max-w-md rounded-card border border-white/14 bg-[#0E1117]/92 px-4 py-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_48px_-14px_rgba(0,0,0,0.82)] backdrop-blur-md"
     >
       <div className="flex items-start gap-3">
         <span
-          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
+          className={`app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
             isUpdateFailed
-              ? 'bg-[#FF4545]/15 text-[#FF4545]'
-              : 'bg-[#B8FF35]/15 text-[#B8FF35]'
+              ? 'bg-gradient-to-b from-[#F05257] to-[#DC2626] text-white'
+              : 'bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]'
           }`}
           aria-hidden="true"
         >
@@ -199,7 +199,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void recoverStaleShell();
                 }}
-                className="btn-sm rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors"
+                className="btn-sm liquid-neon-btn px-3.5"
               >
                 {t('pwa.recoverShellBtn')}
               </button>
@@ -210,7 +210,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 onClick={() => {
                   void handleUpdateClick();
                 }}
-                className="btn-sm rounded-control bg-[#B8FF35] px-3.5 text-[#090D0A] hover:bg-[#C3FF52] active:scale-[0.98] transition-colors disabled:opacity-60"
+                className="btn-sm liquid-neon-btn px-3.5 disabled:opacity-60"
               >
                 {confirmUnsaved ? t('pwa.updateNowConfirmBtn') : t('pwa.updateNowBtn')}
               </button>

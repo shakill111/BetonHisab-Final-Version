@@ -1069,7 +1069,7 @@ export const HistoryPage: React.FC = () => {
     if (isOvertimeOnlyDutyRecord(ot, att, dateWeeklyOff)) return 'bg-[#FF8A24]';
     if (att?.status === 'present') return 'bg-[#75E900] dark:bg-[#B8FF35]';
     if (att?.status === 'friday_duty') return 'bg-[#FF8A24]';
-    if (att?.status === 'holiday_duty') return 'bg-[#090D0A] dark:bg-white';
+    if (att?.status === 'holiday_duty') return 'bg-[#0C0E12] dark:bg-white';
     if (att?.status === 'absent') return 'bg-[#FF4545]';
     return 'bg-[var(--text-muted)]';
   };
@@ -1156,9 +1156,9 @@ export const HistoryPage: React.FC = () => {
             <span
               className={`relative h-10 w-10 rounded-control flex items-center justify-center shrink-0 border transition-colors ${
                 holdingTarget !== null && !isAllPastUnlocked
-                  ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                  ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/60'
                   : hasAnyUnlock
-                    ? 'bg-[#090D0A] text-[#B8FF35] border-[#263329]'
+                    ? 'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]'
                     : 'bg-[#FF8A24]/12 border-[#FF8A24]/30'
               }`}
             >
@@ -1258,7 +1258,7 @@ export const HistoryPage: React.FC = () => {
                     icon: <Lock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
                   });
                 }}
-                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#0C0E12] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
                   holdingTarget === 'banner'
                     ? 'border-[#B8FF35] ring-1 ring-[#B8FF35]/60 scale-[0.99]'
                     : 'border-[#FF8A24]/45 hover:border-[#FF8A24]'
@@ -1363,7 +1363,7 @@ export const HistoryPage: React.FC = () => {
               title={formatDateLocalized(today, language)}
               className={`btn-xs px-2.5 rounded-control border inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all ${
                 monthYear !== todayMonth
-                  ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#9BE01C]'
+                  ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
             >
@@ -1532,19 +1532,19 @@ export const HistoryPage: React.FC = () => {
               otSubClass = 'text-[#C2410C] dark:text-[#FDBA74] font-bold';
             } else if (dayClass === 'present') {
               cellStyle =
-                'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]';
-              otSubClass = 'text-[#090D0A]/85';
+                'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]';
+              otSubClass = 'text-[#0C0E12]/85';
             } else if (dayClass === 'absent') {
               cellStyle =
                 'bg-[#E5484D] text-white';
               otSubClass = 'text-white/95';
             } else if (dayClass === 'friday_duty_legacy') {
               cellStyle =
-                'bg-[#FF8A24] text-[#090D0A]';
-              otSubClass = 'text-[#090D0A]/85';
+                'bg-[#FF8A24] text-[#0C0E12]';
+              otSubClass = 'text-[#0C0E12]/85';
             } else if (dayClass === 'holiday_duty_legacy' || dayClass === 'government_holiday') {
               cellStyle =
-                'bg-[#090D0A] dark:bg-[#222B24] text-[#B8FF35]';
+                'bg-[#0C0E12] dark:bg-[#222B24] text-[#B8FF35]';
               otSubClass = 'text-white/85';
             } else if (dayClass === 'festival_holiday') {
               cellStyle =
@@ -1583,7 +1583,7 @@ export const HistoryPage: React.FC = () => {
               otSubClass = 'text-[var(--text-muted)]';
             } else if (isSelected) {
               cellStyle =
-                'bg-[#090D0A] dark:bg-[#1A241D] text-[#B8FF35] shadow-md';
+                'bg-[#0C0E12] dark:bg-[#1A241D] text-[#B8FF35] shadow-md';
               otSubClass = 'opacity-80';
             }
 
@@ -1624,7 +1624,7 @@ export const HistoryPage: React.FC = () => {
                         : isToday && todayPulse
                           ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.03]'
                           : isSelected
-                            ? 'ring-2 ring-[#090D0A] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)]'
+                            ? 'ring-2 ring-[#0C0E12] dark:ring-[#B8FF35] ring-offset-2 ring-offset-[var(--bg-surface)]'
                             : isToday
                               ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35] ring-offset-1 ring-offset-[var(--bg-surface)]'
                               : ''
@@ -1632,7 +1632,7 @@ export const HistoryPage: React.FC = () => {
               >
                 {isHoldingCell && (
                   <span
-                    className="pointer-events-none absolute inset-0 bg-[#090D0A]/25 dark:bg-[#B8FF35]/30"
+                    className="pointer-events-none absolute inset-0 bg-[#0C0E12]/25 dark:bg-[#B8FF35]/30"
                     style={{
                       transform: `scaleX(${holdFraction})`,
                       transformOrigin: 'left center',
@@ -1648,7 +1648,7 @@ export const HistoryPage: React.FC = () => {
                     aria-hidden="true"
                   >
                     {isHoldingCell ? (
-                      <span className="inline-flex items-center justify-center rounded-full bg-[#090D0A]/85 p-0.5">
+                      <span className="inline-flex items-center justify-center rounded-full bg-[#0C0E12]/85 p-0.5">
                         <HoldProgressRing
                           progress={holdFraction * 100}
                           size={13}
@@ -1656,7 +1656,7 @@ export const HistoryPage: React.FC = () => {
                         />
                       </span>
                     ) : (
-                      <span className="inline-flex items-center justify-center rounded-full bg-[#090D0A]/78 p-[2px]">
+                      <span className="inline-flex items-center justify-center rounded-full bg-[#0C0E12]/78 p-[2px]">
                         <EmbossedLockIcon
                           variant={isLockedDay ? 'locked' : 'unlocked'}
                           size={10}
@@ -1702,7 +1702,7 @@ export const HistoryPage: React.FC = () => {
                 </span>
 
                 {isHoldingCell ? (
-                  <span className="relative z-10 mt-0.5 inline-flex items-center justify-center rounded-full bg-[#090D0A]/88 px-1 py-0.5 text-[8px] sm:text-[9px] font-black text-[#B8FF35] tabular-nums leading-none shadow-sm">
+                  <span className="relative z-10 mt-0.5 inline-flex items-center justify-center rounded-full bg-[#0C0E12]/88 px-1 py-0.5 text-[8px] sm:text-[9px] font-black text-[#B8FF35] tabular-nums leading-none shadow-sm">
                     {formatNumberLocalized(holdProgress, language)}%
                   </span>
                 ) : ot && ot.hours > 0 ? (
@@ -2117,7 +2117,7 @@ export const HistoryPage: React.FC = () => {
                         className={`flex h-9 w-9 items-center justify-center rounded-control transition-transform duration-200 ${
                           isCurrentMonth
                             ? isExpanded
-                              ? 'bg-[#B8FF35] text-[#090D0A] rotate-180'
+                              ? 'bg-[#B8FF35] text-[#0C0E12] rotate-180'
                               : 'bg-white/10 text-[#B8FF35] border border-white/15'
                             : isExpanded
                               ? 'bg-[#E5484D] text-white rotate-180'
@@ -2229,10 +2229,10 @@ export const HistoryPage: React.FC = () => {
                                       <span
                                         className={`inline-flex items-center gap-1 rounded-control border px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${
                                           isHoldingLog
-                                            ? 'border-[#B8FF35]/60 bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-accent-neon'
+                                            ? 'border-[#B8FF35]/60 bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35]/18 dark:text-accent-neon'
                                             : isLockedLog
                                               ? 'border-[#FF8A24]/30 bg-[#FF8A24]/10 text-[#A64700] dark:text-[#FFA754]'
-                                              : 'border-[#263329] bg-[#090D0A] text-[#B8FF35] dark:border-[#B8FF35]/35 dark:bg-[#B8FF35]/14 dark:text-accent-neon'
+                                              : 'border-[#262B36] bg-[#0C0E12] text-[#B8FF35] dark:border-[#B8FF35]/35 dark:bg-[#B8FF35]/14 dark:text-accent-neon'
                                         }`}
                                         aria-label={isLockedLog ? 'Locked' : 'Unlocked'}
                                       >

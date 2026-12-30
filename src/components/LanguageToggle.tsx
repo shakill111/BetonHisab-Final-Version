@@ -21,10 +21,10 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ variant }) => {
       type="button"
       onClick={toggleLanguage}
       aria-label={language === 'bn' ? 'Switch language to English' : 'ভাষা বাংলায় পরিবর্তন করুন'}
-      className={`btn-sm px-3 rounded-control border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-xs ${
+      className={`btn-sm app-press px-3 rounded-control border flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
         forceDark
-          ? 'border-[#28312A] bg-[#141A16] text-white hover:border-[#B8FF35]/50'
-          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50'
+          ? 'border-white/14 bg-[#14171F] text-white hover:border-[#B8FF35]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+          : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50 shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.05)]'
       }`}
     >
       <Globe className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />

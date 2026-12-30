@@ -19,7 +19,7 @@ function getDepartmentAccent(category: string): string {
     case 'emergency':
       return 'bg-[#FF4545]/14 text-[#FF4545] border-[#FF4545]/35';
     case 'legal_aid':
-      return 'bg-[#090D0A] dark:bg-[#141A16] text-[#B8FF35] border-[#090D0A] dark:border-[#B8FF35]/35';
+      return 'bg-[#0C0E12] dark:bg-[#151820] text-[#B8FF35] border-[#0C0E12] dark:border-[#B8FF35]/35';
     default:
       return 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border-[#FF8A24]/35';
   }

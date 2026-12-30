@@ -117,14 +117,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.presentGeneral',
     icon: BadgeCheck,
     idleIconClass:
-      'bg-[#090D0A] text-[#B8FF35] border-[#263329]',
+      'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
     selectedCardClass:
       'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
     selectedIconClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#B8FF35]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
   },
   general_duty: {
     id: 'general_duty',
@@ -155,10 +155,10 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     selectedCardClass:
       'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
     selectedIconClass:
-      'bg-[#FF8A24] text-[#090D0A] border-[#E37412]',
+      'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#FF8A24] text-[#090D0A]',
+      'bg-[#FF8A24] text-[#0C0E12]',
   },
   legacy_friday: {
     id: 'legacy_friday',
@@ -172,10 +172,10 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     selectedCardClass:
       'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
     selectedIconClass:
-      'bg-[#FF8A24] text-[#090D0A] border-[#E37412]',
+      'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#FF8A24] text-[#090D0A]',
+      'bg-[#FF8A24] text-[#0C0E12]',
   },
   holiday_adjust: {
     id: 'holiday_adjust',
@@ -186,12 +186,12 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-[var(--border-subtle)]',
     selectedCardClass:
-      'border-[#090D0A] dark:border-[#B8FF35] bg-[#090D0A] text-white',
+      'border-[#0C0E12] dark:border-[#B8FF35] bg-[#0C0E12] text-white',
     selectedIconClass:
-      'bg-[#B8FF35] text-[#090D0A] border-[#B8FF35]',
+      'bg-[#B8FF35] text-[#0C0E12] border-[#B8FF35]',
     selectedLabelClass: 'text-white',
     checkBadgeClass:
-      'bg-[#B8FF35] text-[#090D0A]',
+      'bg-[#B8FF35] text-[#0C0E12]',
   },
   govt_holiday: {
     id: 'govt_holiday',
@@ -200,14 +200,14 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'fridayDuty.govtHolidayDutyTitle',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#090D0A] text-[#B8FF35] border-[#263329]',
+      'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
     selectedCardClass:
       'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
     selectedIconClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border-[#67C500] dark:border-[#B8FF35]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
   },
   absent: {
     id: 'absent',
@@ -1174,7 +1174,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
             transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
             onClick={onClose}
             style={{ willChange: 'opacity' }}
-            className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+            className="fixed inset-0 bg-[#0C0E12]/68 overscroll-contain"
             aria-hidden="true"
           />
 
@@ -1771,7 +1771,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 onClick={() => handleToggleHasOt(false)}
                                 className={`btn-md rounded-control border active:scale-[0.98] transition-all ${
                                   !hasOt
-                                    ? 'border-[#090D0A] dark:border-[#B8FF35]/60 bg-[#090D0A] dark:bg-[#18221B] text-[#B8FF35]'
+                                    ? 'border-[#0C0E12] dark:border-[#B8FF35]/60 bg-[#0C0E12] dark:bg-[#1A1E27] text-[#B8FF35]'
                                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
@@ -2102,7 +2102,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <div className="space-y-2">
                                 <div className="rounded-card glossy-subcard px-3 py-2 flex items-center justify-between gap-3">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="h-8 w-8 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+                                    <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
                                       <Coffee className="w-4 h-4" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
@@ -2131,17 +2131,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       amount: formatCurrencyBDT(snackAmount, language),
                                     })}
                                     onClick={() => setSnackBill((prev) => !prev)}
-                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
                                       snackBill
-                                        ? 'bg-[#75E900] dark:bg-[#B8FF35]'
-                                        : 'bg-[var(--border-strong)]'
+                                        ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
+                                        : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
                                     }`}
                                   >
                                     <span
-                                      className={`inline-block h-4.5 w-4.5 transform rounded-full shadow-sm transition-transform duration-200 ${
+                                      className={`pointer-events-none inline-block h-[18px] w-[18px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] transition-transform duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                                         snackBill
-                                          ? 'translate-x-5.5 bg-white dark:bg-[#090D0A]'
-                                          : 'translate-x-1 bg-white'
+                                          ? '[transform:translate3d(22px,0,0)] bg-white dark:bg-[#0C0E12]'
+                                          : '[transform:translate3d(2px,0,0)] bg-gradient-to-b from-white to-[#EDF0F5]'
                                       }`}
                                     />
                                   </button>
@@ -2149,7 +2149,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                                 <div className="rounded-card glossy-subcard px-3 py-2 flex items-center justify-between gap-3">
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="h-8 w-8 rounded-chip bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
+                                    <span className="app-icon-gloss h-8 w-8 rounded-chip bg-gradient-to-b from-[#FF9D42] to-[#F27912] text-[#0C0E12] flex items-center justify-center shrink-0">
                                       <Moon className="w-4 h-4" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
@@ -2178,17 +2178,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       amount: formatCurrencyBDT(nightAmount, language),
                                     })}
                                     onClick={() => setNightBill((prev) => !prev)}
-                                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
                                       nightBill
-                                        ? 'bg-[#75E900] dark:bg-[#B8FF35]'
-                                        : 'bg-[var(--border-strong)]'
+                                        ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
+                                        : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
                                     }`}
                                   >
                                     <span
-                                      className={`inline-block h-4.5 w-4.5 transform rounded-full shadow-sm transition-transform duration-200 ${
+                                      className={`pointer-events-none inline-block h-[18px] w-[18px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] transition-transform duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                                         nightBill
-                                          ? 'translate-x-5.5 bg-white dark:bg-[#090D0A]'
-                                          : 'translate-x-1 bg-white'
+                                          ? '[transform:translate3d(22px,0,0)] bg-white dark:bg-[#0C0E12]'
+                                          : '[transform:translate3d(2px,0,0)] bg-gradient-to-b from-white to-[#EDF0F5]'
                                       }`}
                                     />
                                   </button>

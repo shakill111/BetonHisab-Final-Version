@@ -523,7 +523,7 @@ export const CalculatorPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <Calculator className="h-5 w-5" />
@@ -567,7 +567,7 @@ export const CalculatorPage: React.FC = () => {
               onClick={() => handleSelectMode(item)}
               className={`relative min-h-[var(--btn-h-md)] rounded-control px-3 py-2 text-[length:var(--btn-text-md)] font-bold transition-colors flex items-center justify-center gap-2 ${
                 active
-                  ? 'text-[#B8FF35] dark:text-[#090D0A]'
+                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -575,7 +575,7 @@ export const CalculatorPage: React.FC = () => {
                 <motion.span
                   layoutId="calculator-mode-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
+                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
               )}
@@ -606,7 +606,7 @@ export const CalculatorPage: React.FC = () => {
                 className={
                   isDraftWageScheduleId(scheduleId)
                     ? 'shrink-0 rounded-control border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 tabular-nums'
-                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#090D0A] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-bold text-[#B8FF35] tabular-nums'
+                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#0C0E12] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-bold text-[#B8FF35] tabular-nums'
                 }
               >
                 {isDraftWageScheduleId(scheduleId)
@@ -875,7 +875,7 @@ export const CalculatorPage: React.FC = () => {
                     <span
                       className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
-                          ? 'bg-[#090D0A] text-[#B8FF35]'
+                          ? 'bg-[#0C0E12] text-[#B8FF35]'
                           : 'bg-[var(--bg-surface)] text-accent-neon'
                       }`}
                     >
@@ -900,7 +900,7 @@ export const CalculatorPage: React.FC = () => {
                   <span
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       dailySnackBill
-                        ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]'
+                        ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
                         : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
@@ -923,7 +923,7 @@ export const CalculatorPage: React.FC = () => {
                     <span
                       className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
-                          ? 'bg-[#FF8A24] text-[#090D0A]'
+                          ? 'bg-[#FF8A24] text-[#0C0E12]'
                           : 'bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754]'
                       }`}
                     >
@@ -948,7 +948,7 @@ export const CalculatorPage: React.FC = () => {
                   <span
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
                       dailyNightBill
-                        ? 'bg-[#FF8A24] text-[#090D0A] border border-[#E37412]'
+                        ? 'bg-[#FF8A24] text-[#0C0E12] border border-[#E37412]'
                         : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
@@ -1149,7 +1149,7 @@ export const CalculatorPage: React.FC = () => {
                   <span
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
                       includeFestivalBonus
-                        ? 'bg-[#FF8A24] text-[#090D0A]'
+                        ? 'bg-[#FF8A24] text-[#0C0E12]'
                         : 'border border-[var(--border-strong)] bg-transparent'
                     }`}
                     aria-hidden="true"
@@ -1356,7 +1356,7 @@ export const CalculatorPage: React.FC = () => {
         className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+          <span className="h-9 w-9 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
           <span className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] truncate">

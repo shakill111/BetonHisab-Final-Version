@@ -419,7 +419,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
       <header className="px-1">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <FolderLock className="h-5 w-5" />
@@ -465,7 +465,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               onClick={() => setActiveTab(key)}
               className={`relative min-h-[44px] rounded-control px-2.5 py-2 text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#B8FF35] dark:text-[#090D0A]'
+                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -473,7 +473,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 <motion.span
                   layoutId="worker-tools-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35]"
+                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35]"
                   aria-hidden="true"
                 />
               )}
@@ -810,7 +810,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               onClick={() => setVaultFilter('all')}
               className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold border transition-colors ${
                 vaultFilter === 'all'
-                  ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                  ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                   : 'glossy-subcard text-[var(--text-secondary)]'
               }`}
             >
@@ -823,7 +823,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 onClick={() => setVaultFilter(key)}
                 className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold border transition-colors whitespace-nowrap ${
                   vaultFilter === key
-                    ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                    ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                     : 'glossy-subcard text-[var(--text-secondary)]'
                 }`}
               >
@@ -859,7 +859,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                   onClick={() => setPreviewDoc(doc)}
                   className="rounded-card glossy-card overflow-hidden text-left hover:border-[#75E900]/60 transition-colors"
                 >
-                  <div className="aspect-[4/3] w-full bg-[#090D0A] overflow-hidden">
+                  <div className="aspect-[4/3] w-full bg-[#0C0E12] overflow-hidden">
                     <img
                       src={doc.dataUrl}
                       alt={doc.title}
@@ -887,7 +887,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           <div className="rounded-card glossy-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <Award className="h-5 w-5" />
                 </span>
                 <div>
@@ -977,7 +977,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           <div className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <CalendarClock className="h-5 w-5" />
                 </span>
                 <div>
@@ -1389,7 +1389,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
       >
         {previewDoc && (
           <div className="space-y-3.5">
-            <div className="rounded-card overflow-hidden border border-[var(--border-subtle)] bg-[#090D0A]">
+            <div className="rounded-card overflow-hidden border border-[var(--border-subtle)] bg-[#0C0E12]">
               <img
                 src={previewDoc.dataUrl}
                 alt={previewDoc.title}

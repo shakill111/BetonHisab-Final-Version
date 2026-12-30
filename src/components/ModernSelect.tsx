@@ -375,7 +375,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                   ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_1px_4px_rgba(225,29,56,0.35)]'
                   : selectedOption?.accent
                     ? selectedOption.accent.checkClass
-                    : 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
+                    : 'bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
               }`}
               aria-hidden="true"
             >
@@ -424,7 +424,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 className={
                   isAdmin
                     ? 'rounded-card border border-black/10 bg-white/88 backdrop-blur-xl text-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_50px_-14px_rgba(10,12,18,0.22)] dark:border-white/14 dark:bg-[#12151C]/86 dark:text-[#F4F6FA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-14px_rgba(0,0,0,0.85)] overflow-hidden'
-                    : 'rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-md overflow-hidden'
+                    : 'rounded-card border border-[var(--border-strong)] bg-white/92 backdrop-blur-xl text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_48px_-14px_rgba(10,12,18,0.2)] dark:bg-[#12151B]/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_56px_-14px_rgba(0,0,0,0.84)] overflow-hidden'
                 }
               >
                 {searchable && (
@@ -551,7 +551,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                   ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
                                   : `border ${accent.idleRowClass} text-[var(--text-primary)]`
                                 : isSelected
-                                  ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#090D0A] dark:border-[#B8FF35]'
+                                  ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] border border-[#0C0E12] dark:border-[#B8FF35]'
                                   : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
                           }`}
                         >
@@ -577,7 +577,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                   className={`rounded-badge px-1.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums ${
                                     accent
                                       ? accent.badgeClass
-                                      : 'bg-[#090D0A] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'
+                                      : 'bg-[#0C0E12] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'
                                   }`}
                                 >
                                   {opt.badge}
@@ -592,7 +592,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                       ? 'text-white/75'
                                       : 'text-[#647082] dark:text-[#A9B2C1]'
                                     : !accent && isSelected
-                                      ? 'text-[#B8FF35]/80 dark:text-[#090D0A]/75'
+                                      ? 'text-[#B8FF35]/80 dark:text-[#0C0E12]/75'
                                       : 'text-[var(--text-muted)]'
                                 }`}
                               >
@@ -608,7 +608,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                   ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_2px_6px_rgba(225,29,56,0.4)]'
                                   : accent
                                     ? accent.checkClass
-                                    : 'bg-[#B8FF35] text-[#090D0A] dark:bg-[#090D0A] dark:text-[#B8FF35]'
+                                    : 'bg-[#B8FF35] text-[#0C0E12] dark:bg-[#0C0E12] dark:text-[#B8FF35]'
                               }`}
                               aria-hidden="true"
                             >

@@ -48,7 +48,7 @@ export const PWAInstallButton: React.FC = () => {
         {showIOSGuide && (
           <div
             onClick={() => setShowIOSGuide(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#090D0A]/68 overscroll-contain p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0C0E12]/68 overscroll-contain p-4"
             role="dialog"
             aria-modal="true"
             aria-label={t('common.installIosTitle')}

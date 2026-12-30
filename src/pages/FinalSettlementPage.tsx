@@ -1170,7 +1170,7 @@ export const FinalSettlementPage: React.FC = () => {
       <header className="flex flex-col gap-2 px-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <Scale className="h-5 w-5" />
@@ -1248,7 +1248,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span
                   className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-bold tabular-nums transition-all ${
                     isCurrent
-                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] border border-[#090D0A] dark:border-[#B8FF35]'
+                      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] border border-[#0C0E12] dark:border-[#B8FF35]'
                       : isPast
                         ? 'bg-[var(--bg-surface)] text-accent-neon border border-[#75E900]/55'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)] border border-[var(--border-subtle)] group-hover:border-[#75E900]/45'
@@ -1298,7 +1298,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                       activeStep === 1
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                        ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                         : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
                     }`}
                     aria-hidden="true"
@@ -1489,7 +1489,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                     activeStep === 2
-                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                       : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
                   }`}
                   aria-hidden="true"
@@ -1528,7 +1528,7 @@ export const FinalSettlementPage: React.FC = () => {
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        selected ? 'text-[#090D0A]' : 'text-accent-neon'
+                        selected ? 'text-[#0C0E12]' : 'text-accent-neon'
                       }`}
                       aria-hidden="true"
                     />
@@ -1538,7 +1538,7 @@ export const FinalSettlementPage: React.FC = () => {
                       </p>
                       <p
                         className={`mt-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight ${
-                          selected ? 'text-[#090D0A]/75' : 'text-[var(--text-muted)]'
+                          selected ? 'text-[#0C0E12]/75' : 'text-[var(--text-muted)]'
                         }`}
                       >
                         {t(`settlement.reasonLaw.${key}`)}
@@ -1903,7 +1903,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                     activeStep === 3
-                      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                       : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
                   }`}
                   aria-hidden="true"
@@ -2397,7 +2397,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                       activeStep === 4
-                        ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+                        ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                         : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
                     }`}
                     aria-hidden="true"
@@ -2683,7 +2683,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-control bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
+                      className="rounded-control bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
                     >
                       {t('settlement.legacyDivisorSwitch18Btn')}
                     </button>
@@ -2743,7 +2743,7 @@ export const FinalSettlementPage: React.FC = () => {
                           policyDefaultCap
                         );
                       }}
-                      className="rounded-control bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
+                      className="rounded-control bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
                     >
                       {t('settlement.legacyCapSwitchBtn', {
                         policyCap: formatNumberLocalized(policyDefaultCap, language),
@@ -3411,7 +3411,7 @@ export const FinalSettlementPage: React.FC = () => {
                 }}
                 className={`btn-md relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 whitespace-nowrap shrink-0 transition-all ${
                   calcPhase === 'calculating'
-                    ? 'bg-[#090D0A] text-white border border-[#B8FF35]/50 cursor-wait'
+                    ? 'bg-[#0C0E12] text-white border border-[#B8FF35]/50 cursor-wait'
                     : isResultReadyAndFresh
                       ? 'liquid-neon-btn ring-1 ring-[#67C500]/50 dark:ring-[#B8FF35]/50'
                       : 'liquid-neon-btn'
@@ -3466,7 +3466,7 @@ export const FinalSettlementPage: React.FC = () => {
 
           {/* Mobile Step 4 -> Final Result Connector */}
           <div className="flex lg:hidden justify-center py-0.5 print:hidden" aria-hidden="true">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#75E900]/45 bg-[#090D0A] text-[#B8FF35] shadow-xs">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#75E900]/45 bg-[#0C0E12] text-[#B8FF35] shadow-xs">
               <ArrowDown className="w-3.5 h-3.5" />
             </span>
           </div>
@@ -3625,7 +3625,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* 30-Working-Day Legal Payment Deadline & Helpline Safeguard */}
           <section className="rounded-card glossy-card p-5 space-y-3 print:hidden">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                 <FileCheck2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">

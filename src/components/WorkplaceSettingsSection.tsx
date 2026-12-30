@@ -428,7 +428,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -511,7 +511,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'শিফট ও বিরতি' : 'Shift & Break'}
             </span>
             <span
-              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(10,12,18,0.12)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.shiftProvenance
               )}`}
             >
@@ -537,7 +537,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               {bn ? 'নাস্তা / নাইট বিল' : 'Snack / Night'}
             </span>
             <span
-              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.1)] ${provenanceBadgeClass(
+              className={`inline-flex items-center rounded-badge-sm border px-1.5 py-[2px] text-[9px] font-bold leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(10,12,18,0.12)] ${provenanceBadgeClass(
                 activeWorkplaceSettings.snackBillProvenance
               )}`}
             >
@@ -649,7 +649,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 <span
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     effectiveFrom === nextMonthStart
-                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
                       : 'border-[var(--border-strong)] bg-transparent text-transparent'
                   }`}
                   aria-hidden="true"
@@ -674,7 +674,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 <span
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     effectiveFrom === currentMonthStart
-                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0B0D0E]'
+                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
                       : 'border-[var(--border-strong)] bg-transparent text-transparent'
                   }`}
                   aria-hidden="true"

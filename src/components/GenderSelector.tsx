@@ -152,7 +152,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition-colors ${
                   active
-                    ? 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] border-[#090D0A] dark:border-[#B8FF35]'
+                    ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] border-[#0C0E12] dark:border-[#B8FF35]'
                     : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -169,7 +169,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
 
             {active ? (
               <span
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
                 aria-hidden="true"
               >
                 <Check className="h-3 w-3 stroke-[3]" />

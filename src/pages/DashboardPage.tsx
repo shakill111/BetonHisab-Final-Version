@@ -544,7 +544,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-chip bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A] font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
+            className="h-11 w-11 rounded-chip bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
@@ -620,7 +620,7 @@ export const DashboardPage: React.FC = () => {
           className="rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5"
         >
           <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
-            <span className="h-9 w-9 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] flex items-center justify-center shrink-0">
               <UserCheck className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -662,14 +662,14 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 p-3.5 text-left hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.thisMonthOt')}
               </span>
-              <span className="h-7 w-7 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] flex items-center justify-center shrink-0">
+              <span className="app-icon-gloss h-7 w-7 rounded-chip bg-gradient-to-b from-[#9CF229] to-[#6EDB00] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#0C0E12] flex items-center justify-center shrink-0">
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -780,10 +780,10 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className={`h-full flex flex-col justify-between rounded-card p-3.5 text-left transition-colors ${
+          className={`app-kpi-card h-full flex flex-col justify-between rounded-card p-3.5 text-left ${
             payroll.absentDays > 0
-              ? 'border border-[#E5484D]/45 bg-[var(--bg-surface)] hover:border-[#E5484D]'
-              : 'glossy-card hover:border-[var(--border-strong)]'
+              ? 'border border-[#E5484D]/45 hover:border-[#E5484D]'
+              : 'border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
           }`}
         >
           <div className="w-full min-w-0">
@@ -792,10 +792,10 @@ export const DashboardPage: React.FC = () => {
                 {t('dashboard.attendanceCard')}
               </span>
               <span
-                className={`h-7 w-7 rounded-chip flex items-center justify-center shrink-0 ${
+                className={`app-icon-gloss h-7 w-7 rounded-chip flex items-center justify-center shrink-0 ${
                   payroll.absentDays > 0
-                    ? 'bg-[#E5484D] text-white'
-                    : 'bg-[#16A34A] text-white'
+                    ? 'bg-gradient-to-b from-[#FF6166] to-[#DC2626] text-white'
+                    : 'bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white'
                 }`}
               >
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -868,7 +868,7 @@ export const DashboardPage: React.FC = () => {
                       {item.isToday && (
                         <span
                           aria-hidden="true"
-                          className="absolute -bottom-[5px] h-[3px] w-[3px] rounded-full bg-[#090D0A] dark:bg-[#B8FF35]"
+                          className="absolute -bottom-[5px] h-[3px] w-[3px] rounded-full bg-[#0C0E12] dark:bg-[#B8FF35]"
                         />
                       )}
                     </span>
@@ -915,9 +915,9 @@ export const DashboardPage: React.FC = () => {
                   <div
                     data-testid="attendance-bonus-banner"
                     data-banner-state="eligible"
-                    className="rounded-chip bg-[#15803D] text-white dark:bg-[#B8FF35] dark:text-[#090D0A] px-2 py-1.5 flex items-center gap-1.5"
+                    className="rounded-chip bg-[#15803D] text-white dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2 py-1.5 flex items-center gap-1.5"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-white dark:text-[#090D0A]" aria-hidden="true" />
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-white dark:text-[#0C0E12]" aria-hidden="true" />
                     <div className="min-w-0 leading-tight">
                       <p className="text-[9.5px] sm:text-[10.5px] font-bold">
                         {t('dashboard.bonusWillGetTitle')}
@@ -937,16 +937,16 @@ export const DashboardPage: React.FC = () => {
                 <div
                   data-testid="attendance-bonus-banner"
                   data-banner-state="in_progress"
-                  className="rounded-chip bg-[#F59E0B] text-[#090D0A] px-2 py-1.5 flex items-center gap-1.5"
+                  className="rounded-chip bg-[#F59E0B] text-[#0C0E12] px-2 py-1.5 flex items-center gap-1.5"
                 >
-                  <Timer className="w-3.5 h-3.5 shrink-0 text-[#090D0A]" aria-hidden="true" />
+                  <Timer className="w-3.5 h-3.5 shrink-0 text-[#0C0E12]" aria-hidden="true" />
                   <div className="min-w-0 leading-tight">
                     <p className="text-[9.5px] sm:text-[10.5px] font-bold">
                       {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressTitle')
                         : t('dashboard.zeroAbsentContinuous')}
                     </p>
-                    <p className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#090D0A]/85 tabular-nums">
+                    <p className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#0C0E12]/85 tabular-nums">
                       {effectiveAttendanceBonusConfigured > 0
                         ? t('dashboard.bonusProgressDesc', {
                             present: formatNumberLocalized(presentDays, language),
@@ -969,7 +969,7 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
-          className="h-full flex flex-col justify-between rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[#FF8A24]"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[#FF8A24]/35 p-3.5 text-left hover:border-[#FF8A24]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -980,7 +980,7 @@ export const DashboardPage: React.FC = () => {
                     ? t('dashboard.lockedSlipCard')
                     : t('dashboard.estSalaryCard')}
               </span>
-              <span className="h-7 w-7 rounded-chip bg-[#FF8A24] text-[#090D0A] flex items-center justify-center shrink-0">
+              <span className="app-icon-gloss h-7 w-7 rounded-chip bg-gradient-to-b from-[#FFA44E] to-[#EE6F0E] text-[#0C0E12] flex items-center justify-center shrink-0">
                 <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </div>
@@ -1092,14 +1092,14 @@ export const DashboardPage: React.FC = () => {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
-          className="h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-3.5 text-left transition-colors hover:border-[var(--border-strong)]"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3 sm:p-3.5 text-left hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] sm:text-xs font-medium text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.lifetimeOt')}
               </span>
-              <span className="h-7 w-7 rounded-chip ot-fire-badge text-white flex items-center justify-center shrink-0">
+              <span className="app-icon-gloss h-7 w-7 rounded-chip ot-fire-badge text-white flex items-center justify-center shrink-0">
                 <Flame
                   className="w-3.5 h-3.5"
                   aria-hidden="true"
@@ -1243,7 +1243,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openDailyLog({ date: today, step: 2, hasOt: true })}
-            className="btn-lg rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface)] border border-[#28312A] dark:border-[#B8FF35]/35 px-3.5 py-2.5 text-white hover:border-[#B8FF35] active:scale-[0.985] transition-all flex items-center justify-center gap-2 shadow-sm"
+            className="btn-lg app-btn-dark px-3.5 py-2.5 flex items-center justify-center gap-2"
           >
             <Plus className="text-[#B8FF35] shrink-0" aria-hidden="true" />
             <span className="truncate">{t('dashboard.addOvertime')}</span>
@@ -1253,10 +1253,10 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+              <span className="app-icon-gloss h-9 w-9 rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0 border border-white/10">
                 <Calculator className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1268,10 +1268,10 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[var(--btn-h-lg)] rounded-control glossy-card px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50 active:scale-[0.985] transition-all"
+            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[#75E900]/50"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <span className="h-9 w-9 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+              <span className="app-icon-gloss h-9 w-9 rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0 border border-white/10">
                 <Scale className="w-[18px] h-[18px]" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="text-[13px] sm:text-[13.5px] font-bold leading-[1.25] text-[var(--text-primary)] line-clamp-2 break-words">
@@ -1289,11 +1289,11 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-card glossy-card p-4 text-left hover:border-[#75E900]/50 active:scale-[0.99] transition-all space-y-2.5"
+            className="w-full rounded-card app-kpi-card app-press p-4 text-left hover:border-[#75E900]/50 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">
-                <span className="h-7 w-7 rounded-chip bg-[#090D0A] text-[#B8FF35] flex items-center justify-center shrink-0">
+                <span className="app-icon-gloss h-7 w-7 rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0 border border-white/10">
                   <CalendarHeart className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="truncate">{t('holidayComp.progressTitle')}</span>

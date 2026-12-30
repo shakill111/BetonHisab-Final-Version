@@ -67,7 +67,7 @@ function getFoodGrainBadgeKey(status: FestivalFoodGrainStatus): string {
 }
 
 function getStatusBadgeClass(isConfirmed: boolean): string {
-  return `${isConfirmed ? APP_BADGE_TONES.success : APP_BADGE_TONES.caution} shadow-[0_1px_2px_rgba(9,13,10,0.12)] leading-[1.2]`;
+  return `${isConfirmed ? APP_BADGE_TONES.success : APP_BADGE_TONES.caution} shadow-[0_1px_2px_rgba(10,12,18,0.14)] leading-[1.2]`;
 }
 
 export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps> = ({
@@ -509,7 +509,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                     onClick={() => setFestivalDate(d)}
                     className={`btn-xs px-2.5 rounded-control tabular-nums border transition-all ${
                       festivalDate === d
-                        ? 'bg-[#090D0A] text-[#B8FF35] border-[#B8FF35]/60'
+                        ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/60'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                     }`}
                   >

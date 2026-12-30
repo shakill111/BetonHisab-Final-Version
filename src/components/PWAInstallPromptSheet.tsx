@@ -87,7 +87,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             transition={{ duration: 0.13 }}
             onClick={handleDismiss}
             style={{ willChange: 'opacity' }}
-            className="fixed inset-0 bg-[#090D0A]/60 pointer-events-auto overscroll-contain"
+            className="fixed inset-0 bg-[#0C0E12]/60 pointer-events-auto overscroll-contain"
             aria-hidden="true"
           />
 
@@ -165,7 +165,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="btn-md w-full rounded-control bg-[#090D0A] dark:bg-[var(--bg-surface-2)] border border-[#28312A] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                  className="btn-md w-full rounded-control bg-[#0C0E12] dark:bg-[var(--bg-surface-2)] border border-[#272C37] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] active:scale-[0.98] transition-all"
                 >
                   {t('common.close')}
                 </button>

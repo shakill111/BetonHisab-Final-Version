@@ -54,23 +54,23 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
       Icon: CalendarHeart,
       badgeClass: isRead
         ? 'bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FF8A24]'
-        : 'bg-[#FF8A24] text-[#090D0A]',
+        : 'bg-[#FF8A24] text-[#0C0E12]',
     };
   }
   if (type === 'ot') {
     return {
       Icon: Clock,
       badgeClass: isRead
-        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
-        : 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A]',
+        ? 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
+        : 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
     };
   }
   if (type === 'salary') {
     return {
       Icon: CheckCircle2,
       badgeClass: isRead
-        ? 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
-        : 'bg-[#090D0A] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#090D0A]',
+        ? 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
+        : 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]',
     };
   }
   if (type === 'attendance') {
@@ -78,14 +78,14 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
       Icon: CalendarCheck,
       badgeClass: isRead
         ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
-        : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
+        : 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
     };
   }
   return {
     Icon: Bell,
     badgeClass: isRead
       ? 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
-      : 'bg-[#090D0A] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
+      : 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
   };
 }
 
@@ -100,7 +100,7 @@ function getSupportCategoryVisuals(
     return {
       Icon: Bug,
       badgeClass: isUnread
-        ? 'bg-[#FF8A24] text-[#090D0A]'
+        ? 'bg-[#FF8A24] text-[#0C0E12]'
         : 'bg-[#FF8A24]/14 text-[#A64700] dark:text-[#FF9E44]',
     };
   }
@@ -115,7 +115,7 @@ function getSupportCategoryVisuals(
   return {
     Icon: LifeBuoy,
     badgeClass: isUnread
-      ? 'bg-[#090D0A] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#090D0A]'
+      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
       : 'bg-[#75E900]/14 text-[#2E7D00] dark:text-[#B8FF35]',
   };
 }
@@ -262,7 +262,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {!hasAnyItem ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>

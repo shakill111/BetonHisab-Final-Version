@@ -10,7 +10,7 @@ export const NotFound404Page: React.FC = () => {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-card glossy-card p-8 text-center">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
           <FileWarning className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="text-xs font-bold text-accent-neon tabular-nums">

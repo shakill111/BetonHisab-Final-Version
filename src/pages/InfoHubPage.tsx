@@ -76,7 +76,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
       <header className="px-1">
         <div className="flex items-center gap-3">
           <span
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35] shadow-xs"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35] shadow-xs"
             aria-hidden="true"
           >
             <BookOpen className="h-5 w-5" />
@@ -146,7 +146,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               onClick={() => handleSelectTab(key)}
               className={`relative min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-[#B8FF35] dark:text-[#090D0A]'
+                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -154,7 +154,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
                 <motion.span
                   layoutId="info-hub-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#090D0A] dark:bg-[#B8FF35] shadow-sm"
+                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35] shadow-sm"
                   aria-hidden="true"
                 />
               )}

@@ -21,7 +21,7 @@ export const MaintenanceScreen: React.FC<{
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-card glossy-card p-6 sm:p-8 text-center space-y-4">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
           <Wrench className="h-7 w-7" aria-hidden="true" />
         </div>
 
@@ -67,7 +67,7 @@ export const FeaturePausedCard: React.FC<{
   const isBn = language === 'bn';
   return (
     <div className="rounded-card glossy-card p-6 sm:p-8 text-center space-y-4 my-4">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#FF8A24] text-[#090D0A]">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#FF8A24] text-[#0C0E12]">
         <PauseCircle className="h-6 w-6" aria-hidden="true" />
       </div>
       <div className="space-y-1.5">

@@ -36,7 +36,7 @@ interface HeroFeatureItem {
   /** Solid darkened bottom bevel for sculpted 3D icon keycap extrusion (zero borders) */
   solidDepth: string;
   solidInk: string;
-  /** Crisp high-contrast foreground color when rendered on dark #090D0A / #141A16 surfaces */
+  /** Crisp high-contrast foreground color when rendered on dark #0C0E12 / #151820 surfaces */
   onDarkAccent: string;
 }
 
@@ -78,7 +78,7 @@ const FeatureLiveScene: React.FC<{
         <div className="space-y-3">
           <div className="flex items-end justify-between gap-2 pb-1.5">
             <div>
-              <p className="text-[11px] font-medium text-[#95A498]">
+              <p className="text-[11px] font-medium text-[#949EB0]">
                 {isBn ? 'সরকারি ওভারটাইম সূত্র · ধারা ১০৮' : 'Statutory OT Formula · Sec. 108'}
               </p>
               <p
@@ -97,8 +97,8 @@ const FeatureLiveScene: React.FC<{
           <div className="space-y-2">
             {bars.map((bar, i) => (
               <div key={bar.label} className="grid grid-cols-[92px_1fr_36px] items-center gap-2.5">
-                <span className="text-[11px] font-medium text-[#C7D0C8] truncate">{bar.label}</span>
-                <div className="h-2 rounded-full bg-[#1C251E] overflow-hidden">
+                <span className="text-[11px] font-medium text-[#CBD2DE] truncate">{bar.label}</span>
+                <div className="h-2 rounded-full bg-[#1D222B] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: bar.pct }}
@@ -107,7 +107,7 @@ const FeatureLiveScene: React.FC<{
                     style={{ backgroundColor: bar.color }}
                   />
                 </div>
-                <span className={`${numFont} tabular-nums text-[11px] font-semibold text-[#95A498] text-right`}>
+                <span className={`${numFont} tabular-nums text-[11px] font-semibold text-[#949EB0] text-right`}>
                   {n(Math.round(bar.pct * 100))}%
                 </span>
               </div>
@@ -139,16 +139,16 @@ const FeatureLiveScene: React.FC<{
       ];
       const cellStyle = (kind: string) => {
         if (kind === 'p') return 'bg-[#0369A1] text-white';
-        if (kind === 'ot') return 'bg-[#FF8A24] text-[#090D0A]';
+        if (kind === 'ot') return 'bg-[#FF8A24] text-[#0C0E12]';
         if (kind === 'lv') return 'bg-[#0F766E] text-white';
         if (kind === 'ab') return 'bg-[#C83237] text-white';
-        return 'bg-[#1A231C] text-[#9BA99E]';
+        return 'bg-[#1B1F28] text-[#98A2B4]';
       };
       return (
         <div className="space-y-2.5">
           <div className="grid grid-cols-7 gap-1 text-center">
             {dayNames.map((dn, idx) => (
-              <span key={idx} className="text-[10.5px] font-semibold text-[#8C9B8F]">
+              <span key={idx} className="text-[10.5px] font-semibold text-[#8892A4]">
                 {dn}
               </span>
             ))}
@@ -166,7 +166,7 @@ const FeatureLiveScene: React.FC<{
               </motion.div>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px] font-medium text-[#A2B0A5]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px] font-medium text-[#A2ACB9]">
             <div className="flex items-center gap-2.5 min-w-0">
               {[
                 { label: isBn ? 'উপস্থিত' : 'Present', color: '#0369A1' },
@@ -206,7 +206,7 @@ const FeatureLiveScene: React.FC<{
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-medium text-[#9BA99E]">
+              <p className="text-[11px] font-medium text-[#98A2B4]">
                 {isBn ? 'সাপ্তাহিক ওভারটাইম চিত্র' : 'Weekly Overtime Rhythm'}
               </p>
               <p className="text-[13.5px] font-bold text-white leading-snug mt-0.5">
@@ -215,7 +215,7 @@ const FeatureLiveScene: React.FC<{
             </div>
             <div className="flex items-center gap-2 text-[11px] font-bold text-[#FF8A24]">
               <span>{t('auth.heroPayOt')}</span>
-              <span aria-hidden="true" className="text-[#4F5D53]">·</span>
+              <span aria-hidden="true" className="text-[#495264]">·</span>
               <span>{t('auth.heroPayBills')}</span>
             </div>
           </div>
@@ -242,7 +242,7 @@ const FeatureLiveScene: React.FC<{
                   </motion.div>
                   <span
                     className={`text-[10.5px] font-semibold leading-none ${
-                      isFriday ? 'text-[#FF8A24]' : 'text-[#9BA99E]'
+                      isFriday ? 'text-[#FF8A24]' : 'text-[#98A2B4]'
                     }`}
                   >
                     {bar.day}
@@ -258,7 +258,7 @@ const FeatureLiveScene: React.FC<{
     case 'slip': {
       // Exact 100% component share proportions — zero fake Taka figures
       const rows = [
-        { label: t('auth.heroPayBasic'), pct: 56, color: '#090D0A' },
+        { label: t('auth.heroPayBasic'), pct: 56, color: '#0C0E12' },
         { label: t('auth.heroPayOt'), pct: 22, color: '#15803D' },
         { label: t('auth.heroPayBills'), pct: 10, color: '#0F766E' },
         { label: t('auth.heroPayBonus'), pct: 12, color: '#475569' },
@@ -268,7 +268,7 @@ const FeatureLiveScene: React.FC<{
           initial={reduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.34, ease: SETTLE_EASE }}
-          className="rounded-[10px] bg-white text-[#090D0A] overflow-hidden"
+          className="rounded-[10px] bg-white text-[#0C0E12] overflow-hidden"
         >
           {/* Solid Emerald Top Header Strip inside A4 Paper */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 bg-[#15803D] text-white">
@@ -284,7 +284,7 @@ const FeatureLiveScene: React.FC<{
               initial={reduced ? false : { opacity: 0, x: 6 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.28, delay: 0.08, ease: SETTLE_EASE }}
-              className="text-[9.5px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-[4px] bg-[#090D0A] text-white shrink-0 leading-none"
+              className="text-[9.5px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-[4px] bg-[#0C0E12] text-white shrink-0 leading-none"
             >
               {t('auth.heroSlipMetric')}
             </motion.span>
@@ -294,10 +294,10 @@ const FeatureLiveScene: React.FC<{
           <div className="px-3.5 py-2 space-y-1">
             {rows.map((row, i) => (
               <div key={row.label} className="grid grid-cols-[54px_1fr_34px] items-center gap-2">
-                <span className="text-[10.5px] font-semibold text-[#232C25] truncate leading-tight">
+                <span className="text-[10.5px] font-semibold text-[#252A35] truncate leading-tight">
                   {row.label}
                 </span>
-                <div className="h-1.5 rounded-full bg-[#E5ECE0] overflow-hidden">
+                <div className="h-1.5 rounded-full bg-[#E6E9EF] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: row.pct / 100 }}
@@ -310,7 +310,7 @@ const FeatureLiveScene: React.FC<{
                   initial={reduced ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.24, delay: 0.16 + i * 0.06 }}
-                  className={`${numFont} tabular-nums text-[10px] font-bold text-[#37433A] text-right leading-tight`}
+                  className={`${numFont} tabular-nums text-[10px] font-bold text-[#3E4756] text-right leading-tight`}
                 >
                   {n(row.pct)}%
                 </motion.span>
@@ -319,17 +319,17 @@ const FeatureLiveScene: React.FC<{
           </div>
 
           {/* Receipt Perforation & Animated Net Total Row */}
-          <div className="px-3.5 py-1.5 bg-[#EAF2E4] flex items-center justify-between gap-3">
-            <span className="text-[10.5px] font-bold text-[#090D0A] shrink-0">
+          <div className="px-3.5 py-1.5 bg-[#ECEFF4] flex items-center justify-between gap-3">
+            <span className="text-[10.5px] font-bold text-[#0C0E12] shrink-0">
               {isBn ? 'নিট প্রাপ্য বেতন' : 'Net Payable'}
             </span>
             <div className="flex items-center gap-2">
-              <div className="w-[74px] sm:w-[92px] h-1.5 rounded-full bg-[#DCE4D5] overflow-hidden">
+              <div className="w-[74px] sm:w-[92px] h-1.5 rounded-full bg-[#E2E6ED] overflow-hidden">
                 <motion.div
                   initial={reduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.46, delay: 0.34, ease: SETTLE_EASE }}
-                  className="h-full w-full origin-left rounded-full bg-[#090D0A]"
+                  className="h-full w-full origin-left rounded-full bg-[#0C0E12]"
                 />
               </div>
               <motion.span
@@ -385,8 +385,8 @@ const FeatureLiveScene: React.FC<{
                   {ring.value}
                 </motion.span>
               </div>
-              <p className="mt-1.5 text-[11.5px] font-semibold text-[#F4F7F4] leading-tight">{ring.label}</p>
-              <p className="text-[10px] text-[#8E9D92] leading-tight mt-0.5">{ring.sub}</p>
+              <p className="mt-1.5 text-[11.5px] font-semibold text-[#F4F6FA] leading-tight">{ring.label}</p>
+              <p className="text-[10px] text-[#8B95A7] leading-tight mt-0.5">{ring.sub}</p>
             </div>
           ))}
         </div>
@@ -404,7 +404,7 @@ const FeatureLiveScene: React.FC<{
       return (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-medium text-[#9BA99E]">
+            <span className="font-medium text-[#98A2B4]">
               {isBn ? 'তফসিল-খ (২০২৬ খসড়া মূল মজুরি)' : 'Schedule "Kha" (2026 Draft Basic)'}
             </span>
             <span className="font-bold text-[#F5B82E]">{t('auth.heroGradesMetric')}</span>
@@ -412,8 +412,8 @@ const FeatureLiveScene: React.FC<{
           <div className="space-y-2">
             {tiers.map((tier, i) => (
               <div key={tier.code} className="grid grid-cols-[54px_1fr_56px] items-center gap-2.5">
-                <span className="text-[11px] font-semibold text-[#E5ECE6]">{tier.code}</span>
-                <div className="h-2.5 rounded-full bg-[#1C251E] overflow-hidden">
+                <span className="text-[11px] font-semibold text-[#E6EAF2]">{tier.code}</span>
+                <div className="h-2.5 rounded-full bg-[#1D222B] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: tier.pct }}
@@ -442,7 +442,7 @@ const FeatureLiveScene: React.FC<{
       return (
         <div className="space-y-3.5">
           <div>
-            <p className="text-[11px] font-medium text-[#9BA99E]">
+            <p className="text-[11px] font-medium text-[#98A2B4]">
               {isBn ? 'চাকরি অবসানে প্রাপ্য পাওনা কাঠামো' : 'Exit Settlement Component Stack'}
             </p>
             <p className="mt-0.5 text-[15px] font-bold text-white leading-snug">
@@ -489,7 +489,7 @@ const FeatureLiveScene: React.FC<{
               initial={reduced ? false : { opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: i * 0.035, ease: SETTLE_EASE }}
-              className="rounded-[10px] bg-[#161E18] px-3 py-1.5 flex flex-col justify-between"
+              className="rounded-[10px] bg-[#171B24] px-3 py-1.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-1">
                 <span className={`${numFont} tabular-nums text-[14px] font-bold text-white leading-none`}>
@@ -500,7 +500,7 @@ const FeatureLiveScene: React.FC<{
                 </span>
               </div>
               <p className="mt-1 text-[10.5px] font-semibold text-white truncate leading-tight">{line.title}</p>
-              <p className="text-[9.5px] text-[#95A498] truncate leading-tight">{line.sub}</p>
+              <p className="text-[9.5px] text-[#949EB0] truncate leading-tight">{line.sub}</p>
             </motion.div>
           ))}
         </div>
@@ -524,7 +524,7 @@ export const AuthHeroPanel: React.FC = () => {
         desc: t('auth.heroLedgerDesc'),
         solid: '#B8FF35',
         solidDepth: '#669900',
-        solidInk: '#090D0A',
+        solidInk: '#0C0E12',
         onDarkAccent: '#B8FF35',
       },
       {
@@ -546,7 +546,7 @@ export const AuthHeroPanel: React.FC = () => {
         desc: t('auth.heroOtDesc'),
         solid: '#FF8A24',
         solidDepth: '#B35306',
-        solidInk: '#090D0A',
+        solidInk: '#0C0E12',
         onDarkAccent: '#FF8A24',
       },
       {
@@ -579,7 +579,7 @@ export const AuthHeroPanel: React.FC = () => {
         desc: t('auth.heroGradesDesc'),
         solid: '#F5B82E',
         solidDepth: '#A87405',
-        solidInk: '#090D0A',
+        solidInk: '#0C0E12',
         onDarkAccent: '#F5B82E',
       },
       {
@@ -990,7 +990,7 @@ export const AuthHeroPanel: React.FC = () => {
           {t('auth.welcomeTitle')}
         </h1>
         <p
-          className={`mt-2 text-[#AEBAB0] max-w-[44ch] ${
+          className={`mt-2 text-[#ABB4C4] max-w-[44ch] ${
             isBn
               ? 'text-[13.5px] sm:text-[14px] font-normal leading-[1.65]'
               : 'text-[13px] sm:text-[13.5px] font-normal leading-[1.58]'
@@ -1019,10 +1019,10 @@ export const AuthHeroPanel: React.FC = () => {
             isFocusedRef.current = false;
           }}
           style={{ touchAction: 'pan-y' }}
-          className="relative rounded-[14px] bg-[#090D0A] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
+          className="relative rounded-[14px] bg-[#0C0E12] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
         >
           {/* Solid Header Bar inside Preview Stage */}
-          <div className="flex items-center justify-between gap-3 px-4 h-[48px] bg-[#151D17]">
+          <div className="flex items-center justify-between gap-3 px-4 h-[48px] bg-[#161A22]">
             <span className="inline-flex items-center gap-2.5 min-w-0">
               <motion.span
                 key={`icon-${active.key}`}
@@ -1051,7 +1051,7 @@ export const AuthHeroPanel: React.FC = () => {
                 {active.title}
               </motion.span>
             </span>
-            <span className="px-2 py-0.5 rounded-[5px] bg-[#1F2922] font-mono tabular-nums text-[10.5px] font-semibold text-[#C7D0C8] shrink-0">
+            <span className="px-2 py-0.5 rounded-[5px] bg-[#212630] font-mono tabular-nums text-[10.5px] font-semibold text-[#CBD2DE] shrink-0">
               {counterText}
             </span>
           </div>
@@ -1082,13 +1082,13 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
 
           {/* Clean Footer Description Row with Solid Left Key Bar */}
-          <div className="px-4 h-[38px] bg-[#151D17] flex items-center gap-2.5 overflow-hidden">
+          <div className="px-4 h-[38px] bg-[#161A22] flex items-center gap-2.5 overflow-hidden">
             <span
               className="h-3.5 w-[3px] rounded-full shrink-0 transition-colors duration-150"
               style={{ backgroundColor: active.solid }}
               aria-hidden="true"
             />
-            <p className="text-[11.5px] text-[#C7D0C8] font-medium leading-snug truncate flex-1 min-w-0">
+            <p className="text-[11.5px] text-[#CBD2DE] font-medium leading-snug truncate flex-1 min-w-0">
               {active.desc}
             </p>
           </div>
@@ -1186,7 +1186,7 @@ export const AuthHeroPanel: React.FC = () => {
               {fact.value}
             </p>
             <p
-              className={`mt-1 text-[11px] font-medium text-[#98A69B] leading-snug truncate ${
+              className={`mt-1 text-[11px] font-medium text-[#96A0B2] leading-snug truncate ${
                 isBn ? 'tracking-normal' : 'tracking-[0.01em]'
               }`}
             >

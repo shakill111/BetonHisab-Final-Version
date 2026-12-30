@@ -136,7 +136,7 @@ const FilledCheckBadge: React.FC<{ positionClass?: string }> = ({
   positionClass = 'top-1/2 -translate-y-1/2 right-2.5',
 }) => (
   <span
-    className={`pointer-events-none absolute ${positionClass} flex h-4 w-4 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]`}
+    className={`pointer-events-none absolute ${positionClass} flex h-4 w-4 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]`}
     aria-hidden="true"
   >
     <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -1710,7 +1710,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <UserRound className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1860,7 +1860,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -2145,7 +2145,7 @@ export const ProfilePage: React.FC = () => {
                 className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                     <TrendingUp className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
@@ -2161,7 +2161,7 @@ export const ProfilePage: React.FC = () => {
                 className="btn-md w-full rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                     <Scale className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="text-xs sm:text-[13px] font-bold text-[var(--text-primary)] truncate">
@@ -2188,7 +2188,7 @@ export const ProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#090D0A] text-[#B8FF35]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -3468,7 +3468,7 @@ export const ProfilePage: React.FC = () => {
                   >
                     {isNextSelected ? (
                       <span
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
+                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
                         aria-hidden="true"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
@@ -3488,10 +3488,10 @@ export const ProfilePage: React.FC = () => {
                         </span>
                         {recommendNextMonth && (
                           <span
-                            className={`inline-flex items-center gap-1 rounded-badge border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(9,13,10,0.12)] ${APP_BADGE_TONES.verified}`}
+                            className={`inline-flex items-center gap-1 rounded-badge border px-2 py-[3px] text-[10px] font-bold tracking-[0.01em] leading-[1.2] shrink-0 shadow-[0_1px_2px_rgba(10,12,18,0.14)] ${APP_BADGE_TONES.verified}`}
                           >
                             <span
-                              className="h-1.5 w-1.5 rounded-full bg-[#39FF14] dark:bg-[#0B0D0E]"
+                              className="h-1.5 w-1.5 rounded-full bg-[#B8FF35] dark:bg-[#0C0E12]"
                               aria-hidden="true"
                             />
                             {language === 'bn' ? 'প্রস্তাবিত' : 'Recommended'}
@@ -3527,7 +3527,7 @@ export const ProfilePage: React.FC = () => {
                   >
                     {isCurrentSelected ? (
                       <span
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#090D0A] border border-[#67C500] dark:border-[#9BE01C]"
+                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
                         aria-hidden="true"
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
@@ -4046,13 +4046,17 @@ export const ProfilePage: React.FC = () => {
                 role="switch"
                 aria-checked={item.checked}
                 onClick={() => item.onChange(!item.checked)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus:outline-none ${
-                  item.checked ? 'bg-[#75E900] dark:bg-[#B8FF35]' : 'bg-[var(--border-strong)]'
+                className={`relative inline-flex h-[26px] w-[46px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
+                  item.checked
+                    ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
+                    : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform ${
-                    item.checked ? 'translate-x-6 bg-white dark:bg-[#090D0A]' : 'translate-x-1 bg-white'
+                  className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] transition-transform duration-[110ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    item.checked
+                      ? '[transform:translate3d(22px,0,0)] bg-white dark:bg-[#0C0E12]'
+                      : '[transform:translate3d(2px,0,0)] bg-gradient-to-b from-white to-[#EDF0F5]'
                   }`}
                 />
               </button>

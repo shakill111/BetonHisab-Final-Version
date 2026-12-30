@@ -156,7 +156,7 @@ export const InfoHintButton: React.FC<InfoHintButtonProps> = ({
         }}
         className={`inline-flex h-[18px] w-[18px] items-center justify-center rounded-full align-middle shrink-0 transition-transform active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#75E900] dark:focus-visible:ring-[#B8FF35] ${
           open
-            ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
+            ? 'bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
             : 'text-accent-neon hover:bg-[#75E900]/15 dark:hover:bg-[#B8FF35]/15'
         }`}
       >

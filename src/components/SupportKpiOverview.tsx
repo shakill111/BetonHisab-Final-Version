@@ -117,7 +117,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
 
   if (variant === 'compact') {
     return (
-      <div className="rounded-card bg-[#090D0A] border border-[#B8FF35]/20 px-3.5 py-3 text-white shadow-sm">
+      <div className="rounded-card bg-[#0C0E12] border border-[#B8FF35]/20 px-3.5 py-3 text-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -310,7 +310,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
       className="space-y-3"
     >
       {/* Hero Resolution & Category Distribution Card */}
-      <div className="relative overflow-hidden rounded-card bg-[#090D0A] border border-[#B8FF35]/20 p-4 sm:p-5 text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-card bg-[#0C0E12] border border-[#B8FF35]/20 p-4 sm:p-5 text-white shadow-sm">
         <div className="relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
           {/* Left: Ring + Overview Text */}
           <div className="flex items-center gap-3.5 min-w-0 lg:flex-1">
@@ -430,23 +430,23 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
               type="button"
               aria-pressed={isActive}
               onClick={() => onSelectQuickFilter(item.key)}
-              className={`min-h-[96px] rounded-card p-3.5 text-left transition-all border flex flex-col justify-between gap-2 ${
+              className={`min-h-[96px] rounded-card p-3.5 text-left app-press border flex flex-col justify-between gap-2 ${
                 isActive
-                  ? 'bg-[#090D0A] border-[#B8FF35]/65 text-white shadow-sm dark:bg-[#141F16]'
-                  : 'glossy-card border-[var(--border-subtle)] hover:border-[#75E900]/45'
+                  ? 'glossy-hero border-[#B8FF35]/55 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_24px_-12px_rgba(0,0,0,0.45)]'
+                  : 'app-kpi-card border-[var(--border-subtle)] hover:border-[#75E900]/45'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={`text-[11.5px] font-bold truncate ${
-                    isActive ? 'text-white/80' : 'text-[var(--text-secondary)]'
+                    isActive ? 'text-white/85' : 'text-[var(--text-secondary)]'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-chip ${
-                    isActive ? 'bg-[#B8FF35] text-[#090D0A]' : item.iconBoxTone
+                  className={`app-icon-gloss flex h-7 w-7 shrink-0 items-center justify-center rounded-chip ${
+                    isActive ? 'bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]' : item.iconBoxTone
                   }`}
                   aria-hidden="true"
                 >

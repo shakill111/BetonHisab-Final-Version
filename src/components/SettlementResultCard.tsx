@@ -408,7 +408,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
       label: t('settlement.cardLifetimeOtPay'),
       value: formatCurrencyBDT(lifetimeStats.totalOtAndBillPay, language, 0),
       iconId: 'wallet',
-      accentHex: '#39FF14',
+      accentHex: '#B8FF35',
     },
   ];
 
@@ -508,7 +508,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         className={`print:hidden inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-control transition-colors active:scale-90 ${
           isHidden
             ? 'bg-[#FF8A24]/20 text-[#FFB36B] hover:bg-[#FF8A24]/30'
-            : 'text-white/45 hover:bg-white/10 hover:text-[#39FF14]'
+            : 'text-white/45 hover:bg-white/10 hover:text-[#B8FF35]'
         }`}
       >
         {isHidden ? (
@@ -722,7 +722,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         className="relative z-10"
       >
         {/* Main Settlement Card Canvas */}
-        <div className="relative overflow-hidden bg-[#0B0D0E] text-white">
+        <div className="relative overflow-hidden bg-[#0C0E12] text-white">
           {/* Large Sweeping BetonHisab Logo Watermark at z-10 */}
           <img
             src={BETONHISAB_ICON_SRC}
@@ -732,7 +732,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           />
           <div className="relative p-5 space-y-5">
             {/* 1. TOP SECTION: Dedicated Worker Profile Card */}
-            <div className="relative overflow-hidden rounded-card border border-[#2A382D] bg-[#101612] p-4">
+            <div className="relative overflow-hidden rounded-card border border-[#292E3A] bg-[#11141B] p-4">
               {/* Profile Card Top Row */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
                 <div className={`inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-[11px] font-bold shadow-[0_1px_2px_rgba(0,0,0,0.3)] ${APP_BADGE_ON_DARK_TONES.verified}`}>
@@ -747,7 +747,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
               {/* Profile Card Middle Row: Squircle Avatar + Bold Larger Name & Identity */}
               <div className="relative z-20 mt-3.5 flex items-center gap-3.5">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-[#B8FF35] bg-[#141A16] text-2xl font-black text-white shadow-inner">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-card border-2 border-[#B8FF35] bg-[#151820] text-2xl font-black text-white shadow-inner">
                   {profile.photo_url && !hiddenFields.name ? (
                     <img
                       src={profile.photo_url}
@@ -910,7 +910,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                         key={idx}
                         className={`flex items-center justify-between gap-3 px-3.5 ${
                           row.primary
-                            ? 'py-3 border-l-[3px] border-l-[#39FF14] bg-[#B8FF35]/[0.07]'
+                            ? 'py-3 border-l-[3px] border-l-[#B8FF35] bg-[#B8FF35]/[0.07]'
                             : 'py-2.5'
                         }`}
                       >
@@ -948,7 +948,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
 
             {/* 3. LOWER-FOCAL PANEL: Balanced Net Final Settlement Summary */}
             <div
-              className="relative z-20 rounded-card border border-[#2C3E30] bg-[#101612] p-4 space-y-3"
+              className="relative z-20 rounded-card border border-[#2B313D] bg-[#11141B] p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
@@ -966,7 +966,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 <p
                   data-field-value="netSettlement"
                   className={`text-3xl sm:text-[38px] font-black leading-none tracking-tight tabular-nums ${
-                    hiddenFields.netSettlement ? 'tracking-widest text-white/45' : 'text-[#39FF14]'
+                    hiddenFields.netSettlement ? 'tracking-widest text-white/45' : 'text-[#B8FF35]'
                   }`}
                 >
                   {maskCardValue(formattedNetAmount, hiddenFields.netSettlement)}
@@ -1111,7 +1111,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                     height={qrSvg.size + 2}
                     fill="#FFFFFF"
                   />
-                  <path d={qrSvg.pathData} fill="#090D0A" />
+                  <path d={qrSvg.pathData} fill="#0C0E12" />
                 </svg>
               </div>
               <span className="text-center text-[8.5px] font-bold text-white/75 leading-tight whitespace-nowrap">
@@ -1148,7 +1148,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
         historyId="settlement-share-card"
       >
         <div className="space-y-4">
-          <div className="rounded-card border border-[var(--border-subtle)] bg-[#0B0D0E] p-2.5 overflow-hidden">
+          <div className="rounded-card border border-[var(--border-subtle)] bg-[#0C0E12] p-2.5 overflow-hidden">
             {isGeneratingPreview && !sharePreviewUrl ? (
               <div className="py-16 flex flex-col items-center justify-center gap-3 text-center">
                 <div className="relative flex h-14 w-14 items-center justify-center">
@@ -1203,7 +1203,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCopySummary(hiddenFields)}
-                className="btn-sm rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                className="btn-sm app-btn-secondary px-3 py-2 flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.copySummaryBtn')}</span>
@@ -1215,7 +1215,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                   setIsShareSheetOpen(false);
                   window.setTimeout(() => onPrint(), 150);
                 }}
-                className="btn-sm rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-[var(--text-primary)] flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                className="btn-sm app-btn-secondary px-3 py-2 flex items-center justify-center gap-1.5"
               >
                 <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.printBtn')}</span>
@@ -1244,10 +1244,10 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
             position: 'relative',
             overflow: 'hidden',
             width: '1080px',
-            backgroundColor: '#0B0D0E',
+            backgroundColor: '#0C0E12',
             color: '#FFFFFF',
             borderRadius: '28px',
-            border: '1.5px solid #263329',
+            border: '1.5px solid #262B36',
             fontFamily: '"Plus Jakarta Sans", "Hind Siliguri", Arial, sans-serif',
             letterSpacing: '0.01em',
           }}
@@ -1279,7 +1279,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 position: 'relative',
                 overflow: 'hidden',
                 borderRadius: '26px',
-                border: '1.5px solid #2C3E30',
+                border: '1.5px solid #2B313D',
                 padding: '30px 34px',
                 backgroundColor: '#121914',
               }}
@@ -1361,7 +1361,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                     borderRadius: '22px',
                     overflow: 'hidden',
                     border: '2.5px solid #B8FF35',
-                    backgroundColor: '#141A16',
+                    backgroundColor: '#151820',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1675,7 +1675,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                         gap: '20px',
                         padding: row.primary ? '18px 22px' : '14px 22px',
                         backgroundColor: row.primary ? 'rgba(184, 255, 53, 0.07)' : 'transparent',
-                        borderLeft: row.primary ? '4px solid #39FF14' : '4px solid transparent',
+                        borderLeft: row.primary ? '4px solid #B8FF35' : '4px solid transparent',
                         borderBottom:
                           idx === breakdownRows.length - 1
                             ? 'none'
@@ -1728,8 +1728,8 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                 zIndex: 2,
                 marginTop: '28px',
                 borderRadius: '22px',
-                border: '1.5px solid #2C3E30',
-                backgroundColor: '#101612',
+                border: '1.5px solid #2B313D',
+                backgroundColor: '#11141B',
                 padding: '26px 30px',
               }}
             >
@@ -1783,7 +1783,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
                     fontWeight: 900,
                     lineHeight: 1.25,
                     paddingBottom: '4px',
-                    color: hiddenFields.netSettlement ? 'rgba(255, 255, 255, 0.45)' : '#39FF14',
+                    color: hiddenFields.netSettlement ? 'rgba(255, 255, 255, 0.45)' : '#B8FF35',
                     letterSpacing: hiddenFields.netSettlement ? '0.12em' : '-0.02em',
                   }}
                 >

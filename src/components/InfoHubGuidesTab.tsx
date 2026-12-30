@@ -53,7 +53,7 @@ export const InfoHubGuidesTab: React.FC = () => {
         className="rounded-card glossy-hero p-4 sm:p-5 flex items-center justify-between gap-3 group"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#090D0A]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-chip bg-[#B8FF35] text-[#0C0E12]">
             <Headphones className="h-5 w-5" />
           </span>
           <div className="min-w-0">

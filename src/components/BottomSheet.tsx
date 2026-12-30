@@ -93,7 +93,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             transition={{ duration: 0.13, ease: DESKTOP_SHEET_EASE }}
             onClick={onClose}
             style={{ willChange: 'opacity' }}
-            className="fixed inset-0 bg-[#090D0A]/68 overscroll-contain"
+            className="fixed inset-0 bg-[#0C0E12]/68 overscroll-contain"
             aria-hidden="true"
           />
 
