@@ -619,7 +619,7 @@ export const ReportsPage: React.FC = () => {
                     tickFormatter={(val: number) => formatCompactTaka(val, language)}
                   />
                   <Tooltip
-                    cursor={{ fill: isDark ? 'rgba(184, 255, 53, 0.08)' : 'rgba(117, 233, 0, 0.1)' }}
+                    cursor={{ fill: isDark ? 'rgba(184, 255, 53, 0.08)' : 'rgba(0, 0, 0, 0.045)' }}
                     content={
                       <MonthChartTooltip
                         language={language}

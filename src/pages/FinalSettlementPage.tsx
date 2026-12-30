@@ -1924,7 +1924,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {t('settlement.steps.3.desc')}
               </p>
               {usesDifferentSeparationRate && (
-                <p className="rounded-control border border-[#75E900]/40 dark:border-[#B8FF35]/30 bg-[#B8FF35]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
+                <p className="rounded-control border border-[#5EC200]/35 dark:border-[#B8FF35]/30 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
                   {language === 'bn'
                     ? `শেষ কর্মদিবস (${toBengaliDigits(separationDate)}) অনুযায়ী কার্যকর বেতন ৳${formatNumberLocalized(separationDefaultGross, language)} ও OT রেট ৳${formatNumberLocalized(effectiveOtRate, language)} স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।`
                     : `Auto-loaded effective salary ৳${formatNumberLocalized(separationDefaultGross, language)} and OT rate ৳${formatNumberLocalized(effectiveOtRate, language)} active on separation date (${separationDate}).`}

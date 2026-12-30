@@ -1669,7 +1669,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {!profile.worker_id?.trim() && (
-        <div className="rounded-card border border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-card border border-[#5EC200]/45 dark:border-[#B8FF35]/40 bg-[var(--bg-surface)] dark:bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-[var(--text-primary)]">
               {t('profile.incompleteBannerTitle')}

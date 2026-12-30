@@ -896,7 +896,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             )}
 
             {unreadSummary.totalUnread > 0 ? (
-              <div className="rounded-card border border-[#75E900]/55 bg-[#75E900]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="rounded-card border border-[#5EC200]/50 dark:border-[#B8FF35]/40 bg-[var(--bg-surface)] dark:bg-[#B8FF35]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -939,7 +939,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <button
                   type="button"
                   onClick={() => handleJumpToTicketsWithFilter('replied')}
-                  className="w-full text-left rounded-card border border-[#75E900]/45 bg-[#75E900]/10 px-4 py-3 flex items-center justify-between gap-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[#75E900]/15 transition-colors"
+                  className="app-press w-full text-left rounded-card border border-[#5EC200]/45 dark:border-[#B8FF35]/35 bg-[var(--bg-surface)] dark:bg-[#B8FF35]/10 px-4 py-3 flex items-center justify-between gap-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] dark:hover:bg-[#B8FF35]/15"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <CheckCircle2 className="h-4 w-4 text-accent-neon shrink-0" />
@@ -1634,7 +1634,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{isBn ? 'অ্যাডমিন টিমের উত্তর' : 'Admin Team Response'}</span>
                   </p>
-                  <div className="rounded-card border border-[#75E900]/45 bg-[#75E900]/10 p-3.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-text">
+                  <div className="rounded-card border border-[#5EC200]/45 dark:border-[#B8FF35]/35 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 p-3.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-text">
                     {activeTicket.admin_response}
                   </div>
                 </div>

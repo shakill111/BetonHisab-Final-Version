@@ -69,7 +69,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           </div>
         </div>
 
-        <p className="rounded-control border border-[#75E900]/30 bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
+        <p className="rounded-control border border-[#5EC200]/35 dark:border-[#B8FF35]/30 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
           {language === 'bn'
             ? `বর্তমানে আইনত কার্যকর গেজেট: ${active2023Meta.label_bn} (কার্যকর ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)})।`
             : `Currently legally effective gazette: ${active2023Meta.label_en} (effective ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)}).`}

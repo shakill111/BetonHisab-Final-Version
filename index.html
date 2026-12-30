@@ -9,7 +9,7 @@
     <meta property="og:description" content="Personal salary, attendance, overtime, leave, payslip, and employment-record PWA for Bangladesh garment and factory workers." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#090D0A" />
+    <meta name="theme-color" content="#08090C" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -33,7 +33,7 @@
           root.classList.toggle('dark', isDark);
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#090D0A' : '#F7F9F4');
+          if (meta) meta.setAttribute('content', isDark ? '#08090C' : '#F7F7F7');
           var rawPrefs = localStorage.getItem('betonhisab_prefs_v1');
           var savedLang = 'bn';
           if (rawPrefs) {
@@ -68,13 +68,13 @@
         align-items: center;
         justify-content: center;
         padding: 24px;
-        background-color: #F7F9F4;
-        color: #090D0A;
+        background-color: #F7F7F7;
+        color: #0B0D10;
         font-family: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
       }
       html.dark .bh-boot-splash {
-        background-color: #090D0A;
-        color: #F4F7F4;
+        background-color: #08090C;
+        color: #F4F6FA;
       }
       .bh-boot-stage {
         position: relative;

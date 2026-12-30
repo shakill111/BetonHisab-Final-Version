@@ -851,7 +851,7 @@ export const CalculatorPage: React.FC = () => {
                 />
 
                 {/* Duty window readout synced with Daily Log */}
-                <div className="mt-2 rounded-control border border-[#75E900]/30 dark:border-[#B8FF35]/25 bg-[#75E900]/8 dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                <div className="mt-2 rounded-control border border-[var(--border-subtle)] dark:border-[#B8FF35]/25 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {t('dailyLog.shiftScheduleLine', { endTime: dailySummary.shiftEndTimeLabel })}
