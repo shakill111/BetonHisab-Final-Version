@@ -177,7 +177,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
               type="button"
               onClick={() => onOpenMyTickets?.()}
               aria-label={isBn ? 'সব টিকেট দেখুন' : 'View all tickets'}
-              className="min-h-[40px] rounded-control bg-[#B8FF35]/12 hover:bg-[#B8FF35]/20 border border-[#B8FF35]/30 px-2.5 py-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#B8FF35] transition-colors whitespace-nowrap"
+              className="min-h-[40px] rounded-control app-btn-selected app-press px-3 py-1.5 inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap"
             >
               {unread.totalUnread > 0 ? (
                 <span className="tabular-nums">
@@ -234,8 +234,8 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
             ? 'পর্যালোচনায় আছে'
             : 'Under review',
       icon: Clock3,
-      valueTone: 'text-[#A64700] dark:text-[#FF9E44]',
-      iconBoxTone: 'bg-[#FF8A24]/14 text-[#A64700] dark:text-[#FF9E44]',
+      valueTone: 'text-[#C85A00] dark:text-[#FF9E44]',
+      iconBoxTone: 'bg-gradient-to-b from-[#FFA44E] to-[#EE6F0E] text-[#0C0E12]',
     },
     {
       key: 'replied',
@@ -250,8 +250,8 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
             ? `উত্তর হার ${formatNumberLocalized(kpis.responseRate, language)}%`
             : `${kpis.responseRate}% response rate`,
       icon: Reply,
-      valueTone: 'text-[#2E7D00] dark:text-[#B8FF35]',
-      iconBoxTone: 'bg-[#75E900]/16 text-[#2E7D00] dark:text-[#B8FF35]',
+      valueTone: 'text-accent-neon',
+      iconBoxTone: 'bg-gradient-to-b from-[#9CF229] to-[#6EDB00] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#0C0E12]',
     },
     {
       key: 'resolved',
@@ -261,8 +261,8 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
         ? `সমাধান হার ${formatNumberLocalized(kpis.resolutionRate, language)}%`
         : `${kpis.resolutionRate}% resolved`,
       icon: CheckCircle2,
-      valueTone: 'text-[#1D4ED8] dark:text-[#60A5FA]',
-      iconBoxTone: 'bg-[#3B82F6]/14 text-[#1D4ED8] dark:text-[#60A5FA]',
+      valueTone: 'text-[#0284C7] dark:text-[#38BDF8]',
+      iconBoxTone: 'bg-gradient-to-b from-[#1EA4EC] to-[#0284C7] text-white',
     },
   ];
 

@@ -98,7 +98,7 @@ export class ErrorBoundary extends React.Component<
               onClick={() => {
                 window.location.href = '/';
               }}
-              className="btn-md rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-[var(--text-primary)] hover:opacity-90 active:scale-[0.98] transition-transform inline-flex items-center justify-center gap-2"
+              className="btn-md app-btn-secondary px-4 inline-flex items-center justify-center gap-2"
             >
               <Home className="h-4 w-4" aria-hidden="true" />
               <span>{homeLabel}</span>

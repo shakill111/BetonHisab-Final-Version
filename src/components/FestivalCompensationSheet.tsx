@@ -1011,7 +1011,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={saving}
               onClick={handleDelete}
-              className="btn-md px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+              className="btn-md px-4 liquid-red-btn inline-flex items-center gap-1.5"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               <span>{t('festivalComp.deleteBtn')}</span>

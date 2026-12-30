@@ -389,7 +389,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
+                className={`app-press min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] ${
                   mode === 'login'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -400,7 +400,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => switchMode('signup')}
-                className={`min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] transition-colors ${
+                className={`app-press min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] ${
                   mode === 'signup'
                     ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -1048,7 +1048,7 @@ export const LoginPage: React.FC = () => {
                     aria-busy={activeAction === 'google'}
                     onClick={handleGoogleAuth}
                     aria-label={t('auth.continueWithGoogle')}
-                    className={`min-h-[var(--btn-h-md)] w-full rounded-control bg-[#0284C7] hover:bg-[#0369A1] text-white border-0 px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] transition-colors active:scale-[0.985] disabled:opacity-60 ${
+                    className={`min-h-[var(--btn-h-md)] w-full liquid-blue-btn px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 sm:gap-2 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
                       activeAction === 'google' ? 'btn-loading-active' : ''
                     }`}
                   >

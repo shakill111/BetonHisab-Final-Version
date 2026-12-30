@@ -165,7 +165,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="btn-md w-full rounded-control bg-[#0C0E12] dark:bg-[var(--bg-surface-2)] border border-[#272C37] dark:border-[#B8FF35]/40 text-[#B8FF35] hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                  className="btn-md w-full app-btn-dark"
                 >
                   {t('common.close')}
                 </button>
@@ -175,7 +175,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDismiss}
-                  className="btn-md rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-4 text-[var(--text-secondary)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                  className="btn-md app-btn-secondary px-4"
                 >
                   {t('pwa.notNowBtn')}
                 </button>

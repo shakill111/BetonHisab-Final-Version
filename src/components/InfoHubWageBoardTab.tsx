@@ -35,11 +35,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
       <section className="rounded-card glossy-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 text-[11px] font-bold ${
-              isVerifiedGazette
-                ? 'border-[#B8FF35]/35 bg-[#0C0E12] dark:bg-[#B8FF35]/14 text-[#B8FF35]'
-                : 'border-[#FF8A24]/45 bg-[#FF8A24]/14 text-[#C85A00] dark:text-[#FFA754]'
-            }`}
+            className={`${getAppBadgeClass(isVerifiedGazette ? 'verified' : 'caution')} gap-1.5 px-2.5 py-1 text-[11px]`}
           >
             {isVerifiedGazette ? (
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -36,6 +36,7 @@ import {
   type WorkerSupportNotificationItem,
   type WorkerSupportNotificationSource,
 } from '../utils/supportHelpers';
+import { APP_BADGE_COMPACT_BASE, APP_BADGE_TONES } from '../utils/badgeStyles';
 import { BottomSheet } from './BottomSheet';
 
 interface NotificationsSheetProps {
@@ -48,29 +49,33 @@ interface NotificationsSheetProps {
 function getNotificationVisuals(type: NotificationType, isRead: boolean): {
   Icon: React.ComponentType<{ className?: string }>;
   badgeClass: string;
+  accentBarClass: string;
 } {
   if (type === 'holiday') {
     return {
       Icon: CalendarHeart,
       badgeClass: isRead
-        ? 'bg-[#FF8A24]/12 text-[#C85A00] dark:text-[#FF8A24]'
-        : 'bg-[#FF8A24] text-[#0C0E12]',
+        ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+        : 'app-icon-gloss bg-gradient-to-b from-[#FFA44E] to-[#EE6F0E] text-[#0C0E12]',
+      accentBarClass: 'bg-[#FF8A24]',
     };
   }
   if (type === 'ot') {
     return {
       Icon: Clock,
       badgeClass: isRead
-        ? 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
-        : 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
+        ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+        : 'app-icon-gloss bg-gradient-to-b from-[#9CF229] to-[#6EDB00] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#0C0E12]',
+      accentBarClass: 'bg-[#75E900] dark:bg-[#B8FF35]',
     };
   }
   if (type === 'salary') {
     return {
       Icon: CheckCircle2,
       badgeClass: isRead
-        ? 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/25 dark:bg-[#B8FF35]/14 dark:border-[#B8FF35]/20'
-        : 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]',
+        ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+        : 'app-icon-gloss bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#B8FF35] dark:text-[#0C0E12]',
+      accentBarClass: 'bg-[#0C0E12] dark:bg-[#B8FF35]',
     };
   }
   if (type === 'attendance') {
@@ -78,14 +83,16 @@ function getNotificationVisuals(type: NotificationType, isRead: boolean): {
       Icon: CalendarCheck,
       badgeClass: isRead
         ? 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
-        : 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
+        : 'app-icon-gloss bg-gradient-to-b from-[#22C55E] to-[#15803D] text-white',
+      accentBarClass: 'bg-[#16A34A] dark:bg-[#22C55E]',
     };
   }
   return {
     Icon: Bell,
     badgeClass: isRead
       ? 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
-      : 'bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/30 dark:bg-[#B8FF35]/20',
+      : 'app-icon-gloss bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#B8FF35] dark:text-[#0C0E12]',
+    accentBarClass: 'bg-[#75E900] dark:bg-[#B8FF35]',
   };
 }
 
@@ -95,28 +102,36 @@ function getSupportCategoryVisuals(
 ): {
   Icon: React.ComponentType<{ className?: string }>;
   badgeClass: string;
+  accentBarClass: string;
+  pillTone: string;
 } {
   if (category === 'bug_report') {
     return {
       Icon: Bug,
       badgeClass: isUnread
-        ? 'bg-[#FF8A24] text-[#0C0E12]'
-        : 'bg-[#FF8A24]/14 text-[#A64700] dark:text-[#FF9E44]',
+        ? 'app-icon-gloss bg-gradient-to-b from-[#FFA44E] to-[#EE6F0E] text-[#0C0E12]'
+        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]',
+      accentBarClass: 'bg-[#FF8A24]',
+      pillTone: APP_BADGE_TONES.caution,
     };
   }
   if (category === 'feedback' || category === 'feature_request') {
     return {
       Icon: MessageSquarePlus,
       badgeClass: isUnread
-        ? 'bg-[#3B82F6] text-white'
-        : 'bg-[#3B82F6]/14 text-[#1D4ED8] dark:text-[#60A5FA]',
+        ? 'app-icon-gloss bg-gradient-to-b from-[#1EA4EC] to-[#0284C7] text-white'
+        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]',
+      accentBarClass: 'bg-[#0284C7] dark:bg-[#38BDF8]',
+      pillTone: APP_BADGE_TONES.info,
     };
   }
   return {
     Icon: LifeBuoy,
     badgeClass: isUnread
-      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
-      : 'bg-[#75E900]/14 text-[#2E7D00] dark:text-[#B8FF35]',
+      ? 'app-icon-gloss bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D] text-[#B8FF35] dark:text-[#0C0E12]'
+      : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]',
+    accentBarClass: 'bg-[#75E900] dark:bg-[#B8FF35]',
+    pillTone: APP_BADGE_TONES.verified,
   };
 }
 
@@ -262,7 +277,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
         {!hasAnyItem ? (
           <div className="py-10 text-center space-y-2">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
+            <span className="mx-auto app-icon-gloss flex h-12 w-12 items-center justify-center rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35]">
               <Bell className="w-5 h-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-medium text-[var(--text-muted)]">{t('dashboard.noNotifications')}</p>
@@ -277,7 +292,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                     {isBn ? 'সাপোর্ট, ফিডব্যাক ও বাগ আপডেট' : 'Support, Feedback & Bug Updates'}
                   </h3>
                   {supportUnreadCount > 0 && (
-                    <span className="text-[11px] font-bold text-[#2E7D00] dark:text-[#B8FF35] tabular-nums">
+                    <span className="text-[11px] font-bold text-accent-neon tabular-nums">
                       {isBn
                         ? `${formatNumberLocalized(supportUnreadCount, language)}টি নতুন`
                         : `${supportUnreadCount} new`}
@@ -287,7 +302,10 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
                 <ul className="space-y-2">
                   {supportNotifications.map((item) => {
-                    const { Icon, badgeClass } = getSupportCategoryVisuals(item.category, item.isUnread);
+                    const { Icon, badgeClass, accentBarClass, pillTone } = getSupportCategoryVisuals(
+                      item.category,
+                      item.isUnread
+                    );
                     const categoryLabel = getTicketCategoryLabel(item.category, isBn);
                     const statusMeta = getTicketStatusMeta(item.status, isBn);
                     const ageLabel = item.updatedAt
@@ -305,12 +323,14 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenSupportNotification(item)}
-                          className={`w-full text-left rounded-card border p-3.5 transition-colors hover:border-[#75E900]/65 active:scale-[0.99] ${
-                            item.isUnread
-                              ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45 bg-[#75E900]/10 dark:bg-[#B8FF35]/8'
-                              : 'glossy-card'
-                          }`}
+                          className="relative overflow-hidden w-full text-left rounded-card app-kpi-card app-press p-3.5 hover:border-[var(--border-strong)]"
                         >
+                          {item.isUnread && (
+                            <span
+                              className={`absolute inset-y-2.5 left-0 w-[3px] rounded-r-full ${accentBarClass}`}
+                              aria-hidden="true"
+                            />
+                          )}
                           <div className="flex items-start gap-3">
                             <span
                               className={`mt-0.5 h-9 w-9 rounded-chip flex items-center justify-center shrink-0 ${badgeClass}`}
@@ -321,9 +341,17 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
 
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
-                                <p className="text-sm font-bold text-[var(--text-primary)] leading-snug line-clamp-1">
-                                  {item.subject}
-                                </p>
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <p className="text-sm font-bold text-[var(--text-primary)] leading-snug line-clamp-1">
+                                    {item.subject}
+                                  </p>
+                                  {item.isUnread && (
+                                    <span
+                                      className="h-2 w-2 rounded-full bg-[#FF4545] shrink-0"
+                                      aria-label="Unread"
+                                    />
+                                  )}
+                                </div>
                                 <ChevronRight
                                   className="h-4 w-4 shrink-0 text-[var(--text-muted)] mt-0.5"
                                   aria-hidden="true"
@@ -334,12 +362,17 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                                 {bodyLine}
                               </p>
 
-                              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
-                                <span className="font-semibold text-[var(--text-secondary)]">
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+                                <span
+                                  className={`${APP_BADGE_COMPACT_BASE} text-[9.5px] ${
+                                    item.isUnread ? pillTone : APP_BADGE_TONES.neutral
+                                  }`}
+                                >
                                   {categoryLabel}
                                 </span>
-                                <span aria-hidden="true">·</span>
-                                <span>{statusMeta.label}</span>
+                                <span className="font-semibold text-[var(--text-secondary)]">
+                                  {statusMeta.label}
+                                </span>
                                 {ageLabel && (
                                   <>
                                     <span aria-hidden="true">·</span>
@@ -349,7 +382,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                                 {item.isUnread && (
                                   <>
                                     <span aria-hidden="true">·</span>
-                                    <span className="font-bold text-[#2E7D00] dark:text-[#B8FF35]">
+                                    <span className="font-bold text-accent-neon">
                                       {item.kind === 'reply'
                                         ? isBn
                                           ? 'নতুন উত্তর'
@@ -360,7 +393,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                                     </span>
                                   </>
                                 )}
-                              </p>
+                              </div>
                             </div>
                           </div>
                         </button>
@@ -383,7 +416,10 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                   <AnimatePresence mode="popLayout" initial={false}>
                     {notifications.map((item) => {
                       const { title, message } = getNotificationLocalizedText(item, language);
-                      const { Icon, badgeClass } = getNotificationVisuals(item.type, item.is_read);
+                      const { Icon, badgeClass, accentBarClass } = getNotificationVisuals(
+                        item.type,
+                        item.is_read
+                      );
                       const dateLabel = formatDateLocalized(item.created_at.slice(0, 10), language);
 
                       return (
@@ -413,14 +449,16 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                             touchAction: isDesktop ? 'auto' : 'pan-y',
                             willChange: 'transform, opacity',
                           }}
-                          className={`${isDesktop ? '' : 'cursor-grab active:cursor-grabbing '}rounded-card border p-3.5 transition-colors ${
-                            item.is_read
-                              ? 'glossy-card'
-                              : item.type === 'holiday'
-                                ? 'border-[#FF8A24]/45 bg-[#FF8A24]/8'
-                                : 'border-[#75E900]/45 dark:border-[#B8FF35]/40 bg-[#75E900]/8 dark:bg-[#B8FF35]/8'
-                          }`}
+                          className={`relative overflow-hidden ${
+                            isDesktop ? '' : 'cursor-grab active:cursor-grabbing '
+                          }rounded-card glossy-card p-3.5`}
                         >
+                          {!item.is_read && (
+                            <span
+                              className={`absolute inset-y-2.5 left-0 w-[3px] rounded-r-full ${accentBarClass}`}
+                              aria-hidden="true"
+                            />
+                          )}
                           <div className="flex items-start gap-3">
                             <span
                               className={`mt-0.5 h-9 w-9 rounded-chip flex items-center justify-center shrink-0 ${badgeClass}`}
@@ -451,7 +489,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                                     void handleDismiss(item.id);
                                   }}
                                   aria-label={`${t('dashboard.dismissNotification')}: ${title}`}
-                                  className="flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                                  className="app-press flex h-8 w-8 -mr-1 -mt-1 shrink-0 items-center justify-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
                                 >
                                   <X className="w-4 h-4" aria-hidden="true" />
                                 </button>
