@@ -629,7 +629,9 @@ export const AuthHeroPanel: React.FC = () => {
   // 120fps GPU 3D Icon Dock refs (zero React re-renders during drag/loop)
   const dockTrackRef = useRef<HTMLDivElement | null>(null);
   const dockItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const dockHalfWidthRef = useRef(210);
+  const dockWidthRef = useRef(320);
+  const dockBaseSizeRef = useRef(48);
+  const dockItemStepRef = useRef(60);
   const autoStepElapsedRef = useRef(0);
   const dockDraggingRef = useRef(false);
   const dockPointerIdRef = useRef<number | null>(null);
@@ -660,25 +662,44 @@ export const AuthHeroPanel: React.FC = () => {
 
   const applyDockTransforms = useCallback(
     (offset: number) => {
-      const halfWidth = dockHalfWidthRef.current;
+      const w = dockWidthRef.current;
+      const baseSize = dockBaseSizeRef.current;
+      // Responsive slot scales for |raw| = [0, 1, 2, 3, 4] (7 visible icons on flat midline)
+      const isCompact = w < 420;
+      const scales = isCompact
+        ? [1.0, 0.8, 0.66, 0.54, 0.44]
+        : [1.0, 0.85, 0.72, 0.6, 0.48];
+      const opacities = [1.0, 0.92, 0.78, 0.58, 0];
+
+      const widths = scales.map((s) => baseSize * s);
+      const visibleSum = widths[0] + 2 * (widths[1] + widths[2] + widths[3]);
+      // Spread 7 visible icons flush to the Live Preview Card width with equal gaps (4px edge inset)
+      const gap = Math.max(4, (w - 8 - visibleSum) / 6);
+      const xAnchors = [0, 0, 0, 0, 0];
+      xAnchors[1] = (widths[0] + widths[1]) / 2 + gap;
+      xAnchors[2] = xAnchors[1] + (widths[1] + widths[2]) / 2 + gap;
+      xAnchors[3] = xAnchors[2] + (widths[2] + widths[3]) / 2 + gap;
+      xAnchors[4] = xAnchors[3] + (widths[3] + widths[4]) / 2 + gap + 6;
+      dockItemStepRef.current = xAnchors[1];
+
       for (let i = 0; i < total; i += 1) {
         const el = dockItemRefs.current[i];
         if (!el) continue;
 
         const raw = shortestSignedDelta(offset, i, total);
-        const abs = Math.abs(raw);
-        // Full card-width edge-to-edge 3D spread aligned with the Live Preview Card above
-        const norm = Math.max(-1, Math.min(1, raw / 3.15));
-        const x = Math.sign(norm) * Math.pow(Math.abs(norm), 0.92) * halfWidth;
-        const y = abs * abs * 1.4;
-        const z = Math.max(-84, -abs * 24);
-        const rotateY = Math.max(-38, Math.min(38, -raw * 14));
-        const scale = Math.max(0.62, 1.08 - abs * 0.145);
-        const opacity =
-          abs > 3.55 ? 0 : abs > 3.0 ? (3.55 - abs) / 0.55 : Math.max(0.48, 1 - abs * 0.15);
+        const abs = Math.min(4, Math.abs(raw));
+        const lo = Math.min(3, Math.floor(abs));
+        const frac = abs - lo;
+
+        const xMag = xAnchors[lo] + (xAnchors[lo + 1] - xAnchors[lo]) * frac;
+        const x = Math.sign(raw) * xMag;
+        const scale = scales[lo] + (scales[lo + 1] - scales[lo]) * frac;
+        const opacity = opacities[lo] + (opacities[lo + 1] - opacities[lo]) * frac;
+        const z = Math.max(-54, -abs * 14);
+        const rotateY = Math.max(-24, Math.min(24, -raw * 8));
         const zIndex = Math.round(100 - abs * 20);
 
-        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(zIndex);
         el.style.pointerEvents = abs > 3.25 ? 'none' : 'auto';
@@ -724,8 +745,10 @@ export const AuthHeroPanel: React.FC = () => {
     if (!node) return;
     const measure = () => {
       const w = node.clientWidth || 320;
-      const edgePad = w >= 480 ? 36 : 30;
-      dockHalfWidthRef.current = Math.max(116, w / 2 - edgePad);
+      const firstSquare = dockItemRefs.current[0]?.firstElementChild as HTMLElement | null;
+      const measuredBase = firstSquare?.offsetWidth || (w < 420 ? 48 : 54);
+      dockWidthRef.current = w;
+      dockBaseSizeRef.current = measuredBase;
       applyDockTransforms(offsetRef.current);
     };
     measure();
@@ -849,7 +872,7 @@ export const AuthHeroPanel: React.FC = () => {
       }
     }
 
-    const pxPerItem = Math.max(46, dockHalfWidthRef.current / 3.1);
+    const pxPerItem = Math.max(42, dockItemStepRef.current);
     const nextOffset = dockStartOffsetRef.current - dxTotal / pxPerItem;
     offsetRef.current = nextOffset;
 
@@ -1065,11 +1088,11 @@ export const AuthHeroPanel: React.FC = () => {
             transformStyle: 'preserve-3d',
             touchAction: 'pan-y',
             WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%)',
             maskImage:
-              'linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)',
+              'linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%)',
           }}
-          className="relative h-[108px] sm:h-[116px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          className="relative h-[104px] sm:h-[112px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
           {features.map((item, idx) => {
             const TileIcon = item.icon;
