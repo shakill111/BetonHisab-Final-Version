@@ -306,17 +306,17 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
             iconAccent="amber"
           >
             {errorLogs.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-8 text-center">
+              <p className="text-xs text-[var(--admin-text-muted)] py-8 text-center">
                 {errorLogsErr
                   ? isBn ? 'লগ টেবিলটি এখনো উপলব্ধ নয়।' : 'Error log table is unavailable.'
                   : isBn ? 'কোনো রানটাইম এরর পাওয়া যায়নি।' : 'No runtime error logs collected.'}
               </p>
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {errorLogs.map((e) => (
                   <div key={e.id} className="py-2.5 text-xs space-y-0.5">
-                    <p className="font-medium text-[#F4F4F5]">{e.message}</p>
-                    <p className="text-[#71717A]">{e.level} · {e.source} · {e.route} · {new Date(e.created_at).toLocaleString()}</p>
+                    <p className="font-medium text-[var(--admin-text)]">{e.message}</p>
+                    <p className="text-[var(--admin-text-muted)]">{e.level} · {e.source} · {e.route} · {new Date(e.created_at).toLocaleString()}</p>
                   </div>
                 ))}
               </div>
@@ -345,7 +345,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[640px] text-left text-[13px] border-collapse">
               <thead>
-                <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                <tr className="border-b border-[var(--admin-border)] text-xs font-medium text-[var(--admin-text-muted)]">
                   <th className="py-2.5 pr-4">Table</th>
                   <th className="py-2.5 pr-4">Exists</th>
                   <th className="py-2.5 pr-4">Accessible</th>
@@ -353,20 +353,20 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                   <th className="py-2.5">Note</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1D1D22] tabular-nums">
+              <tbody className="divide-y divide-[var(--admin-border-subtle)] tabular-nums">
                 {(health?.tables ?? []).map((tb) => (
-                  <tr key={tb.table} className="hover:bg-[#1A1A20]/45">
-                    <td className="py-2.5 pr-4 font-mono text-xs text-[#F4F4F5]">{tb.table}</td>
-                    <td className={`py-2.5 pr-4 text-xs font-medium ${tb.exists ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
+                  <tr key={tb.table} className="hover:bg-[var(--admin-card-hover)]">
+                    <td className="py-2.5 pr-4 font-mono text-xs text-[var(--admin-text)]">{tb.table}</td>
+                    <td className={`py-2.5 pr-4 text-xs font-medium ${tb.exists ? 'text-[var(--admin-success)]' : 'text-[var(--admin-warning)]'}`}>
                       {tb.exists ? 'Yes' : 'Pending'}
                     </td>
-                    <td className={`py-2.5 pr-4 text-xs font-medium ${tb.accessible ? 'text-[#5DC491]' : 'text-[#F27E82]'}`}>
+                    <td className={`py-2.5 pr-4 text-xs font-medium ${tb.accessible ? 'text-[var(--admin-success)]' : 'text-[var(--admin-red-bright)]'}`}>
                       {tb.accessible ? 'OK' : 'Denied/Missing'}
                     </td>
-                    <td className="py-2.5 pr-4 text-right text-xs text-[#A1A1AA]">
+                    <td className="py-2.5 pr-4 text-right text-xs text-[var(--admin-text-secondary)]">
                       {tb.rowCount !== null ? tb.rowCount.toLocaleString() : '—'}
                     </td>
-                    <td className="py-2.5 text-xs text-[#71717A]">{tb.error || '—'}</td>
+                    <td className="py-2.5 text-xs text-[var(--admin-text-muted)]">{tb.error || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -380,22 +380,22 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
           iconAccent="green"
         >
-          <div className="divide-y divide-[#232329]">
+          <div className="divide-y divide-[var(--admin-border)]">
             {liveChecks.map((check) => (
               <div key={check.label} className="py-3 flex items-center justify-between gap-4 text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {check.ok ? (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white shrink-0" aria-hidden="true">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20 shrink-0" aria-hidden="true">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     </span>
                   ) : (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B] shrink-0" aria-hidden="true">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25 shrink-0" aria-hidden="true">
                       <ShieldAlert className="h-3.5 w-3.5" />
                     </span>
                   )}
-                  <span className="text-[#F4F4F5] truncate">{check.label}</span>
+                  <span className="text-[var(--admin-text)] truncate">{check.label}</span>
                 </div>
-                <span className={`font-mono text-xs font-medium shrink-0 ${check.ok ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
+                <span className={`font-mono text-xs font-medium shrink-0 ${check.ok ? 'text-[var(--admin-success)]' : 'text-[var(--admin-warning)]'}`}>
                   {check.detail}
                 </span>
               </div>
@@ -512,7 +512,7 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
               <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
                 <table className="w-full min-w-[860px] text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#232329] text-xs text-[#A1A1AA] font-medium">
+                    <tr className="border-b border-[var(--admin-border)] text-xs text-[var(--admin-text-secondary)] font-medium">
                       <th className="py-2.5 pr-4 w-[170px]">Time</th>
                       <th className="py-2.5 pr-4 w-[200px]">Action</th>
                       <th className="py-2.5 pr-4 w-[190px]">Admin</th>
@@ -521,22 +521,22 @@ export const AdminSystemPage: React.FC<{ initialTab?: SystemTab }> = ({ initialT
                       <th className="py-2.5 w-[80px] text-right">Result</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1D1D22] tabular-nums">
+                  <tbody className="divide-y divide-[var(--admin-border-subtle)] tabular-nums">
                     {auditLogs.map((l) => (
-                      <tr key={l.id} className="hover:bg-[#1A1A20]/45">
-                        <td className="py-2.5 pr-4 text-[#A1A1AA] whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
-                        <td className="py-2.5 pr-4 font-medium text-[#F4F4F5] break-words">{l.action}</td>
-                        <td className="py-2.5 pr-4 text-[#D4D4D8] break-all">{l.admin_email} ({l.admin_role || 'admin'})</td>
-                        <td className="py-2.5 pr-4 text-[#A1A1AA] font-mono break-all">{l.target_table} · {l.target_id.slice(0, 12)}</td>
-                        <td className="py-2.5 pr-4 text-[#D4D4D8] max-w-[240px] truncate" title={l.reason || undefined}>{l.reason || '—'}</td>
+                      <tr key={l.id} className="hover:bg-[var(--admin-card-hover)]">
+                        <td className="py-2.5 pr-4 text-[var(--admin-text-secondary)] whitespace-nowrap">{new Date(l.created_at).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 font-medium text-[var(--admin-text)] break-words">{l.action}</td>
+                        <td className="py-2.5 pr-4 text-[var(--admin-text-secondary)] break-all">{l.admin_email} ({l.admin_role || 'admin'})</td>
+                        <td className="py-2.5 pr-4 text-[var(--admin-text-secondary)] font-mono break-all">{l.target_table} · {l.target_id.slice(0, 12)}</td>
+                        <td className="py-2.5 pr-4 text-[var(--admin-text-secondary)] max-w-[240px] truncate" title={l.reason || undefined}>{l.reason || '—'}</td>
                         <td className="py-2.5 text-right whitespace-nowrap">
                           <span
                             className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
                               l.result === 'success'
-                                ? 'bg-[#30A46C] text-white'
+                                ? 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20'
                                 : l.result === 'denied'
-                                  ? 'bg-[#E5A000] text-[#09090B]'
-                                  : 'bg-[#E5484D] text-white'
+                                  ? 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25'
+                                  : 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20'
                             }`}
                           >
                             {l.result}

@@ -46,21 +46,21 @@ export interface AdminHistoryDrawerProps {
 function getActionBadge(action: string, isBn: boolean): { label: string; className: string } {
   const lower = action.toLowerCase();
   if (lower.includes('reset_default')) {
-    return { label: isBn ? 'ডিফল্ট রিসেট' : 'Reset Default', className: 'bg-[#E5A000] text-[#09090B]' };
+    return { label: isBn ? 'ডিফল্ট রিসেট' : 'Reset Default', className: 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A]' };
   }
   if (lower.includes('restored')) {
-    return { label: isBn ? 'রিস্টোর' : 'Restored', className: 'bg-[#3B82F6] text-white' };
+    return { label: isBn ? 'রিস্টোর' : 'Restored', className: 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:text-[#07080A]' };
   }
   if (lower.includes('deleted')) {
-    return { label: isBn ? 'মুছে ফেলা' : 'Deleted', className: 'bg-[#E5484D] text-white' };
+    return { label: isBn ? 'মুছে ফেলা' : 'Deleted', className: 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white' };
   }
   if (lower.includes('created') || lower.includes('sent')) {
-    return { label: isBn ? 'তৈরি' : 'Created', className: 'bg-[#30A46C] text-white' };
+    return { label: isBn ? 'তৈরি' : 'Created', className: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A]' };
   }
   if (lower.includes('toggled')) {
-    return { label: isBn ? 'টগল' : 'Toggled', className: 'bg-[#3B82F6] text-white' };
+    return { label: isBn ? 'টগল' : 'Toggled', className: 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:text-[#07080A]' };
   }
-  return { label: isBn ? 'আপডেট' : 'Updated', className: 'bg-[#30A46C] text-white' };
+  return { label: isBn ? 'আপডেট' : 'Updated', className: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A]' };
 }
 
 const ValuePreview: React.FC<{ fieldKey: string; value: unknown; isBn: boolean }> = ({
@@ -69,16 +69,18 @@ const ValuePreview: React.FC<{ fieldKey: string; value: unknown; isBn: boolean }
   isBn,
 }) => {
   if (value === undefined) {
-    return <span className="italic text-[#71717A]">{isBn ? 'অনুপস্থিত' : '—'}</span>;
+    return <span className="italic text-[var(--admin-text-muted)]">{isBn ? 'অনুপস্থিত' : '—'}</span>;
   }
   if (value === null || value === '') {
-    return <span className="italic text-[#71717A]">{isBn ? 'খালি' : 'empty'}</span>;
+    return <span className="italic text-[var(--admin-text-muted)]">{isBn ? 'খালি' : 'empty'}</span>;
   }
   if (typeof value === 'boolean') {
     return (
       <span
-        className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
-          value ? 'bg-[#30A46C] text-white' : 'bg-[#3F3F46] text-[#E4E4E7]'
+        className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-bold ${
+          value
+            ? 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A]'
+            : 'bg-[#1D222C] text-white dark:bg-[#242B37] dark:text-[#E2E8F0]'
         }`}
       >
         {value ? (isBn ? 'চালু (ON)' : 'ON') : (isBn ? 'বন্ধ (OFF)' : 'OFF')}
@@ -87,9 +89,9 @@ const ValuePreview: React.FC<{ fieldKey: string; value: unknown; isBn: boolean }
   }
   if (isHexColorValue(value)) {
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4F4F5]">
+      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--admin-text)]">
         <span
-          className="h-3.5 w-3.5 rounded-sm border border-white/25 shrink-0"
+          className="h-3.5 w-3.5 rounded-sm border border-[var(--admin-border-strong)] shrink-0"
           style={{ backgroundColor: value }}
           aria-hidden="true"
         />
@@ -105,21 +107,21 @@ const ValuePreview: React.FC<{ fieldKey: string; value: unknown; isBn: boolean }
           <img
             src={safeUrl}
             alt=""
-            className="h-5 w-5 rounded-sm border border-[#32323B] bg-[#0F0F12] object-contain shrink-0"
+            className="h-5 w-5 rounded-sm border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] object-contain shrink-0"
           />
         )}
-        <span className="font-mono text-[11px] text-[#D4D4D8] truncate">{value}</span>
+        <span className="font-mono text-[11px] text-[var(--admin-text-secondary)] truncate">{value}</span>
       </span>
     );
   }
   if (typeof value === 'object') {
     return (
-      <span className="font-mono text-[11px] text-[#D4D4D8] break-all">
+      <span className="font-mono text-[11px] text-[var(--admin-text-secondary)] break-all">
         {JSON.stringify(value)}
       </span>
     );
   }
-  return <span className="text-[11px] text-[#F4F4F5] break-words">{String(value)}</span>;
+  return <span className="text-[11px] text-[var(--admin-text)] break-words">{String(value)}</span>;
 };
 
 export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
@@ -228,31 +230,31 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
         onClick={() => {
           if (!busy) onClose();
         }}
-        className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/45 dark:bg-black/72 backdrop-blur-[6px]"
         aria-hidden="true"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#232329] bg-[#0F0F12]"
+        className="admin-glass-panel relative z-10 flex h-full w-full max-w-xl flex-col border-l"
       >
         {/* Header */}
-        <div className="shrink-0 border-b border-[#232329] px-5 py-4 flex items-start justify-between gap-3">
+        <div className="shrink-0 border-b border-[var(--admin-border)] px-5 py-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <span
-              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#3B82F6] text-white"
+              className="admin-icon-gloss mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A]"
               aria-hidden="true"
             >
-              <History className="h-4.5 w-4.5" />
+              <History className="h-4.5 w-4.5 stroke-[2.2] relative z-10" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-[#F4F4F5] truncate">{title}</h2>
-              <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">
+              <h2 className="text-base font-bold tracking-[-0.015em] text-[var(--admin-text)] truncate">{title}</h2>
+              <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5 leading-relaxed">
                 {subtitle ||
                   (isBn
-                    ? 'প্রতিটি পরিবর্তনের তারিখ, সময়, পরিবর্তনকারী ও আগের মান সংরক্ষিত আছে।'
-                    : 'Immutable revision timeline with exact timestamps, authors, and one-click restore.')}
+                    ? 'আগের পরিবর্তনগুলো দেখুন এবং প্রয়োজনে ফিরিয়ে আনুন।'
+                    : 'View past changes and restore previous versions.')}
               </p>
             </div>
           </div>
@@ -272,7 +274,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                 if (!busy) onClose();
               }}
               aria-label={isBn ? 'বন্ধ করুন' : 'Close history'}
-              className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-2 text-white hover:bg-[#3F3F46] transition-colors disabled:opacity-50"
+              className="admin-secondary-btn p-2 disabled:opacity-50"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -281,25 +283,25 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
 
         {/* Factory Default Banner */}
         {factoryDefault && canRestore && onResetDefault && (
-          <div className="shrink-0 border-b border-[#232329] bg-[#141418] px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="shrink-0 border-b border-[var(--admin-border)] bg-[var(--admin-card)] px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#F4F4F5]">
-                {isBn ? 'মূল সিগনেচার ডিফল্ট' : 'Original Factory Default'}
+              <p className="text-xs font-semibold text-[var(--admin-text)]">
+                {isBn ? 'মূল ডিফল্ট সেটিংস' : 'Original Factory Default'}
               </p>
-              <p className="text-[11px] text-[#A1A1AA] mt-0.5 truncate">
+              <p className="text-[11px] text-[var(--admin-text-secondary)] mt-0.5 truncate">
                 {factoryDefaultLabel ||
                   (isBn
-                    ? 'যেকোনো সময় অ্যাপের মূল ডিফল্ট মান ফিরিয়ে আনুন (হিস্ট্রিতে সেভ থাকবে)।'
-                    : 'Restore original app defaults at any time (logged as a new revision).')}
+                    ? 'যেকোনো সময় অ্যাপের মূল ডিফল্ট মান ফিরিয়ে আনুন।'
+                    : 'Restore original defaults at any time.')}
               </p>
             </div>
             <button
               type="button"
               disabled={busy}
               onClick={() => setConfirmResetDefault(true)}
-              className="btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#E5A000] px-3 py-1.5 font-semibold text-[#09090B] hover:bg-[#F0B429] transition-colors shrink-0 disabled:opacity-50"
+              className="admin-press admin-shimmer-badge btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-gradient-to-b from-[#FBBF24] to-[#D97706] border border-white/25 px-3 py-1.5 font-bold text-[#07080A] shrink-0 disabled:opacity-50"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 stroke-[2.3]" />
               <span>{isBn ? 'ডিফল্টে রিসেট' : 'Reset Default'}</span>
             </button>
           </div>
@@ -344,7 +346,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                 return (
                   <div
                     key={log.id}
-                    className="rounded-[var(--admin-radius-card)] border border-[#232329] bg-[#141418] p-3.5 space-y-2.5"
+                    className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-3.5 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -352,11 +354,11 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                           {badge.label}
                         </span>
                         {index === 0 && (
-                          <span className="inline-flex items-center rounded-badge bg-[#27272A] border border-[#3F3F46] px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F4F5]">
-                            {isBn ? 'সর্বশেষ' : 'Latest'}
+                          <span className="text-[11px] font-medium text-[var(--admin-text-secondary)]">
+                            · {isBn ? 'সর্বশেষ' : 'Latest'}
                           </span>
                         )}
-                        <span className="font-mono text-[11px] text-[#A1A1AA] truncate max-w-[160px]">
+                        <span className="font-mono text-[11px] text-[var(--admin-text-muted)] truncate max-w-[160px]">
                           {log.target_id}
                         </span>
                       </div>
@@ -378,40 +380,40 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#A1A1AA] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--admin-text-muted)] tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-[#D4D4D8]" aria-hidden="true" />
+                        <Clock className="h-3 w-3" aria-hidden="true" />
                         {dateObj.toLocaleString(isBn ? 'bn-BD' : 'en-US')}
                       </span>
                       <span className="inline-flex items-center gap-1 truncate max-w-[240px]">
-                        <User className="h-3 w-3 text-[#D4D4D8]" aria-hidden="true" />
+                        <User className="h-3 w-3" aria-hidden="true" />
                         {log.admin_email || 'admin'} ({log.admin_role || 'admin'})
                       </span>
                     </div>
 
                     {log.reason && (
-                      <p className="text-[11px] text-[#D4D4D8] bg-[#0F0F12] border border-[#232329] rounded-[var(--admin-radius-control)] px-2.5 py-1.5">
-                        <span className="font-semibold text-[#A1A1AA]">{isBn ? 'কারণ: ' : 'Reason: '}</span>
+                      <p className="text-[11px] text-[var(--admin-text-secondary)] bg-[var(--admin-bg-secondary)] rounded-[var(--admin-radius-control)] px-2.5 py-1.5">
+                        <span className="font-semibold text-[var(--admin-text)]">{isBn ? 'কারণ: ' : 'Reason: '}</span>
                         {log.reason}
                       </p>
                     )}
 
                     {/* Before -> After Diff */}
                     {diffs.length > 0 && (
-                      <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] divide-y divide-[#1D1D22]">
+                      <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-bg-secondary)] divide-y divide-[var(--admin-border-subtle)]">
                         {diffs.slice(0, 12).map((d) => (
                           <div
                             key={d.key}
                             className="px-2.5 py-1.5 grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-1 text-[11px]"
                           >
-                            <span className="font-medium text-[#A1A1AA] truncate">
+                            <span className="font-medium text-[var(--admin-text-secondary)] truncate">
                               {formatHistoryFieldLabel(d.key)}
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                              <span className="opacity-75 line-through decoration-[#E5484D]/70 max-w-full">
+                              <span className="opacity-75 line-through decoration-[var(--admin-red)]/70 max-w-full">
                                 <ValuePreview fieldKey={d.key} value={d.before} isBn={isBn} />
                               </span>
-                              <span className="text-[#71717A]" aria-hidden="true">→</span>
+                              <span className="text-[var(--admin-text-muted)]" aria-hidden="true">→</span>
                               <span className="max-w-full">
                                 <ValuePreview fieldKey={d.key} value={d.after} isBn={isBn} />
                               </span>
@@ -419,7 +421,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                           </div>
                         ))}
                         {diffs.length > 12 && (
-                          <p className="px-2.5 py-1 text-[10px] text-[#A1A1AA]">
+                          <p className="px-2.5 py-1 text-[10px] text-[var(--admin-text-muted)]">
                             +{diffs.length - 12} {isBn ? 'টি আরও পরিবর্তন' : 'more fields changed'}
                           </p>
                         )}
@@ -434,7 +436,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                           onClick={() =>
                             setExpandedJson((prev) => ({ ...prev, [log.id]: !prev[log.id] }))
                           }
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] transition-colors"
                         >
                           {jsonOpen ? (
                             <ChevronDown className="h-3 w-3" />
@@ -444,7 +446,7 @@ export const AdminHistoryDrawer: React.FC<AdminHistoryDrawerProps> = ({
                           <span>{isBn ? 'সম্পূর্ণ JSON স্ন্যাপশট' : 'Full JSON snapshot'}</span>
                         </button>
                         {jsonOpen && (
-                          <pre className="mt-2 max-h-48 overflow-auto admin-scroll-area rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0A0A0D] p-2.5 font-mono text-[10px] text-[#D4D4D8] whitespace-pre-wrap break-all">
+                          <pre className="mt-2 max-h-48 overflow-auto admin-scroll-area rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-code-bg)] p-2.5 font-mono text-[10px] text-[var(--admin-code-text)] whitespace-pre-wrap break-all">
                             {JSON.stringify(
                               {
                                 previous: log.previous_value,

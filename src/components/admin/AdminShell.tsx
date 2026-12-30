@@ -12,6 +12,7 @@ import {
   Database,
   FileCode2,
   FileText,
+  Globe,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -21,6 +22,7 @@ import {
   Menu,
   MessageSquare,
   Monitor,
+  Moon,
   Palette,
   Search,
   Settings,
@@ -29,6 +31,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
+  Sun,
   ToggleLeft,
   Trash2,
   UserCheck,
@@ -47,6 +50,7 @@ import { useTranslation } from 'react-i18next';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useApp } from '../../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../../context/OverlayHistoryContext';
+import { useTheme } from '../../context/ThemeContext';
 import { getAdminRoleLabel, type AdminPermission } from '../../services/adminAuthHelpers';
 import { fetchAdminSupportCounts } from '../../services/adminService';
 import { fetchQuickMigrationAlertSummary } from '../../services/migrationDiagnosticsService';
@@ -59,7 +63,6 @@ import {
   type AdminSupportCounts,
 } from '../../utils/supportHelpers';
 import { BrandLogo } from '../BrandLogo';
-import { LanguageToggle } from '../LanguageToggle';
 
 interface NavItem {
   to: string;
@@ -183,7 +186,8 @@ export const AdminShell: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isBn = i18n.language === 'bn';
   const { email, adminRole, migrationReady, can, signOutAdmin } = useAdminAuth();
-  const { signOut: signOutApp } = useApp();
+  const { signOut: signOutApp, language, setLanguage } = useApp();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const navigationType = useNavigationType();
@@ -600,9 +604,9 @@ export const AdminShell: React.FC = () => {
   };
 
   const SidebarContent = (
-    <div className="flex h-full flex-col bg-[#0F0F12] border-r border-[#232329]">
+    <div className="flex h-full flex-col bg-[var(--admin-bg-secondary)] border-r border-[var(--admin-border)]">
       {/* Brand Lockup */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-[#232329] shrink-0">
+      <div className="flex h-14 items-center justify-between px-4 border-b border-[var(--admin-border)] shrink-0">
         <Link
           to="/admin"
           replace={mobileOpen && useMobileShellLayout}
@@ -612,17 +616,18 @@ export const AdminShell: React.FC = () => {
             }
             setMobileOpen(false);
           }}
-          className="flex items-center gap-2.5 min-w-0"
+          className="admin-press flex items-center gap-2.5 min-w-0"
         >
-          <div className="rounded-[var(--admin-radius-control)] border border-[#2A2A32] bg-[#141418] p-0.5 shrink-0">
-            <BrandLogo size={28} />
+          <div className="admin-icon-gloss rounded-[10px] bg-gradient-to-b from-[#262C38] to-[#0E1117] border border-white/14 p-1 shrink-0">
+            <BrandLogo size={24} />
           </div>
           <div className="min-w-0 leading-tight">
-            <span className="block text-[13px] font-semibold text-[#F4F4F5] tracking-tight truncate">
+            <span className="block text-[14px] font-bold text-[var(--admin-text)] tracking-[-0.02em] truncate">
               BetonHisab
             </span>
-            <span className="block text-[11px] font-medium text-[#E5484D] truncate">
-              {isBn ? 'অ্যাডমিন কনসোল' : 'Admin Console'}
+            <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--admin-text-muted)] truncate">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-red)] shadow-[0_0_6px_rgba(255,46,76,0.7)] shrink-0" aria-hidden="true" />
+              <span>{isBn ? 'অ্যাডমিন কনসোল' : 'Admin Console'}</span>
             </span>
           </div>
         </Link>
@@ -630,9 +635,9 @@ export const AdminShell: React.FC = () => {
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label={isBn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-          className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5]`}
+          className={`${useMobileShellLayout ? 'inline-flex' : 'hidden'} admin-press rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] p-1.5 text-[var(--admin-text)] hover:bg-[var(--admin-red)] hover:border-[var(--admin-red)] hover:text-white cursor-pointer`}
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4 stroke-[2.5]" />
         </button>
       </div>
 
@@ -640,7 +645,7 @@ export const AdminShell: React.FC = () => {
       <div className="px-3 pt-3 pb-1.5 shrink-0">
         <div className="group relative flex items-center">
           <Search
-            className="h-3.5 w-3.5 text-[#D4D4D8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-[#FF4D54]"
+            className="h-3.5 w-3.5 stroke-[2.3] text-[var(--admin-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors group-focus-within:text-[var(--admin-red)]"
             aria-hidden="true"
           />
           <input
@@ -649,20 +654,20 @@ export const AdminShell: React.FC = () => {
             onChange={(e) => setNavSearch(e.target.value)}
             placeholder={
               isBn
-                ? `মেনু বা নম্বর খুঁজুন (${totalSectionCount})...`
-                : `Find section or # (${totalSectionCount})...`
+                ? `মেনু খুঁজুন (${totalSectionCount})...`
+                : `Find section (${totalSectionCount})...`
             }
             aria-label={isBn ? 'মেনু খুঁজুন' : 'Find section'}
-            className="w-full h-9 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] pl-9 pr-8 text-xs text-[#F4F4F5] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#E5484D] [&::-webkit-search-cancel-button]:hidden transition-colors"
+            className="admin-input h-9 pl-9 pr-8 text-xs"
           />
           {navSearch.length > 0 && (
             <button
               type="button"
               onClick={() => setNavSearch('')}
               aria-label={isBn ? 'সার্চ মুছুন' : 'Clear search'}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-chip bg-[#27272A] text-[#E4E4E7] hover:bg-[#E5484D] hover:text-white transition-colors"
+              className="admin-press absolute right-1.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-md bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)] hover:bg-[var(--admin-red)] hover:text-white cursor-pointer"
             >
-              <X className="h-3 w-3" aria-hidden="true" />
+              <X className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -670,17 +675,27 @@ export const AdminShell: React.FC = () => {
 
       {/* Navigation Groups */}
       <nav className="flex-1 overflow-y-auto admin-scroll-area px-2.5 py-2 space-y-4">
+        <div className="flex items-center justify-between px-2.5 pb-1 border-b border-[var(--admin-border-subtle)]">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--admin-text-muted)]">
+            {isBn ? 'মোট সেকশন' : 'All Sections'}
+          </span>
+          <span className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--admin-text)]">
+            {String(totalSectionCount).padStart(2, '0')}
+          </span>
+        </div>
         {filteredGroups.map((group) => (
           <div key={group.groupKey}>
-            <div className="px-2.5 mb-1">
-              <p className="text-[11px] font-semibold text-[#71717A] truncate">
+            <div className="px-2.5 mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--admin-text-muted)] truncate">
                 {t(group.groupKey)}
               </p>
+              <span className="font-mono text-[10px] font-semibold tabular-nums text-[var(--admin-text-muted)] shrink-0">
+                {group.items.length}
+              </span>
             </div>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const serialText = String(item.serial).padStart(2, '0');
                 return (
                   <NavLink
                     key={item.to}
@@ -694,10 +709,10 @@ export const AdminShell: React.FC = () => {
                       setMobileOpen(false);
                     }}
                     className={({ isActive }) =>
-                      `relative flex items-center gap-2 rounded-[var(--admin-radius-control)] px-2 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                      `admin-press relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13px] font-medium whitespace-nowrap overflow-hidden ${
                         isActive
-                          ? 'bg-[#E5484D] text-white'
-                          : 'text-[#D4D4D8] hover:bg-[#1E1E24] hover:text-white'
+                          ? 'font-semibold text-[var(--admin-text)]'
+                          : 'text-[var(--admin-text-secondary)] hover:bg-[var(--admin-card-hover)] hover:text-[var(--admin-text)]'
                       }`
                     }
                   >
@@ -718,25 +733,38 @@ export const AdminShell: React.FC = () => {
                       }
                       return (
                         <>
+                          {isActive && (
+                            <motion.span
+                              layoutId="admin-sidebar-active-pill"
+                              transition={{ type: 'spring', stiffness: 560, damping: 42, mass: 0.7 }}
+                              className="absolute inset-0 rounded-[10px] bg-[#ECEFF4] border border-black/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_3px_rgba(10,12,18,0.06)] dark:bg-white/[0.08] dark:border-white/[0.11] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_4px_12px_-4px_rgba(0,0,0,0.6)]"
+                              aria-hidden="true"
+                            >
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[var(--admin-red)] shadow-[0_0_8px_rgba(255,46,76,0.6)]" />
+                            </motion.span>
+                          )}
                           <span
-                            className={`w-4 shrink-0 text-[10px] font-mono font-semibold tabular-nums text-left ${
-                              isActive ? 'text-white/90' : 'text-[#A1A1AA]'
+                            className={`relative z-10 w-[22px] h-[18px] shrink-0 inline-flex items-center justify-center rounded-[5px] font-mono text-[10px] font-bold tabular-nums border transition-colors ${
+                              isActive
+                                ? 'bg-[var(--admin-red)] text-white border-transparent'
+                                : 'bg-[var(--admin-surface-muted)] text-[var(--admin-text-muted)] border-[var(--admin-border)]'
                             }`}
+                            aria-hidden="true"
                           >
-                            {serialText}
+                            {String(item.serial).padStart(2, '0')}
                           </span>
                           <Icon
-                            className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[#D4D4D8]'}`}
+                            className={`relative z-10 h-[15px] w-[15px] stroke-[2.1] shrink-0 transition-colors ${
+                              isActive ? 'text-[var(--admin-red)]' : 'text-[var(--admin-text-muted)]'
+                            }`}
                           />
-                          <span className="truncate flex-1 min-w-0">{t(item.labelKey)}</span>
+                          <span className="relative z-10 truncate flex-1 min-w-0">{t(item.labelKey)}</span>
                           {badgeCount > 0 && (
                             <span
-                              className={`shrink-0 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-badge px-1 text-[10px] font-bold tabular-nums ${
-                                isActive
-                                  ? 'bg-white text-[#E5484D]'
-                                  : badgeIsNew
-                                    ? 'bg-[#E5484D] text-white'
-                                    : 'bg-[#27272A] text-[#E4E4E7]'
+                              className={`relative z-10 shrink-0 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-badge px-1 text-[10px] font-bold tabular-nums ${
+                                badgeIsNew
+                                  ? 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white'
+                                  : 'bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)] border border-[var(--admin-border)]'
                               }`}
                               title={
                                 badgeIsNew
@@ -763,7 +791,7 @@ export const AdminShell: React.FC = () => {
       </nav>
 
       {/* Footer Actions */}
-      <div className="p-2.5 border-t border-[#232329] space-y-0.5 shrink-0">
+      <div className="p-2.5 border-t border-[var(--admin-border)] space-y-1.5 shrink-0">
         <Link
           to="/"
           onClick={() => {
@@ -772,17 +800,17 @@ export const AdminShell: React.FC = () => {
             }
             setMobileOpen(false);
           }}
-          className="flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#E4E4E7] hover:bg-[#1E1E24] hover:text-white transition-colors"
+          className="admin-secondary-btn flex items-center gap-2.5 px-2.5 py-2 w-full"
         >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#D4D4D8]" />
+          <ExternalLink className="h-3.5 w-3.5 stroke-[2.15] shrink-0 text-[var(--admin-text-muted)]" />
           <span className="truncate">{isBn ? 'শ্রমিক অ্যাপে যান' : 'Open Worker App'}</span>
         </Link>
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="w-full flex items-center gap-2.5 rounded-[var(--admin-radius-control)] px-2.5 py-1.5 text-xs font-medium text-[#FF6B70] hover:bg-[#E5484D] hover:text-white transition-colors"
+          className="admin-press w-full flex items-center gap-2.5 rounded-[var(--admin-radius-control)] border border-white/10 bg-gradient-to-b from-[#1F2530] to-[#11141B] px-2.5 py-2 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:from-[#FF3B57] hover:to-[#D91632] dark:from-[#1B202A] dark:to-[#12161E] cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5 shrink-0" />
+          <LogOut className="h-3.5 w-3.5 stroke-[2.2] shrink-0" />
           <span className="truncate">{t('admin.nav.logout')}</span>
         </button>
       </div>
@@ -792,11 +820,11 @@ export const AdminShell: React.FC = () => {
   const shellElement = (
     <div
       data-admin-view={adminViewAttr}
-      className={`admin-theme min-h-screen flex bg-[#09090B] text-[#F4F4F5] ${
+      className={`admin-theme min-h-screen flex bg-[var(--admin-bg)] text-[var(--admin-text)] ${
         useForcedDesktopCanvas
           ? 'min-h-dvh w-[1280px]'
           : useMobilePreviewFrame
-            ? 'w-full max-w-[430px] mx-auto border-x border-[#232329] overflow-x-clip'
+            ? 'w-full max-w-[430px] mx-auto border-x border-[var(--admin-border)] overflow-x-clip'
             : 'overflow-x-clip'
       }`}
     >
@@ -822,14 +850,14 @@ export const AdminShell: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/75 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-black/45 dark:bg-black/72 backdrop-blur-[6px]"
             />
             <motion.aside
               initial={{ x: -260 }}
               animate={{ x: 0 }}
               exit={{ x: -260 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-60 max-w-[82vw] h-full"
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-60 max-w-[82vw] h-full shadow-2xl"
             >
               {SidebarContent}
             </motion.aside>
@@ -843,13 +871,13 @@ export const AdminShell: React.FC = () => {
           !useMobileShellLayout && !useForcedDesktopCanvas ? 'ml-60' : ''
         }`}
       >
-        {/* Clean Single-Row Top Header */}
+        {/* Frosted Optical Glass Top Header */}
         <header
-          className={`sticky top-0 z-30 h-14 flex items-center justify-between border-b border-[#232329] bg-[#09090B]/90 backdrop-blur-md ${
+          className={`admin-glass sticky top-0 z-30 h-14 flex items-center justify-between border-b ${
             useMobileShellLayout ? 'px-3 gap-2' : 'px-6 gap-4'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -860,12 +888,12 @@ export const AdminShell: React.FC = () => {
                     ? 'মেনু খুলুন'
                     : 'Open menu'
               }
-              className={`relative ${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#32323B] shrink-0`}
+              className={`admin-press relative ${useMobileShellLayout ? 'inline-flex' : 'hidden'} rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] p-1.5 text-[var(--admin-text)] hover:bg-[var(--admin-card-hover)] shrink-0 cursor-pointer shadow-[inset_0_1px_0_var(--admin-specular-top)]`}
             >
-              <Menu className="h-4.5 w-4.5" />
+              <Menu className="h-4.5 w-4.5 stroke-[2.15]" />
               {supportCounts && supportCounts.allNew > 0 && (
                 <span
-                  className="absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-bold text-white ring-2 ring-[#09090B] tabular-nums"
+                  className="admin-shimmer-badge absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gradient-to-b from-[#FF3B57] to-[#D91632] px-1 text-[10px] font-bold text-white ring-2 ring-[var(--admin-bg-secondary)] tabular-nums"
                   aria-hidden="true"
                 >
                   {supportCounts.allNew > 9 ? '9+' : supportCounts.allNew}
@@ -873,20 +901,23 @@ export const AdminShell: React.FC = () => {
               )}
             </button>
             <div className="flex items-center gap-2 text-[13px] min-w-0">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white shrink-0" aria-hidden="true">
-                {React.createElement(currentBreadcrumb.icon, {
-                  className: 'h-3.5 w-3.5',
-                })}
-              </span>
-              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#A1A1AA] truncate`}>
+              <span
+                className={`${useMobileShellLayout ? 'hidden' : 'inline'} font-medium text-[var(--admin-text-muted)] truncate`}
+              >
                 {currentBreadcrumb.group}
               </span>
-              <span className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[#52525B]`}>/</span>
-              <span className="font-semibold text-[#F4F4F5] truncate">{currentBreadcrumb.page}</span>
+              <span
+                className={`${useMobileShellLayout ? 'hidden' : 'inline'} text-[var(--admin-border-strong)]`}
+              >
+                /
+              </span>
+              <span className="font-semibold tracking-[-0.012em] text-[var(--admin-text)] truncate">
+                {currentBreadcrumb.page}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {can('view_support') && supportCounts && supportCounts.allNew > 0 && (
               <Link
                 to="/admin/support"
@@ -900,14 +931,41 @@ export const AdminShell: React.FC = () => {
                     ? `${supportCounts.allNew}টি নতুন সাপোর্ট টিকেট`
                     : `${supportCounts.allNew} new support tickets`
                 }
-                className="btn-sm h-[38px] px-2.5 rounded-[var(--admin-radius-control)] border border-[#E5484D]/70 bg-[#1B1113] text-white hover:bg-[#E5484D] transition-colors inline-flex items-center gap-1.5 shrink-0"
+                className="admin-press admin-shimmer-badge h-[36px] px-2.5 rounded-[var(--admin-radius-control)] bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white inline-flex items-center gap-1.5 shrink-0 font-semibold text-xs border border-white/20"
               >
-                <LifeBuoy className="h-3.5 w-3.5 text-[#FF6B70] shrink-0" aria-hidden="true" />
-                <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-badge bg-[#E5484D] px-1 text-[10px] font-bold text-white tabular-nums">
-                  {supportCounts.allNew > 99 ? '99+' : supportCounts.allNew}
-                </span>
+                <LifeBuoy className="h-3.5 w-3.5 stroke-[2.2] shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">{supportCounts.allNew > 99 ? '99+' : supportCounts.allNew}</span>
               </Link>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                resolvedTheme === 'dark'
+                  ? isBn
+                    ? 'লাইট মোডে যান'
+                    : 'Switch to light mode'
+                  : isBn
+                    ? 'ডার্ক মোডে যান'
+                    : 'Switch to dark mode'
+              }
+              title={
+                resolvedTheme === 'dark'
+                  ? isBn
+                    ? 'লাইট মোড'
+                    : 'Light mode'
+                  : isBn
+                    ? 'ডার্ক মোড'
+                    : 'Dark mode'
+              }
+              className="admin-secondary-btn h-[36px] w-[36px] inline-flex items-center justify-center shrink-0 p-0"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-4 w-4 stroke-[2.15] text-[#FBBF24]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4 stroke-[2.15] text-[#11141B]" aria-hidden="true" />
+              )}
+            </button>
             <button
               type="button"
               onClick={handleToggleViewMode}
@@ -930,24 +988,18 @@ export const AdminShell: React.FC = () => {
                     ? 'ডেস্কটপ ভিউ চালু করুন'
                     : 'Switch to desktop view'
               }
-              className={`btn-sm px-2.5 sm:px-3 rounded-[var(--admin-radius-control)] border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-[36px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                 isDesktopView
-                  ? 'border-[#E5484D] bg-[#E5484D] text-white hover:bg-[#EE5B60]'
-                  : 'border-[#3F3F46] bg-[#27272A] text-white hover:border-[#52525B] hover:bg-[#32323B]'
+                  ? 'admin-primary-btn'
+                  : 'admin-secondary-btn'
               }`}
             >
               {isDesktopView ? (
-                <Monitor className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                <Monitor className="w-3.5 h-3.5 stroke-[2.15] shrink-0" aria-hidden="true" />
               ) : (
-                <Smartphone className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                <Smartphone className="w-3.5 h-3.5 stroke-[2.15] shrink-0" aria-hidden="true" />
               )}
-              <motion.span
-                key={isDesktopView ? 'desktop' : 'mobile'}
-                initial={{ opacity: 0, y: -2 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.07 }}
-                className="inline-block"
-              >
+              <span className={useMobileShellLayout ? 'hidden' : 'inline-block'}>
                 {isDesktopView
                   ? isBn
                     ? 'ডেস্কটপ'
@@ -955,17 +1007,37 @@ export const AdminShell: React.FC = () => {
                   : isBn
                     ? 'মোবাইল'
                     : 'Mobile'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
+              aria-label={language === 'bn' ? 'Switch language to English' : 'ভাষা বাংলায় পরিবর্তন করুন'}
+              className="admin-secondary-btn h-[36px] px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0"
+            >
+              <Globe className="w-3.5 h-3.5 stroke-[2.15] text-[var(--admin-red)] shrink-0" aria-hidden="true" />
+              <motion.span
+                key={language}
+                initial={{ opacity: 0, y: -2 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.08 }}
+                className="inline-block min-w-[30px] text-center"
+              >
+                {language === 'bn' ? 'বাংলা' : 'EN'}
               </motion.span>
             </button>
-            <LanguageToggle />
             <Link
               to="/admin/account/profile"
-              className={`${useMobileShellLayout ? 'hidden' : 'flex'} h-[38px] items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] px-2.5 hover:border-[#E5484D] hover:bg-[#1E1E24] transition-colors`}
+              className={`${useMobileShellLayout ? 'hidden' : 'inline-flex'} admin-secondary-btn h-[36px] items-center justify-center gap-2 px-2.5`}
             >
-              <Shield className="h-4 w-4 shrink-0 text-[#E5484D] fill-[#E5484D] stroke-white stroke-[1.75]" aria-hidden="true" />
-              <span className="text-xs font-medium text-white max-w-[160px] truncate">{email}</span>
-              <span className="text-[#52525B]">·</span>
-              <span className="text-[11px] font-semibold text-[#FCA5A5] whitespace-nowrap">
+              <span className="admin-icon-gloss flex h-5 w-5 items-center justify-center rounded-[6px] bg-gradient-to-b from-[#2B3240] to-[#11141B] text-[#FF3B57] shrink-0" aria-hidden="true">
+                <Shield className="h-3 w-3 stroke-[2.4] relative z-10" />
+              </span>
+              <span className="text-xs font-semibold text-[var(--admin-text)] max-w-[160px] truncate">
+                {email}
+              </span>
+              <span className="text-[var(--admin-border-strong)]">·</span>
+              <span className="text-[11px] font-medium text-[var(--admin-text-muted)] whitespace-nowrap">
                 {getAdminRoleLabel(adminRole, isBn)}
               </span>
             </Link>
@@ -982,30 +1054,30 @@ export const AdminShell: React.FC = () => {
             ])
           ).sort();
           return (
-            <div className="mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#E5A000]/55 bg-[#1C170D] px-4 py-2.5 text-xs text-[#FDE047] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]" aria-hidden="true">
-                  <AlertTriangle className="h-3.5 w-3.5" />
+            <div className="admin-card mx-4 sm:mx-6 mt-4 rounded-[var(--admin-radius-control)] border border-[#D97706]/70 dark:border-[#F59E0B]/70 bg-[var(--admin-banner-warn-bg)] px-4 py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="admin-icon-gloss flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A]" aria-hidden="true">
+                  <AlertTriangle className="h-4 w-4 stroke-[2.25] relative z-10" />
                 </span>
                 <div className="min-w-0">
-                  <strong className="text-[#F4F4F5] font-semibold">
+                  <strong className="text-[var(--admin-text)] font-bold">
                     {isBn
                       ? `ডাটাবেস মাইগ্রেশন বাকি আছে (${alertNumbers.join(', ')}): `
                       : `Database Migration(s) Pending (${alertNumbers.join(', ')}): `}
                   </strong>
-                  <span>
+                  <span className="text-[var(--admin-text-secondary)] font-medium">
                     {isBn
                       ? 'সব ফিচার সঠিকভাবে চালু করতে SQL কপি করে Supabase SQL Editor-এ চালান।'
-                      : 'Open SQL & Migrations Center to inspect status and copy pending SQL in one click.'}
+                      : 'Open SQL & Migrations Center to inspect status and copy pending SQL.'}
                   </span>
                 </div>
               </div>
               {can('view_system_health') && location.pathname !== '/admin/system/migrations' && (
                 <Link
                   to="/admin/system/migrations"
-                  className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#E5A000] px-3 py-1.5 text-xs font-semibold text-[#09090B] hover:bg-[#F0B429] transition-colors whitespace-nowrap"
+                  className="admin-press admin-shimmer-badge shrink-0 inline-flex items-center justify-center gap-1.5 rounded-[var(--admin-radius-control)] bg-gradient-to-b from-[#FBBF24] to-[#D97706] border border-white/25 px-3 py-1.5 text-xs font-bold text-[#07080A] whitespace-nowrap"
                 >
-                  <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <FileCode2 className="h-3.5 w-3.5 stroke-[2.25]" aria-hidden="true" />
                   <span>{isBn ? 'SQL সেন্টার খুলুন' : 'Open SQL Center'}</span>
                 </Link>
               )}
@@ -1013,8 +1085,15 @@ export const AdminShell: React.FC = () => {
           );
         })()}
 
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
-          <Outlet />
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-7 py-6">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
     </div>
@@ -1024,14 +1103,14 @@ export const AdminShell: React.FC = () => {
     return (
       <div
         ref={forcedDesktopScrollRef}
-        className="admin-theme h-dvh w-full overflow-x-auto overflow-y-auto admin-scroll-area bg-[#09090B]"
+        className="admin-theme h-dvh w-full overflow-x-auto overflow-y-auto admin-scroll-area bg-[var(--admin-bg)]"
       >
         {shellElement}
         <button
           type="button"
           onClick={handleToggleViewMode}
           aria-label={isBn ? 'মোবাইল ভিউয়ে ফিরুন' : 'Return to mobile view'}
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 btn-sm px-3 rounded-[var(--admin-radius-control)] border border-[#E5484D] bg-[#E5484D] text-white hover:bg-[#EE5B60] shadow-lg flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+          className="admin-primary-btn fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 h-9 px-3.5 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
         >
           <Smartphone className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
           <span>{isBn ? 'মোবাইল ভিউ' : 'Mobile View'}</span>
@@ -1042,7 +1121,7 @@ export const AdminShell: React.FC = () => {
 
   if (useMobilePreviewFrame) {
     return (
-      <div className="min-h-screen w-full bg-[#050507]">
+      <div className="admin-theme min-h-screen w-full bg-[var(--admin-preview-frame-bg)]">
         {shellElement}
       </div>
     );

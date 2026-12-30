@@ -269,7 +269,20 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
     } else toast.error(res.message ?? 'Failed to save designation.');
   };
 
+  const desToggleSeqRef = useRef<Record<string, number>>({});
+  const confirmedDesActiveRef = useRef<Record<string, boolean>>({});
+
   const handleToggleDesignation = async (d: PlatformDesignation, nextActive: boolean) => {
+    if (!(d.id in confirmedDesActiveRef.current)) {
+      confirmedDesActiveRef.current[d.id] = d.is_active;
+    }
+    const seq = (desToggleSeqRef.current[d.id] ?? 0) + 1;
+    desToggleSeqRef.current[d.id] = seq;
+    // Flip immediately for zero-lag response, then sync or roll back cleanly.
+    setDesignations((prev) =>
+      prev.map((item) => (item.id === d.id ? { ...item, is_active: nextActive } : item))
+    );
+
     const res = await upsertDesignationAdmin(
       {
         id: d.id,
@@ -285,9 +298,19 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
       meta
     );
     if (res.ok) {
-      setDesignations((prev) => prev.map((item) => (item.id === d.id ? { ...item, is_active: nextActive } : item)));
-      toast.success(isBn ? 'পদবির স্ট্যাটাস আপডেট হয়েছে' : 'Designation status updated.');
-    } else toast.error(res.message ?? 'Failed to update designation.');
+      confirmedDesActiveRef.current[d.id] = nextActive;
+      if (desToggleSeqRef.current[d.id] === seq) {
+        toast.success(isBn ? 'পদবির স্ট্যাটাস আপডেট হয়েছে' : 'Designation status updated.');
+      }
+    } else {
+      if (desToggleSeqRef.current[d.id] === seq) {
+        const rollback = confirmedDesActiveRef.current[d.id];
+        setDesignations((prev) =>
+          prev.map((item) => (item.id === d.id ? { ...item, is_active: rollback } : item))
+        );
+      }
+      toast.error(res.message ?? 'Failed to update designation.');
+    }
   };
 
   const handleSaveGrade = async (e: React.FormEvent) => {
@@ -697,12 +720,12 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 description={isBn ? 'উপর থেকে নতুন কারখানা ও শাখা যোগ করুন।' : 'Add a factory and its branches above.'}
               />
             ) : (
-            <div className="divide-y divide-[#232329]">
+            <div className="divide-y divide-[var(--admin-border)]">
               {companies.map((c) => (
                 <div key={c.id} className="py-3 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{c.name}</p>
-                    <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
+                    <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{c.name}</p>
+                    <p className="text-xs text-[var(--admin-text-secondary)] truncate mt-0.5">{c.branches.join(' · ') || '—'} · {c.min_wage_grade}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -726,7 +749,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       aria-label={isBn ? 'হিস্ট্রি' : 'Company history'}
                       title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                       onClick={() => setHistoryMode({ kind: 'company', id: c.id, label: c.name })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                     >
                       <History className="h-3.5 w-3.5" />
                     </button>
@@ -734,7 +757,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       type="button"
                       aria-label={isBn ? 'মুছুন' : 'Delete company'}
                       onClick={() => setDeleteTarget({ kind: 'company', id: c.id, label: c.name })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -821,12 +844,12 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 description={isBn ? 'উপরে ফর্ম থেকে পদবি যোগ করুন অথবা অ্যাপের বিল্ট-ইন তালিকা ব্যবহৃত হবে।' : 'Built-in RMG designations remain active in the app until custom records are added here.'}
               />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {designations.map((d) => (
                   <div key={d.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{d.label_en}{d.label_bn ? ` · ${d.label_bn}` : ''}</p>
-                      <p className="text-xs text-[#71717A] mt-0.5">{d.designation_code} · {d.employment_category} · {d.default_grade_id}{d.category_en ? ` · ${d.category_en}` : ''}</p>
+                      <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{d.label_en}{d.label_bn ? ` · ${d.label_bn}` : ''}</p>
+                      <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">{d.designation_code} · {d.employment_category} · {d.default_grade_id}{d.category_en ? ` · ${d.category_en}` : ''}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <AdminToggle checked={d.is_active} onChange={(next) => void handleToggleDesignation(d, next)} label={d.label_en} />
@@ -856,7 +879,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         aria-label={isBn ? 'হিস্ট্রি' : 'Designation history'}
                         title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                         onClick={() => setHistoryMode({ kind: 'designation', id: d.id, label: d.label_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                       >
                         <History className="h-3.5 w-3.5" />
                       </button>
@@ -864,7 +887,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete designation'}
                         onClick={() => setDeleteTarget({ kind: 'designation', id: d.id, label: d.label_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -884,10 +907,10 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {WAGE_SCHEDULE_REGISTRY.map((sch) => (
-                <div key={sch.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 text-xs space-y-1">
-                  <p className="text-[13px] font-medium text-[#F4F4F5]">{sch.id} ({sch.year})</p>
-                  <p className="text-[#A1A1AA]">Status: {sch.legal_status} · Category: {sch.employment_category}</p>
-                  <p className="text-[#71717A]">Effective: {sch.effective_from || 'Pending / Draft'}</p>
+                <div key={sch.id} className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] p-3.5 text-xs space-y-1">
+                  <p className="text-[13px] font-medium text-[var(--admin-text)]">{sch.id} ({sch.year})</p>
+                  <p className="text-[var(--admin-text-secondary)]">Status: {sch.legal_status} · Category: {sch.employment_category}</p>
+                  <p className="text-[var(--admin-text-muted)]">Effective: {sch.effective_from || 'Pending / Draft'}</p>
                 </div>
               ))}
             </div>
@@ -961,7 +984,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
             <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
               <table className="w-full min-w-[740px] text-left border-collapse text-[13px]">
                 <thead>
-                  <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                  <tr className="border-b border-[var(--admin-border)] text-xs font-medium text-[var(--admin-text-muted)]">
                     <th className="py-2.5 pr-4">Schedule</th>
                     <th className="py-2.5 pr-4">Grade</th>
                     <th className="py-2.5 pr-4 text-right">Basic</th>
@@ -972,7 +995,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                     <th className="py-2.5 text-right">Edit</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1D1D22] tabular-nums">
+                <tbody className="divide-y divide-[var(--admin-border-subtle)] tabular-nums">
                   {grades.map((g) => {
                     const gross =
                       Number(g.basic_wage) +
@@ -981,14 +1004,14 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                       Number(g.conveyance) +
                       Number(g.food);
                     return (
-                      <tr key={g.id} className="hover:bg-[#1A1A20]/50">
-                        <td className="py-2.5 pr-4 text-xs text-[#A1A1AA]">{g.schedule_id}</td>
-                        <td className="py-2.5 pr-4 font-medium text-[#F4F4F5]">{g.grade_code}</td>
-                        <td className="py-2.5 pr-4 text-right text-[#F4F4F5]">৳{Number(g.basic_wage).toLocaleString()}</td>
-                        <td className="py-2.5 pr-4 text-right text-[#A1A1AA]">৳{Number(g.house_rent).toLocaleString()}</td>
-                        <td className="py-2.5 pr-4 text-right text-[#A1A1AA]">৳{Number(g.medical) + Number(g.conveyance) + Number(g.food)}</td>
-                        <td className="py-2.5 pr-4 text-right text-[#F4F4F5] font-medium">৳{gross.toLocaleString()}</td>
-                        <td className="py-2.5 pr-4 text-right text-[#F27E82] font-medium">৳{g.default_ot_rate}</td>
+                      <tr key={g.id} className="hover:bg-[var(--admin-card-hover)]">
+                        <td className="py-2.5 pr-4 text-xs text-[var(--admin-text-secondary)]">{g.schedule_id}</td>
+                        <td className="py-2.5 pr-4 font-medium text-[var(--admin-text)]">{g.grade_code}</td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--admin-text)]">৳{Number(g.basic_wage).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--admin-text-secondary)]">৳{Number(g.house_rent).toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--admin-text-secondary)]">৳{Number(g.medical) + Number(g.conveyance) + Number(g.food)}</td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--admin-text)] font-medium">৳{gross.toLocaleString()}</td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--admin-red-bright)] font-medium">৳{g.default_ot_rate}</td>
                         <td className="py-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <button
@@ -996,7 +1019,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                               aria-label={isBn ? 'হিস্ট্রি' : 'Grade history'}
                               title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                               onClick={() => setHistoryMode({ kind: 'grade', id: g.id, label: `${g.schedule_id} / ${g.grade_code}` })}
-                              className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                              className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                             >
                               <History className="h-3.5 w-3.5" />
                             </button>
@@ -1103,7 +1126,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
               />
               <input className="admin-input" placeholder="Source Ref (e.g. Gazette 2026)" value={holForm.source_ref} onChange={(e) => setHolForm((p) => ({ ...p, source_ref: e.target.value }))} />
               <div className="flex items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
+                <label className="inline-flex items-center gap-2 text-xs text-[var(--admin-text-secondary)]">
                   <AdminToggle checked={holForm.is_paid} onChange={(v) => setHolForm((p) => ({ ...p, is_paid: v }))} label="Paid holiday" />
                   <span>{isBn ? 'সবেতন' : 'Paid'}</span>
                 </label>
@@ -1161,12 +1184,12 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                 description={isBn ? 'সরকারি ও উৎসব ছুটির রেফারেন্স দিন এখানে যোগ করুন।' : 'Add government or festival holiday references here.'}
               />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {visibleHolidays.map((h) => (
                   <div key={h.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{h.name_en}{h.name_bn ? ` · ${h.name_bn}` : ''}</p>
-                      <p className="text-xs text-[#71717A] tabular-nums mt-0.5">
+                      <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{h.name_en}{h.name_bn ? ` · ${h.name_bn}` : ''}</p>
+                      <p className="text-xs text-[var(--admin-text-muted)] tabular-nums mt-0.5">
                         {h.holiday_date} · {h.holiday_type} · {h.is_paid ? 'Paid' : 'Unpaid'}{h.source_ref ? ` · ${h.source_ref}` : ''}
                       </p>
                     </div>
@@ -1195,7 +1218,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         aria-label={isBn ? 'হিস্ট্রি' : 'Holiday history'}
                         title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                         onClick={() => setHistoryMode({ kind: 'holiday', id: h.id, label: h.name_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                       >
                         <History className="h-3.5 w-3.5" />
                       </button>
@@ -1203,7 +1226,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
                         type="button"
                         aria-label={isBn ? 'মুছুন' : 'Delete holiday'}
                         onClick={() => setDeleteTarget({ kind: 'holiday', id: h.id, label: h.name_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1302,7 +1325,7 @@ export const AdminRmgPayrollPage: React.FC<{ initialTab?: RmgTab }> = ({ initial
 
 const LabeledInput: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="space-y-1">
-    <label className="block text-[11px] font-medium text-[#A1A1AA]">{label}</label>
+    <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">{label}</label>
     {children}
   </div>
 );
@@ -1408,7 +1431,7 @@ const PolicyEditorCard: React.FC<{
             aria-label={isBn ? 'হিস্ট্রি' : 'Policy history'}
             title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
             onClick={onOpenHistory}
-            className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+            className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
           >
             <History className="h-3.5 w-3.5" />
           </button>
@@ -1437,7 +1460,7 @@ const PolicyEditorCard: React.FC<{
                 }
               }
             }}
-            className="text-[11px] font-medium text-[#D4D4D8] hover:text-white transition-colors px-1.5"
+            className="text-[11px] font-medium text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] transition-colors px-1.5"
           >
             {rawMode ? (isBn ? 'ফর্ম ভিউ' : 'Form') : 'JSON'}
           </button>
@@ -1453,7 +1476,7 @@ const PolicyEditorCard: React.FC<{
         />
       ) : entries.length === 0 ? (
         <div className="py-5 space-y-3">
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[var(--admin-text-secondary)]">
             {isBn ? 'কোনো নীতিমালা কী পাওয়া যায়নি।' : 'No policy keys seeded yet.'}
           </p>
           {FACTORY_SETTING_DEFAULTS[settingKey] && (
@@ -1473,7 +1496,7 @@ const PolicyEditorCard: React.FC<{
             if (typeof value === 'boolean') {
               return (
                 <div key={key} className="flex items-center justify-between gap-3 py-1">
-                  <span className="text-xs text-[#D4D4D8]">{formatPolicyLabel(key)}</span>
+                  <span className="text-xs text-[var(--admin-text-secondary)]">{formatPolicyLabel(key)}</span>
                   <AdminToggle
                     checked={value}
                     onChange={(next) => setDraft((prev) => ({ ...prev, [key]: next }))}

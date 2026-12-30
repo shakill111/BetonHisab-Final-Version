@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -366,7 +366,20 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
     return true;
   };
 
+  const flagToggleSeqRef = useRef<Record<string, number>>({});
+  const confirmedFlagRef = useRef<Record<string, boolean>>({});
+
   const handleToggleFlag = async (flag: AppFeatureFlag, next: boolean) => {
+    if (!(flag.feature_key in confirmedFlagRef.current)) {
+      confirmedFlagRef.current[flag.feature_key] = flag.is_enabled;
+    }
+    const seq = (flagToggleSeqRef.current[flag.feature_key] ?? 0) + 1;
+    flagToggleSeqRef.current[flag.feature_key] = seq;
+    // Optimistically flip the switch immediately without waiting for network round-trip.
+    setFlags((prev) =>
+      prev.map((f) => (f.feature_key === flag.feature_key ? { ...f, is_enabled: next } : f))
+    );
+
     const res = await updateFeatureFlag({
       featureKey: flag.feature_key,
       isEnabled: next,
@@ -374,10 +387,19 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
       adminRole: adminRole ?? '',
     });
     if (res.ok && res.data) {
-      setFlags((prev) => prev.map((f) => (f.feature_key === flag.feature_key ? res.data! : f)));
-      setHistoryRefreshKey((k) => k + 1);
-      toast.success(isBn ? 'ফিচার স্ট্যাটাস আপডেট হয়েছে' : `${flag.label_en} updated.`);
+      confirmedFlagRef.current[flag.feature_key] = res.data.is_enabled;
+      if (flagToggleSeqRef.current[flag.feature_key] === seq) {
+        setFlags((prev) => prev.map((f) => (f.feature_key === flag.feature_key ? res.data! : f)));
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(isBn ? 'ফিচার স্ট্যাটাস আপডেট হয়েছে' : `${flag.label_en} updated.`);
+      }
     } else {
+      if (flagToggleSeqRef.current[flag.feature_key] === seq) {
+        const rollback = confirmedFlagRef.current[flag.feature_key];
+        setFlags((prev) =>
+          prev.map((f) => (f.feature_key === flag.feature_key ? { ...f, is_enabled: rollback } : f))
+        );
+      }
       toast.error(res.message ?? 'Could not update feature flag.');
     }
   };
@@ -493,14 +515,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
               }
             />
           ) : (
-            <div className="divide-y divide-[#232329]">
+            <div className="divide-y divide-[var(--admin-border)]">
               {flags.map((flag) => (
                 <div key={flag.feature_key} className="py-3 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[#F4F4F5]">
+                    <p className="text-[13px] font-medium text-[var(--admin-text)]">
                       {isBn && flag.label_bn ? flag.label_bn : flag.label_en}
                     </p>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">
+                    <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5 leading-relaxed">
                       {isBn && flag.description_bn ? flag.description_bn : flag.description_en}
                     </p>
                   </div>
@@ -669,7 +691,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                       aria-label={isBn ? 'রঙ নির্বাচন' : 'Pick accent color'}
                       value={/^#[0-9a-fA-F]{6}$/.test(String(draft.primary_color ?? '')) ? String(draft.primary_color) : '#B8FF35'}
                       onChange={(e) => updateField('primary_color', e.target.value.toUpperCase())}
-                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] p-0.5 cursor-pointer shrink-0"
+                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] p-0.5 cursor-pointer shrink-0"
                     />
                     <input className="admin-input font-mono" value={String(draft.primary_color ?? '#B8FF35')} onChange={(e) => updateField('primary_color', e.target.value)} />
                   </div>
@@ -681,17 +703,17 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                       aria-label={isBn ? 'অ্যাডমিন রঙ নির্বাচন' : 'Pick admin accent color'}
                       value={/^#[0-9a-fA-F]{6}$/.test(String(draft.admin_accent_color ?? '')) ? String(draft.admin_accent_color) : '#FF303B'}
                       onChange={(e) => updateField('admin_accent_color', e.target.value.toUpperCase())}
-                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] p-0.5 cursor-pointer shrink-0"
+                      className="h-9 w-11 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] p-0.5 cursor-pointer shrink-0"
                     />
                     <input className="admin-input font-mono" value={String(draft.admin_accent_color ?? '#FF303B')} onChange={(e) => updateField('admin_accent_color', e.target.value)} />
                   </div>
                 </Field>
-                <div className="md:col-span-2 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="md:col-span-2 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1 min-w-0">
-                    <p className="text-xs font-semibold text-[#F4F4F5]">
+                    <p className="text-xs font-semibold text-[var(--admin-text)]">
                       {isBn ? 'মূল সিগনেচার ডিজাইন সিস্টেম (Original Default)' : 'Original BetonHisab Signature Theme'}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#A1A1AA] font-mono">
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--admin-text-secondary)] font-mono">
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           className="h-3.5 w-3.5 rounded-sm border border-white/25"
@@ -708,7 +730,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                         />
                         Admin: {String(FACTORY_SETTING_DEFAULTS.branding.admin_accent_color)}
                       </span>
-                      <span className={isAtFactoryDefault ? 'text-[#5DC491] font-sans font-semibold' : 'text-[#F0B429] font-sans font-semibold'}>
+                      <span className={isAtFactoryDefault ? 'text-[var(--admin-success)] font-sans font-semibold' : 'text-[var(--admin-warning)] font-sans font-semibold'}>
                         {isAtFactoryDefault
                           ? isBn ? 'মূল ডিফল্ট সক্রিয়' : 'Using Original Default'
                           : isBn ? 'কাস্টমাইজড' : 'Customized'}
@@ -720,7 +742,7 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                       type="button"
                       disabled={saving || isAtFactoryDefault}
                       onClick={() => setConfirmResetDefault(true)}
-                      className="btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#E5A000] px-3 py-1.5 font-semibold text-[#09090B] hover:bg-[#F0B429] transition-colors disabled:opacity-50"
+                      className="btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] admin-press bg-[#F59E0B] px-3 py-1.5 font-bold text-[#07080A] hover:bg-[#FBBF24] transition-colors disabled:opacity-50"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>{isBn ? 'মূল থিম ফিরিয়ে আনুন' : 'Restore Signature Default'}</span>
@@ -738,14 +760,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'registration' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white" aria-hidden="true">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20" aria-hidden="true">
                       <UserPlus className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
-                      <p className="text-xs text-[#A1A1AA] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
+                      <p className="text-[13px] font-semibold text-[var(--admin-text)]">{isBn ? 'নতুন নিবন্ধন চালু রাখুন' : 'Allow New Registrations'}</p>
+                      <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5">{isBn ? 'বন্ধ করলে নতুন ব্যবহারকারীরা সাইন-আপ করতে পারবে না।' : 'Disable to pause public account creation.'}</p>
                     </div>
                   </div>
                   <AdminToggle
@@ -760,14 +782,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                     }}
                   />
                 </div>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#3B82F6] text-white" aria-hidden="true">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20" aria-hidden="true">
                       <MailCheck className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
-                      <p className="text-xs text-[#A1A1AA] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
+                      <p className="text-[13px] font-semibold text-[var(--admin-text)]">{isBn ? 'ইমেইল যাচাই বাধ্যতামূলক' : 'Require Email Verification'}</p>
+                      <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5">{isBn ? 'নিরাপত্তার জন্য ইমেইল ভেরিফিকেশন চালু রাখা উচিত।' : 'Keep enabled for stronger account security.'}</p>
                     </div>
                   </div>
                   <AdminToggle checked={Boolean(draft.require_email_verification)} onChange={(v) => updateField('require_email_verification', v)} />
@@ -805,14 +827,14 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
 
             {tab === 'maintenance' && (
               <>
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/55 bg-[#1B1113] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white" aria-hidden="true">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20" aria-hidden="true">
                       <AlertTriangle className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
-                      <p className="text-xs text-[#FCA5A5] mt-0.5 leading-relaxed">
+                      <p className="text-[13px] font-semibold text-[var(--admin-text)]">{isBn ? 'রক্ষণাবেক্ষণ মোড' : 'Enable Maintenance Mode'}</p>
+                      <p className="text-xs text-[var(--admin-error)] mt-0.5 leading-relaxed">
                         {isBn
                           ? 'চালু করলে সাধারণ ব্যবহারকারীরা রক্ষণাবেক্ষণ বার্তা দেখবেন; অনুমোদিত অ্যাডমিনরা প্রবেশ করতে পারবেন।'
                           : 'Shows a maintenance notice to ordinary users while exempting authorized admins. No data or sessions are deleted.'}
@@ -841,16 +863,16 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             )}
             {tab === 'version' && (
               <>
-                <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-4 py-3.5">
+                <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#30A46C] text-white" aria-hidden="true">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20" aria-hidden="true">
                       <ArrowUpCircle className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="text-[13px] font-semibold text-[#F4F4F5]">
+                      <p className="text-[13px] font-semibold text-[var(--admin-text)]">
                         {isBn ? 'ভার্সন গেট ও আপডেট নোটিশ চালু করুন' : 'Enable Version Check Policy'}
                       </p>
-                      <p className="text-xs text-[#A1A1AA] mt-0.5 tabular-nums">
+                      <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5 tabular-nums">
                         {isBn
                           ? `চলমান অ্যাপ ভার্সন: v${APP_VERSION} · মাইগ্রেশন ০২২ প্রয়োজন।`
                           : `Running app version: v${APP_VERSION} · Backed by app_version_policy (Migration 022).`}
@@ -860,16 +882,16 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
                   <AdminToggle checked={Boolean(draft.enabled)} onChange={(v) => updateField('enabled', v)} />
                 </div>
 
-                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[#E5484D]/50 bg-[#1B1113] px-4 py-3.5">
+                <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)] px-4 py-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white" aria-hidden="true">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20" aria-hidden="true">
                       <AlertTriangle className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="text-[13px] font-semibold text-[#F4F4F5]">
+                      <p className="text-[13px] font-semibold text-[var(--admin-text)]">
                         {isBn ? 'ফোর্স আপডেট (বাধ্যতামূলক)' : 'Force Update (Blocking)'}
                       </p>
-                      <p className="text-xs text-[#FCA5A5] mt-0.5 leading-relaxed">
+                      <p className="text-xs text-[var(--admin-error)] mt-0.5 leading-relaxed">
                         {isBn
                           ? 'চালু করলে নিচে উল্লিখিত সর্বনিম্ন ভার্সনের পুরনো অ্যাপ ব্যবহারকারীদের আপডেট না করা পর্যন্ত ব্লক করবে (অ্যাডমিন ও লগইন রাউট সুরক্ষিত থাকবে)।'
                           : 'Blocks worker screens when current version is below Minimum Supported Version. /admin, /login, and /privacy-policy are never blocked.'}
@@ -929,8 +951,8 @@ export const AdminSettingsPage: React.FC<{ initialTab?: SettingsTab }> = ({ init
             )}
           </div>
 
-          <div className="mt-5 pt-4 border-t border-[#232329] flex flex-wrap items-center justify-between gap-3">
-            <p className={`text-xs ${dirty ? 'text-[#F0B429]' : 'text-[#71717A]'}`}>
+          <div className="mt-5 pt-4 border-t border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3">
+            <p className={`text-xs ${dirty ? 'text-[var(--admin-warning)]' : 'text-[var(--admin-text-muted)]'}`}>
               {dirty
                 ? isBn ? 'অসংরক্ষিত পরিবর্তন রয়েছে' : 'You have unsaved changes.'
                 : isBn ? 'সব পরিবর্তন সংরক্ষিত' : 'All changes saved.'}
@@ -1077,7 +1099,7 @@ const BrandingUrlInput: React.FC<{
         <img
           src={safeUrl}
           alt=""
-          className="h-9 w-9 shrink-0 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] object-contain p-0.5"
+          className="h-9 w-9 shrink-0 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] object-contain p-0.5"
         />
       )}
     </div>
@@ -1086,7 +1108,7 @@ const BrandingUrlInput: React.FC<{
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="space-y-1.5">
-    <label className="block text-xs font-medium text-[#D4D4D8]">{label}</label>
+    <label className="block text-xs font-medium text-[var(--admin-text-secondary)]">{label}</label>
     {children}
   </div>
 );

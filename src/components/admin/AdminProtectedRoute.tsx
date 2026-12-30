@@ -22,8 +22,8 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4">
         <div className="text-center space-y-3">
-          <div className="mx-auto h-8 w-8 rounded-full border-2 border-[#232329] border-t-[#E5484D] animate-spin" />
-          <p className="text-[13px] font-medium text-[#A1A1AA]">
+          <div className="mx-auto h-8 w-8 rounded-full border-2 border-[var(--admin-border)] border-t-[var(--admin-red)] animate-spin" />
+          <p className="text-[13px] font-medium text-[var(--admin-text-secondary)]">
             {isBn ? 'অ্যাডমিন অনুমোদন যাচাই করা হচ্ছে...' : 'Verifying admin authorization...'}
           </p>
         </div>
@@ -34,17 +34,17 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
   if (!isSupabaseConfigured) {
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-[var(--admin-radius-card)] border border-[#232329] bg-[#141418] p-6 text-center space-y-4">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
-            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+        <div className="admin-card w-full max-w-md p-6 text-center space-y-4">
+          <div className="admin-icon-gloss mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A]">
+            <AlertTriangle className="h-5 w-5 stroke-[2.25] relative z-10" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-semibold text-[#F4F4F5]">
+          <h1 className="text-lg font-extrabold text-[var(--admin-text)]">
             {isBn ? 'Supabase সংযুক্ত নয়' : 'Cloud Auth Not Configured'}
           </h1>
-          <p className="text-[13px] text-[#A1A1AA] leading-relaxed">
+          <p className="text-[13px] text-[var(--admin-text-secondary)] leading-relaxed">
             {isBn
-              ? 'অ্যাডমিন প্যানেলে নিরাপদে লগইন করতে VITE_SUPABASE_URL এবং VITE_SUPABASE_ANON_KEY কনফিগার করুন। ব্রাউজারে কোনো ফেক অ্যাডমিন লগইন অনুমোদিত নয়।'
-              : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to verify real server-side admin access. Client-only mock admin logins are disabled for security.'}
+              ? 'অ্যাডমিন প্যানেলে নিরাপদে লগইন করতে VITE_SUPABASE_URL এবং VITE_SUPABASE_ANON_KEY কনফিগার করুন।'
+              : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to verify server-side admin access.'}
           </p>
           <div className="pt-1 flex justify-center">
             <Link
@@ -98,15 +98,15 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({ requir
 
     return (
       <div className="admin-theme min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-[var(--admin-radius-card)] border border-[#2A2A32] bg-[#141418] p-6 text-center space-y-5">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[var(--admin-radius-control)] border border-[#E5484D]/25 bg-[#E5484D]/10 text-[#E5484D]">
-            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+        <div className="admin-card w-full max-w-md p-6 text-center space-y-5">
+          <div className="admin-icon-gloss mx-auto flex h-12 w-12 items-center justify-center rounded-[12px] bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white">
+            <ShieldAlert className="h-5 w-5 stroke-[2.25] relative z-10" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-lg font-semibold text-[#F4F4F5]">{title}</h1>
-            <p className="text-[13px] text-[#A1A1AA] leading-relaxed">{desc}</p>
+            <h1 className="text-lg font-extrabold text-[var(--admin-text)]">{title}</h1>
+            <p className="text-[13px] font-medium text-[var(--admin-text-secondary)] leading-relaxed">{desc}</p>
             {authError && (
-              <p className="text-xs text-[#F27E82] border border-[#E5484D]/25 bg-[#E5484D]/[0.07] rounded-[var(--admin-radius-control)] px-3 py-2 text-left">
+              <p className="text-xs font-semibold text-[var(--admin-banner-error-text)] border-[1.5px] border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)] rounded-[var(--admin-radius-control)] px-3 py-2 text-left">
                 {authError}
               </p>
             )}

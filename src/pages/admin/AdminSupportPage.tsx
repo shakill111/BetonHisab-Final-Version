@@ -584,18 +584,18 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
   const statusBadgeClass = (status: SupportTicketStatus) => {
     if (status === 'resolved' || status === 'closed') {
-      return 'bg-[#30A46C] text-white';
+      return 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20';
     }
-    if (status === 'new') return 'bg-[#E5484D] text-white';
-    if (status === 'waiting') return 'bg-[#3B82F6] text-white';
-    return 'bg-[#E5A000] text-[#09090B]';
+    if (status === 'new') return 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20';
+    if (status === 'waiting') return 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20';
+    return 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25';
   };
 
   const priorityBadgeClass = (priority: SupportTicketPriority) => {
-    if (priority === 'urgent') return 'bg-[#E5484D] text-white';
-    if (priority === 'high') return 'bg-[#E5A000] text-[#09090B]';
-    if (priority === 'normal') return 'bg-[#27272A] text-[#E4E4E7] border border-[#3F3F46]';
-    return 'bg-[#18181B] text-[#A1A1AA] border border-[#2D2D35]';
+    if (priority === 'urgent') return 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20';
+    if (priority === 'high') return 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25';
+    if (priority === 'normal') return 'bg-[var(--admin-surface-muted)] text-[var(--admin-text)] border border-[var(--admin-border-strong)]';
+    return 'bg-[var(--admin-bg-secondary)] text-[var(--admin-text-secondary)] border border-[var(--admin-border-strong)]';
   };
 
   const activeParsed = useMemo(
@@ -714,7 +714,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 }
               }}
               className={`text-left rounded-[var(--admin-radius-card)] transition-shadow ${
-                isSelected ? 'ring-2 ring-[#5E9EF5]/80' : ''
+                isSelected ? 'ring-2 ring-[var(--admin-info)]/80' : ''
               }`}
             >
               <AdminStatCard
@@ -731,21 +731,21 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
       {/* SLA & Ownership Strip */}
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
-          <p className="text-[#A1A1AA]">{isBn ? 'গড় প্রথম উত্তর' : 'Avg First Response'}</p>
-          <p className="mt-0.5 text-sm font-semibold text-[#F4F4F5] tabular-nums">
+        <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 py-2.5 text-xs">
+          <p className="text-[var(--admin-text-secondary)]">{isBn ? 'গড় প্রথম উত্তর' : 'Avg First Response'}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[var(--admin-text)] tabular-nums">
             {formatDurationHours(slaSummary.avgFirstResponseHours, isBn)}
           </p>
         </div>
-        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
-          <p className="text-[#A1A1AA]">{isBn ? 'SLA অতিক্রান্ত / ঝুঁকি' : 'Breached / At Risk'}</p>
-          <p className={`mt-0.5 text-sm font-semibold tabular-nums ${slaSummary.breachedOpenCount > 0 ? 'text-[#FCA5A5]' : slaSummary.atRiskOpenCount > 0 ? 'text-[#FCD34D]' : 'text-[#86EFAC]'}`}>
+        <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 py-2.5 text-xs">
+          <p className="text-[var(--admin-text-secondary)]">{isBn ? 'SLA অতিক্রান্ত / ঝুঁকি' : 'Breached / At Risk'}</p>
+          <p className={`mt-0.5 text-sm font-semibold tabular-nums ${slaSummary.breachedOpenCount > 0 ? 'text-[var(--admin-error)]' : slaSummary.atRiskOpenCount > 0 ? 'text-[var(--admin-warning)]' : 'text-[var(--admin-success)]'}`}>
             {slaSummary.breachedOpenCount} / {slaSummary.atRiskOpenCount}
           </p>
         </div>
-        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] px-3 py-2.5 text-xs">
-          <p className="text-[#A1A1AA]">{isBn ? 'আনঅ্যাসাইনড খোলা' : 'Unassigned Open'}</p>
-          <p className="mt-0.5 text-sm font-semibold text-[#F4F4F5] tabular-nums">
+        <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] px-3 py-2.5 text-xs">
+          <p className="text-[var(--admin-text-secondary)]">{isBn ? 'আনঅ্যাসাইনড খোলা' : 'Unassigned Open'}</p>
+          <p className="mt-0.5 text-sm font-semibold text-[var(--admin-text)] tabular-nums">
             {slaSummary.unassignedOpenCount}
           </p>
         </div>
@@ -780,15 +780,15 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               key={bucket.to}
               type="button"
               onClick={() => navigate(bucket.to)}
-              className="inline-flex items-center gap-2 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#141418] px-3 py-1.5 text-[#E4E4E7] hover:border-[#E5484D] transition-colors"
+              className="inline-flex items-center gap-2 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] px-3 py-1.5 text-[var(--admin-text)] hover:border-[var(--admin-red)] transition-colors"
             >
               <span className="font-medium">{bucket.label}</span>
               {bucket.newCount > 0 ? (
-                <span className="inline-flex items-center rounded-badge bg-[#E5484D] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                <span className="inline-flex items-center rounded-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                   {bucket.newCount} {isBn ? 'নতুন' : 'new'}
                 </span>
               ) : (
-                <span className="text-[11px] text-[#A1A1AA] tabular-nums">
+                <span className="text-[11px] text-[var(--admin-text-secondary)] tabular-nums">
                   {bucket.openCount} {isBn ? 'খোলা' : 'open'}
                 </span>
               )}
@@ -911,8 +911,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
       {/* Bulk Action Bar */}
       {can('manage_support') && selectedIds.size > 0 && (
-        <div className="rounded-[var(--admin-radius-control)] border border-[#3B82F6]/45 bg-[#101827] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[#BFDBFE] tabular-nums">
+        <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-info-border)] bg-[var(--admin-banner-info-bg)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-semibold text-[var(--admin-info)] tabular-nums">
             {isBn ? `${selectedIds.size}টি টিকেট নির্বাচিত` : `${selectedIds.size} selected`}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -937,7 +937,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               type="button"
               disabled={bulkBusy}
               onClick={() => void handleBulkAction({ status: 'resolved' })}
-              className="rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#2B9361] disabled:opacity-50"
+              className="rounded-[var(--admin-radius-control)] admin-press bg-[#047857] px-2.5 py-1 text-[11px] font-bold text-white dark:bg-[#10B981] dark:text-[#07080A] hover:bg-[#065F46] dark:hover:bg-[#34D399] disabled:opacity-50"
             >
               {isBn ? 'সমাধান' : 'Mark Resolved'}
             </button>
@@ -953,7 +953,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               type="button"
               disabled={bulkBusy}
               onClick={() => setSelectedIds(new Set())}
-              className="px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-white"
+              className="px-2 py-1 text-[11px] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]"
             >
               {isBn ? 'বাতিল' : 'Clear'}
             </button>
@@ -970,12 +970,12 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
         right={
           <div className="flex items-center gap-2">
             {can('manage_support') && filteredTickets.length > 0 && (
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--admin-text-secondary)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={filteredTickets.every((t) => selectedIds.has(t.id))}
                   onChange={handleToggleSelectAllVisible}
-                  className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D]"
+                  className="h-3.5 w-3.5 rounded border-[var(--admin-border-strong)] bg-[var(--admin-card)] accent-[#E11D38] dark:accent-[#FF2E4C]"
                 />
                 <span>{isBn ? 'সব নির্বাচন' : 'Select all'}</span>
               </label>
@@ -1011,7 +1011,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             }
           />
         ) : (
-          <div className="divide-y divide-[#232329]">
+          <div className="divide-y divide-[var(--admin-border)]">
             {filteredTickets.map((tk) => {
               const parsed = parseTicketMessage(tk.message);
               const ageText = formatTicketAge(tk.created_at, isBn);
@@ -1024,8 +1024,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   key={tk.id}
                   className={`py-3 flex items-start gap-2.5 -mx-2 px-2 rounded-[var(--admin-radius-control)] transition-colors ${
                     tk.status === 'new'
-                      ? 'bg-[#E5484D]/[0.07] hover:bg-[#E5484D]/[0.13]'
-                      : 'hover:bg-[#1A1A20]/55'
+                      ? 'bg-[#E11D38]/[0.045] dark:bg-white/[0.04] hover:bg-[#E11D38]/[0.08] dark:hover:bg-white/[0.075]'
+                      : 'hover:bg-[var(--admin-card-hover)]'
                   }`}
                 >
                   {can('manage_support') && (
@@ -1034,7 +1034,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                       checked={isChecked}
                       onChange={() => handleToggleSelect(tk.id)}
                       aria-label={isBn ? `নির্বাচন করুন: ${tk.subject}` : `Select ticket ${tk.subject}`}
-                      className="mt-1 h-4 w-4 shrink-0 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D] cursor-pointer"
+                      className="mt-1 h-4 w-4 shrink-0 rounded border-[var(--admin-border-strong)] bg-[var(--admin-card)] accent-[#E11D38] dark:accent-[#FF2E4C] cursor-pointer"
                     />
                   )}
                   <button
@@ -1044,10 +1044,10 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-[#F4F4F5] truncate">
+                        <p className="text-[13px] font-semibold text-[var(--admin-text)] truncate">
                           {tk.subject}
                         </p>
-                        <p className="text-xs text-[#A1A1AA] line-clamp-1 mt-0.5">
+                        <p className="text-xs text-[var(--admin-text-secondary)] line-clamp-1 mt-0.5">
                           {parsed.body || tk.message}
                         </p>
                       </div>
@@ -1058,22 +1058,22 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--admin-text-secondary)]">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
                           className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${priorityBadgeClass(tk.priority)}`}
                         >
                           {getTicketPriorityLabel(tk.priority, isBn)}
                         </span>
-                        <span className="inline-flex items-center rounded-badge bg-[#27272A] px-1.5 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
+                        <span className="inline-flex items-center rounded-badge bg-[var(--admin-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--admin-text)]">
                           {getTicketCategoryLabel(tk.category, isBn)}
                         </span>
                         <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-medium ${slaMeta.cls}`}>
                           {slaMeta.label}
                         </span>
                         {parsed.affectedPage && (
-                          <span className="inline-flex items-center gap-1 rounded-badge bg-[#18181B] border border-[#2D2D35] px-1.5 py-0.5 text-[10px] text-[#D4D4D8]">
-                            <MapPin className="h-2.5 w-2.5 text-[#5E9EF5]" />
+                          <span className="inline-flex items-center gap-1 rounded-badge bg-[var(--admin-bg-secondary)] border border-[var(--admin-border-strong)] px-1.5 py-0.5 text-[10px] text-[var(--admin-text-secondary)]">
+                            <MapPin className="h-2.5 w-2.5 text-[var(--admin-info)]" />
                             {getAffectedPageLabel(parsed.affectedPage, isBn)}
                           </span>
                         )}
@@ -1083,16 +1083,16 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                             {isBn ? 'উত্তর দেওয়া হয়েছে' : 'Replied'}
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-[10px] text-[#D4D4D8]">
-                          <UserCheck className="h-2.5 w-2.5 text-[#A1A1AA]" />
+                        <span className="inline-flex items-center gap-1 text-[10px] text-[var(--admin-text-secondary)]">
+                          <UserCheck className="h-2.5 w-2.5 text-[var(--admin-text-secondary)]" />
                           {tk.assigned_email ? tk.assigned_email : isBn ? 'আনঅ্যাসাইনড' : 'Unassigned'}
                         </span>
                         <span className="truncate max-w-[200px]">{tk.user_email}</span>
                         {tk.public_id && (
-                          <span className="font-mono text-[10px] text-[#71717A]">{tk.public_id}</span>
+                          <span className="font-mono text-[10px] text-[var(--admin-text-muted)]">{tk.public_id}</span>
                         )}
                       </div>
-                      <span className="inline-flex items-center gap-1 tabular-nums text-[#71717A] shrink-0">
+                      <span className="inline-flex items-center gap-1 tabular-nums text-[var(--admin-text-muted)] shrink-0">
                         <Clock3 className="h-3 w-3" />
                         {ageText || new Date(tk.created_at).toLocaleDateString()}
                       </span>
@@ -1112,10 +1112,10 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             onClick={() => {
               if (!busy) setActiveTicket(null);
             }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/45 dark:bg-black/75"
           />
-          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-[#232329] pb-4">
+          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[var(--admin-bg-secondary)] border-l border-[var(--admin-border)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] pb-4">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
@@ -1128,14 +1128,14 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   >
                     {getTicketPriorityLabel(activeTicket.priority, isBn)}
                   </span>
-                  <span className="inline-flex items-center rounded-badge bg-[#27272A] px-2 py-0.5 text-[10px] font-medium text-[#E4E4E7]">
+                  <span className="inline-flex items-center rounded-badge bg-[var(--admin-surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--admin-text)]">
                     {getTicketCategoryLabel(activeTicket.category, isBn)}
                   </span>
                 </div>
-                <h2 className="text-base font-semibold text-[#F4F4F5] leading-snug">
+                <h2 className="text-base font-semibold text-[var(--admin-text)] leading-snug">
                   {activeTicket.subject}
                 </h2>
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[var(--admin-text-secondary)]">
                   {activeTicket.user_email} · {new Date(activeTicket.created_at).toLocaleString()}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -1178,7 +1178,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                       to={`/admin/users?search=${encodeURIComponent(
                         activeTicket.public_id || activeTicket.user_email
                       )}`}
-                      className="admin-secondary-btn inline-flex items-center gap-1 px-2 py-1 text-[10.5px] text-[#93C5FD] border-[#3B82F6]/45"
+                      className="admin-secondary-btn inline-flex items-center gap-1 px-2 py-1 text-[10.5px] text-[var(--admin-info)] border-[var(--admin-banner-info-border)]"
                     >
                       <ExternalLink className="h-3 w-3" />
                       <span>{isBn ? 'ব্যবহারকারী প্রোফাইল' : 'View User'}</span>
@@ -1193,7 +1193,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   if (!busy) setActiveTicket(null);
                 }}
                 aria-label="Close ticket"
-                className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46] transition-colors disabled:opacity-50 shrink-0"
+                className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] p-1.5 text-[var(--admin-text-secondary)] hover:bg-[var(--admin-card-hover)] hover:text-[var(--admin-text)] transition-colors disabled:opacity-50 shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1203,14 +1203,14 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             {(activeParsed?.preset || activeParsed?.affectedPage) && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {activeParsed.preset && (
-                  <span className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#2D2D35] px-2.5 py-1 text-[#E4E4E7]">
-                    <Tag className="h-3 w-3 text-[#F0B429]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border-strong)] px-2.5 py-1 text-[var(--admin-text)]">
+                    <Tag className="h-3 w-3 text-[var(--admin-warning)]" />
                     <span>{activeParsed.preset}</span>
                   </span>
                 )}
                 {activeParsed.affectedPage && (
-                  <span className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#2D2D35] px-2.5 py-1 text-[#E4E4E7]">
-                    <MapPin className="h-3 w-3 text-[#5E9EF5]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border-strong)] px-2.5 py-1 text-[var(--admin-text)]">
+                    <MapPin className="h-3 w-3 text-[var(--admin-info)]" />
                     <span>{getAffectedPageLabel(activeParsed.affectedPage, isBn)}</span>
                   </span>
                 )}
@@ -1219,16 +1219,11 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
             {/* User Message */}
             <div className="space-y-1.5">
-              <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
-                <span
-                  className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#3B82F6] text-white shrink-0"
-                  aria-hidden="true"
-                >
-                  <MessageSquare className="h-3 w-3" />
-                </span>
+              <p className="text-[11px] font-medium text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                <MessageSquare className="h-3.5 w-3.5 text-[var(--admin-info)] shrink-0" aria-hidden="true" />
                 <span>{isBn ? 'ব্যবহারকারীর বার্তা' : 'User Message'}</span>
               </p>
-              <p className="text-[13px] text-[#F4F4F5] whitespace-pre-wrap leading-relaxed bg-[#141418] border border-[#232329] rounded-[var(--admin-radius-control)] p-3.5 select-text">
+              <p className="text-[13px] text-[var(--admin-text)] whitespace-pre-wrap leading-relaxed bg-[var(--admin-card)] border border-[var(--admin-border)] rounded-[var(--admin-radius-control)] p-3.5 select-text">
                 {activeParsed?.body || activeTicket.message}
               </p>
             </div>
@@ -1236,16 +1231,11 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             {/* Structured Device Diagnostics */}
             {activeParsed && activeParsed.diagnostics.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-[11px] font-medium text-[#A1A1AA] flex items-center gap-2">
-                  <span
-                    className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#27272A] text-white shrink-0"
-                    aria-hidden="true"
-                  >
-                    <Smartphone className="h-3 w-3" />
-                  </span>
+                <p className="text-[11px] font-medium text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5 text-[var(--admin-text-muted)] shrink-0" aria-hidden="true" />
                   <span>{isBn ? 'ডিভাইস ডায়াগনস্টিকস' : 'Device Diagnostics'}</span>
                 </p>
-                <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0A0A0D] p-3 space-y-1 font-mono text-[11px] text-[#D4D4D8] select-text">
+                <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-code-bg)] p-3 space-y-1 font-mono text-[11px] text-[var(--admin-code-text)] select-text">
                   {activeParsed.diagnostics.map((line, i) => (
                     <p key={i} className="break-words">
                       {line}
@@ -1258,13 +1248,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             {/* Attached Screenshots (Private support-attachments bucket) */}
             {(loadingAttachments || attachments.length > 0 || attachmentsError) && (
               <div className="space-y-2">
-                <p className="text-[11px] font-medium text-[#D4D4D8] flex items-center gap-2">
-                  <span
-                    className="flex h-5 w-5 items-center justify-center rounded-chip bg-[#30A46C] text-white shrink-0"
-                    aria-hidden="true"
-                  >
-                    <ImageIcon className="h-3 w-3" />
-                  </span>
+                <p className="text-[11px] font-medium text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5 text-[var(--admin-success)] shrink-0" aria-hidden="true" />
                   <span>
                     {isBn
                       ? `সংযুক্ত স্ক্রিনশট (${attachments.length})`
@@ -1286,7 +1271,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                         key={att.path}
                         type="button"
                         onClick={() => setPreviewAttachment(att)}
-                        className="group relative aspect-square overflow-hidden rounded-[var(--admin-radius-control)] border border-[#2D2D35] bg-[#141418] hover:border-[#3B82F6] transition-colors"
+                        className="group relative aspect-square overflow-hidden rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] hover:border-[var(--admin-info)] transition-colors"
                       >
                         <img
                           src={att.signedUrl}
@@ -1304,17 +1289,17 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
 
             {/* Admin Actions */}
             {can('manage_support') && (
-              <div className="space-y-3 border-t border-[#232329] pt-4">
+              <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
                 {/* Assignee & SLA Target */}
                 {(() => {
                   const activeSla = computeTicketSlaStatus(activeTicket);
                   const activeSlaMeta = slaBadgeMeta(activeSla.state);
                   return (
-                    <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 space-y-2.5 text-xs">
+                    <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-3 space-y-2.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <UserCheck className="h-3.5 w-3.5 text-[#5E9EF5] shrink-0" />
-                          <span className="text-[#E4E4E7] truncate">
+                          <UserCheck className="h-3.5 w-3.5 text-[var(--admin-info)] shrink-0" />
+                          <span className="text-[var(--admin-text)] truncate">
                             {activeTicket.assigned_email
                               ? activeTicket.assigned_email
                               : isBn ? 'কাউকে অ্যাসাইন করা হয়নি' : 'Unassigned'}
@@ -1353,7 +1338,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                           </button>
                         )}
                         <div className="ml-auto flex items-center gap-1.5">
-                          <label className="text-[11px] text-[#A1A1AA]" htmlFor="sla-hours-input">
+                          <label className="text-[11px] text-[var(--admin-text-secondary)]" htmlFor="sla-hours-input">
                             {isBn ? 'SLA (ঘণ্টা)' : 'SLA (h)'}
                           </label>
                           <input
@@ -1388,7 +1373,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 })()}
 
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-medium text-[#A1A1AA]">
+                  <p className="text-[11px] font-medium text-[var(--admin-text-secondary)]">
                     {isBn ? 'দ্রুত স্ট্যাটাস পরিবর্তন (এক-ক্লিকে সেভ)' : 'Quick Status Actions (saves immediately)'}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -1402,8 +1387,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                           onClick={() => void handleSaveTicket(opt.value)}
                           className={`rounded-[var(--admin-radius-control)] px-2.5 py-1 text-[11px] font-semibold border transition-colors disabled:opacity-55 ${
                             isCurrent
-                              ? 'bg-[#30A46C] border-[#30A46C] text-white'
-                              : 'bg-[#18181B] border-[#2D2D35] text-[#E4E4E7] hover:border-[#52525B]'
+                              ? 'bg-[#047857] border-[#047857] text-white dark:bg-[#10B981] dark:border-[#10B981] dark:text-[#07080A]'
+                              : 'bg-[var(--admin-bg-secondary)] border-[var(--admin-border-strong)] text-[var(--admin-text)] hover:border-[var(--admin-text-muted)]'
                           }`}
                         >
                           {isBn ? opt.labelBn : opt.labelEn}
@@ -1445,19 +1430,19 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 </div>
 
                 {/* Canned Reply Templates */}
-                <div className="space-y-2 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3">
+                <div className="space-y-2 rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#D4D4D8]">
+                    <span className="text-[11px] font-semibold text-[var(--admin-text-secondary)]">
                       {isBn ? 'দ্রুত উত্তরের টেমপ্লেট' : 'Quick Reply Templates'}
                     </span>
-                    <div className="inline-flex rounded-chip border border-[#2D2D35] bg-[#0F0F12] p-0.5 text-[10px] font-semibold">
+                    <div className="inline-flex rounded-chip border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] p-0.5 text-[10px] font-semibold">
                       <button
                         type="button"
                         onClick={() => setReplyLang('bn')}
                         className={`px-2 py-0.5 rounded-[4px] transition-colors ${
                           replyLang === 'bn'
-                            ? 'bg-[#3B82F6] text-white'
-                            : 'text-[#A1A1AA] hover:text-white'
+                            ? 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20'
+                            : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                         }`}
                       >
                         বাংলা
@@ -1467,8 +1452,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                         onClick={() => setReplyLang('en')}
                         className={`px-2 py-0.5 rounded-[4px] transition-colors ${
                           replyLang === 'en'
-                            ? 'bg-[#3B82F6] text-white'
-                            : 'text-[#A1A1AA] hover:text-white'
+                            ? 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20'
+                            : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                         }`}
                       >
                         EN
@@ -1486,8 +1471,8 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                           onClick={() => handleApplyReplyTemplate(tpl)}
                           className={`text-left rounded-[var(--admin-radius-control)] border px-2.5 py-2 text-[11px] font-medium transition-colors truncate ${
                             isApplied
-                              ? 'border-[#3B82F6] bg-[#3B82F6]/15 text-white'
-                              : 'border-[#2D2D35] bg-[#0F0F12] text-[#E4E4E7] hover:border-[#3B82F6]/70'
+                              ? 'border-[var(--admin-info)] bg-[var(--admin-banner-info-bg)] text-[var(--admin-text)]'
+                              : 'border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] text-[var(--admin-text)] hover:border-[var(--admin-info)]'
                           }`}
                         >
                           {replyLang === 'bn' ? tpl.labelBn : tpl.labelEn}
@@ -1498,7 +1483,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--admin-text-secondary)]">
                     <span>{isBn ? 'ব্যবহারকারীর জন্য উত্তর' : 'Reply visible to user'}</span>
                     <span className="tabular-nums">{responseText.length}/2500</span>
                   </div>
@@ -1534,7 +1519,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                     </span>
                   </button>
                   {hasUnsavedChanges && (
-                    <span className="text-[11px] font-medium text-[#F0B429]">
+                    <span className="text-[11px] font-medium text-[var(--admin-warning)]">
                       {isBn ? 'অসংরক্ষিত পরিবর্তন আছে' : 'Unsaved changes'}
                     </span>
                   )}
@@ -1543,10 +1528,10 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
             )}
 
             {/* Internal Notes (Admin Only) */}
-            <div className="border-t border-[#232329] pt-4 space-y-3">
-              <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
+            <div className="border-t border-[var(--admin-border)] pt-4 space-y-3">
+              <h3 className="text-[13px] font-semibold text-[var(--admin-text)] flex items-center gap-2">
                 <span
-                  className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white shrink-0"
+                  className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20 shrink-0"
                   aria-hidden="true"
                 >
                   <StickyNote className="h-3.5 w-3.5" />
@@ -1585,7 +1570,7 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
               {loadingNotes ? (
                 <AdminLoadingRows rows={2} />
               ) : notes.length === 0 ? (
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[var(--admin-text-secondary)]">
                   {isBn ? 'কোনো অভ্যন্তরীণ নোট নেই।' : 'No internal notes yet.'}
                 </p>
               ) : (
@@ -1593,10 +1578,10 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   {notes.map((n) => (
                     <div
                       key={n.id}
-                      className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 text-xs"
+                      className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-3 text-xs"
                     >
-                      <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
-                      <p className="text-[#71717A] mt-1">
+                      <p className="text-[var(--admin-text)] leading-relaxed">{n.note}</p>
+                      <p className="text-[var(--admin-text-muted)] mt-1">
                         {n.admin_email} · {new Date(n.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -1627,14 +1612,14 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
           aria-modal="true"
           aria-label={previewAttachment.name}
           onClick={() => setPreviewAttachment(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 dark:bg-black/90"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] max-w-3xl w-full rounded-[var(--admin-radius-card)] border border-[#2D2D35] bg-[#0F0F12] p-3 space-y-2.5"
+            className="relative max-h-[90vh] max-w-3xl w-full rounded-[var(--admin-radius-card)] border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] p-3 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-mono text-[#E4E4E7]">{previewAttachment.name}</span>
+              <span className="truncate font-mono text-[var(--admin-text)]">{previewAttachment.name}</span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <a
                   href={previewAttachment.signedUrl}
@@ -1649,13 +1634,13 @@ export const AdminSupportPage: React.FC<{ defaultCategory?: CategoryFilter }> = 
                   type="button"
                   onClick={() => setPreviewAttachment(null)}
                   aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
-                  className="rounded-[var(--admin-radius-control)] border border-[#3F3F46] bg-[#27272A] p-1.5 text-white hover:bg-[#3F3F46]"
+                  className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] p-1.5 text-[var(--admin-text-secondary)] hover:bg-[var(--admin-card-hover)] hover:text-[var(--admin-text)]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
-            <div className="max-h-[75vh] overflow-auto rounded-[var(--admin-radius-control)] bg-[#09090B] flex items-center justify-center">
+            <div className="max-h-[75vh] overflow-auto rounded-[var(--admin-radius-control)] bg-[var(--admin-bg)] flex items-center justify-center">
               <img
                 src={previewAttachment.signedUrl}
                 alt={previewAttachment.name}

@@ -394,21 +394,21 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
   const statusBadge = (status: MigrationStatus) => {
     if (status === 'applied') {
-      return { label: isBn ? 'চালু আছে' : 'Applied', cls: 'bg-[#30A46C] text-white' };
+      return { label: isBn ? 'চালু আছে' : 'Applied', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20' };
     }
     if (status === 'outdated') {
-      return { label: isBn ? 'আপডেট বাকি' : 'Update Needed', cls: 'bg-[#E5A000] text-[#09090B]' };
+      return { label: isBn ? 'আপডেট বাকি' : 'Update Needed', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25' };
     }
     if (status === 'partial') {
-      return { label: isBn ? 'আংশিক' : 'Partial', cls: 'bg-[#E5A000] text-[#09090B]' };
+      return { label: isBn ? 'আংশিক' : 'Partial', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25' };
     }
     if (status === 'missing') {
-      return { label: isBn ? 'বাকি আছে' : 'Missing', cls: 'bg-[#E5484D] text-white' };
+      return { label: isBn ? 'বাকি আছে' : 'Missing', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20' };
     }
     if (status === 'manual_verify') {
-      return { label: isBn ? 'ম্যানুয়াল' : 'Manual', cls: 'bg-[#3B82F6] text-white' };
+      return { label: isBn ? 'ম্যানুয়াল' : 'Manual', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20' };
     }
-    return { label: isBn ? 'এরর' : 'Error', cls: 'bg-[#3F3F46] text-[#F4F4F5]' };
+    return { label: isBn ? 'এরর' : 'Error', cls: 'bg-[var(--admin-surface-muted)] text-[var(--admin-text)]' };
   };
 
   const summary = report?.summary;
@@ -490,13 +490,13 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
       {/* Compact Flat Status Bar — single calm bar matching AdminUI tokens */}
       {report && !report.supabaseConfigured ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5A000] bg-[#141418] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-warn-border)] bg-[var(--admin-banner-warn-bg)] px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F0B429]" aria-hidden="true" />
-            <span className="font-medium text-[#F4F4F5]">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--admin-warning)]" aria-hidden="true" />
+            <span className="font-medium text-[var(--admin-text)]">
               {isBn ? 'Supabase সংযোগ নেই' : 'Supabase not connected'}
             </span>
-            <span className="text-[#71717A] hidden sm:inline">
+            <span className="text-[var(--admin-text-muted)] hidden sm:inline">
               {isBn ? '· নিচ থেকে SQL কপি বা ডাউনলোড করা যাবে' : '· SQL copy and download still work below'}
             </span>
           </div>
@@ -504,11 +504,13 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
       ) : summary && summary.actionNeeded > 0 ? (() => {
         const onlyOutdated =
           summary.outdated > 0 && summary.overallHealth !== 'critical';
-        const borderAccent = onlyOutdated ? 'border-l-[#E5A000]' : 'border-l-[#E5484D]';
-        const iconColor = onlyOutdated ? 'text-[#F0B429]' : 'text-[#F27E82]';
+        const bannerCls = onlyOutdated
+          ? 'border-[var(--admin-banner-warn-border)] bg-[var(--admin-banner-warn-bg)]'
+          : 'border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)]';
+        const iconColor = onlyOutdated ? 'text-[var(--admin-warning)]' : 'text-[var(--admin-error)]';
         return (
           <div
-            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] ${borderAccent} bg-[#141418] px-3.5 py-2.5`}
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border ${bannerCls} px-3.5 py-2.5`}
           >
             <div className="flex items-start sm:items-center gap-2 min-w-0 text-xs">
               <AlertTriangle
@@ -516,7 +518,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <span className="font-semibold text-[#F4F4F5] tabular-nums">
+                <span className="font-semibold text-[var(--admin-text)] tabular-nums">
                   {onlyOutdated
                     ? isBn
                       ? `${summary.outdated}টি SQL আপডেট বাকি (${summary.pendingNumbers.join(', ')})`
@@ -529,7 +531,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                         ? `${summary.actionNeeded}টি SQL বাকি (${summary.pendingNumbers.join(', ')})`
                         : `${summary.actionNeeded} pending (${summary.pendingNumbers.join(', ')})`}
                 </span>
-                <span className="text-[#A1A1AA] ml-1.5">
+                <span className="text-[var(--admin-text-secondary)] ml-1.5">
                   {onlyOutdated
                     ? isBn
                       ? '— আপডেট SQL Supabase-এ পুনরায় রান করে ফিরলেই চালু হবে।'
@@ -575,28 +577,28 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           </div>
         );
       })() : summary && summary.error > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#E5A000] bg-[#141418] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-warn-border)] bg-[var(--admin-banner-warn-bg)] px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F0B429]" aria-hidden="true" />
-            <span className="font-medium text-[#F4F4F5] tabular-nums">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--admin-warning)]" aria-hidden="true" />
+            <span className="font-medium text-[var(--admin-text)] tabular-nums">
               {isBn
                 ? `${summary.error}টি মাইগ্রেশন যাচাই করা যায়নি`
                 : `${summary.error} migration(s) could not be checked`}
             </span>
-            <span className="text-[#A1A1AA]">
+            <span className="text-[var(--admin-text-secondary)]">
               {isBn ? '· নেটওয়ার্ক বা পারমিশন এরর (অনুপস্থিত নয়)' : '· network or permission error (not marked missing)'}
             </span>
           </div>
         </div>
       ) : showOptionalInspectorNotice && migration023 ? (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] border-l-[#3B82F6] bg-[#141418] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-info-border)] bg-[var(--admin-banner-info-bg)] px-3.5 py-2.5 text-xs">
           <div className="flex items-start sm:items-center gap-2 min-w-0">
-            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#93C5FD]" aria-hidden="true" />
+            <ShieldCheck className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[var(--admin-info)]" aria-hidden="true" />
             <div className="min-w-0">
-              <span className="font-medium text-[#F4F4F5]">
+              <span className="font-medium text-[var(--admin-text)]">
                 {isBn ? 'ঐচ্ছিক #023 চালালে ১০০% সার্ভার যাচাই চালু হবে' : 'Optional #023 enables 100% server-side checks'}
               </span>
-              <span className="text-[#A1A1AA] ml-1.5">
+              <span className="text-[var(--admin-text-secondary)] ml-1.5">
                 {isBn ? '· RLS, ট্রিগার ও ০১৬/০২০ এক কলে যাচাই।' : '· verifies RLS, triggers & data seeds in one call.'}
               </span>
             </div>
@@ -607,7 +609,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
             className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs shrink-0"
           >
             {copiedKey === migration023.meta.filename ? (
-              <Check className="h-3.5 w-3.5 text-[#5DC491]" />
+              <Check className="h-3.5 w-3.5 text-[var(--admin-success)]" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -644,7 +646,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
               className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
             >
               {copiedKey === 'verify_sql' ? (
-                <Check className="h-3.5 w-3.5 text-[#5DC491]" />
+                <Check className="h-3.5 w-3.5 text-[var(--admin-success)]" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -667,8 +669,8 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
         }
       >
         {showVerifyPanel && (
-          <div className="mb-4 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#232329] text-xs text-[#A1A1AA]">
+          <div className="mb-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-code-bg)] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--admin-border)] text-xs text-[var(--admin-text-secondary)]">
               <span>
                 {isBn
                   ? 'রিড-অনলি যাচাই কোয়েরি (RLS, ট্রিগার, ০২০ ও ০১৬ নিশ্চিত করতে)'
@@ -677,13 +679,13 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyVerificationSql()}
-                className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+                className="text-[var(--admin-text)] hover:text-[var(--admin-red-bright)] inline-flex items-center gap-1 font-medium shrink-0"
               >
                 <Copy className="h-3 w-3" />
                 <span>{isBn ? 'কপি' : 'Copy'}</span>
               </button>
             </div>
-            <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#A1A1AA] overflow-x-auto max-h-[220px] overflow-y-auto admin-scroll-area whitespace-pre">
+            <pre className="p-3 text-[11px] leading-relaxed font-mono text-[var(--admin-code-text)] overflow-x-auto max-h-[220px] overflow-y-auto admin-scroll-area whitespace-pre">
               {verificationSql}
             </pre>
           </div>
@@ -750,7 +752,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
           <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
             <table className="w-full min-w-[680px] text-left text-[13px] border-collapse">
               <thead>
-                <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                <tr className="border-b border-[var(--admin-border)] text-xs font-medium text-[var(--admin-text-muted)]">
                   <th className="py-2.5 pr-3 w-[56px]">#</th>
                   <th className="py-2.5 pr-4">{isBn ? 'মাইগ্রেশন' : 'Migration'}</th>
                   <th className="py-2.5 pr-4 w-[108px]">{isBn ? 'অবস্থা' : 'Status'}</th>
@@ -758,7 +760,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                   <th className="py-2.5 w-[176px] text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1D1D22]">
+              <tbody className="divide-y divide-[var(--admin-border-subtle)]">
                 {filteredResults.map((item) => {
                   const badge = statusBadge(item.status);
                   const isExpanded = expandedFile === item.meta.filename;
@@ -779,8 +781,8 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
                   return (
                     <React.Fragment key={item.meta.filename}>
-                      <tr className="hover:bg-[#1A1A20]/45 transition-colors">
-                        <td className="py-3 pr-3 font-mono text-xs text-[#A1A1AA] tabular-nums align-middle">
+                      <tr className="hover:bg-[var(--admin-card-hover)] transition-colors">
+                        <td className="py-3 pr-3 font-mono text-xs text-[var(--admin-text-secondary)] tabular-nums align-middle">
                           {item.meta.number}
                         </td>
                         <td className="py-3 pr-4 align-middle min-w-0">
@@ -789,7 +791,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                             onClick={() => void handleToggleExpand(item)}
                             className="text-left group flex items-start gap-2 min-w-0 w-full"
                           >
-                            <span className="mt-0.5 text-[#71717A] group-hover:text-[#F4F4F5] shrink-0">
+                            <span className="mt-0.5 text-[var(--admin-text-muted)] group-hover:text-[var(--admin-text)] shrink-0">
                               {isExpanded ? (
                                 <ChevronDown className="h-3.5 w-3.5" />
                               ) : (
@@ -797,26 +799,26 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                               )}
                             </span>
                             <div className="min-w-0">
-                              <p className="text-[13px] font-medium text-[#F4F4F5] group-hover:text-white truncate">
+                              <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">
                                 {isBn ? item.meta.titleBn : item.meta.titleEn}
                                 {hasRevisionUpdate && (
                                   <span
                                     className={`ml-1.5 font-mono text-[11px] font-semibold ${
                                       item.status === 'outdated'
-                                        ? 'text-[#F0B429]'
-                                        : 'text-[#71717A]'
+                                        ? 'text-[var(--admin-warning)]'
+                                        : 'text-[var(--admin-text-muted)]'
                                     }`}
                                   >
                                     v{item.meta.revision}
                                   </span>
                                 )}
                                 {!item.meta.required && (
-                                  <span className="ml-1.5 text-[11px] font-normal text-[#71717A]">
+                                  <span className="ml-1.5 text-[11px] font-normal text-[var(--admin-text-muted)]">
                                     ({isBn ? 'ঐচ্ছিক' : 'optional'})
                                   </span>
                                 )}
                               </p>
-                              <p className="font-mono text-[11px] text-[#71717A] truncate">
+                              <p className="font-mono text-[11px] text-[var(--admin-text-muted)] truncate">
                                 {item.meta.filename}
                               </p>
                             </div>
@@ -829,15 +831,15 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                         </td>
                         <td className="py-3 pr-4 text-right font-mono text-xs tabular-nums align-middle whitespace-nowrap">
                           {item.totalCount === 0 ? (
-                            <span className="text-[#71717A]">—</span>
+                            <span className="text-[var(--admin-text-muted)]">—</span>
                           ) : (
                             <span
                               className={
                                 item.passedCount === item.totalCount
-                                  ? 'text-[#5DC491]'
+                                  ? 'text-[var(--admin-success)]'
                                   : item.missingItems.length > 0
-                                    ? 'text-[#F27E82]'
-                                    : 'text-[#F0B429]'
+                                    ? 'text-[var(--admin-error)]'
+                                    : 'text-[var(--admin-warning)]'
                               }
                             >
                               {item.passedCount}/{item.totalCount}
@@ -881,14 +883,14 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                       </tr>
 
                       {isExpanded && (
-                        <tr className="bg-[#0F0F12]">
-                          <td colSpan={5} className="p-4 space-y-3 border-t border-[#1D1D22]">
+                        <tr className="bg-[var(--admin-bg-secondary)]">
+                          <td colSpan={5} className="p-4 space-y-3 border-t border-[var(--admin-border)]">
                             <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
-                              <p className="text-[#D4D4D8] max-w-2xl leading-relaxed">
+                              <p className="text-[var(--admin-text-secondary)] max-w-2xl leading-relaxed">
                                 {isBn ? item.meta.summaryBn : item.meta.summaryEn}
                               </p>
                               {item.meta.dependsOn.length > 0 && (
-                                <span className="font-mono text-[11px] text-[#71717A] shrink-0">
+                                <span className="font-mono text-[11px] text-[var(--admin-text-muted)] shrink-0">
                                   {isBn ? 'পূর্বশর্ত:' : 'Requires:'} {item.meta.dependsOn.join(', ')}
                                 </span>
                               )}
@@ -896,18 +898,18 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
 
                             {hasRevisionUpdate && (item.meta.updateNoteBn || item.meta.updateNoteEn) && (
                               <div
-                                className={`rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] ${
+                                className={`rounded-[var(--admin-radius-control)] border ${
                                   item.status === 'outdated'
-                                    ? 'border-l-[#E5A000] bg-[#1C170D]/60'
-                                    : 'border-l-[#3B82F6] bg-[#141418]'
+                                    ? 'border-[var(--admin-banner-warn-border)] bg-[var(--admin-banner-warn-bg)]'
+                                    : 'border-[var(--admin-banner-info-border)] bg-[var(--admin-banner-info-bg)]'
                                 } px-3 py-2 text-xs space-y-1`}
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span
                                     className={`font-semibold ${
                                       item.status === 'outdated'
-                                        ? 'text-[#F0B429]'
-                                        : 'text-[#93C5FD]'
+                                        ? 'text-[var(--admin-warning)]'
+                                        : 'text-[var(--admin-info)]'
                                     }`}
                                   >
                                     {item.status === 'outdated'
@@ -919,50 +921,50 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                                         : `Revision Note · v${item.meta.revision}${item.meta.updatedAt ? ` (${item.meta.updatedAt})` : ''}`}
                                   </span>
                                   {item.status === 'outdated' && (
-                                    <span className="text-[11px] text-[#D4D4D8]">
+                                    <span className="text-[11px] text-[var(--admin-text-secondary)]">
                                       {isBn
                                         ? 'নিচের আপডেট SQL Supabase-এ পুনরায় রান করুন'
                                         : 'Re-run the updated SQL below in Supabase'}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[#D4D4D8] leading-relaxed">
+                                <p className="text-[var(--admin-text-secondary)] leading-relaxed">
                                   {isBn ? item.meta.updateNoteBn : item.meta.updateNoteEn}
                                 </p>
                               </div>
                             )}
 
                             {item.status === 'manual_verify' && (
-                              <p className="text-xs text-[#93C5FD]">
+                              <p className="text-xs text-[var(--admin-info)]">
                                 {isBn ? item.meta.manualVerifyNoteBn : item.meta.manualVerifyNoteEn}
                               </p>
                             )}
 
                             {item.probeResults.length > 0 && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 border-t border-[#232329] pt-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 border-t border-[var(--admin-border)] pt-3">
                                 {item.probeResults.map((p) => (
                                   <div
                                     key={p.id}
                                     className="text-[11px] font-mono min-w-0"
                                   >
                                     <div className="flex items-center justify-between gap-2 min-w-0">
-                                      <span className="flex items-center gap-1.5 text-[#D4D4D8] truncate">
+                                      <span className="flex items-center gap-1.5 text-[var(--admin-text-secondary)] truncate">
                                         {p.outcome === 'ok' ? (
-                                          <CheckCircle2 className="h-3 w-3 text-[#5DC491] shrink-0" />
+                                          <CheckCircle2 className="h-3 w-3 text-[var(--admin-success)] shrink-0" />
                                         ) : p.outcome === 'missing' ? (
-                                          <XCircle className="h-3 w-3 text-[#F27E82] shrink-0" />
+                                          <XCircle className="h-3 w-3 text-[var(--admin-error)] shrink-0" />
                                         ) : (
-                                          <AlertTriangle className="h-3 w-3 text-[#F0B429] shrink-0" />
+                                          <AlertTriangle className="h-3 w-3 text-[var(--admin-warning)] shrink-0" />
                                         )}
                                         <span className="truncate">{p.label}</span>
                                       </span>
                                       <span
                                         className={`shrink-0 ${
                                           p.outcome === 'ok'
-                                            ? 'text-[#5DC491]'
+                                            ? 'text-[var(--admin-success)]'
                                             : p.outcome === 'missing'
-                                              ? 'text-[#F27E82]'
-                                              : 'text-[#F0B429]'
+                                              ? 'text-[var(--admin-error)]'
+                                              : 'text-[var(--admin-warning)]'
                                         }`}
                                       >
                                         {p.outcome === 'ok'
@@ -975,7 +977,7 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                                       </span>
                                     </div>
                                     {p.outcome !== 'ok' && p.detail && (
-                                      <p className="mt-0.5 pl-4 text-[10px] font-sans text-[#71717A] leading-snug break-words">
+                                      <p className="mt-0.5 pl-4 text-[10px] font-sans text-[var(--admin-text-muted)] leading-snug break-words">
                                         {p.detail}
                                       </p>
                                     )}
@@ -984,8 +986,8 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                               </div>
                             )}
 
-                            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] overflow-hidden">
-                              <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[#232329] text-[11px] text-[#A1A1AA]">
+                            <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-code-bg)] overflow-hidden">
+                              <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--admin-border)] text-[11px] text-[var(--admin-text-secondary)]">
                                 <span className="font-mono truncate">
                                   {hasRevisionUpdate
                                     ? `${isBn ? 'আপডেট SQL' : 'Updated SQL'} · v${item.meta.revision} · `
@@ -999,18 +1001,18 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => void handleCopyOne(item)}
-                                  className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+                                  className="text-[var(--admin-text)] hover:text-[var(--admin-red-bright)] inline-flex items-center gap-1 font-medium shrink-0"
                                 >
                                   <Copy className="h-3 w-3" />
                                   <span>{isBn ? 'কপি' : 'Copy'}</span>
                                 </button>
                               </div>
                               {isLoadingSql && !sqlContent ? (
-                                <p className="p-3 text-xs text-[#71717A]">
+                                <p className="p-3 text-xs text-[var(--admin-text-muted)]">
                                   {isBn ? 'SQL লোড হচ্ছে...' : 'Loading SQL...'}
                                 </p>
                               ) : (
-                                <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#D4D4D8] overflow-x-auto max-h-[300px] overflow-y-auto admin-scroll-area whitespace-pre">
+                                <pre className="p-3 text-[11px] leading-relaxed font-mono text-[var(--admin-code-text)] overflow-x-auto max-h-[300px] overflow-y-auto admin-scroll-area whitespace-pre">
                                   {sqlContent ?? ''}
                                 </pre>
                               )}
@@ -1027,24 +1029,24 @@ export const AdminMigrationsPanel: React.FC<AdminMigrationsPanelProps> = ({
         )}
 
         {/* Quiet 1-line status key — zero pill clouds */}
-        <p className="mt-3 pt-3 border-t border-[#1D1D22] text-[11px] text-[#71717A] leading-relaxed">
+        <p className="mt-3 pt-3 border-t border-[var(--admin-border-subtle)] text-[11px] text-[var(--admin-text-muted)] leading-relaxed">
           {isBn ? (
             <>
-              <span className="text-[#5DC491] font-medium">চালু আছে</span> সব চেক পাস ·{' '}
-              <span className="text-[#F0B429] font-medium">আপডেট বাকি</span> পুরনো SQL সংস্করণ (পুনরায় রান করুন) ·{' '}
-              <span className="text-[#F0B429] font-medium">আংশিক</span> কিছু অংশ বাকি ·{' '}
-              <span className="text-[#F27E82] font-medium">বাকি আছে</span> রান হয়নি ·{' '}
-              <span className="text-[#93C5FD] font-medium">ম্যানুয়াল</span> RLS/ট্রিগার (#023 চালালে সরাসরি যাচাই) ·{' '}
-              <span className="text-[#A1A1AA] font-medium">এরর</span> পারমিশন বা নেটওয়ার্ক সমস্যা
+              <span className="text-[var(--admin-success)] font-medium">চালু আছে</span> সব চেক পাস ·{' '}
+              <span className="text-[var(--admin-warning)] font-medium">আপডেট বাকি</span> পুরনো SQL সংস্করণ (পুনরায় রান করুন) ·{' '}
+              <span className="text-[var(--admin-warning)] font-medium">আংশিক</span> কিছু অংশ বাকি ·{' '}
+              <span className="text-[var(--admin-error)] font-medium">বাকি আছে</span> রান হয়নি ·{' '}
+              <span className="text-[var(--admin-info)] font-medium">ম্যানুয়াল</span> RLS/ট্রিগার (#023 চালালে সরাসরি যাচাই) ·{' '}
+              <span className="text-[var(--admin-text-secondary)] font-medium">এরর</span> পারমিশন বা নেটওয়ার্ক সমস্যা
             </>
           ) : (
             <>
-              <span className="text-[#5DC491] font-medium">Applied</span> all checks passed ·{' '}
-              <span className="text-[#F0B429] font-medium">Update Needed</span> outdated SQL revision (re-run) ·{' '}
-              <span className="text-[#F0B429] font-medium">Partial</span> some items missing ·{' '}
-              <span className="text-[#F27E82] font-medium">Missing</span> not applied ·{' '}
-              <span className="text-[#93C5FD] font-medium">Manual</span> RLS/trigger (run #023 to verify) ·{' '}
-              <span className="text-[#A1A1AA] font-medium">Error</span> network or permission error
+              <span className="text-[var(--admin-success)] font-medium">Applied</span> all checks passed ·{' '}
+              <span className="text-[var(--admin-warning)] font-medium">Update Needed</span> outdated SQL revision (re-run) ·{' '}
+              <span className="text-[var(--admin-warning)] font-medium">Partial</span> some items missing ·{' '}
+              <span className="text-[var(--admin-error)] font-medium">Missing</span> not applied ·{' '}
+              <span className="text-[var(--admin-info)] font-medium">Manual</span> RLS/trigger (run #023 to verify) ·{' '}
+              <span className="text-[var(--admin-text-secondary)] font-medium">Error</span> network or permission error
             </>
           )}
         </p>

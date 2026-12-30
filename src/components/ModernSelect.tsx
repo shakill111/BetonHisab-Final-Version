@@ -330,8 +330,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         onClick={handleToggle}
         className={`${
           isAdmin
-            ? `admin-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
-                open ? 'border-[#E5484D] bg-[#141418]' : ''
+            ? `admin-input flex items-center justify-between gap-2 text-left cursor-pointer active:scale-[0.985] transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${
+                open ? 'border-[#E11D38] dark:border-[#FF2E4C]' : ''
               }`
             : `app-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 selectedOption?.accent
@@ -355,13 +355,13 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
           )}
           <span
             className={`min-w-0 flex-1 truncate ${
-              isAdmin ? 'font-medium text-[#F4F4F5]' : 'font-semibold text-[var(--text-primary)]'
+              isAdmin ? 'font-semibold text-[#0C0E12] dark:text-[#F4F6FA]' : 'font-semibold text-[var(--text-primary)]'
             }`}
           >
             {displayLabel ? (
               displayLabel
             ) : (
-              <span className={`${isAdmin ? 'text-[#71717A]' : 'text-[var(--text-muted)]'} font-normal`}>
+              <span className={`${isAdmin ? 'text-[#647082] dark:text-[#788296]' : 'text-[var(--text-muted)]'} font-normal`}>
                 {placeholder}
               </span>
             )}
@@ -372,7 +372,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
             <span
               className={`flex h-4 w-4 items-center justify-center rounded-full ${
                 isAdmin
-                  ? 'bg-[#E5484D] text-white'
+                  ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_1px_4px_rgba(225,29,56,0.35)]'
                   : selectedOption?.accent
                     ? selectedOption.accent.checkClass
                     : 'bg-[#75E900] dark:bg-[#B8FF35] text-[#090D0A]'
@@ -386,8 +386,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
             className={`h-4 w-4 transition-transform duration-150 ${
               isAdmin
                 ? open
-                  ? 'rotate-180 text-[#FF4D54]'
-                  : 'text-[#D4D4D8]'
+                  ? 'rotate-180 text-[#E11D38] dark:text-[#FF2E4C]'
+                  : 'text-[#647082] dark:text-[#A9B2C1]'
                 : open
                   ? 'rotate-180 text-accent-neon'
                   : 'text-[var(--text-muted)]'
@@ -423,8 +423,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 }}
                 className={
                   isAdmin
-                    ? 'rounded-card border border-[#32323B] bg-[#141418] text-[#F4F4F5] shadow-xl overflow-hidden'
-                    : 'rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-lg overflow-hidden'
+                    ? 'rounded-card border border-black/10 bg-white/88 backdrop-blur-xl text-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_50px_-14px_rgba(10,12,18,0.22)] dark:border-white/14 dark:bg-[#12151C]/86 dark:text-[#F4F6FA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-14px_rgba(0,0,0,0.85)] overflow-hidden'
+                    : 'rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-md overflow-hidden'
                 }
               >
                 {searchable && (
@@ -525,7 +525,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                   {filteredOptions.length === 0 ? (
                     <p
                       className={`px-3 py-4 text-center text-xs font-medium ${
-                        isAdmin ? 'text-[#71717A]' : 'text-[var(--text-muted)]'
+                        isAdmin ? 'text-[#647082] dark:text-[#788296]' : 'text-[var(--text-muted)]'
                       }`}
                     >
                       {emptyText}
@@ -541,11 +541,11 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelect(opt.value)}
-                          className={`w-full ${isAdmin ? 'min-h-[38px]' : 'min-h-[44px]'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-all ${
+                          className={`w-full ${isAdmin ? 'min-h-[38px] active:scale-[0.985]' : 'min-h-[44px]'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-[transform,background-color,border-color] duration-120 cursor-pointer ${
                             isAdmin
                               ? isSelected
-                                ? 'bg-[#E5484D] border border-[#E5484D] text-white'
-                                : 'border border-transparent hover:bg-[#1A1A20] text-[#F4F4F5]'
+                                ? 'bg-[#11141B] border border-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:bg-[#232936] dark:border-white/14'
+                                : 'border border-transparent hover:bg-[#F0F2F6] text-[#0C0E12] dark:hover:bg-white/[0.06] dark:text-[#F4F6FA]'
                               : accent
                                 ? isSelected
                                   ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
@@ -589,8 +589,8 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                 className={`text-[11px] font-medium leading-snug mt-0.5 tabular-nums ${
                                   isAdmin
                                     ? isSelected
-                                      ? 'text-white/80'
-                                      : 'text-[#A1A1AA]'
+                                      ? 'text-white/75'
+                                      : 'text-[#647082] dark:text-[#A9B2C1]'
                                     : !accent && isSelected
                                       ? 'text-[#B8FF35]/80 dark:text-[#090D0A]/75'
                                       : 'text-[var(--text-muted)]'
@@ -605,7 +605,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             <span
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                                 isAdmin
-                                  ? 'bg-white text-[#E5484D]'
+                                  ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_2px_6px_rgba(225,29,56,0.4)]'
                                   : accent
                                     ? accent.checkClass
                                     : 'bg-[#B8FF35] text-[#090D0A] dark:bg-[#090D0A] dark:text-[#B8FF35]'

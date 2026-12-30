@@ -583,33 +583,33 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 }
               />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {deletionRequests.map((req) => (
                   <div key={req.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-[#F4F4F5] truncate">{req.user_email}</p>
+                        <p className="font-semibold text-[var(--admin-text)] truncate">{req.user_email}</p>
                         {req.public_id && (
-                          <span className="font-mono text-[10.5px] text-[#A1A1AA]">{req.public_id}</span>
+                          <span className="font-mono text-[10.5px] text-[var(--admin-text-secondary)]">{req.public_id}</span>
                         )}
                         <span
                           className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[10.5px] font-semibold ${
                             req.status === 'completed'
-                              ? 'bg-[#30A46C] text-white'
+                              ? 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20'
                               : req.status === 'processing'
-                                ? 'bg-[#E5A000] text-[#09090B]'
+                                ? 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25'
                                 : req.status === 'cancelled'
-                                  ? 'bg-[#27272A] text-[#A1A1AA]'
-                                  : 'bg-[#E5484D] text-white'
+                                  ? 'bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)]'
+                                  : 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20'
                           }`}
                         >
                           {getDeletionStatusLabel(req.status, isBn)}
                         </span>
                       </div>
-                      <p className="text-[#D4D4D8] leading-relaxed">
+                      <p className="text-[var(--admin-text-secondary)] leading-relaxed">
                         {req.reason || (isBn ? 'কোনো কারণ উল্লেখ করা হয়নি।' : 'No reason provided.')}
                       </p>
-                      <p className="text-[#71717A] tabular-nums">
+                      <p className="text-[var(--admin-text-muted)] tabular-nums">
                         {new Date(req.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -627,7 +627,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                               }
                               className={
                                 nextSt === 'completed'
-                                  ? 'btn-xs rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-white hover:bg-[#2B9361]'
+                                  ? 'btn-xs rounded-[var(--admin-radius-control)] admin-press bg-[#047857] px-2.5 py-1 text-white dark:bg-[#10B981] dark:text-[#07080A] hover:bg-[#065F46] dark:hover:bg-[#34D399]'
                                   : 'admin-secondary-btn px-2.5 py-1 text-[11px]'
                               }
                             >
@@ -693,8 +693,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
           {/* Bulk User Actions Bar */}
           {can('manage_users') && selectedEligibleIds.length > 0 && (
-            <div className="rounded-[var(--admin-radius-control)] border border-[#E5484D]/45 bg-[#1B1113] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[#FCA5A5] tabular-nums">
+            <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--admin-error)] tabular-nums">
                 {isBn
                   ? `${selectedEligibleIds.length}টি অ্যাকাউন্ট নির্বাচিত`
                   : `${selectedEligibleIds.length} eligible user(s) selected`}
@@ -704,7 +704,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   type="button"
                   disabled={busyAction}
                   onClick={() => setBulkConfirm({ open: true, nextBanned: true })}
-                  className="btn-xs rounded-[var(--admin-radius-control)] bg-[#E5484D] px-2.5 py-1 text-white hover:bg-[#EE5B60]"
+                  className="btn-xs rounded-[var(--admin-radius-control)] admin-press bg-gradient-to-b from-[#FF3B57] to-[#D91632] px-2.5 py-1 text-white hover:bg-[var(--admin-red-hover)]"
                 >
                   {isBn ? 'একসাথে স্থগিত' : 'Bulk Suspend'}
                 </button>
@@ -712,7 +712,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   type="button"
                   disabled={busyAction}
                   onClick={() => setBulkConfirm({ open: true, nextBanned: false })}
-                  className="btn-xs rounded-[var(--admin-radius-control)] bg-[#30A46C] px-2.5 py-1 text-white hover:bg-[#2B9361]"
+                  className="btn-xs rounded-[var(--admin-radius-control)] admin-press bg-[#047857] px-2.5 py-1 text-white dark:bg-[#10B981] dark:text-[#07080A] hover:bg-[#065F46] dark:hover:bg-[#34D399]"
                 >
                   {isBn ? 'একসাথে সক্রিয়' : 'Bulk Restore'}
                 </button>
@@ -720,7 +720,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   type="button"
                   disabled={busyAction}
                   onClick={() => setSelectedUserIds(new Set())}
-                  className="px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-white"
+                  className="px-2 py-1 text-[11px] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]"
                 >
                   {isBn ? 'বাতিল' : 'Clear'}
                 </button>
@@ -750,7 +750,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
               <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
                 <table className="w-full min-w-[900px] text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#232329] text-xs font-semibold text-[#A1A1AA]">
+                    <tr className="border-b border-[var(--admin-border)] text-xs font-semibold text-[var(--admin-text-secondary)]">
                       {can('manage_users') && (
                         <th className="py-2.5 pl-0 pr-2 w-[36px]">
                           <input
@@ -762,7 +762,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                             }
                             onChange={handleToggleSelectAllUsers}
                             aria-label={isBn ? 'সব যোগ্য ব্যবহারকারী নির্বাচন' : 'Select all eligible users'}
-                            className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D]"
+                            className="h-3.5 w-3.5 rounded border-[var(--admin-border-strong)] bg-[var(--admin-card)] accent-[#E11D38] dark:accent-[#FF2E4C]"
                           />
                         </th>
                       )}
@@ -775,11 +775,11 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                       <th className="py-2.5 pl-3 pr-0 w-[160px] text-right whitespace-nowrap">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1D1D22] text-[13px]">
+                  <tbody className="divide-y divide-[var(--admin-border-subtle)] text-[13px]">
                     {users.map((u) => {
                       const canBulk = u.id !== currentAdminUid && u.admin_role !== 'super_admin';
                       return (
-                      <tr key={u.id} className="hover:bg-[#1A1A20]/55 transition-colors">
+                      <tr key={u.id} className="hover:bg-[var(--admin-card-hover)] transition-colors">
                         {can('manage_users') && (
                           <td className="py-3 pl-0 pr-2 align-middle">
                             <input
@@ -788,37 +788,37 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                               checked={selectedUserIds.has(u.id)}
                               onChange={() => handleToggleUserSelect(u.id)}
                               aria-label={isBn ? `নির্বাচন করুন: ${u.email}` : `Select ${u.email}`}
-                              className="h-3.5 w-3.5 rounded border-[#3F3F46] bg-[#141418] accent-[#E5484D] disabled:opacity-35"
+                              className="h-3.5 w-3.5 rounded border-[var(--admin-border-strong)] bg-[var(--admin-card)] accent-[#E11D38] dark:accent-[#FF2E4C] disabled:opacity-35"
                             />
                           </td>
                         )}
                         <td className="py-3 pl-0 pr-4 align-middle min-w-0">
-                          <p className="font-medium text-[#F4F4F5] truncate max-w-[230px]">
+                          <p className="font-medium text-[var(--admin-text)] truncate max-w-[230px]">
                             {u.full_name || u.email}
                           </p>
-                          <p className="text-xs text-[#A1A1AA] truncate max-w-[230px]">{u.email}</p>
+                          <p className="text-xs text-[var(--admin-text-secondary)] truncate max-w-[230px]">{u.email}</p>
                         </td>
-                    <td className="py-3 px-3 align-middle whitespace-nowrap font-mono text-xs text-[#D4D4D8] tabular-nums">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap font-mono text-xs text-[var(--admin-text-secondary)] tabular-nums">
                       {u.public_id || '—'}
                     </td>
-                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#D4D4D8]">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[var(--admin-text-secondary)]">
                       {u.admin_role ? getAdminRoleLabel(u.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
                     </td>
                     <td className="py-3 px-3 align-middle whitespace-nowrap text-xs font-semibold">
                       {u.is_banned ? (
-                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] bg-[#E5484D] text-white">
+                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20">
                           {isBn ? 'স্থগিত' : 'Suspended'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] bg-[#30A46C] text-white">
+                        <span className="inline-flex items-center rounded-badge px-2 py-0.5 text-[11px] admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20">
                           {isBn ? 'সক্রিয়' : 'Active'}
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#D4D4D8]">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[var(--admin-text-secondary)]">
                       {u.profile_completed ? (isBn ? 'সম্পূর্ণ' : 'Complete') : isBn ? 'অসম্পূর্ণ' : 'Incomplete'}
                     </td>
-                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#A1A1AA] tabular-nums">
+                    <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[var(--admin-text-secondary)] tabular-nums">
                       {new Date(u.created_at).toLocaleDateString()}
                     </td>
                     <td className="py-3 pl-3 pr-0 align-middle text-right whitespace-nowrap">
@@ -838,8 +838,8 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                             }
                             className={`btn-xs rounded-[var(--admin-radius-control)] border px-2.5 py-1 text-white whitespace-nowrap transition-colors ${
                               u.is_banned
-                                ? 'border-[#30A46C] bg-[#30A46C] hover:bg-[#2B9361]'
-                                : 'border-[#E5484D] bg-[#E5484D] hover:bg-[#EE5B60]'
+                                ? 'admin-press border-[#047857] bg-[#047857] dark:border-[#10B981] dark:bg-[#10B981] dark:text-[#07080A] hover:bg-[#065F46] dark:hover:bg-[#34D399]'
+                                : 'admin-press border-[#E11D38] bg-gradient-to-b from-[#FF3B57] to-[#D91632] hover:bg-[var(--admin-red-hover)]'
                             }`}
                           >
                             {u.is_banned
@@ -858,7 +858,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
         )}
 
         {/* Pagination */}
-        <div className="mt-4 pt-3.5 border-t border-[#232329] flex items-center justify-between text-xs text-[#A1A1AA]">
+        <div className="mt-4 pt-3.5 border-t border-[var(--admin-border)] flex items-center justify-between text-xs text-[var(--admin-text-secondary)]">
           <span className="tabular-nums">
             {isBn ? `মোট ${total} জন` : `${total} total`} · {isBn ? `পৃষ্ঠা ${page}/${totalPages}` : `Page ${page} of ${totalPages}`}
           </span>
@@ -894,15 +894,15 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             onClick={() => {
               if (!busyAction) setSelected(null);
             }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/45 dark:bg-black/75"
           />
-          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[#0F0F12] border-l border-[#232329] p-5 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-[#232329] pb-4">
+          <div className="relative z-10 w-full max-w-lg h-full overflow-y-auto admin-scroll-area bg-[var(--admin-bg-secondary)] border-l border-[var(--admin-border)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--admin-border)] pb-4">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-[#F4F4F5] truncate">
+                <h2 className="text-base font-semibold text-[var(--admin-text)] truncate">
                   {selected.full_name || selected.email}
                 </h2>
-                <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{selected.email}</p>
+                <p className="text-xs text-[var(--admin-text-secondary)] truncate mt-0.5">{selected.email}</p>
               </div>
               <button
                 type="button"
@@ -911,60 +911,60 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                   if (!busyAction) setSelected(null);
                 }}
                 aria-label="Close details"
-                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1A1A20] hover:text-[#F4F4F5] disabled:opacity-50"
+                className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] hover:bg-[var(--admin-card-hover)] hover:text-[var(--admin-text)] disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
-                  <Hash className="h-3.5 w-3.5 text-[#3B82F6]" aria-hidden="true" />
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Hash className="h-3.5 w-3.5 text-[var(--admin-info)]" aria-hidden="true" />
                   <span>{isBn ? 'পাবলিক আইডি' : 'Public ID'}</span>
                 </p>
-                <p className="mt-1 font-mono font-medium text-[#F4F4F5] tabular-nums">{selected.public_id || '—'}</p>
+                <p className="mt-1 font-mono font-medium text-[var(--admin-text)] tabular-nums">{selected.public_id || '—'}</p>
               </div>
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
                   {selected.is_banned ? (
-                    <ShieldBan className="h-3.5 w-3.5 text-[#E5484D]" aria-hidden="true" />
+                    <ShieldBan className="h-3.5 w-3.5 text-[var(--admin-red-bright)]" aria-hidden="true" />
                   ) : (
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#30A46C]" aria-hidden="true" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[var(--admin-success)]" aria-hidden="true" />
                   )}
                   <span>{isBn ? 'স্ট্যাটাস' : 'Status'}</span>
                 </p>
-                <p className={`mt-1 font-semibold ${selected.is_banned ? 'text-[#FCA5A5]' : 'text-[#86EFAC]'}`}>
+                <p className={`mt-1 font-semibold ${selected.is_banned ? 'text-[var(--admin-error)]' : 'text-[var(--admin-success)]'}`}>
                   {selected.is_banned ? (isBn ? 'স্থগিত' : 'Suspended') : isBn ? 'সক্রিয়' : 'Active'}
                 </p>
               </div>
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
-                  <Briefcase className="h-3.5 w-3.5 text-[#E5A000]" aria-hidden="true" />
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Briefcase className="h-3.5 w-3.5 text-[var(--admin-warning)]" aria-hidden="true" />
                   <span>{isBn ? 'পদবি' : 'Designation'}</span>
                 </p>
-                <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.designation || '—'}</p>
+                <p className="mt-1 font-medium text-[var(--admin-text)] truncate">{selected.designation || '—'}</p>
               </div>
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
-                  <Building2 className="h-3.5 w-3.5 text-[#3B82F6]" aria-hidden="true" />
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-[var(--admin-info)]" aria-hidden="true" />
                   <span>{isBn ? 'শাখা' : 'Branch'}</span>
                 </p>
-                <p className="mt-1 font-medium text-[#F4F4F5] truncate">{selected.branch || '—'}</p>
+                <p className="mt-1 font-medium text-[var(--admin-text)] truncate">{selected.branch || '—'}</p>
               </div>
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
-                  <Languages className="h-3.5 w-3.5 text-[#30A46C]" aria-hidden="true" />
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Languages className="h-3.5 w-3.5 text-[var(--admin-success)]" aria-hidden="true" />
                   <span>{isBn ? 'ভাষা' : 'Language'}</span>
                 </p>
-                <p className="mt-1 font-medium text-[#F4F4F5]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
+                <p className="mt-1 font-medium text-[var(--admin-text)]">{selected.language_pref === 'bn' ? 'বাংলা' : 'English'}</p>
               </div>
-              <div className="rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#232329] p-3">
-                <p className="text-[#A1A1AA] flex items-center gap-1.5">
-                  <Shield className="h-3.5 w-3.5 text-[#E5484D] fill-[#E5484D]" aria-hidden="true" />
+              <div className="rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border)] p-3">
+                <p className="text-[var(--admin-text-secondary)] flex items-center gap-1.5">
+                  <Shield className="h-3.5 w-3.5 text-[var(--admin-red-bright)] fill-[#E11D38] dark:fill-[#FF2E4C]" aria-hidden="true" />
                   <span>{isBn ? 'রোল' : 'Role'}</span>
                 </p>
-                <p className="mt-1 font-medium text-[#F4F4F5]">
+                <p className="mt-1 font-medium text-[var(--admin-text)]">
                   {selected.admin_role ? getAdminRoleLabel(selected.admin_role, isBn) : isBn ? 'শ্রমিক' : 'Worker'}
                 </p>
               </div>
@@ -979,7 +979,7 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                       setConfirmState({ open: true, target: selected, nextBanned: !selected.is_banned })
                     }
                     className={`btn-xs inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] px-3 py-2 text-white transition-colors ${
-                      selected.is_banned ? 'bg-[#30A46C] hover:bg-[#2B9361]' : 'bg-[#E5484D] hover:bg-[#EE5B60]'
+                      selected.is_banned ? 'admin-press bg-[#047857] dark:bg-[#10B981] dark:text-[#07080A] hover:bg-[#065F46] dark:hover:bg-[#34D399]' : 'admin-press bg-gradient-to-b from-[#FF3B57] to-[#D91632] hover:bg-[var(--admin-red-hover)]'
                     }`}
                   >
                     {selected.is_banned ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldBan className="h-3.5 w-3.5" />}
@@ -1004,9 +1004,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             {/* Send Targeted Notification */}
             {can('manage_notifications') && (
-              <form onSubmit={handleSendUserNotification} className="space-y-2.5 border-t border-[#232329] pt-4">
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5484D] text-white">
+              <form onSubmit={handleSendUserNotification} className="space-y-2.5 border-t border-[var(--admin-border)] pt-4">
+                <h3 className="text-[13px] font-semibold text-[var(--admin-text)] flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20">
                     <Send className="h-3 w-3" />
                   </span>
                   <span>{isBn ? 'অ্যাকাউন্টে নোটিফিকেশন পাঠান' : 'Send Account Notification'}</span>
@@ -1069,9 +1069,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
             )}
 
             {/* Internal Admin Notes */}
-            <div className="space-y-3 border-t border-[#232329] pt-4">
-              <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#E5A000] text-[#09090B]">
+            <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+              <h3 className="text-[13px] font-semibold text-[var(--admin-text)] flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25">
                   <MessageSquarePlus className="h-3 w-3" />
                 </span>
                 <span>{isBn ? 'অভ্যন্তরীণ অ্যাডমিন নোট' : 'Internal Admin Notes'}</span>
@@ -1101,12 +1101,12 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 {loadingDetails ? (
                   <AdminLoadingRows rows={2} />
                 ) : notes.length === 0 ? (
-                  <p className="text-xs text-[#A1A1AA]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
+                  <p className="text-xs text-[var(--admin-text-secondary)]">{isBn ? 'কোনো নোট নেই।' : 'No internal notes yet.'}</p>
                 ) : (
                   notes.map((n) => (
-                    <div key={n.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-3 text-xs space-y-1">
-                      <p className="text-[#F4F4F5] leading-relaxed">{n.note}</p>
-                      <p className="text-[#A1A1AA]">
+                    <div key={n.id} className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-3 text-xs space-y-1">
+                      <p className="text-[var(--admin-text)] leading-relaxed">{n.note}</p>
+                      <p className="text-[var(--admin-text-secondary)]">
                         {n.admin_email} · {new Date(n.created_at).toLocaleString()}
                       </p>
                     </div>
@@ -1117,9 +1117,9 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
 
             {/* User Audit Events */}
             {can('view_audit_logs') && (
-              <div className="space-y-2 border-t border-[#232329] pt-4">
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5] flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] bg-[#3B82F6] text-white">
+              <div className="space-y-2 border-t border-[var(--admin-border)] pt-4">
+                <h3 className="text-[13px] font-semibold text-[var(--admin-text)] flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-[var(--admin-radius-control)] admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20">
                     <ClipboardList className="h-3 w-3" />
                   </span>
                   <span>{isBn ? 'অডিট ইতিহাস' : 'Account Audit Events'}</span>
@@ -1129,13 +1129,13 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ defaultFilter = 
                 ) : loadingDetails ? (
                   <AdminLoadingRows rows={2} />
                 ) : userAudit.length === 0 ? (
-                  <p className="text-xs text-[#A1A1AA]">{isBn ? 'এই অ্যাকাউন্টে কোনো অডিট লগ নেই।' : 'No audit events recorded for this account.'}</p>
+                  <p className="text-xs text-[var(--admin-text-secondary)]">{isBn ? 'এই অ্যাকাউন্টে কোনো অডিট লগ নেই।' : 'No audit events recorded for this account.'}</p>
                 ) : (
                   <div className="space-y-2">
                     {userAudit.map((ev) => (
-                      <div key={ev.id} className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#141418] p-2.5 text-xs">
-                        <p className="font-medium text-[#F4F4F5]">{ev.action}</p>
-                        <p className="text-[#A1A1AA] mt-0.5">
+                      <div key={ev.id} className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-card)] p-2.5 text-xs">
+                        <p className="font-medium text-[var(--admin-text)]">{ev.action}</p>
+                        <p className="text-[var(--admin-text-secondary)] mt-0.5">
                           {ev.reason || '—'} · {new Date(ev.created_at).toLocaleString()}
                         </p>
                       </div>

@@ -8,6 +8,7 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Loader2,
   Megaphone,
   Monitor,
   PauseCircle,
@@ -184,6 +185,13 @@ export const AdminAdsPage: React.FC = () => {
   const [form, setForm] = useState<AdFormState>(EMPTY_FORM);
   const formRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const policyRef = useRef<NormalizedAdsConfig>(DEFAULT_POLICY);
+  const confirmedPolicyRef = useRef<NormalizedAdsConfig>(DEFAULT_POLICY);
+  const adsConfigRowRef = useRef<AppSettingRecord | null>(null);
+  const policySeqRef = useRef(0);
+  const policySaveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const adToggleSeqRef = useRef<Record<string, number>>({});
+  const confirmedAdActiveRef = useRef<Record<string, boolean>>({});
 
   useOverlayLayer({
     id: 'admin-ad-preview-modal',
@@ -209,6 +217,8 @@ export const AdminAdsPage: React.FC = () => {
   }, [previewAdModal?.id, previewAdModal?.image_url]);
 
   const applyPolicyState = useCallback((cfg: NormalizedAdsConfig) => {
+    policyRef.current = cfg;
+    confirmedPolicyRef.current = cfg;
     setPolicy(cfg);
     setSavedPolicy(cfg);
     setMaxFreqDraft(String(cfg.max_frequency_per_day));
@@ -223,8 +233,12 @@ export const AdminAdsPage: React.FC = () => {
       fetchAppSettings(),
       fetchAdAnalytics(30),
     ]);
-    if (adsRes.ok && adsRes.data) setAds(adsRes.data);
-    else setErrorMsg(adsRes.message ?? 'Failed to load ads.');
+    if (adsRes.ok && adsRes.data) {
+      setAds(adsRes.data);
+      const activeMap: Record<string, boolean> = {};
+      for (const item of adsRes.data) activeMap[item.id] = item.is_active;
+      confirmedAdActiveRef.current = activeMap;
+    } else setErrorMsg(adsRes.message ?? 'Failed to load ads.');
 
     if (analyticsRes.ok && analyticsRes.data) {
       setAdAnalytics(analyticsRes.data);
@@ -243,6 +257,7 @@ export const AdminAdsPage: React.FC = () => {
 
     if (setRes.ok && setRes.data) {
       const row = setRes.data.find((s) => s.setting_key === 'ads_config') ?? null;
+      adsConfigRowRef.current = row;
       setAdsConfigRow(row);
       const normalized = normalizeAdsConfig(row?.value as Record<string, unknown> | undefined);
       applyPolicyState(normalized);
@@ -264,44 +279,74 @@ export const AdminAdsPage: React.FC = () => {
 
   const persistAdsConfig = async (
     nextPartial: Partial<NormalizedAdsConfig>,
-    options?: { silentSuccess?: boolean; reason?: string; actionOverride?: string }
-  ): Promise<boolean> => {
-    const prevSnapshot = savedPolicy;
-    const merged = normalizeAdsConfig({
-      ...savedPolicy,
-      ...nextPartial,
-      placement_meta: nextPartial.placement_meta ?? savedPolicy.placement_meta,
-    });
-    setBusy(true);
-    const res = await saveAppSetting({
-      settingKey: 'ads_config',
-      isPublic: true,
-      previousValue: adsConfigRow?.value ?? null,
-      value: merged as unknown as Record<string, unknown>,
-      reason: options?.reason,
-      actionOverride: options?.actionOverride,
-      ...meta,
-    });
-    setBusy(false);
-    if (res.ok && res.data) {
-      setAdsConfigRow(res.data);
-      const confirmed = normalizeAdsConfig(res.data.value as Record<string, unknown>);
-      applyPolicyState(confirmed);
-      setHistoryRefreshKey((k) => k + 1);
-      if (!options?.silentSuccess) {
-        toast.success(isBn ? 'বিজ্ঞাপন কনফিগারেশন সংরক্ষিত' : 'Ad configuration saved.');
-      }
-      return true;
+    options?: {
+      silentSuccess?: boolean;
+      reason?: string;
+      actionOverride?: string;
+      nonBlocking?: boolean;
     }
-    // Roll back strictly to last confirmed server state.
-    applyPolicyState(prevSnapshot);
-    toast.error(
-      res.message ??
-        (isBn
-          ? 'সেটিং সংরক্ষণে মাইগ্রেশন ০১৮ প্রয়োজন।'
-          : 'Apply Migration 018 to save global ad config.')
-    );
-    return false;
+  ): Promise<boolean> => {
+    const basePolicy = policyRef.current;
+    const merged = normalizeAdsConfig({
+      ...basePolicy,
+      ...nextPartial,
+      placement_meta: nextPartial.placement_meta ?? basePolicy.placement_meta,
+    });
+    const seq = ++policySeqRef.current;
+    // Optimistically reflect toggle/chip/policy changes on the very first frame.
+    policyRef.current = merged;
+    setPolicy(merged);
+    if ('max_frequency_per_day' in nextPartial) {
+      setMaxFreqDraft(String(merged.max_frequency_per_day));
+    }
+
+    const useBlockingBusy = !options?.nonBlocking;
+    if (useBlockingBusy) setBusy(true);
+
+    let savedOk = false;
+    const task = policySaveChainRef.current.then(async () => {
+      const res = await saveAppSetting({
+        settingKey: 'ads_config',
+        isPublic: true,
+        previousValue: adsConfigRowRef.current?.value ?? null,
+        value: merged as unknown as Record<string, unknown>,
+        reason: options?.reason,
+        actionOverride: options?.actionOverride,
+        ...meta,
+      });
+
+      if (res.ok && res.data) {
+        adsConfigRowRef.current = res.data;
+        setAdsConfigRow(res.data);
+        const confirmed = normalizeAdsConfig(res.data.value as Record<string, unknown>);
+        confirmedPolicyRef.current = confirmed;
+        if (seq === policySeqRef.current) {
+          applyPolicyState(confirmed);
+        }
+        setHistoryRefreshKey((k) => k + 1);
+        savedOk = true;
+        if (!options?.silentSuccess && seq === policySeqRef.current) {
+          toast.success(isBn ? 'বিজ্ঞাপন কনফিগারেশন সংরক্ষিত' : 'Ad configuration saved.');
+        }
+        return;
+      }
+
+      // Only roll back the UI if no newer optimistic update superseded this request.
+      if (seq === policySeqRef.current) {
+        applyPolicyState(confirmedPolicyRef.current);
+      }
+      toast.error(
+        res.message ??
+          (isBn
+            ? 'সেটিং সংরক্ষণে মাইগ্রেশন ০১৮ প্রয়োজন।'
+            : 'Apply Migration 018 to save global ad config.')
+      );
+    });
+
+    policySaveChainRef.current = task.catch(() => {});
+    await task;
+    if (useBlockingBusy) setBusy(false);
+    return savedOk;
   };
 
   const handleSaveMaxFreq = async () => {
@@ -318,8 +363,9 @@ export const AdminAdsPage: React.FC = () => {
   };
 
   const handleToggleDevice = async (device: AdDeviceType) => {
-    const exists = savedPolicy.allowed_devices.includes(device);
-    if (exists && savedPolicy.allowed_devices.length === 1) {
+    const currentDevices = policyRef.current.allowed_devices;
+    const exists = currentDevices.includes(device);
+    if (exists && currentDevices.length === 1) {
       toast.error(
         isBn
           ? 'কমপক্ষে একটি ডিভাইস সক্রিয় রাখতে হবে।'
@@ -328,14 +374,15 @@ export const AdminAdsPage: React.FC = () => {
       return;
     }
     const nextDevices = exists
-      ? savedPolicy.allowed_devices.filter((d) => d !== device)
-      : [...savedPolicy.allowed_devices, device];
-    await persistAdsConfig({ allowed_devices: nextDevices });
+      ? currentDevices.filter((d) => d !== device)
+      : [...currentDevices, device];
+    await persistAdsConfig({ allowed_devices: nextDevices }, { nonBlocking: true });
   };
 
   const handleToggleSlot = async (slot: AdPlacementSlot) => {
-    const exists = savedPolicy.allowed_slots.includes(slot);
-    if (exists && savedPolicy.allowed_slots.length === 1) {
+    const currentSlots = policyRef.current.allowed_slots;
+    const exists = currentSlots.includes(slot);
+    if (exists && currentSlots.length === 1) {
       toast.error(
         isBn
           ? 'কমপক্ষে একটি স্লট সক্রিয় রাখতে হবে।'
@@ -344,9 +391,9 @@ export const AdminAdsPage: React.FC = () => {
       return;
     }
     const nextSlots = exists
-      ? savedPolicy.allowed_slots.filter((s) => s !== slot)
-      : [...savedPolicy.allowed_slots, slot];
-    await persistAdsConfig({ allowed_slots: nextSlots });
+      ? currentSlots.filter((s) => s !== slot)
+      : [...currentSlots, slot];
+    await persistAdsConfig({ allowed_slots: nextSlots }, { nonBlocking: true });
   };
 
   const handleResetPolicyDefault = async (): Promise<boolean> => {
@@ -581,16 +628,34 @@ export const AdminAdsPage: React.FC = () => {
   };
 
   const handleToggleAd = async (ad: AdPlacement, next: boolean) => {
+    if (!(ad.id in confirmedAdActiveRef.current)) {
+      confirmedAdActiveRef.current[ad.id] = ad.is_active;
+    }
+    const seq = (adToggleSeqRef.current[ad.id] ?? 0) + 1;
+    adToggleSeqRef.current[ad.id] = seq;
+    // Flip immediately so the toggle responds on frame 0 without waiting for the network.
+    setAds((prev) => prev.map((item) => (item.id === ad.id ? { ...item, is_active: next } : item)));
+
     const res = await upsertAdAdmin({ ...ad, is_active: next }, meta);
     if (res.ok) {
-      setAds((prev) => prev.map((item) => (item.id === ad.id ? { ...item, is_active: next } : item)));
-      setHistoryRefreshKey((k) => k + 1);
-      toast.success(
-        next
-          ? isBn ? 'প্লেসমেন্ট সক্রিয় হয়েছে' : 'Placement activated.'
-          : isBn ? 'প্লেসমেন্ট বন্ধ করা হয়েছে' : 'Placement paused.'
-      );
-    } else toast.error(res.message ?? 'Failed to update placement.');
+      confirmedAdActiveRef.current[ad.id] = next;
+      if (adToggleSeqRef.current[ad.id] === seq) {
+        setHistoryRefreshKey((k) => k + 1);
+        toast.success(
+          next
+            ? isBn ? 'প্লেসমেন্ট সক্রিয় হয়েছে' : 'Placement activated.'
+            : isBn ? 'প্লেসমেন্ট বন্ধ করা হয়েছে' : 'Placement paused.'
+        );
+      }
+    } else {
+      if (adToggleSeqRef.current[ad.id] === seq) {
+        const rollback = confirmedAdActiveRef.current[ad.id];
+        setAds((prev) =>
+          prev.map((item) => (item.id === ad.id ? { ...item, is_active: rollback } : item))
+        );
+      }
+      toast.error(res.message ?? 'Failed to update placement.');
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -682,27 +747,27 @@ export const AdminAdsPage: React.FC = () => {
   const renderStatusBadge = (status: AdScheduleStatus) => {
     if (status === 'live') {
       return (
-        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#30A46C] text-white shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20 shrink-0">
           {isBn ? 'লাইভ' : 'Live'}
         </span>
       );
     }
     if (status === 'scheduled') {
       return (
-        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#3B82F6] text-white shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20 shrink-0">
           {isBn ? 'নির্ধারিত' : 'Scheduled'}
         </span>
       );
     }
     if (status === 'expired') {
       return (
-        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#E5A000] text-[#09090B] shrink-0">
+        <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25 shrink-0">
           {isBn ? 'মেয়াদোত্তীর্ণ' : 'Expired'}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[#3F3F46] text-[#E4E4E7] shrink-0">
+      <span className="inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold bg-[var(--admin-surface-muted)] text-[var(--admin-text)] shrink-0">
         {isBn ? 'বন্ধ' : 'Paused'}
       </span>
     );
@@ -952,10 +1017,10 @@ export const AdminAdsPage: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[13px] font-medium text-[#F4F4F5]">
+              <p className="text-[13px] font-medium text-[var(--admin-text)]">
                 {isBn ? 'গ্লোবাল বিজ্ঞাপন সিস্টেম' : 'Enable Advertisement System'}
               </p>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
+              <p className="text-xs text-[var(--admin-text-secondary)] mt-0.5">
                 {isBn
                   ? 'বন্ধ করলে সাথে সাথেই অ্যাপের সব বিজ্ঞাপন লুকানো হবে (পুনরায় লগইন লাগবে না)।'
                   : 'Immediately enables or hides all worker app banners with live cache sync.'}
@@ -963,15 +1028,15 @@ export const AdminAdsPage: React.FC = () => {
             </div>
             <AdminToggle
               checked={policy.enabled}
-              disabled={busy || !canManageAds}
-              onChange={(v) => void persistAdsConfig({ enabled: v })}
+              disabled={!canManageAds}
+              onChange={(v) => void persistAdsConfig({ enabled: v }, { nonBlocking: true })}
               label="Enable ads"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#232329] items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[var(--admin-border)] items-end">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-[var(--admin-text-secondary)]">
                 {isBn ? 'দৈনিক সর্বোচ্চ প্রদর্শন (0-20)' : 'Max Frequency / Day (0–20)'}
               </label>
               <div className="flex gap-2">
@@ -997,15 +1062,17 @@ export const AdminAdsPage: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-[var(--admin-text-secondary)]">
                 {isBn ? 'রোটেশন মোড' : 'Rotation Mode'}
               </label>
               <ModernSelect
                 variant="admin"
-                disabled={busy || !canManageAds}
+                disabled={!canManageAds}
                 ariaLabel={isBn ? 'রোটেশন মোড' : 'Rotation mode'}
                 value={policy.rotation_mode}
-                onChange={(val) => void persistAdsConfig({ rotation_mode: val as AdRotationMode })}
+                onChange={(val) =>
+                  void persistAdsConfig({ rotation_mode: val as AdRotationMode }, { nonBlocking: true })
+                }
                 options={[
                   { value: 'priority', label: isBn ? 'অগ্রাধিকার (Priority)' : 'Priority First' },
                   { value: 'round_robin', label: isBn ? 'পালাক্রমে (Round Robin)' : 'Round Robin' },
@@ -1015,34 +1082,34 @@ export const AdminAdsPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 h-[38px]">
-              <span className="text-xs text-[#D4D4D8] truncate">
+            <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] px-3 h-[38px]">
+              <span className="text-xs text-[var(--admin-text-secondary)] truncate">
                 {isBn ? 'ডেমো মোডে দেখান' : 'Show in Demo Mode'}
               </span>
               <AdminToggle
                 checked={policy.show_in_demo}
-                disabled={busy || !canManageAds}
-                onChange={(v) => void persistAdsConfig({ show_in_demo: v })}
+                disabled={!canManageAds}
+                onChange={(v) => void persistAdsConfig({ show_in_demo: v }, { nonBlocking: true })}
                 label="Show in demo"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 h-[38px]">
-              <span className="text-xs text-[#D4D4D8] truncate">
+            <div className="flex items-center justify-between gap-3 rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] px-3 h-[38px]">
+              <span className="text-xs text-[var(--admin-text-secondary)] truncate">
                 {isBn ? 'ইউজার বন্ধ করতে পারবে' : 'Allow User Dismiss'}
               </span>
               <AdminToggle
                 checked={policy.allow_dismiss}
-                disabled={busy || !canManageAds}
-                onChange={(v) => void persistAdsConfig({ allow_dismiss: v })}
+                disabled={!canManageAds}
+                onChange={(v) => void persistAdsConfig({ allow_dismiss: v }, { nonBlocking: true })}
                 label="Allow dismiss"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[#232329]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[var(--admin-border)]">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#A1A1AA]">
+              <p className="text-xs font-medium text-[var(--admin-text-secondary)]">
                 {isBn ? 'অনুমোদিত ডিভাইস' : 'Allowed Devices'}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1057,12 +1124,12 @@ export const AdminAdsPage: React.FC = () => {
                     <button
                       key={d.id}
                       type="button"
-                      disabled={busy || !canManageAds}
+                      disabled={!canManageAds}
                       onClick={() => void handleToggleDevice(d.id)}
                       className={`inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
                         active
-                          ? 'border-[#E5484D] bg-[#E5484D] text-white'
-                          : 'border-[#32323B] bg-[#141418] text-[#A1A1AA] hover:text-white'
+                          ? 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20'
+                          : 'border-[var(--admin-border-strong)] bg-[var(--admin-card)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1074,7 +1141,7 @@ export const AdminAdsPage: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#A1A1AA]">
+              <p className="text-xs font-medium text-[var(--admin-text-secondary)]">
                 {isBn ? 'সক্রিয় স্লট সমূহ' : 'Enabled Placement Slots'}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -1088,12 +1155,12 @@ export const AdminAdsPage: React.FC = () => {
                     <button
                       key={slot.id}
                       type="button"
-                      disabled={busy || !canManageAds}
+                      disabled={!canManageAds}
                       onClick={() => void handleToggleSlot(slot.id)}
                       className={`inline-flex items-center gap-1.5 rounded-[var(--admin-radius-control)] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
                         active
-                          ? 'border-[#30A46C] bg-[#30A46C] text-white'
-                          : 'border-[#32323B] bg-[#141418] text-[#A1A1AA] hover:text-white'
+                          ? 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20'
+                          : 'border-[var(--admin-border-strong)] bg-[var(--admin-card)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                       }`}
                     >
                       <span>{slot.label}</span>
@@ -1134,7 +1201,7 @@ export const AdminAdsPage: React.FC = () => {
           <form onSubmit={handleSaveAd} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'শিরোনাম (English) *' : 'Title (English) *'}
                 </label>
                 <input
@@ -1145,7 +1212,7 @@ export const AdminAdsPage: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'শিরোনাম (বাংলা)' : 'Title (Bangla)'}
                 </label>
                 <input
@@ -1156,7 +1223,7 @@ export const AdminAdsPage: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'বিজ্ঞাপন অবস্থান (Slot)' : 'Placement Slot'}
                 </label>
                 <ModernSelect
@@ -1174,7 +1241,7 @@ export const AdminAdsPage: React.FC = () => {
               </div>
 
               <div className="space-y-1 lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'Target URL (রুট বা লিংক) *' : 'Target URL (Internal route or https://) *'}
                 </label>
                 <input
@@ -1191,8 +1258,8 @@ export const AdminAdsPage: React.FC = () => {
                       onClick={() => setForm((p) => ({ ...p, target_url: rt.label }))}
                       className={`rounded-badge border px-1.5 py-0.5 text-[10px] font-mono transition-colors cursor-pointer ${
                         form.target_url === rt.label
-                          ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
-                          : 'border-[#2C2C35] bg-[#141418] text-[#A1A1AA] hover:text-white'
+                          ? 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20'
+                          : 'border-[var(--admin-border-strong)] bg-[var(--admin-card)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                       }`}
                     >
                       {rt.label}
@@ -1202,7 +1269,7 @@ export const AdminAdsPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'অগ্রাধিকার (Priority 1–100)' : 'Priority (1–100, higher first)'}
                 </label>
                 <input
@@ -1216,7 +1283,7 @@ export const AdminAdsPage: React.FC = () => {
               </div>
 
               <div className="space-y-1 md:col-span-1 lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'বিবরণ (English)' : 'Description (English)'}
                 </label>
                 <textarea
@@ -1228,7 +1295,7 @@ export const AdminAdsPage: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'বিবরণ (বাংলা)' : 'Description (Bangla)'}
                 </label>
                 <textarea
@@ -1242,7 +1309,7 @@ export const AdminAdsPage: React.FC = () => {
 
               {/* Image URL + Real Supabase Storage Upload */}
               <div className="space-y-1 md:col-span-2 lg:col-span-2">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'ব্যানার ছবি URL বা সরাসরি আপলোড' : 'Banner Image URL or Direct Upload (max 3 MB)'}
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1265,7 +1332,11 @@ export const AdminAdsPage: React.FC = () => {
                     onClick={() => fileInputRef.current?.click()}
                     className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 h-[38px] shrink-0 disabled:opacity-50"
                   >
-                    <Upload className={`h-3.5 w-3.5 ${uploadingImage ? 'animate-pulse' : ''}`} />
+                    {uploadingImage ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
                     <span>{uploadingImage ? (isBn ? 'আপলোড হচ্ছে...' : 'Uploading...') : (isBn ? 'আপলোড' : 'Upload')}</span>
                   </button>
                   {form.image_url && (
@@ -1273,7 +1344,7 @@ export const AdminAdsPage: React.FC = () => {
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, image_url: '' }))}
                       aria-label={isBn ? 'ছবি মুছুন' : 'Clear image'}
-                      className="admin-secondary-btn p-2 h-[38px] text-[#F87171] hover:text-white"
+                      className="admin-secondary-btn p-2 h-[38px] text-[var(--admin-error)] hover:text-[var(--admin-text)]"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1282,7 +1353,7 @@ export const AdminAdsPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'অ্যাক্সেন্ট রঙ (Icon/CTA)' : 'Accent Color (Icon/CTA)'}
                 </label>
                 <div className="flex items-center gap-2">
@@ -1290,7 +1361,7 @@ export const AdminAdsPage: React.FC = () => {
                     type="color"
                     value={/^#[0-9a-fA-F]{6}$/.test(form.accent_color) ? form.accent_color : '#B8FF35'}
                     onChange={(e) => setForm((p) => ({ ...p, accent_color: e.target.value.toUpperCase() }))}
-                    className="h-[38px] w-11 rounded-[var(--admin-radius-control)] border border-[#32323B] bg-[#141418] p-0.5 cursor-pointer shrink-0"
+                    className="h-[38px] w-11 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] p-0.5 cursor-pointer shrink-0"
                   />
                   <input
                     className="admin-input font-mono"
@@ -1302,7 +1373,7 @@ export const AdminAdsPage: React.FC = () => {
 
               {/* CTA & Badge Customization */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'CTA লেখা (EN / BN)' : 'CTA Label (EN / BN)'}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1321,7 +1392,7 @@ export const AdminAdsPage: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'ব্যাজ লেখা (EN / BN)' : 'Badge Label (EN / BN)'}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1342,7 +1413,7 @@ export const AdminAdsPage: React.FC = () => {
 
               {/* Per-Ad Schedule Window */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'টার্গেট ডিভাইস (এই বিজ্ঞাপন)' : 'Target Devices (This Ad)'}
                 </label>
                 <div className="flex items-center gap-1.5 h-[38px]">
@@ -1370,8 +1441,8 @@ export const AdminAdsPage: React.FC = () => {
                         }
                         className={`flex-1 h-full inline-flex items-center justify-center gap-1 rounded-[var(--admin-radius-control)] border text-xs font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
-                            : 'border-[#32323B] bg-[#141418] text-[#A1A1AA] hover:text-white'
+                            ? 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20'
+                            : 'border-[var(--admin-border-strong)] bg-[var(--admin-card)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1383,7 +1454,7 @@ export const AdminAdsPage: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'শুরুর সময় (ঐচ্ছিক)' : 'Schedule Start (Optional)'}
                 </label>
                 <input
@@ -1394,7 +1465,7 @@ export const AdminAdsPage: React.FC = () => {
                 />
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-[#A1A1AA]">
+                <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)]">
                   {isBn ? 'শেষের সময় (ঐচ্ছিক)' : 'Schedule End (Optional)'}
                 </label>
                 <input
@@ -1405,7 +1476,7 @@ export const AdminAdsPage: React.FC = () => {
                 />
               </div>
               {previewImageUrl && previewImgError && (
-                <div className="flex items-center gap-2 text-xs text-[#F0B429] pt-5">
+                <div className="flex items-center gap-2 text-xs text-[var(--admin-warning)] pt-5">
                   <ImageIcon className="h-4 w-4 shrink-0" />
                   <span>{isBn ? 'ছবিটি লোড করা যায়নি, আইকন কার্ড দেখানো হবে।' : 'Image failed to load; falls back to icon card.'}</span>
                 </div>
@@ -1413,18 +1484,18 @@ export const AdminAdsPage: React.FC = () => {
             </div>
 
             {/* Live Worker Banner Preview */}
-            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0B0B0E] p-4 space-y-3">
+            <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#D4D4D8] inline-flex items-center gap-1.5">
-                  <Eye className="h-3.5 w-3.5 text-[#3B82F6]" />
+                <span className="text-xs font-semibold text-[var(--admin-text-secondary)] inline-flex items-center gap-1.5">
+                  <Eye className="h-3.5 w-3.5 text-[var(--admin-info)]" />
                   <span>{isBn ? 'লাইভ ওয়ার্কার ব্যানার প্রিভিউ' : 'Live Worker Banner Preview'}</span>
                 </span>
-                <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#32323B] overflow-hidden">
+                <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setPreviewLang('bn')}
                     className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
-                      previewLang === 'bn' ? 'bg-[#E5484D] text-white' : 'bg-[#141418] text-[#A1A1AA]'
+                      previewLang === 'bn' ? 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20' : 'bg-[var(--admin-card)] text-[var(--admin-text-secondary)]'
                     }`}
                   >
                     বাংলা
@@ -1433,7 +1504,7 @@ export const AdminAdsPage: React.FC = () => {
                     type="button"
                     onClick={() => setPreviewLang('en')}
                     className={`px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
-                      previewLang === 'en' ? 'bg-[#E5484D] text-white' : 'bg-[#141418] text-[#A1A1AA]'
+                      previewLang === 'en' ? 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20' : 'bg-[var(--admin-card)] text-[var(--admin-text-secondary)]'
                     }`}
                   >
                     EN
@@ -1459,7 +1530,7 @@ export const AdminAdsPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="inline-flex items-center gap-2.5 text-xs text-[#D4D4D8] cursor-pointer">
+              <label className="inline-flex items-center gap-2.5 text-xs text-[var(--admin-text-secondary)] cursor-pointer">
                 <AdminToggle
                   checked={form.is_active}
                   onChange={(v) => setForm((p) => ({ ...p, is_active: v }))}
@@ -1563,7 +1634,7 @@ export const AdminAdsPage: React.FC = () => {
             }
           />
         ) : (
-          <div className="divide-y divide-[#232329]">
+          <div className="divide-y divide-[var(--admin-border)]">
             {filteredAds.map((ad) => {
               const safeThumb = sanitizeAdminSafeUrl(ad.image_url, true);
               const adMeta = savedPolicy.placement_meta[ad.id];
@@ -1582,11 +1653,11 @@ export const AdminAdsPage: React.FC = () => {
                       <img
                         src={safeThumb}
                         alt={ad.title || ''}
-                        className="h-10 w-14 rounded-[var(--admin-radius-control)] object-cover border border-[#2C2C35] bg-[#0F0F12] shrink-0"
+                        className="h-10 w-14 rounded-[var(--admin-radius-control)] object-cover border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] shrink-0"
                       />
                     ) : (
                       <span
-                        className="h-10 w-10 rounded-[var(--admin-radius-control)] bg-[#141418] border border-[#2C2C35] flex items-center justify-center shrink-0"
+                        className="h-10 w-10 rounded-[var(--admin-radius-control)] bg-[var(--admin-card)] border border-[var(--admin-border-strong)] flex items-center justify-center shrink-0"
                         style={{ color: adMeta?.accent_color || '#B8FF35' }}
                         aria-hidden="true"
                       >
@@ -1595,24 +1666,24 @@ export const AdminAdsPage: React.FC = () => {
                     )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                        <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">
                           {isBn && adMeta?.title_bn ? adMeta.title_bn : ad.title || ad.target_url}
                         </p>
                         {renderStatusBadge(status)}
-                        <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#1A1A20] px-1.5 py-0.5 rounded-badge shrink-0">
+                        <span className="text-[10px] font-mono text-[var(--admin-text-secondary)] bg-[var(--admin-card-hover)] px-1.5 py-0.5 rounded-badge shrink-0">
                           P{priority}
                         </span>
                       </div>
-                      <p className="text-xs text-[#A1A1AA] truncate mt-0.5">
+                      <p className="text-xs text-[var(--admin-text-secondary)] truncate mt-0.5">
                         {ad.placement} · {ad.target_url} · {devices.join('/')}
                         {adMeta?.start_at ? ` · from ${adMeta.start_at.slice(0, 10)}` : ''}
                         {adMeta?.end_at ? ` · until ${adMeta.end_at.slice(0, 10)}` : ''}
                       </p>
                       {!analyticsMissing && (
-                        <p className="text-[11px] tabular-nums text-[#D4D4D8] mt-1">
+                        <p className="text-[11px] tabular-nums text-[var(--admin-text-secondary)] mt-1">
                           {isBn ? 'ইমপ্রেশন' : 'Imp'}: {(adMetrics?.impressions ?? 0).toLocaleString()} ·{' '}
                           {isBn ? 'ক্লিক' : 'Clicks'}: {(adMetrics?.clicks ?? 0).toLocaleString()} ·{' '}
-                          <span className={(adMetrics?.ctr ?? 0) > 0 ? 'text-[#5DC491] font-medium' : 'text-[#A1A1AA]'}>
+                          <span className={(adMetrics?.ctr ?? 0) > 0 ? 'text-[var(--admin-success)] font-medium' : 'text-[var(--admin-text-secondary)]'}>
                             CTR: {adMetrics?.ctr ?? 0}%
                           </span>
                         </p>
@@ -1622,7 +1693,7 @@ export const AdminAdsPage: React.FC = () => {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <AdminToggle
                       checked={ad.is_active}
-                      disabled={busy || !canManageAds}
+                      disabled={!canManageAds}
                       onChange={(v) => void handleToggleAd(ad, v)}
                       label={ad.title}
                     />
@@ -1631,7 +1702,7 @@ export const AdminAdsPage: React.FC = () => {
                       onClick={() => setPreviewAdModal(ad)}
                       aria-label={isBn ? 'প্রিভিউ' : 'Preview ad'}
                       title={isBn ? 'প্রিভিউ দেখুন' : 'Preview'}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#30A46C] hover:text-white transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#047857] dark:hover:bg-[#10B981] hover:text-white dark:hover:text-[#07080A] transition-colors"
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>
@@ -1648,7 +1719,7 @@ export const AdminAdsPage: React.FC = () => {
                       onClick={() => handleLoadIntoForm(ad, true)}
                       aria-label={isBn ? 'কপি করুন' : 'Duplicate placement'}
                       title={isBn ? 'ডুপ্লিকেট তৈরি করুন' : 'Duplicate'}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#27272A] hover:text-white transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] hover:bg-[var(--admin-surface-muted)] hover:text-[var(--admin-text)] transition-colors"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -1657,7 +1728,7 @@ export const AdminAdsPage: React.FC = () => {
                       aria-label={isBn ? 'হিস্ট্রি' : 'Placement history'}
                       title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                       onClick={() => setHistoryMode({ kind: 'ad', ad })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                     >
                       <History className="h-3.5 w-3.5" />
                     </button>
@@ -1666,7 +1737,7 @@ export const AdminAdsPage: React.FC = () => {
                       disabled={!canManageAds}
                       aria-label={isBn ? 'মুছুন' : 'Delete placement'}
                       onClick={() => setDeleteTarget(ad)}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors disabled:opacity-50"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1688,19 +1759,19 @@ export const AdminAdsPage: React.FC = () => {
         >
           <div
             onClick={() => setPreviewAdModal(null)}
-            className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/45 dark:bg-black/75"
           />
-          <div className="relative z-10 w-full max-w-lg rounded-[var(--admin-radius-card)] border border-[#2C2C35] bg-[#141418] p-5 space-y-4">
+          <div className="relative z-10 w-full max-w-lg rounded-[var(--admin-radius-card)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold text-[#F4F4F5] inline-flex items-center gap-2">
-                <Eye className="h-4 w-4 text-[#30A46C]" />
+              <h2 className="text-[15px] font-semibold text-[var(--admin-text)] inline-flex items-center gap-2">
+                <Eye className="h-4 w-4 text-[var(--admin-success)]" />
                 <span>{isBn ? 'ওয়ার্কার অ্যাপ প্রিভিউ' : 'Worker App Preview'}</span>
               </h2>
               <button
                 type="button"
                 onClick={() => setPreviewAdModal(null)}
                 aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
-                className="rounded-[var(--admin-radius-control)] p-1.5 text-[#A1A1AA] hover:bg-[#1C1C22] hover:text-white"
+                className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] hover:bg-[var(--admin-card-hover)] hover:text-[var(--admin-text)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1723,7 +1794,7 @@ export const AdminAdsPage: React.FC = () => {
                 allowDismiss: savedPolicy.allow_dismiss,
               })}
             </div>
-            <p className="text-xs text-[#A1A1AA] text-center">
+            <p className="text-xs text-[var(--admin-text-secondary)] text-center">
               {previewAdModal.placement} · {previewAdModal.target_url}
             </p>
           </div>

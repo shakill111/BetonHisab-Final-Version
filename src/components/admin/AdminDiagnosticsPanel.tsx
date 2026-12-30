@@ -265,21 +265,21 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
 
   const sectionStatusBadge = (status: SectionHealthStatus) => {
     if (status === 'healthy') {
-      return { label: isBn ? 'স্বাভাবিক' : 'Healthy', cls: 'bg-[#30A46C] text-white' };
+      return { label: isBn ? 'স্বাভাবিক' : 'Healthy', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20' };
     }
     if (status === 'critical') {
-      return { label: isBn ? 'গুরুতর' : 'Critical', cls: 'bg-[#E5484D] text-white' };
+      return { label: isBn ? 'গুরুতর' : 'Critical', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20' };
     }
     if (status === 'warning' || status === 'unverified') {
       return {
         label: status === 'unverified' ? (isBn ? 'অযাচাইকৃত' : 'Unverified') : (isBn ? 'সতর্কতা' : 'Warning'),
-        cls: 'bg-[#E5A000] text-[#09090B]',
+        cls: 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25',
       };
     }
     if (status === 'info') {
-      return { label: isBn ? 'তথ্য' : 'Info', cls: 'bg-[#3B82F6] text-white' };
+      return { label: isBn ? 'তথ্য' : 'Info', cls: 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20' };
     }
-    return { label: isBn ? 'স্কিপড' : 'Skipped', cls: 'bg-[#27272A] text-[#A1A1AA]' };
+    return { label: isBn ? 'স্কিপড' : 'Skipped', cls: 'bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)]' };
   };
 
   if (loading && !report) {
@@ -330,24 +330,24 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
       {/* Single Flat Status & Prompt Action Bar */}
       {summary && (
         <div
-          className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border border-[#232329] border-l-[3px] bg-[#141418] px-3.5 py-2.5 text-xs ${
+          className={`flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 rounded-[var(--admin-radius-control)] border px-3.5 py-2.5 text-xs ${
             summary.overallStatus === 'critical'
-              ? 'border-l-[#E5484D]'
+              ? 'border-[var(--admin-banner-error-border)] bg-[var(--admin-banner-error-bg)]'
               : summary.overallStatus === 'attention'
-                ? 'border-l-[#E5A000]'
-                : 'border-l-[#30A46C]'
+                ? 'border-[var(--admin-banner-warn-border)] bg-[var(--admin-banner-warn-bg)]'
+                : 'border-[var(--admin-banner-success-border)] bg-[var(--admin-banner-success-bg)]'
           }`}
         >
           <div className="flex items-start sm:items-center gap-2 min-w-0">
             {summary.overallStatus === 'critical' ? (
-              <XCircle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#F27E82]" aria-hidden="true" />
+              <XCircle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[var(--admin-error)]" aria-hidden="true" />
             ) : summary.overallStatus === 'attention' ? (
-              <AlertTriangle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#F0B429]" aria-hidden="true" />
+              <AlertTriangle className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[var(--admin-warning)]" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#5DC491]" aria-hidden="true" />
+              <CheckCircle2 className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-[var(--admin-success)]" aria-hidden="true" />
             )}
             <div className="min-w-0">
-              <span className="font-semibold text-[#F4F4F5]">
+              <span className="font-semibold text-[var(--admin-text)]">
                 {summary.overallStatus === 'critical'
                   ? isBn
                     ? `${summary.critical}টি গুরুতর সমস্যা দ্রুত সমাধান করুন`
@@ -361,7 +361,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                       : `All checked sections across all 32 modules are healthy`}
               </span>
               {report?.checkedAt && (
-                <span className="text-[#71717A] ml-1.5 tabular-nums">
+                <span className="text-[var(--admin-text-muted)] ml-1.5 tabular-nums">
                   · {new Date(report.checkedAt).toLocaleTimeString()}
                 </span>
               )}
@@ -369,12 +369,12 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] overflow-hidden text-[11px] font-medium">
+            <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-card)] overflow-hidden text-[11px] font-medium">
               <button
                 type="button"
                 onClick={() => setPromptLang('en')}
                 className={`px-2 py-1 transition-colors ${
-                  promptLang === 'en' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                  promptLang === 'en' ? 'bg-[var(--admin-red)] text-white' : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                 }`}
               >
                 EN
@@ -383,7 +383,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                 type="button"
                 onClick={() => setPromptLang('bn')}
                 className={`px-2 py-1 transition-colors ${
-                  promptLang === 'bn' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                  promptLang === 'bn' ? 'bg-[var(--admin-red)] text-white' : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
                 }`}
               >
                 বাংলা
@@ -402,7 +402,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               onClick={() => void handleCopyReport()}
               className="admin-secondary-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
             >
-              {copiedKey === 'report' ? <Check className="h-3.5 w-3.5 text-[#5DC491]" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedKey === 'report' ? <Check className="h-3.5 w-3.5 text-[var(--admin-success)]" /> : <Copy className="h-3.5 w-3.5" />}
               <span>{isBn ? 'রিপোর্ট' : 'Report'}</span>
             </button>
           </div>
@@ -444,12 +444,12 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
         }
         iconAccent={viewMode === 'spec' ? 'blue' : summary?.overallStatus === 'critical' ? 'red' : 'green'}
         right={
-          <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] overflow-hidden text-xs font-medium">
+          <div className="inline-flex rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] overflow-hidden text-xs font-medium">
             <button
               type="button"
               onClick={() => setViewMode('findings')}
               className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
-                viewMode === 'findings' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                viewMode === 'findings' ? 'bg-[var(--admin-red)] text-white' : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
               }`}
             >
               {isBn ? 'সমস্যা' : 'Findings'}
@@ -458,7 +458,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               type="button"
               onClick={() => setViewMode('sections')}
               className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
-                viewMode === 'sections' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                viewMode === 'sections' ? 'bg-[var(--admin-red)] text-white' : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
               }`}
             >
               {isBn ? '৩২ সেকশন' : '32 Sections'}
@@ -467,7 +467,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               type="button"
               onClick={() => setViewMode('spec')}
               className={`px-2.5 py-1.5 transition-colors whitespace-nowrap ${
-                viewMode === 'spec' ? 'bg-[#E5484D] text-white' : 'text-[#A1A1AA] hover:text-[#F4F4F5]'
+                viewMode === 'spec' ? 'bg-[var(--admin-red)] text-white' : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)]'
               }`}
             >
               {isBn ? 'ডিজাইন স্পেক' : 'Spec'}
@@ -516,7 +516,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
 
             {filteredFindings.length === 0 ? (
               <AdminEmptyState
-                icon={<CheckCircle2 className="h-4 w-4 text-[#5DC491]" />}
+                icon={<CheckCircle2 className="h-4 w-4 text-[var(--admin-success)]" />}
                 title={
                   report && report.findings.length === 0
                     ? isBn ? 'কোনো সমস্যা পাওয়া যায়নি' : 'Zero issues detected'
@@ -533,20 +533,14 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                 }
               />
             ) : (
-              <div className="divide-y divide-[#1D1D22]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {filteredFindings.map((item) => {
-                  const borderAccent =
-                    item.severity === 'critical'
-                      ? 'border-l-[#E5484D]'
-                      : item.severity === 'warning'
-                        ? 'border-l-[#E5A000]'
-                        : 'border-l-[#3B82F6]';
                   const badgeCls =
                     item.severity === 'critical'
-                      ? 'bg-[#E5484D] text-white'
+                      ? 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20'
                       : item.severity === 'warning'
-                        ? 'bg-[#E5A000] text-[#09090B]'
-                        : 'bg-[#3B82F6] text-white';
+                        ? 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25'
+                        : 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20';
                   const badgeText =
                     item.severity === 'critical'
                       ? isBn ? 'গুরুতর' : 'Critical'
@@ -561,7 +555,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`py-3.5 pl-3.5 pr-1 border-l-[3px] ${borderAccent} space-y-2.5`}
+                      className="py-3.5 space-y-2.5"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                         <div className="space-y-1 min-w-0 flex-1">
@@ -569,25 +563,25 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                             <span className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${badgeCls}`}>
                               {badgeText}
                             </span>
-                            <span className="text-[#A1A1AA] font-medium">
+                            <span className="text-[var(--admin-text-secondary)] font-medium">
                               {isBn ? DOMAIN_LABELS[item.domain].bn : DOMAIN_LABELS[item.domain].en}
                             </span>
                             {item.sourceFile && (
-                              <span className="font-mono text-[#71717A] truncate max-w-full">
+                              <span className="font-mono text-[var(--admin-text-muted)] truncate max-w-full">
                                 {item.sourceFile}
                               </span>
                             )}
                           </div>
-                          <h3 className="text-[13px] font-semibold text-[#F4F4F5] leading-snug">
+                          <h3 className="text-[13px] font-semibold text-[var(--admin-text)] leading-snug">
                             {isBn ? item.titleBn : item.titleEn}
                           </h3>
                           {(isBn ? item.detailBn : item.detailEn) && (
-                            <p className="text-xs text-[#A1A1AA] leading-relaxed break-words">
+                            <p className="text-xs text-[var(--admin-text-secondary)] leading-relaxed break-words">
                               {isBn ? item.detailBn : item.detailEn}
                             </p>
                           )}
-                          <p className="text-xs text-[#D4D4D8] leading-relaxed">
-                            <span className="font-medium text-[#F4F4F5]">
+                          <p className="text-xs text-[var(--admin-text-secondary)] leading-relaxed">
+                            <span className="font-medium text-[var(--admin-text)]">
                               {isBn ? 'করণীয়: ' : 'Action: '}
                             </span>
                             {isBn ? item.actionBn : item.actionEn}
@@ -619,8 +613,8 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                       </div>
 
                       {isPromptOpen && (
-                        <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#09090B] overflow-hidden">
-                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[#232329] text-[11px] text-[#A1A1AA]">
+                        <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-code-bg)] overflow-hidden">
+                          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--admin-border)] text-[11px] text-[var(--admin-text-secondary)]">
                             <span>
                               {promptLang === 'bn'
                                 ? 'ফিক্স প্রম্পট (বাংলা · কপি করে পেস্ট করুন)'
@@ -629,17 +623,17 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleCopyFindingPrompt(item)}
-                              className="text-[#F4F4F5] hover:text-[#FF6B70] inline-flex items-center gap-1 font-medium shrink-0"
+                              className="text-[var(--admin-text)] hover:text-[var(--admin-red-bright)] inline-flex items-center gap-1 font-medium shrink-0"
                             >
                               {copiedKey === `p:${item.id}` ? (
-                                <Check className="h-3 w-3 text-[#5DC491]" />
+                                <Check className="h-3 w-3 text-[var(--admin-success)]" />
                               ) : (
                                 <Copy className="h-3 w-3" />
                               )}
                               <span>{isBn ? 'কপি' : 'Copy'}</span>
                             </button>
                           </div>
-                          <pre className="p-3 text-[11px] leading-relaxed font-mono text-[#D4D4D8] overflow-x-auto max-h-[240px] overflow-y-auto admin-scroll-area whitespace-pre-wrap break-words">
+                          <pre className="p-3 text-[11px] leading-relaxed font-mono text-[var(--admin-code-text)] overflow-x-auto max-h-[240px] overflow-y-auto admin-scroll-area whitespace-pre-wrap break-words">
                             {promptText}
                           </pre>
                         </div>
@@ -681,7 +675,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
             <div className="overflow-x-auto admin-scroll-area -mx-4 sm:-mx-5 px-4 sm:px-5">
               <table className="w-full min-w-[680px] text-left text-[13px] border-collapse">
                 <thead>
-                  <tr className="border-b border-[#232329] text-xs font-medium text-[#71717A]">
+                  <tr className="border-b border-[var(--admin-border)] text-xs font-medium text-[var(--admin-text-muted)]">
                     <th className="py-2.5 pr-3 w-[48px]">#</th>
                     <th className="py-2.5 pr-4">{isBn ? 'সেকশন ও ফাইল' : 'Section & File'}</th>
                     <th className="py-2.5 pr-4 w-[130px]">{isBn ? 'গ্রুপ' : 'Group'}</th>
@@ -690,23 +684,23 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                     <th className="py-2.5 w-[90px] text-right">{isBn ? 'লিংক' : 'Open'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1D1D22]">
+                <tbody className="divide-y divide-[var(--admin-border-subtle)]">
                   {filteredSections.map((row) => {
                     const badge = sectionStatusBadge(row.status);
                     return (
-                      <tr key={row.meta.route} className="hover:bg-[#1A1A20]/45 transition-colors">
-                        <td className="py-2.5 pr-3 font-mono text-xs text-[#A1A1AA] tabular-nums">
+                      <tr key={row.meta.route} className="hover:bg-[var(--admin-card-hover)] transition-colors">
+                        <td className="py-2.5 pr-3 font-mono text-xs text-[var(--admin-text-secondary)] tabular-nums">
                           {String(row.meta.serial).padStart(2, '0')}
                         </td>
                         <td className="py-2.5 pr-4 min-w-0">
-                          <p className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                          <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">
                             {isBn ? row.meta.labelBn : row.meta.labelEn}
                           </p>
-                          <p className="font-mono text-[11px] text-[#71717A] truncate">
+                          <p className="font-mono text-[11px] text-[var(--admin-text-muted)] truncate">
                             {row.meta.route} · {row.meta.sourceFile}
                           </p>
                         </td>
-                        <td className="py-2.5 pr-4 text-xs text-[#A1A1AA] whitespace-nowrap">
+                        <td className="py-2.5 pr-4 text-xs text-[var(--admin-text-secondary)] whitespace-nowrap">
                           {isBn ? row.meta.groupBn : row.meta.groupEn}
                         </td>
                         <td className="py-2.5 pr-4 whitespace-nowrap">
@@ -714,7 +708,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                             {badge.label}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-[#D4D4D8]">
+                        <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums text-[var(--admin-text-secondary)]">
                           {row.findingCount}
                         </td>
                         <td className="py-2.5 text-right whitespace-nowrap">
@@ -739,7 +733,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
             {/* Live Runtime / Browser / CSS Checks */}
             {report?.runtime && (
               <div>
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5] mb-2.5">
+                <h3 className="text-[13px] font-semibold text-[var(--admin-text)] mb-2.5">
                   {isBn ? 'লাইভ ব্রাউজার ও ডিজাইন সিস্টেম চেক' : 'Live Browser & Design System Checks'}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -777,10 +771,10 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                   ].map((chk) => (
                     <div
                       key={chk.label}
-                      className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] px-3 py-2 flex items-center justify-between gap-2 min-w-0"
+                      className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] px-3 py-2 flex items-center justify-between gap-2 min-w-0"
                     >
-                      <span className="text-[#A1A1AA] truncate">{chk.label}</span>
-                      <span className={`font-mono text-[11px] font-medium shrink-0 truncate max-w-[140px] ${chk.ok ? 'text-[#5DC491]' : 'text-[#F0B429]'}`}>
+                      <span className="text-[var(--admin-text-secondary)] truncate">{chk.label}</span>
+                      <span className={`font-mono text-[11px] font-medium shrink-0 truncate max-w-[140px] ${chk.ok ? 'text-[var(--admin-success)]' : 'text-[var(--admin-warning)]'}`}>
                         {chk.val}
                       </span>
                     </div>
@@ -791,43 +785,43 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
 
             {/* Official Color Palettes */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 space-y-2.5">
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
+              <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] p-3.5 space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[var(--admin-text)]">
                   {isBn ? 'মূল ব্র্যান্ড রঙ (কর্মী অ্যাপ)' : 'Worker App Brand Palette'}
                 </h3>
                 <div className="space-y-1.5">
                   {BETONHISAB_SYSTEM_SPEC.workerBrandColors.map((c) => (
                     <div key={c.hex} className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-[#D4D4D8]">
+                      <span className="flex items-center gap-2 text-[var(--admin-text)]">
                         <span
-                          className="h-3.5 w-3.5 rounded border border-[#3F3F46] shrink-0"
+                          className="h-3.5 w-3.5 rounded border border-[var(--admin-border-strong)] shrink-0"
                           style={{ backgroundColor: c.hex }}
                           aria-hidden="true"
                         />
                         <span>{c.name}</span>
                       </span>
-                      <span className="font-mono text-[#A1A1AA]">{c.hex}</span>
+                      <span className="font-mono text-[var(--admin-text-secondary)]">{c.hex}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 space-y-2.5">
-                <h3 className="text-[13px] font-semibold text-[#F4F4F5]">
+              <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] p-3.5 space-y-2.5">
+                <h3 className="text-[13px] font-semibold text-[var(--admin-text)]">
                   {isBn ? 'অ্যাডমিন কনসোল রঙ' : 'Admin Console Palette'}
                 </h3>
                 <div className="space-y-1.5">
                   {BETONHISAB_SYSTEM_SPEC.adminPalette.map((c) => (
                     <div key={c.hex} className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-[#D4D4D8]">
+                      <span className="flex items-center gap-2 text-[var(--admin-text)]">
                         <span
-                          className="h-3.5 w-3.5 rounded border border-[#3F3F46] shrink-0"
+                          className="h-3.5 w-3.5 rounded border border-[var(--admin-border-strong)] shrink-0"
                           style={{ backgroundColor: c.hex }}
                           aria-hidden="true"
                         />
                         <span>{c.name}</span>
                       </span>
-                      <span className="font-mono text-[#A1A1AA]">{c.hex}</span>
+                      <span className="font-mono text-[var(--admin-text-secondary)]">{c.hex}</span>
                     </div>
                   ))}
                 </div>
@@ -835,10 +829,10 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
             </div>
 
             {/* Architecture + 1-click Full Context Prompt */}
-            <div className="rounded-[var(--admin-radius-control)] border border-[#232329] bg-[#0F0F12] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="rounded-[var(--admin-radius-control)] border border-[var(--admin-border)] bg-[var(--admin-bg-secondary)] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="space-y-1 min-w-0">
-                <p className="font-semibold text-[#F4F4F5]">{BETONHISAB_SYSTEM_SPEC.appName}</p>
-                <p className="text-[#A1A1AA] leading-relaxed">{BETONHISAB_SYSTEM_SPEC.stack}</p>
+                <p className="font-semibold text-[var(--admin-text)]">{BETONHISAB_SYSTEM_SPEC.appName}</p>
+                <p className="text-[var(--admin-text-secondary)] leading-relaxed">{BETONHISAB_SYSTEM_SPEC.stack}</p>
               </div>
               <button
                 type="button"
@@ -846,7 +840,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
                 className="admin-secondary-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs shrink-0 self-start sm:self-auto"
               >
                 {copiedKey === 'context_prompt' ? (
-                  <Check className="h-3.5 w-3.5 text-[#5DC491]" />
+                  <Check className="h-3.5 w-3.5 text-[var(--admin-success)]" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}

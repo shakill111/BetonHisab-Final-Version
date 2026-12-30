@@ -776,69 +776,398 @@
 }
 
 /* ============================================================================
- * Scoped Super Admin Panel Theme — Refined Crimson (#E5484D) on Zinc Obsidian
- * Strictly isolated to /admin/* routes; never affects ordinary user themes.
+ * Scoped Super Admin Panel Theme — Architectural Glass & Carbon Console
+ * Clean, zero-red-cast neutral surfaces (Pure Daylight / Carbon Obsidian)
+ * with surgical Signal Red accents, optical glass reflection, frosted blur,
+ * machined specular highlights, and GPU-only 120fps shimmer effects.
  * ============================================================================ */
 .admin-theme {
-  --admin-bg: #09090B;
-  --admin-bg-secondary: #0F0F12;
-  --admin-card: #141418;
-  --admin-card-hover: #1A1A20;
-  --admin-border: #232329;
-  --admin-border-strong: #32323B;
-  --admin-border-red: rgba(229, 72, 77, 0.28);
-  --admin-red: #E5484D;
-  --admin-red-hover: #EE5B60;
-  --admin-red-bright: #EE5B60;
-  --admin-red-soft: rgba(229, 72, 77, 0.11);
-  --admin-red-glow: transparent;
-  --admin-text: #F4F4F5;
-  --admin-text-secondary: #A1A1AA;
-  --admin-text-muted: #71717A;
-  --admin-success: #30A46C;
-  --admin-warning: #E5A000;
-  --admin-error: #E5484D;
-  --admin-info: #5E9EF5;
+  --admin-bg: #F4F5F8;
+  --admin-bg-secondary: #FFFFFF;
+  --admin-card: #FFFFFF;
+  --admin-card-hover: #F0F2F6;
+  --admin-surface-muted: #E6E9EF;
+  --admin-border: rgba(15, 19, 28, 0.085);
+  --admin-border-strong: rgba(15, 19, 28, 0.145);
+  --admin-border-subtle: rgba(15, 19, 28, 0.055);
+  --admin-border-red: #E11D38;
+  --admin-red: #E11D38;
+  --admin-red-hover: #C8142E;
+  --admin-red-bright: #E11D38;
+  --admin-red-ink: #FFFFFF;
+  --admin-red-soft: #111318;
+  --admin-red-glow: 0 8px 22px -6px rgba(225, 29, 56, 0.38);
+  --admin-text: #0C0E12;
+  --admin-text-secondary: #434C5B;
+  --admin-text-muted: #647082;
+  --admin-success: #047857;
+  --admin-warning: #B45309;
+  --admin-error: #C8142E;
+  --admin-info: #0369A1;
+  --admin-code-bg: #0F1218;
+  --admin-code-text: #F2F4F8;
+  --admin-scrollbar-thumb: rgba(15, 19, 28, 0.18);
+  /* Crisp architectural glass & reflection tokens */
+  --admin-glass-bg: rgba(255, 255, 255, 0.78);
+  --admin-glass-border: rgba(15, 19, 28, 0.08);
+  --admin-specular-top: rgba(255, 255, 255, 0.96);
+  --admin-sheen-color: rgba(255, 255, 255, 0.65);
+  /* Clean neutral banners with vivid solid semantic borders (zero pastel wash) */
+  --admin-banner-error-bg: #FFFFFF;
+  --admin-banner-error-border: #E11D38;
+  --admin-banner-error-text: #9F1239;
+  --admin-banner-warn-bg: #FFFFFF;
+  --admin-banner-warn-border: #D97706;
+  --admin-banner-warn-text: #78350F;
+  --admin-banner-success-bg: #FFFFFF;
+  --admin-banner-success-border: #059669;
+  --admin-banner-success-text: #065F46;
+  --admin-banner-info-bg: #FFFFFF;
+  --admin-banner-info-border: #0284C7;
+  --admin-banner-info-text: #075985;
+  --admin-preview-frame-bg: #E5E8EE;
   --admin-radius-control: var(--radius-control);
   --admin-radius-card: var(--radius-card);
+  --admin-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(10, 12, 18, 0.04),
+    0 8px 24px -10px rgba(10, 12, 18, 0.08);
+  --admin-card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 10px -2px rgba(10, 12, 18, 0.06),
+    0 14px 32px -10px rgba(10, 12, 18, 0.12);
+  --admin-canvas-reflection:
+    radial-gradient(ellipse 900px 360px at 18% -8%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(ellipse 700px 280px at 88% -4%, rgba(226, 232, 240, 0.55), transparent 70%);
 
+  font-family: var(--font-display);
   background-color: var(--admin-bg);
+  background-image: var(--admin-canvas-reflection);
   color: var(--admin-text);
+  color-scheme: light;
+}
+
+html[lang="bn"] .admin-theme,
+.lang-bn .admin-theme {
+  font-family: var(--font-display-bn);
+}
+
+.admin-theme .font-mono {
+  font-family: var(--font-display-mono);
+}
+
+.dark .admin-theme {
+  --admin-bg: #07080A;
+  --admin-bg-secondary: #0D0F14;
+  --admin-card: #12151C;
+  --admin-card-hover: #191D26;
+  --admin-surface-muted: #202530;
+  --admin-border: rgba(255, 255, 255, 0.08);
+  --admin-border-strong: rgba(255, 255, 255, 0.145);
+  --admin-border-subtle: rgba(255, 255, 255, 0.05);
+  --admin-border-red: #FF2E4C;
+  --admin-red: #FF2E4C;
+  --admin-red-hover: #FF4762;
+  --admin-red-bright: #FF526B;
+  --admin-red-ink: #FFFFFF;
+  --admin-red-soft: #FF2E4C;
+  --admin-red-glow: 0 8px 24px -6px rgba(255, 46, 76, 0.48);
+  --admin-text: #F4F6FA;
+  --admin-text-secondary: #A9B2C1;
+  --admin-text-muted: #788296;
+  --admin-success: #10B981;
+  --admin-warning: #F59E0B;
+  --admin-error: #FF526B;
+  --admin-info: #38BDF8;
+  --admin-code-bg: #090B0F;
+  --admin-code-text: #E9EEF5;
+  --admin-scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  /* Crisp architectural glass & reflection tokens (Dark Carbon) */
+  --admin-glass-bg: rgba(13, 15, 20, 0.76);
+  --admin-glass-border: rgba(255, 255, 255, 0.09);
+  --admin-specular-top: rgba(255, 255, 255, 0.12);
+  --admin-sheen-color: rgba(255, 255, 255, 0.24);
+  /* Clean dark anodized banners with vivid semantic borders */
+  --admin-banner-error-bg: #12151C;
+  --admin-banner-error-border: #FF2E4C;
+  --admin-banner-error-text: #FF8DA0;
+  --admin-banner-warn-bg: #12151C;
+  --admin-banner-warn-border: #F59E0B;
+  --admin-banner-warn-text: #FCD34D;
+  --admin-banner-success-bg: #12151C;
+  --admin-banner-success-border: #10B981;
+  --admin-banner-success-text: #6EE7B7;
+  --admin-banner-info-bg: #12151C;
+  --admin-banner-info-border: #38BDF8;
+  --admin-banner-info-text: #7DD3FC;
+  --admin-preview-frame-bg: #030405;
+  --admin-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.085),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.015),
+    0 12px 32px -14px rgba(0, 0, 0, 0.75);
+  --admin-card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 38px -12px rgba(0, 0, 0, 0.85);
+  --admin-canvas-reflection:
+    radial-gradient(ellipse 960px 380px at 20% -10%, rgba(255, 255, 255, 0.045), transparent 68%),
+    radial-gradient(ellipse 760px 300px at 86% -6%, rgba(148, 163, 184, 0.04), transparent 70%);
+
   color-scheme: dark;
 }
 
+/* ============================================================================
+ * 120fps GPU-Only Shimmer, Optical Reflection & Instant Click System
+ * Wrapped inside @layer components so Tailwind utilities (fixed, absolute,
+ * sticky, p-0, h-*, border-*) ALWAYS take cascade precedence.
+ * Zero infinite idle animation loops -> zero GPU layer bloat on mobile.
+ * ============================================================================ */
 @layer components {
+  .admin-theme .admin-glass {
+    background-color: var(--admin-glass-bg);
+    border-color: var(--admin-glass-border);
+    backdrop-filter: blur(10px) saturate(145%);
+    -webkit-backdrop-filter: blur(10px) saturate(145%);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .admin-theme .admin-glass-panel {
+    background-color: var(--admin-card);
+    border: 1px solid var(--admin-border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--admin-specular-top),
+      0 20px 48px -14px rgba(0, 0, 0, 0.28);
+  }
+
+  .dark .admin-theme .admin-glass-panel {
+    background-color: #12151C;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 24px 56px -14px rgba(0, 0, 0, 0.8);
+  }
+
+  .admin-theme .admin-card {
+    position: relative;
+    background-color: var(--admin-card);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0) 36%
+    );
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-card);
+    box-shadow: var(--admin-card-shadow);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .admin-theme .admin-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 6%,
+      rgba(255, 255, 255, 0.65) 50%,
+      transparent 94%
+    );
+    opacity: 0.7;
+  }
+
+  .dark .admin-theme .admin-card::before {
+    background: linear-gradient(
+      90deg,
+      transparent 6%,
+      rgba(255, 255, 255, 0.18) 50%,
+      transparent 94%
+    );
+    opacity: 0.9;
+  }
+
+  .admin-theme .admin-kpi-card {
+    position: relative;
+    overflow: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--admin-card);
+    background-image: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      rgba(255, 255, 255, 0.01) 38%,
+      rgba(255, 255, 255, 0) 60%
+    );
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-card);
+    box-shadow: var(--admin-card-shadow);
+    transition:
+      transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .admin-theme .admin-kpi-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 96%
+    );
+    opacity: 0.75;
+  }
+
+  .dark .admin-theme .admin-kpi-card::before {
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 96%
+    );
+  }
+
+  .admin-theme .admin-kpi-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    width: 55%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.14) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .admin-theme .admin-kpi-card:hover {
+      transform: translate3d(0, -1.5px, 0);
+      border-color: var(--admin-border-strong);
+      box-shadow: var(--admin-card-shadow-hover);
+    }
+
+    .admin-theme .admin-kpi-card:hover::after {
+      transform: translate3d(260%, 0, 0) skewX(-22deg);
+    }
+  }
+
+  .admin-theme .admin-kpi-card:active {
+    transform: translate3d(0, 1px, 0) scale(0.975);
+    transition-duration: 50ms;
+  }
+
+  /* Machined glass-domed icon tile with optical reflection + hover shimmer */
+  .admin-theme .admin-icon-gloss {
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+      0 4px 10px -4px rgba(0, 0, 0, 0.28);
+    transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .admin-theme .admin-icon-gloss::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.08) 42%,
+      transparent 45%
+    );
+  }
+
+  /* Crisp specular sheen plaque for badges — zero idle GPU loop for 120fps */
+  .admin-theme .admin-shimmer-badge {
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 2px 6px -2px rgba(0, 0, 0, 0.22);
+    background-image: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.04) 45%,
+      transparent 48%
+    );
+  }
+
+  .admin-theme .admin-shimmer-badge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 60%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.42) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    .admin-theme .admin-shimmer-badge:hover::after {
+      transform: translate3d(260%, 0, 0) skewX(-22deg);
+    }
+  }
+
   .admin-theme .admin-input {
     width: 100%;
-    min-height: 38px;
+    min-height: 40px;
     border-radius: var(--admin-radius-control);
     border: 1px solid var(--admin-border-strong);
     background-color: var(--admin-bg-secondary);
     color: var(--admin-text);
     padding: 0.45rem 0.75rem;
     font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1.4;
     outline: none;
     user-select: text;
     -webkit-user-select: text;
-    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+    box-shadow: inset 0 1px 2px rgba(10, 12, 18, 0.04);
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .dark .admin-theme .admin-input {
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
   .admin-theme .admin-input:hover:not(:disabled):not(:focus) {
-    border-color: #52525B;
+    border-color: var(--admin-text-muted);
   }
 
   .admin-theme .admin-input::placeholder {
-    color: #A1A1AA;
+    color: var(--admin-text-muted);
+    font-weight: 400;
   }
 
   .admin-theme .admin-input:focus {
     border-color: var(--admin-red);
-    box-shadow: 0 0 0 1px rgba(229, 72, 77, 0.35);
+    background-color: var(--admin-card);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--admin-red) 16%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   .admin-theme .admin-input:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 
@@ -849,74 +1178,173 @@
     -webkit-appearance: none;
     appearance: none;
   }
+
+  .admin-theme .admin-primary-btn {
+    position: relative;
+    overflow: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    min-height: var(--btn-h-xs);
+    background: linear-gradient(180deg, #F02844 0%, #D91632 100%);
+    color: var(--admin-red-ink);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--admin-radius-control);
+    font-size: var(--btn-text-xs);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      0 2px 6px -1px rgba(225, 29, 56, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.12);
+    transition:
+      transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 140ms ease,
+      filter 120ms ease;
+  }
+
+  .dark .admin-theme .admin-primary-btn {
+    background: linear-gradient(180deg, #FF3B57 0%, #E01E3A 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 4px 12px -3px rgba(255, 46, 76, 0.42);
+  }
+
+  .admin-theme .admin-primary-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.36) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .admin-theme .admin-primary-btn > svg {
+    width: var(--btn-icon-xs);
+    height: var(--btn-icon-xs);
+    stroke-width: 2.25;
+  }
+
+  @media (hover: hover) {
+    .admin-theme .admin-primary-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        var(--admin-red-glow);
+    }
+
+    .admin-theme .admin-primary-btn:hover:not(:disabled)::after {
+      transform: translate3d(260%, 0, 0) skewX(-22deg);
+    }
+  }
+
+  .admin-theme .admin-primary-btn:active:not(:disabled) {
+    transform: translate3d(0, 1px, 0) scale(0.958);
+    transition-duration: 50ms;
+    filter: brightness(0.95);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+  }
+
+  .admin-theme .admin-primary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .admin-theme .admin-secondary-btn {
+    position: relative;
+    overflow: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    min-height: var(--btn-h-xs);
+    background-color: var(--admin-card);
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    color: var(--admin-text);
+    border: 1px solid var(--admin-border-strong);
+    border-radius: var(--admin-radius-control);
+    font-size: var(--btn-text-xs);
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 var(--admin-specular-top),
+      0 1px 2px rgba(10, 12, 18, 0.05);
+    transition:
+      transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 120ms ease,
+      background-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .admin-theme .admin-secondary-btn > svg {
+    width: var(--btn-icon-xs);
+    height: var(--btn-icon-xs);
+    stroke-width: 2.1;
+  }
+
+  @media (hover: hover) {
+    .admin-theme .admin-secondary-btn:hover:not(:disabled) {
+      border-color: var(--admin-text-muted);
+      background-color: var(--admin-card-hover);
+      box-shadow:
+        inset 0 1px 0 var(--admin-specular-top),
+        0 3px 10px -3px rgba(10, 12, 18, 0.12);
+    }
+  }
+
+  .admin-theme .admin-secondary-btn:active:not(:disabled) {
+    transform: translate3d(0, 1px, 0) scale(0.958);
+    transition-duration: 50ms;
+    background-color: var(--admin-surface-muted);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .admin-theme .admin-secondary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .admin-theme .admin-press {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 110ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .admin-theme .admin-press:active:not(:disabled) {
+    transform: translate3d(0, 1px, 0) scale(0.96);
+    transition-duration: 45ms;
+  }
 }
 
-.admin-theme .admin-card {
-  background-color: var(--admin-card);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-card);
+.admin-theme :where(button, a, [role="button"], input, select, textarea) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.admin-theme .admin-primary-btn {
-  min-height: var(--btn-h-xs);
-  background-color: var(--admin-red);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--admin-radius-control);
-  font-size: var(--btn-text-xs);
-  font-weight: var(--btn-weight-sm);
-  line-height: 1.2;
-  transition: background-color 140ms ease, transform 100ms ease;
-}
-
-.admin-theme .admin-primary-btn > svg {
-  width: var(--btn-icon-xs);
-  height: var(--btn-icon-xs);
-}
-
-.admin-theme .admin-primary-btn:hover:not(:disabled) {
-  background-color: var(--admin-red-hover);
-}
-
-.admin-theme .admin-primary-btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-.admin-theme .admin-primary-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.admin-theme .admin-secondary-btn {
-  min-height: var(--btn-h-xs);
-  background-color: var(--admin-card);
-  color: var(--admin-text);
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-control);
-  font-size: var(--btn-text-xs);
-  font-weight: var(--btn-weight-sm);
-  line-height: 1.2;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.admin-theme .admin-secondary-btn > svg {
-  width: var(--btn-icon-xs);
-  height: var(--btn-icon-xs);
-}
-
-.admin-theme .admin-secondary-btn:hover:not(:disabled) {
-  border-color: var(--admin-border-strong);
-  background-color: var(--admin-card-hover);
-}
-
-.admin-theme .admin-secondary-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.admin-theme :where(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-red);
+  outline-offset: 2px;
 }
 
 .admin-theme .admin-scroll-area {
   scrollbar-width: thin;
-  scrollbar-color: #2C2C34 transparent;
+  scrollbar-color: var(--admin-scrollbar-thumb) transparent;
 }
 .admin-theme .admin-scroll-area::-webkit-scrollbar {
   display: block;
@@ -924,8 +1352,11 @@
   height: 6px;
 }
 .admin-theme .admin-scroll-area::-webkit-scrollbar-thumb {
-  background-color: #2C2C34;
+  background-color: var(--admin-scrollbar-thumb);
   border-radius: 9999px;
+}
+.admin-theme .admin-scroll-area::-webkit-scrollbar-thumb:hover {
+  background-color: var(--admin-text-muted);
 }
 
 .admin-theme,

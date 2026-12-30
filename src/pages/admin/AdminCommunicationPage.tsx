@@ -81,19 +81,19 @@ const HELPLINE_CATEGORIES = [
 function getHelplineCategoryIcon(category: string) {
   switch (category) {
     case 'labor_rights':
-      return { icon: Scale, tone: 'border-[#3B82F6] bg-[#3B82F6] text-white' };
+      return { icon: Scale, tone: 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20' };
     case 'wage_dispute':
-      return { icon: Banknote, tone: 'border-[#30A46C] bg-[#30A46C] text-white' };
+      return { icon: Banknote, tone: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20' };
     case 'safety':
-      return { icon: HardHat, tone: 'border-[#E5A000] bg-[#E5A000] text-[#09090B]' };
+      return { icon: HardHat, tone: 'admin-shimmer-badge bg-gradient-to-b from-[#FBBF24] to-[#D97706] text-[#07080A] border border-white/25' };
     case 'emergency':
-      return { icon: Siren, tone: 'border-[#E5484D] bg-[#E5484D] text-white' };
+      return { icon: Siren, tone: 'admin-shimmer-badge bg-gradient-to-b from-[#FF3B57] to-[#D91632] text-white border border-white/20' };
     case 'legal_aid':
-      return { icon: Gavel, tone: 'border-[#52525B] bg-[#3F3F46] text-white' };
+      return { icon: Gavel, tone: 'border-[var(--admin-border-strong)] bg-[var(--admin-surface-muted)] text-[var(--admin-text)]' };
     case 'health':
-      return { icon: HeartPulse, tone: 'border-[#30A46C] bg-[#30A46C] text-white' };
+      return { icon: HeartPulse, tone: 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20' };
     default:
-      return { icon: PhoneCall, tone: 'border-[#52525B] bg-[#3F3F46] text-white' };
+      return { icon: PhoneCall, tone: 'border-[var(--admin-border-strong)] bg-[var(--admin-surface-muted)] text-[var(--admin-text)]' };
   }
 }
 
@@ -603,13 +603,13 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
               )}
 
               {targetScope === 'user' && matchedUser && (
-                <p className="text-xs font-medium text-[#5DC491]">
+                <p className="text-xs font-medium text-[var(--admin-success)]">
                   {isBn ? 'পাওয়া গেছে:' : 'Matched:'} {matchedUser.full_name || matchedUser.email}
                   {matchedUser.public_id ? ` · ID ${matchedUser.public_id}` : ''} · {matchedUser.email}
                 </p>
               )}
               {targetScope === 'user' && userLookupMsg && (
-                <p className="text-xs font-medium text-[#F0B429]">{userLookupMsg}</p>
+                <p className="text-xs font-medium text-[var(--admin-warning)]">{userLookupMsg}</p>
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -658,12 +658,12 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             </div>
 
             {showPreview && (notifForm.title || notifForm.title_bn) && (
-              <div className="mt-4 rounded-[var(--admin-radius-control)] border border-[#2C2C35] bg-[#0F0F12] p-3.5 space-y-1">
-                <p className="text-xs font-medium text-[#F27E82]">
+              <div className="mt-4 rounded-[var(--admin-radius-control)] border border-[var(--admin-border-strong)] bg-[var(--admin-bg-secondary)] p-3.5 space-y-1">
+                <p className="text-xs font-medium text-[var(--admin-red-bright)]">
                   {isBn ? 'প্রিভিউ' : 'Preview'} · {notifForm.type} · {formatNotificationTargetLabel(targetScope, buildActiveTargetFilter(), isBn)}
                 </p>
-                <p className="text-[13px] font-semibold text-[#F4F4F5]">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>
-                <p className="text-xs text-[#A1A1AA]">{isBn && notifForm.message_bn ? notifForm.message_bn : notifForm.message}</p>
+                <p className="text-[13px] font-semibold text-[var(--admin-text)]">{isBn && notifForm.title_bn ? notifForm.title_bn : notifForm.title}</p>
+                <p className="text-xs text-[var(--admin-text-secondary)]">{isBn && notifForm.message_bn ? notifForm.message_bn : notifForm.message}</p>
               </div>
             )}
           </AdminCard>
@@ -719,20 +719,20 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                 description={isBn ? 'উপর থেকে নতুন ঘোষণা পাঠান অথবা ফিল্টার পরিবর্তন করুন।' : 'Send an announcement above or adjust your filters.'}
               />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {notifications.map((n) => (
                   <div key={n.id} className="py-3 flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[13px] font-medium text-[#F4F4F5]">
+                        <p className="text-[13px] font-medium text-[var(--admin-text)]">
                           {isBn && n.title_bn ? n.title_bn : n.title}
                           {isBn && n.title_bn && n.title ? ` · ${n.title}` : !isBn && n.title_bn ? ` · ${n.title_bn}` : ''}
                         </p>
                         <span
                           className={`inline-flex items-center rounded-badge px-1.5 py-0.5 text-[10px] font-semibold ${
                             (n.target_scope ?? (n.is_global ? 'global' : 'user')) === 'global'
-                              ? 'bg-[#30A46C] text-white'
-                              : 'bg-[#3B82F6] text-white'
+                              ? 'admin-shimmer-badge bg-gradient-to-b from-[#10B981] to-[#047857] text-white dark:from-[#34D399] dark:to-[#059669] dark:text-[#07080A] border border-white/20'
+                              : 'admin-shimmer-badge bg-gradient-to-b from-[#38BDF8] to-[#0284C7] text-white dark:from-[#7DD3FC] dark:to-[#0EA5E9] dark:text-[#07080A] border border-white/20'
                           }`}
                         >
                           {formatNotificationTargetLabel(
@@ -742,14 +742,14 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                           )}
                         </span>
                       </div>
-                      <p className="text-xs text-[#A1A1AA]">{isBn && n.message_bn ? n.message_bn : n.message}</p>
-                      <p className="text-[11px] text-[#A1A1AA] tabular-nums">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
+                      <p className="text-xs text-[var(--admin-text-secondary)]">{isBn && n.message_bn ? n.message_bn : n.message}</p>
+                      <p className="text-[11px] text-[var(--admin-text-secondary)] tabular-nums">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
                     </div>
                     <button
                       type="button"
                       aria-label={isBn ? 'ঘোষণা মুছুন' : 'Delete notification'}
                       onClick={() => setDeleteTarget({ kind: 'notification', id: n.id, label: n.title })}
-                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors shrink-0"
+                      className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -836,14 +836,14 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             {contents.length === 0 ? (
               <AdminEmptyState icon={<FileText className="h-4 w-4" />} title={isBn ? 'কোনো CMS এন্ট্রি নেই' : 'No CMS entries yet'} description={isBn ? 'উপর থেকে নীতিমালা, FAQ বা সহায়তা কনটেন্ট তৈরি করুন।' : 'Create Privacy Policy, FAQ, Help, or bilingual announcement entries above.'} />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {contents.map((item) => (
                   <div key={item.id} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-[#F4F4F5] truncate">{item.title_en}{item.title_bn ? ` · ${item.title_bn}` : ''}</p>
-                      <p className="text-xs text-[#71717A] tabular-nums">
+                      <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">{item.title_en}{item.title_bn ? ` · ${item.title_bn}` : ''}</p>
+                      <p className="text-xs text-[var(--admin-text-muted)] tabular-nums">
                         /{item.slug} · {item.content_type} ·{' '}
-                        <span className={item.status === 'published' ? 'text-[#5DC491]' : item.status === 'draft' ? 'text-[#F0B429]' : 'text-[#71717A]'}>
+                        <span className={item.status === 'published' ? 'text-[var(--admin-success)]' : item.status === 'draft' ? 'text-[var(--admin-warning)]' : 'text-[var(--admin-text-muted)]'}>
                           {item.status}
                         </span>{' '}
                         · v{item.version}
@@ -877,7 +877,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         aria-label={isBn ? 'হিস্ট্রি' : 'Content history'}
                         title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                         onClick={() => setHistoryMode({ kind: 'content', id: item.id, label: item.title_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                       >
                         <History className="h-3.5 w-3.5" />
                       </button>
@@ -885,7 +885,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'কনটেন্ট মুছুন' : 'Delete content'}
                         onClick={() => setDeleteTarget({ kind: 'content', id: item.id, label: item.title_en })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -951,7 +951,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
             {helplines.length === 0 ? (
               <AdminEmptyState icon={<HelpCircle className="h-4 w-4" />} title={isBn ? 'কোনো হেল্পলাইন নেই' : 'No helplines in database'} description={isBn ? 'উপর থেকে যাচাইকৃত সরকারি হেল্পলাইন যোগ করুন।' : 'Add verified Bangladesh worker helplines above.'} />
             ) : (
-              <div className="divide-y divide-[#232329]">
+              <div className="divide-y divide-[var(--admin-border)]">
                 {helplines.map((h) => {
                   const catMeta = getHelplineCategoryIcon(h.category);
                   const CatIcon = catMeta.icon;
@@ -965,11 +965,11 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         <CatIcon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#F4F4F5] truncate">
+                        <p className="text-[13px] font-medium text-[var(--admin-text)] truncate">
                           {isBn && h.title_bn ? h.title_bn : h.title}
                           {isBn && h.title_bn && h.title ? ` · ${h.title}` : !isBn && h.title_bn ? ` · ${h.title_bn}` : ''}
                         </p>
-                        <p className="text-xs text-[#A1A1AA] tabular-nums">{h.number} · {h.category}</p>
+                        <p className="text-xs text-[var(--admin-text-secondary)] tabular-nums">{h.number} · {h.category}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -995,7 +995,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         aria-label={isBn ? 'হিস্ট্রি' : 'Helpline history'}
                         title={isBn ? 'পরিবর্তনের ইতিহাস' : 'Revision history'}
                         onClick={() => setHistoryMode({ kind: 'helpline', id: h.id, label: h.title })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#D4D4D8] hover:bg-[#3B82F6] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-text-secondary)] admin-press hover:bg-[#0369A1] dark:hover:bg-[#38BDF8] hover:text-white dark:hover:text-[#07080A] transition-colors"
                       >
                         <History className="h-3.5 w-3.5" />
                       </button>
@@ -1003,7 +1003,7 @@ export const AdminCommunicationPage: React.FC<{ mode?: CommMode }> = ({ mode = '
                         type="button"
                         aria-label={isBn ? 'হেল্পলাইন মুছুন' : 'Delete helpline'}
                         onClick={() => setDeleteTarget({ kind: 'helpline', id: h.id, label: h.title })}
-                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[#F87171] hover:bg-[#E5484D] hover:text-white transition-colors"
+                        className="rounded-[var(--admin-radius-control)] p-1.5 text-[var(--admin-error)] admin-press hover:bg-[#E11D38] dark:hover:bg-[#FF2E4C] hover:text-white transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

@@ -75,13 +75,20 @@ export function getScheduleBadgeTone(meta: {
 }
 
 /**
- * Admin Panel solid badge tokens (matches AdminUI #0F0F12 / #141418 dark system).
+ * Admin Panel semantic badge tokens (Architectural Glass & Carbon Console).
+ * Crisp neutral slate base + saturated jewel accents with machined specular bevel.
  */
 export const ADMIN_BADGE_TONES = {
-  success: 'border border-transparent bg-[#30A46C] text-white',
-  warning: 'border border-transparent bg-[#E5A000] text-[#09090B]',
-  danger: 'border border-transparent bg-[#E5484D] text-white',
-  info: 'border border-transparent bg-[#3B82F6] text-white',
-  neutral: 'border border-[#3F3F46] bg-[#27272A] text-[#E4E4E7]',
-  muted: 'border border-[#2D2D35] bg-[#18181B] text-[#A1A1AA]',
+  success:
+    'admin-shimmer-badge border border-white/20 bg-gradient-to-b from-[#059669] to-[#047857] text-white dark:from-[#34D399] dark:to-[#10B981] dark:text-[#07080A]',
+  warning:
+    'admin-shimmer-badge border border-white/25 bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#07080A]',
+  danger:
+    'admin-shimmer-badge border border-white/20 bg-gradient-to-b from-[#F43F5E] to-[#E11D38] text-white dark:from-[#FF4762] dark:to-[#E11D38] dark:text-white',
+  info:
+    'admin-shimmer-badge border border-white/20 bg-gradient-to-b from-[#0284C7] to-[#0369A1] text-white dark:from-[#7DD3FC] dark:to-[#38BDF8] dark:text-[#07080A]',
+  neutral:
+    'border border-white/12 bg-gradient-to-b from-[#1E232D] to-[#11141B] text-white dark:from-[#2A313E] dark:to-[#1D222C] dark:text-[#F4F6FA] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]',
+  muted:
+    'border border-black/10 bg-[#ECEEF2] text-[#1A1F28] dark:border-white/12 dark:bg-[#191D26] dark:text-[#A9B2C1]',
 } as const;
