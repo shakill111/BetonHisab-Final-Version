@@ -507,7 +507,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                     key={d}
                     type="button"
                     onClick={() => setFestivalDate(d)}
-                    className={`btn-xs px-2.5 rounded-control tabular-nums border transition-all ${
+                    className={`btn-xs px-2.5 rounded-control tabular-nums border transition-[transform,opacity,background-color,color,border-color] ${
                       festivalDate === d
                         ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/60'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -658,9 +658,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleDaStatusChange(option)}
                   aria-pressed={daStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
                     daStatus === option
-                      ? 'app-btn-selected shadow-xs'
+                      ? 'app-btn-selected'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -716,9 +716,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleAdhocStatusChange(option)}
                   aria-pressed={adhocStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
                     adhocStatus === option
-                      ? 'app-btn-selected shadow-xs'
+                      ? 'app-btn-selected'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -783,9 +783,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleFoodGrainStatusChange(option)}
                   aria-pressed={foodGrainStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-all ${
+                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
                     foodGrainStatus === option
-                      ? 'app-btn-selected shadow-xs'
+                      ? 'app-btn-selected'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -1011,7 +1011,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={saving}
               onClick={handleDelete}
-              className="btn-md px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-[0.98] transition-all"
+              className="btn-md px-4 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] inline-flex items-center gap-1.5 hover:bg-[#FF4545]/20 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               <span>{t('festivalComp.deleteBtn')}</span>

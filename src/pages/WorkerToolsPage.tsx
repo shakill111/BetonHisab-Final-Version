@@ -530,7 +530,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               </div>
               <div className="h-2.5 w-full rounded-full bg-[var(--bg-surface-2)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#75E900] dark:bg-[#B8FF35] transition-all duration-300"
+                  className="h-full rounded-full bg-[#75E900] dark:bg-[#B8FF35] transition-[width] duration-200"
                   style={{ width: `${loanSummary.repaidPercent}%` }}
                 />
               </div>

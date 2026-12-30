@@ -260,7 +260,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
       {/* Active bottom hairline notch */}
       <span
-        className={`mt-1 h-[2px] rounded-full transition-all duration-200 ${
+        className={`mt-1 h-[2px] rounded-full transition-[transform,opacity,background-color,color,border-color] duration-200 ${
           isSelected ? `w-4 ${item.theme.barClass}` : 'w-0 bg-transparent'
         }`}
         aria-hidden="true"

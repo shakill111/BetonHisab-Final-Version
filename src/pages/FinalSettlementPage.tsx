@@ -1224,7 +1224,7 @@ export const FinalSettlementPage: React.FC = () => {
             className="pointer-events-none absolute top-[18px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
           >
             <div
-              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-all duration-300"
+              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-[width] duration-200"
               style={{ width: `${((activeStep - 1) / 4) * 100}%` }}
             />
           </div>
@@ -1246,7 +1246,7 @@ export const FinalSettlementPage: React.FC = () => {
                 className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
               >
                 <span
-                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-bold tabular-nums transition-all ${
+                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-bold tabular-nums transition-[transform,opacity,background-color,color,border-color] ${
                     isCurrent
                       ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] border border-[#0C0E12] dark:border-[#B8FF35]'
                       : isPast
@@ -1323,7 +1323,7 @@ export const FinalSettlementPage: React.FC = () => {
                     handleResetWageFromProfile();
                   }}
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
-                  className={`btn-sm inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 whitespace-nowrap shrink-0 active:scale-[0.98] transition-all ${
+                  className={`btn-sm inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 whitespace-nowrap shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                     isSyncingVisual
                       ? 'border-[#67C500] bg-[#7CE600]/12 text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
@@ -1520,7 +1520,7 @@ export const FinalSettlementPage: React.FC = () => {
                     type="button"
                     onClick={() => setReason(key)}
                     aria-pressed={selected}
-                    className={`btn-lg rounded-control border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-all active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
+                    className={`btn-lg rounded-control border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50'
@@ -1573,9 +1573,9 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ workerCategory: cat });
                       }}
                       aria-pressed={selected}
-                      className={`btn-md rounded-control border px-2.5 py-2 text-left transition-all active:scale-[0.98] ${
+                      className={`btn-md rounded-control border px-2.5 py-2 text-left transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                         selected
-                          ? 'app-btn-selected shadow-xs'
+                          ? 'app-btn-selected'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                       }`}
                     >
@@ -1613,9 +1613,9 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setLegalCoverage(cov)}
                         aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1666,9 +1666,9 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDismissalMisconductMode(mode)}
                         aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1700,9 +1700,9 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDeathOnDuty(isOnDuty)}
                         aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2.5 py-1.5 leading-tight transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2.5 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -1730,9 +1730,9 @@ export const FinalSettlementPage: React.FC = () => {
                             type="button"
                             onClick={() => setDeathRetirementBenefitStatus(statusOpt)}
                             aria-pressed={selected}
-                            className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
+                            className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                               selected
-                                ? 'app-btn-selected shadow-xs'
+                                ? 'app-btn-selected'
                                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                             }`}
                           >
@@ -1807,9 +1807,9 @@ export const FinalSettlementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(true)}
-                    className={`btn-sm rounded-control border px-3 transition-all active:scale-[0.98] ${
+                    className={`btn-sm rounded-control border px-3 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                       noticeServedOrGiven
-                        ? 'app-btn-selected shadow-xs'
+                        ? 'app-btn-selected'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}
                   >
@@ -1818,9 +1818,9 @@ export const FinalSettlementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(false)}
-                    className={`btn-sm rounded-control border px-3 transition-all active:scale-[0.98] ${
+                    className={`btn-sm rounded-control border px-3 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                       !noticeServedOrGiven
-                        ? 'app-btn-selected-orange shadow-xs'
+                        ? 'app-btn-selected-orange'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                     }`}
                   >
@@ -2108,9 +2108,9 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ gratuityPolicy: policy });
                       }}
                       aria-pressed={active}
-                      className={`btn-md rounded-control border px-3 py-2 text-left sm:text-center transition-all active:scale-[0.98] ${
+                      className={`btn-md rounded-control border px-3 py-2 text-left sm:text-center transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                         active
-                          ? 'app-btn-selected shadow-xs'
+                          ? 'app-btn-selected'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -2156,9 +2156,9 @@ export const FinalSettlementPage: React.FC = () => {
                           }
                         }}
                         aria-pressed={active}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           active
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                         }`}
                       >
@@ -2338,9 +2338,9 @@ export const FinalSettlementPage: React.FC = () => {
                             persistSettlementPrefs({ noticePayWageBase: base });
                           }}
                           aria-pressed={active}
-                          className={`btn-sm rounded-control border px-2.5 py-1.5 transition-all active:scale-[0.98] ${
+                          className={`btn-sm rounded-control border px-2.5 py-1.5 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                             active
-                              ? 'app-btn-selected shadow-xs'
+                              ? 'app-btn-selected'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                           }`}
                         >
@@ -2640,9 +2640,9 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => handleSelectEarnedLeaveSource(mode)}
                         aria-pressed={isActiveSource}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight text-center flex items-center justify-center transition-all active:scale-[0.98] ${
+                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight text-center flex items-center justify-center transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           isActiveSource
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -2895,9 +2895,9 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-all active:scale-[0.98] ${
+                        className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -2940,9 +2940,9 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-all active:scale-[0.98] ${
+                        className={`min-h-[var(--btn-h-md)] h-full flex items-center justify-center rounded-control border px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected shadow-xs'
+                            ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#75E900]/50 hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -3409,7 +3409,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   handleCalculateSettlement();
                 }}
-                className={`btn-md relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 whitespace-nowrap shrink-0 transition-all ${
+                className={`btn-md relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 whitespace-nowrap shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                   calcPhase === 'calculating'
                     ? 'bg-[#0C0E12] text-white border border-[#B8FF35]/50 cursor-wait'
                     : isResultReadyAndFresh

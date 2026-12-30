@@ -544,7 +544,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/profile"
-            className="h-11 w-11 rounded-chip bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] font-bold text-base flex items-center justify-center shrink-0 shadow-sm active:scale-[0.98] transition-transform"
+            className="app-press h-11 w-11 rounded-chip bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] font-bold text-base flex items-center justify-center shrink-0"
             aria-label={t('nav.profile')}
           >
             {avatarInitial}
@@ -570,7 +570,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="relative min-h-[44px] min-w-[44px] rounded-control glossy-card flex items-center justify-center text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="app-press relative min-h-[44px] min-w-[44px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)]"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {totalNotificationBadgeCount > 0 && (
@@ -660,7 +660,6 @@ export const DashboardPage: React.FC = () => {
         {/* Card 1: Neon Highlight — This Month OT */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
           className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 p-3.5 text-left hover:border-[#67C500] dark:hover:border-[#B8FF35]/60"
         >
@@ -778,7 +777,6 @@ export const DashboardPage: React.FC = () => {
         {/* Card 2: Attendance & Bonus Eligibility / Missed Indicator */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
           className={`app-kpi-card h-full flex flex-col justify-between rounded-card p-3.5 text-left ${
             payroll.absentDays > 0
@@ -967,7 +965,6 @@ export const DashboardPage: React.FC = () => {
         {/* Card 3: Vibrant Orange Accent — Est. Salary */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/payslip')}
           className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[#FF8A24]/35 p-3.5 text-left hover:border-[#FF8A24]"
         >
@@ -1090,7 +1087,6 @@ export const DashboardPage: React.FC = () => {
         {/* Card 4: Lifetime OT */}
         <motion.button
           type="button"
-          whileTap={{ scale: 0.97 }}
           onClick={() => navigate('/history')}
           className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3 sm:p-3.5 text-left hover:border-[var(--border-strong)]"
         >

@@ -144,7 +144,7 @@ function getStatusFilterButtonClass(
   }
   switch (status) {
     case 'all':
-      return 'app-btn-selected shadow-sm';
+      return 'app-btn-selected';
     case 'draft':
       return 'border-[#475569] bg-[#475569] text-white dark:border-[#94A3B8] dark:bg-[#64748B] dark:text-white shadow-sm';
     case 'pending':
@@ -1147,9 +1147,9 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-bold flex items-center justify-center gap-1.5 transition-all ${
+              className={`min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-bold flex items-center justify-center gap-1.5 transition-[transform,opacity,background-color,color,border-color] ${
                 isActive
-                  ? 'liquid-neon-btn shadow-sm'
+                  ? 'liquid-neon-btn'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -1184,7 +1184,7 @@ export const LeavesPage: React.FC = () => {
               return (
                 <div
                   key={rule.id}
-                  className={`rounded-card p-4 space-y-2.5 transition-all ${theme.cardClass}`}
+                  className={`rounded-card p-4 space-y-2.5 transition-[transform,opacity,background-color,color,border-color] ${theme.cardClass}`}
                 >
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="min-w-0">
@@ -1360,7 +1360,7 @@ export const LeavesPage: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setStatusFilter(st)}
-                    className={`btn-xs rounded-control border px-2.5 transition-all active:scale-[0.98] ${getStatusFilterButtonClass(
+                    className={`btn-xs rounded-control border px-2.5 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${getStatusFilterButtonClass(
                       st,
                       isActive
                     )}`}
@@ -1494,7 +1494,7 @@ export const LeavesPage: React.FC = () => {
                               disabled={busy}
                               onClick={() => handleStatusChange(lv, st)}
                               aria-pressed={isCurrent}
-                              className={`btn-xs rounded-control border px-2 py-1 transition-all active:scale-[0.98] ${
+                              className={`btn-xs rounded-control border px-2 py-1 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                                 isCurrent
                                   ? getStatusPillClass(st)
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1617,7 +1617,7 @@ export const LeavesPage: React.FC = () => {
                   setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -2390,7 +2390,7 @@ export const LeavesPage: React.FC = () => {
                       setLeaveType(rule.leave_type);
                       setCustomCategoryId(rule.leave_type === 'custom' ? rule.id : null);
                     }}
-                    className={`btn-sm px-3 rounded-control border text-left active:scale-[0.98] transition-all ${
+                    className={`btn-sm px-3 rounded-control border text-left active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                       selected
                         ? 'liquid-neon-btn'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'

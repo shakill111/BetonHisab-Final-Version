@@ -1131,7 +1131,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
           <button
             type="button"
             onClick={() => setIsShareSheetOpen(true)}
-            className="btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+            className="btn-md w-full liquid-neon-btn px-4 py-3 flex items-center justify-center gap-2 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
           >
             <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t('settlement.shareCardBtn')}</span>

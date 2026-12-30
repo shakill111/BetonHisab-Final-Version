@@ -301,7 +301,7 @@ export const DigitalIdCard: React.FC<DigitalIdCardProps> = ({
                   type="button"
                   onClick={handleCopyPublicId}
                   aria-label={t('profile.publicIdCopyAria')}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-control bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-[0.98] transition-all"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-control bg-white/10 text-white/80 hover:bg-white/20 hover:text-white active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
                 >
                   {copiedPublicId ? (
                     <Check className="h-3 w-3 text-[#B8FF35]" aria-hidden="true" />

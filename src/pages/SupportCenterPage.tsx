@@ -1214,7 +1214,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleApplyPreset(preset)}
-                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-all border ${
+                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] border ${
                           isSelected
                             ? 'bg-[#0C0E12] border-[#B8FF35]/60 text-white shadow-sm dark:bg-[#151820]'
                             : 'bg-[var(--bg-surface-2)]/55 border-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] hover:border-[var(--border-subtle)]'
@@ -1255,7 +1255,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                           />
                         ) : (
                           <ChevronRight
-                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
+                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[transform,opacity,background-color,color,border-color]"
                             aria-hidden="true"
                           />
                         )}

@@ -946,7 +946,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                   </span>
                   <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                       dailyNightBill
                         ? 'bg-[#FF8A24] text-[#0C0E12] border border-[#E37412]'
                         : 'border border-[var(--border-strong)] bg-transparent'
@@ -1147,7 +1147,7 @@ export const CalculatorPage: React.FC = () => {
                     </span>
                   </span>
                   <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                       includeFestivalBonus
                         ? 'bg-[#FF8A24] text-[#0C0E12]'
                         : 'border border-[var(--border-strong)] bg-transparent'
@@ -1353,7 +1353,7 @@ export const CalculatorPage: React.FC = () => {
       {/* Shortcut to Final Settlement & Gratuity Calculator */}
       <Link
         to="/settlement"
-        className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+        className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="h-9 w-9 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">

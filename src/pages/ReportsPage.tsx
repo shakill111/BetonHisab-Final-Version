@@ -578,7 +578,7 @@ export const ReportsPage: React.FC = () => {
                 </Link>
                 <Link
                   to="/payslip"
-                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>
@@ -867,7 +867,7 @@ export const ReportsPage: React.FC = () => {
                         if (pieIdx === -1) return;
                         setActiveSliceIndex((prev) => (prev === pieIdx ? null : pieIdx));
                       }}
-                      className={`w-full rounded-control px-3 py-2 text-left transition-all ${
+                      className={`w-full rounded-control px-3 py-2 text-left transition-[transform,opacity,background-color,color,border-color] ${
                         isHighlighted
                           ? 'glossy-subcard ring-1 ring-[#75E900]/55 dark:ring-[#B8FF35]/45'
                           : 'hover:bg-[var(--bg-surface-2)]'

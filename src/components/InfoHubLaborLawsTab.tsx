@@ -69,7 +69,7 @@ export const InfoHubLaborLawsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="btn-sm inline-flex items-center justify-center rounded-control glossy-subcard px-4 text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="btn-sm inline-flex items-center justify-center rounded-control glossy-subcard px-4 text-[var(--text-primary)] hover:border-[#75E900]/50 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
           >
             {t('infoHub.lawsClearSearch')}
           </button>

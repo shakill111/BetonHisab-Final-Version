@@ -470,7 +470,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-all focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35]">
+                      <div className="flex items-center gap-1.5 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 pl-2.5 transition-[transform,opacity,background-color,color,border-color] focus-within:border-[#75E900] dark:focus-within:border-[#B8FF35]">
                         <Search
                           className="w-3.5 h-3.5 text-accent-neon shrink-0 pointer-events-none"
                           aria-hidden="true"

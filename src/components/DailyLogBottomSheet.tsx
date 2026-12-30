@@ -1332,7 +1332,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => setFridayMenuExpanded(false)}
-                              className="inline-flex items-center gap-1 rounded-control border border-[#38BDF8]/30 bg-[var(--bg-surface)]/80 px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#38BDF8]/12 active:scale-[0.98] transition-all shrink-0"
+                              className="inline-flex items-center gap-1 rounded-control border border-[#38BDF8]/30 bg-[var(--bg-surface)]/80 px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#38BDF8]/12 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] shrink-0"
                             >
                               <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                               <span>{t('fridayDuty.backToAllDutyOptions')}</span>
@@ -1356,7 +1356,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               type="button"
                               onClick={() => handleSelectChoice(choice)}
                               aria-pressed={isSelected}
-                              className={`w-full min-h-[64px] rounded-control border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all ${
+                              className={`w-full min-h-[64px] rounded-control border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                 isSelected
                                   ? `border-[1.5px] ${choice.selectedCardClass}`
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
@@ -1364,7 +1364,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               <div className="flex items-center gap-3.5 min-w-0">
                                 <span
-                                  className={`h-11 w-11 rounded-chip flex items-center justify-center shrink-0 transition-all ${
+                                  className={`h-11 w-11 rounded-chip flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                                     isSelected ? choice.selectedIconClass : choice.idleIconClass
                                   }`}
                                 >
@@ -1515,7 +1515,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         <button
                           type="button"
                           onClick={handleDeleteDayLog}
-                          className={`btn-md w-full rounded-control border px-3.5 py-2.5 flex items-center justify-center gap-2 active:scale-[0.985] transition-all ${
+                          className={`btn-md w-full rounded-control border px-3.5 py-2.5 flex items-center justify-center gap-2 active:scale-[0.985] transition-[transform,opacity,background-color,color,border-color] ${
                             confirmClearArmed
                               ? 'border-[#FF4545] bg-[#FF4545]/15 text-[#DC2626] dark:text-[#FF7B7B]'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-muted)] hover:text-[#DC2626] dark:hover:text-[#FF7B7B]'
@@ -1758,7 +1758,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleHasOt(true)}
-                                className={`btn-md rounded-control border active:scale-[0.98] transition-all ${
+                                className={`btn-md rounded-control border active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                   hasOt
                                     ? 'liquid-neon-btn'
                                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1769,7 +1769,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleToggleHasOt(false)}
-                                className={`btn-md rounded-control border active:scale-[0.98] transition-all ${
+                                className={`btn-md rounded-control border active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                   !hasOt
                                     ? 'border-[#0C0E12] dark:border-[#B8FF35]/60 bg-[#0C0E12] dark:bg-[#1A1E27] text-[#B8FF35]'
                                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1796,7 +1796,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
                                       inputMethod === 'hours'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1807,7 +1807,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
                                       inputMethod === 'timeRange'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1821,7 +1821,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
                                       inputMethod === 'hours'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1832,7 +1832,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('endTime')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
                                       inputMethod === 'endTime'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1843,7 +1843,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-all ${
+                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
                                       inputMethod === 'timeRange'
                                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

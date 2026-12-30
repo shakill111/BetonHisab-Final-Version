@@ -539,7 +539,7 @@ export const SalaryPage: React.FC = () => {
                   setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3.5 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-all"
+                className="btn-sm px-3.5 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -623,7 +623,7 @@ export const SalaryPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/calculator"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
@@ -638,7 +638,7 @@ export const SalaryPage: React.FC = () => {
 
         <Link
           to="/reports"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-all"
+          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[#75E900]/50 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
@@ -695,9 +695,8 @@ export const SalaryPage: React.FC = () => {
                   key={row.monthYear}
                   type="button"
                   variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
-                  whileTap={{ scale: 0.98 }}
                   onClick={() => handleOpenMonth(row.monthYear)}
-                  className="w-full rounded-card glossy-hero p-5 text-left"
+                  className="app-press w-full rounded-card glossy-hero p-5 text-left"
                 >
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -769,9 +768,8 @@ export const SalaryPage: React.FC = () => {
                 key={row.monthYear}
                 type="button"
                 variants={{ hidden: { opacity: 0, y: 6 }, visible: { opacity: 1, y: 0 } }}
-                whileTap={{ scale: 0.98 }}
                 onClick={() => handleOpenMonth(row.monthYear)}
-                className="w-full rounded-card glossy-card p-4 text-left hover:border-[#75E900]/45 transition-all flex items-center justify-between gap-3"
+                className="app-press w-full rounded-card glossy-card p-4 text-left hover:border-[#75E900]/45 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span

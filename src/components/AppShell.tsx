@@ -460,8 +460,8 @@ export const AppShell: React.FC = () => {
                     className={({ isActive }) =>
                       `app-press min-h-[var(--btn-h-sm)] flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight whitespace-nowrap ${
                         isActive
-                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
-                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                       }`
                     }
                   >
@@ -514,8 +514,8 @@ export const AppShell: React.FC = () => {
                     className={({ isActive }) =>
                       `app-press min-h-[var(--btn-h-sm)] flex items-center gap-2.5 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight whitespace-nowrap ${
                         isActive
-                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
-                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                       }`
                     }
                   >
@@ -544,7 +544,7 @@ export const AppShell: React.FC = () => {
                       setSidebarOpen(false);
                       setHolidayModalOpen(true);
                     }}
-                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {renderSidebarSerial(itemNumber, false)}
@@ -599,7 +599,7 @@ export const AppShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenAccountSecurity(isMobileDrawer)}
-                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {renderSidebarSerial(itemNumber, false)}
@@ -629,8 +629,8 @@ export const AppShell: React.FC = () => {
                     className={({ isActive }) =>
                       `app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight ${
                         isActive
-                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
-                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                       }`
                     }
                   >
@@ -697,8 +697,8 @@ export const AppShell: React.FC = () => {
                     className={({ isActive }) =>
                       `app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] tracking-tight ${
                         isActive
-                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.28)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.3)] font-bold'
-                          : 'font-semibold text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
+                          ? 'bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:text-[#0C0E12] font-bold'
+                          : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]'
                       }`
                     }
                   >
@@ -732,7 +732,7 @@ export const AppShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleLoginOrSwitch}
-                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control border border-transparent px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                    className="app-press w-full min-h-[var(--btn-h-sm)] flex items-center justify-between gap-2 rounded-control px-2.5 py-2 text-[length:var(--btn-text-sm)] font-semibold tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       {renderSidebarSerial(itemNumber, false)}
@@ -769,13 +769,13 @@ export const AppShell: React.FC = () => {
                   <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('profile.language')}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1 rounded-control p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]">
+                <div className="grid grid-cols-2 gap-1 rounded-control p-1 bg-[var(--bg-surface-2)]">
                   <button
                     type="button"
                     onClick={() => setLanguage('bn')}
                     className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
                       language === 'bn'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.08)]'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                         : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -786,7 +786,7 @@ export const AppShell: React.FC = () => {
                     onClick={() => setLanguage('en')}
                     className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
                       language === 'en'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-subtle)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.08)]'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                         : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -822,7 +822,7 @@ export const AppShell: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleInstallClick}
-                      className="btn-sm app-press flex-1 min-w-0 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#222732] dark:to-[#161A22] border border-white/14 dark:border-[var(--border-strong)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-white hover:border-[#B8FF35]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_8px_-2px_rgba(0,0,0,0.28)]"
+                      className="btn-sm app-press flex-1 min-w-0 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#222732] dark:to-[#161A22] px-3 py-1.5 flex items-center justify-center gap-1.5 text-white"
                     >
                       <Download className="w-3.5 h-3.5 text-[#B8FF35] shrink-0" aria-hidden="true" />
                       <span className="truncate">{t('nav.installApp')}</span>
@@ -835,7 +835,7 @@ export const AppShell: React.FC = () => {
                       void handleShareApp();
                     }}
                     aria-label={t('nav.shareApp')}
-                    className="btn-sm app-press shrink-0 rounded-control border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[var(--text-primary)] shadow-[inset_0_1px_0_var(--specular-top)]"
+                    className="btn-sm app-press shrink-0 rounded-control bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center justify-center gap-1.5 text-[var(--text-primary)]"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('nav.shareApp')}</span>
@@ -887,7 +887,7 @@ export const AppShell: React.FC = () => {
               setSidebarOpen(false);
               setLogoutSheetOpen(true);
             }}
-            className="btn-sm w-full rounded-control border border-[#E5484D]/35 bg-[#E5484D]/[0.08] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2 transition-colors"
+            className="btn-sm app-press w-full rounded-control bg-[#E5484D]/[0.10] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('auth.signOut')}</span>
@@ -1050,7 +1050,7 @@ export const AppShell: React.FC = () => {
                     : t('nav.openMenu')
                 }
                 aria-expanded={sidebarOpen}
-                className="app-press relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[inset_0_1px_0_var(--specular-top)] shrink-0"
+                className="app-press relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] shrink-0"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
                 {supportUnreadCount > 0 && (
@@ -1085,9 +1085,9 @@ export const AppShell: React.FC = () => {
             )}
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
+              initial={{ opacity: 0.92 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.06, ease: 'easeOut' }}
             >
               <Suspense fallback={<SkeletonLoader />}>
                 {isCurrentRoutePaused ? <FeaturePausedCard language={language} /> : <Outlet />}
@@ -1121,8 +1121,8 @@ export const AppShell: React.FC = () => {
                         {isActive && (
                           <motion.span
                             layoutId="bottom-nav-active-pill"
-                            transition={{ type: 'spring', stiffness: 640, damping: 38, mass: 0.7 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] border border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_3px_10px_-3px_rgba(0,0,0,0.3)] dark:from-[#C7FF59] dark:to-[#A8F21D] dark:border-white/30 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.62),0_4px_12px_-3px_rgba(184,255,53,0.32)]"
+                            transition={{ type: 'spring', stiffness: 760, damping: 42, mass: 0.6 }}
+                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D]"
                             aria-hidden="true"
                           />
                         )}
@@ -1240,7 +1240,7 @@ export const AppShell: React.FC = () => {
                   overlayHistory?.prepareRouteExit();
                   setContactSheetOpen(false);
                 }}
-                className="btn-md flex w-full items-center justify-between gap-2 rounded-control glossy-subcard px-3.5 text-[var(--text-primary)]"
+                className="btn-md app-btn-secondary flex w-full items-center justify-between gap-2 px-3.5"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <ItemIcon className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
@@ -1290,7 +1290,7 @@ export const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="btn-md rounded-control glossy-subcard px-4 text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+            className="btn-md app-btn-secondary px-4"
           >
             {t('common.cancel')}
           </button>

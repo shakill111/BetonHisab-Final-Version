@@ -1100,7 +1100,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-all"
+            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -1226,7 +1226,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="btn-sm hold-unlock-target w-full sm:w-auto px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-all"
+                className="btn-sm hold-unlock-target w-full sm:w-auto px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1361,7 +1361,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`btn-xs px-2.5 rounded-control border inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all ${
+              className={`btn-xs px-2.5 rounded-control border inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                 monthYear !== todayMonth
                   ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#9BE01C]'
                   : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -1876,7 +1876,7 @@ export const HistoryPage: React.FC = () => {
               onClick={handleToggleLegendOpen}
               aria-expanded={legendOpen}
               aria-label={t('history.legendTitle')}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
                 legendOpen
                   ? 'app-btn-selected rotate-180'
                   : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -1930,7 +1930,7 @@ export const HistoryPage: React.FC = () => {
                                 </>
                               )}
                               <span
-                                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-all duration-150 ${
+                                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-150 ${
                                   isActive
                                     ? item.activeIconTileClass
                                     : hasDays
@@ -2021,7 +2021,7 @@ export const HistoryPage: React.FC = () => {
                     type="button"
                     onClick={() => toggleMonthGroup(group.monthYear)}
                     aria-expanded={isExpanded}
-                    className={`w-full rounded-card px-4 py-4 active:scale-[0.99] transition-all flex items-center justify-between gap-3 text-left ${
+                    className={`w-full rounded-card px-4 py-4 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color] flex items-center justify-between gap-3 text-left ${
                       isCurrentMonth ? 'glossy-hero' : 'glossy-hero-red'
                     } ${
                       isExpanded
@@ -2569,7 +2569,7 @@ export const HistoryPage: React.FC = () => {
                     >
                       <span>{t('history.rateDetailsToggle')}</span>
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-control transition-all duration-200 ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 ${
                           summaryDetailsOpen
                             ? 'app-btn-selected rotate-180'
                             : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'
@@ -3044,7 +3044,7 @@ export const HistoryPage: React.FC = () => {
                       >
                         <span>{t('history.rateDetailsToggle')}</span>
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-control transition-all duration-200 ${
+                          className={`flex h-8 w-8 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 ${
                             summaryDetailsOpen
                               ? 'app-btn-selected rotate-180'
                               : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'

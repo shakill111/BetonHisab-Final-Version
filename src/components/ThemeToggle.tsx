@@ -22,7 +22,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       <div
         role="group"
         aria-label={t('profile.themeHeading')}
-        className="grid grid-cols-3 gap-1.5 rounded-card p-1 border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] shadow-[inset_0_1px_2px_rgba(10,12,18,0.06)] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]"
+        className="grid grid-cols-3 gap-1.5 rounded-card p-1 bg-[var(--bg-surface-2)]"
       >
         {options.map((opt) => {
           const Icon = opt.icon;
@@ -57,7 +57,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       onClick={toggleTheme}
       aria-label={resolvedTheme === 'dark' ? t('profile.themeLight') : t('profile.themeDark')}
       title={resolvedTheme === 'dark' ? t('profile.themeLight') : t('profile.themeDark')}
-      className="app-press min-h-[38px] min-w-[38px] rounded-control border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#75E900]/60 dark:hover:border-[#B8FF35]/50 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.05)]"
+      className="app-press min-h-[38px] min-w-[38px] rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
     >
       {resolvedTheme === 'dark' ? (
         <Sun className="w-4 h-4 text-[#B8FF35]" aria-hidden="true" />
