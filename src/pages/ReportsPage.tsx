@@ -382,7 +382,7 @@ export const ReportsPage: React.FC = () => {
       {report.hasPaySlipConflict && (
         <div
           role="alert"
-          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle
             className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
@@ -408,7 +408,7 @@ export const ReportsPage: React.FC = () => {
       {(report.uncertainOtDaysCount > 0 ||
         report.festivalCompensationPendingDaysTotal > 0 ||
         report.targetBonusUnverifiedTotal > 0) && (
-        <div className="rounded-card border border-[#FF8A24]/35 bg-[#FF8A24]/8 px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#C85A00] dark:text-[#FFB36B] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
           {report.uncertainOtDaysCount > 0 && (
             <span>
               {t('reports.uncertainOtNote', {

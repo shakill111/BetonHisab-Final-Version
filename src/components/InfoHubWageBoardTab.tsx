@@ -69,7 +69,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
           </div>
         </div>
 
-        <p className="rounded-control border border-[#5EC200]/35 dark:border-[#B8FF35]/30 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
+        <p className="rounded-control border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)] px-3 py-2 text-[11.5px] font-semibold text-[var(--text-primary)] leading-relaxed">
           {language === 'bn'
             ? `বর্তমানে আইনত কার্যকর গেজেট: ${active2023Meta.label_bn} (কার্যকর ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)})।`
             : `Currently legally effective gazette: ${active2023Meta.label_en} (effective ${formatDateLocalized(active2023Meta.effective_from ?? active2023Meta.effective_date, language)}).`}
@@ -202,7 +202,7 @@ export const InfoHubWageBoardTab: React.FC = () => {
                     <td className="px-3.5 py-3 text-right text-[var(--text-muted)] tabular-nums whitespace-nowrap">
                       {formatCurrencyBDT(row.food, language)}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-accent-neon tabular-nums whitespace-nowrap bg-[#75E900]/8 dark:bg-[#B8FF35]/8">
+                    <td className="px-4 py-3 text-right font-bold text-accent-neon tabular-nums whitespace-nowrap bg-[var(--bg-surface-2)]">
                       {formatCurrencyBDT(row.totalGross, language)}
                     </td>
                   </tr>

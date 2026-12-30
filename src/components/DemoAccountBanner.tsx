@@ -36,7 +36,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
     return (
       <section
         aria-label={t('demo.stripTitle')}
-        className="mb-3.5 rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/[0.07] dark:bg-[#FF8A24]/[0.08] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        className="mb-3.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
       >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <span className="h-8 w-8 rounded-chip bg-[#FF8A24] text-[#0C0E12] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">

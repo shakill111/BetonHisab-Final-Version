@@ -827,12 +827,12 @@
   .app-input:focus {
     border-color: #5EC200;
     background-color: var(--bg-surface);
-    box-shadow: 0 0 0 3px rgba(117, 233, 0, 0.16);
+    box-shadow: none;
   }
 
   .dark .app-input:focus {
     border-color: #B8FF35;
-    box-shadow: 0 0 0 3px rgba(184, 255, 53, 0.15);
+    box-shadow: none;
   }
 }
 

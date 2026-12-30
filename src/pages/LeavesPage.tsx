@@ -1626,7 +1626,7 @@ export const LeavesPage: React.FC = () => {
             {festivalCompensationLoadStatus === 'migration_pending' && (
               <div
                 role="alert"
-                className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs text-[var(--text-secondary)] leading-relaxed"
+                className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs text-[var(--text-secondary)] leading-relaxed"
               >
                 {t('festivalComp.migrationPendingNotice')}
               </div>
@@ -1635,7 +1635,7 @@ export const LeavesPage: React.FC = () => {
             {festivalCompensationLoadStatus === 'load_failed' && (
               <div
                 role="alert"
-                className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="space-y-0.5 min-w-0">
                   <p className="font-bold text-[#FF4545]">
@@ -1656,7 +1656,7 @@ export const LeavesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-xs px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] shrink-0"
+                  className="btn-xs liquid-red-btn px-3 shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -1679,9 +1679,9 @@ export const LeavesPage: React.FC = () => {
                       key={rec.date}
                       className={`rounded-card border p-3.5 space-y-2 ${
                         isConflict
-                          ? 'border-[#FF4545]/45 bg-[#FF4545]/10'
+                          ? 'border-[#E5484D] bg-[var(--bg-surface-2)]'
                           : isVerifiedStat
-                            ? 'border-[#75E900]/40 bg-[#75E900]/8'
+                            ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)]'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]'
                       }`}
                     >
@@ -2404,7 +2404,7 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           {leaveType === 'maternity' && (
-            <div className="rounded-card border border-[#D97706]/40 bg-[#D97706]/10 p-3 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2">
+            <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 {!maternityCheck.serviceEligible

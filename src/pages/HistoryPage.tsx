@@ -2494,7 +2494,7 @@ export const HistoryPage: React.FC = () => {
                 {inspectedSummary.dayHolidays.map((h) => (
                   <div
                     key={h.id}
-                    className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-4 py-2.5 space-y-1 text-xs"
+                    className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-4 py-2.5 space-y-1 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[var(--text-primary)]">
@@ -2841,7 +2841,7 @@ export const HistoryPage: React.FC = () => {
                             <div
                               role="note"
                               data-notice-type="legacy-duty-bonus"
-                              className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                              className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
                             >
                               <AlertTriangle
                                 className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
@@ -2861,7 +2861,7 @@ export const HistoryPage: React.FC = () => {
                             <div
                               role="note"
                               data-notice-type="statutory-sec118-unverified"
-                              className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                              className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
                             >
                               <AlertTriangle
                                 className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"

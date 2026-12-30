@@ -1325,7 +1325,7 @@ export const FinalSettlementPage: React.FC = () => {
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
                   className={`btn-sm inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 whitespace-nowrap shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                     isSyncingVisual
-                      ? 'border-[#67C500] bg-[#7CE600]/12 text-[var(--text-primary)]'
+                      ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
                   }`}
                 >
@@ -1391,7 +1391,7 @@ export const FinalSettlementPage: React.FC = () => {
             {!result.isValidRange ? (
               <div
                 role="alert"
-                className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-[#FF4545]"
+                className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] px-3.5 py-2.5 flex items-center gap-2 text-xs font-bold text-[#FF4545]"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('settlement.invalidDateRange')}</span>
@@ -1438,7 +1438,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {result.isFutureProjection && (
                   <p
                     role="note"
-                    className="w-full rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                    className="w-full rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug"
                   >
                     {t('settlement.futureProjectionNote')}
                   </p>
@@ -1924,7 +1924,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {t('settlement.steps.3.desc')}
               </p>
               {usesDifferentSeparationRate && (
-                <p className="rounded-control border border-[#5EC200]/35 dark:border-[#B8FF35]/30 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
+                <p className="rounded-control border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] leading-snug">
                   {language === 'bn'
                     ? `শেষ কর্মদিবস (${toBengaliDigits(separationDate)}) অনুযায়ী কার্যকর বেতন ৳${formatNumberLocalized(separationDefaultGross, language)} ও OT রেট ৳${formatNumberLocalized(effectiveOtRate, language)} স্বয়ংক্রিয়ভাবে নেওয়া হয়েছে।`
                     : `Auto-loaded effective salary ৳${formatNumberLocalized(separationDefaultGross, language)} and OT rate ৳${formatNumberLocalized(effectiveOtRate, language)} active on separation date (${separationDate}).`}
@@ -2042,7 +2042,7 @@ export const FinalSettlementPage: React.FC = () => {
               {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
                 <p
                   role="note"
-                  className="col-span-2 rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-snug"
+                  className="col-span-2 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] leading-snug"
                 >
                   {result.wageBasisWarnings.some(
                     (w) => w.includes('contradicts') || w.includes('amount_missing')
@@ -2432,7 +2432,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {appReconciliation.hasPaySlipConflict && (
                   <div
                     role="alert"
-                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-2.5 flex items-start gap-2 text-[11px] leading-relaxed"
+                    className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] p-2.5 flex items-start gap-2 text-[11px] leading-relaxed"
                   >
                     <AlertTriangle
                       className="w-3.5 h-3.5 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5"
@@ -2574,7 +2574,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {appReconciliation.unpaid.hasUnverifiedTargetBonusPolicy && (
                   <p
                     role="note"
-                    className="rounded-control border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-300"
+                    className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#A64700] dark:text-[#FF9E44]"
                   >
                     {t('settlement.targetBonusUnverifiedPolicyNote', {
                       amount: formatCurrencyBDT(
@@ -2592,7 +2592,7 @@ export const FinalSettlementPage: React.FC = () => {
                 {appReconciliation.unpaid.festivalCompensationPendingDays > 0 && (
                   <p
                     role="note"
-                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#C85A00] dark:text-[#FFB36B]"
+                    className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#A64700] dark:text-[#FF9E44]"
                   >
                     {t('settlement.festivalPendingDaysNote', {
                       days: formatNumberLocalized(
@@ -2657,7 +2657,7 @@ export const FinalSettlementPage: React.FC = () => {
               {needsLegacyDivisorConfirmation && (
                 <div
                   role="note"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 space-y-2 text-[11px] leading-relaxed"
                 >
                   <p className="font-bold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2714,7 +2714,7 @@ export const FinalSettlementPage: React.FC = () => {
               {needsLegacyCapConfirmation && (
                 <div
                   role="note"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 space-y-2 text-[11px] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 space-y-2 text-[11px] leading-relaxed"
                 >
                   <p className="font-bold text-[#C85A00] dark:text-[#FFB36B] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2809,7 +2809,7 @@ export const FinalSettlementPage: React.FC = () => {
                 return (
                   <div
                     role="note"
-                    className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] space-y-1"
+                    className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-[11px] leading-relaxed text-[var(--text-secondary)] space-y-1"
                   >
                     {showUnverified && (
                       <>
@@ -3055,7 +3055,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </label>
 
                 {showVoluntaryLeaveBenefit && (
-                  <div className="rounded-control border border-[#FF8A24]/35 bg-[#FF8A24]/5 p-3 space-y-1.5">
+                  <div className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 space-y-1.5">
                     <label
                       htmlFor="settlement-voluntary-leave-benefit"
                       className="block text-[11px] font-bold text-[var(--text-secondary)] leading-snug"

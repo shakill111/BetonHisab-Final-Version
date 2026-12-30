@@ -7,7 +7,7 @@ interface SkeletonLoaderProps {
 export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'default' }) => {
   const block = 'bg-[var(--bg-surface-2)]';
   const blockSub = 'bg-[var(--bg-surface)]';
-  const neonTint = 'bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10';
+  const neonTint = 'bg-[var(--bg-surface-2)]';
 
   if (variant === 'dashboard') {
     return (

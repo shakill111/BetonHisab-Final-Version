@@ -1669,7 +1669,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {!profile.worker_id?.trim() && (
-        <div className="rounded-card border border-[#5EC200]/45 dark:border-[#B8FF35]/40 bg-[var(--bg-surface)] dark:bg-[#B8FF35]/10 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-[var(--text-primary)]">
               {t('profile.incompleteBannerTitle')}
@@ -2094,7 +2094,7 @@ export const ProfilePage: React.FC = () => {
             </dl>
 
             {upcomingCompVersion && (
-              <div className="mt-3 rounded-card border border-[#B8FF35]/40 bg-[#B8FF35]/10 px-3.5 py-2.5 space-y-1">
+              <div className="mt-3 rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)] px-3.5 py-2.5 space-y-1">
                 <p className="text-xs font-bold text-[var(--text-primary)]">
                   {language === 'bn'
                     ? `আসন্ন বেতন/রেট পরিবর্তন (${formatDateLocalized(upcomingCompVersion.effective_from, language)} থেকে)`
@@ -2125,14 +2125,14 @@ export const ProfilePage: React.FC = () => {
             )}
 
             {(profileContractBasicMissing || profileOtNeedsContractInfo) && (
-              <div className="mt-3 rounded-card border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 space-y-1">
+              <div className="mt-3 rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3.5 py-2.5 space-y-1">
                 {profileContractBasicMissing && (
-                  <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
+                  <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] leading-relaxed">
                     {t('profile.missingContractDetailsBanner')}
                   </p>
                 )}
                 {profileOtNeedsContractInfo && (
-                  <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 leading-relaxed">
+                  <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] leading-relaxed">
                     {t('onboarding.otRequiresContractInfoNotice')}
                   </p>
                 )}
@@ -2216,8 +2216,8 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {isDemoAccount && (
-              <div className="mt-3 rounded-card border border-[#FFB86C]/45 bg-[#FF8A24]/10 p-3.5 space-y-3">
-                <p className="text-xs font-bold leading-relaxed text-[#9A4200] dark:text-[#FFCA95]">
+              <div className="mt-3 rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3.5 space-y-3">
+                <p className="text-xs font-bold leading-relaxed text-[#A64700] dark:text-[#FF9E44]">
                   {t('profile.demoSecurityNotice')}
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -2342,7 +2342,7 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLogoutSheetOpen(true)}
-                className="btn-md app-btn-secondary px-3 py-2 text-[#C81E1E] dark:text-[#FF7070] flex items-center justify-center gap-1.5"
+                className="btn-md liquid-red-btn px-3 py-2 flex items-center justify-center gap-1.5"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('profile.switchOrSignOutBtn')}</span>
@@ -2401,7 +2401,7 @@ export const ProfilePage: React.FC = () => {
                     setDeleteReason('');
                     setDeleteSheetOpen(true);
                   }}
-                  className="btn-sm w-full min-h-[42px] rounded-control border border-[#FF4545]/35 bg-[#FF4545]/[0.07] px-3.5 flex items-center justify-between gap-2 text-[#C81E1E] dark:text-[#FF7070] hover:bg-[#FF4545]/15"
+                  className="btn-sm liquid-red-btn w-full min-h-[42px] px-3.5 flex items-center justify-between gap-2"
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -2858,11 +2858,11 @@ export const ProfilePage: React.FC = () => {
               </div>
             )}
             {formCategoryScheduleMeta.isUnverified && (
-              <div className="mt-1.5 rounded-control border border-amber-500/45 bg-amber-500/12 px-3 py-2 space-y-1">
-                <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+              <div className="mt-1.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 space-y-1">
+                <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                   {t('profile.unverified2026StaffTitle')}
                 </p>
-                <p className="text-[10.5px] font-medium text-amber-700 dark:text-amber-300 leading-snug">
+                <p className="text-[10.5px] font-medium text-[var(--text-secondary)] leading-snug">
                   {t('profile.unverified2026StaffBody')}
                 </p>
               </div>
@@ -3159,8 +3159,8 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           {formIsUnverifiedEmployeeContract && (
-            <div className="rounded-card border border-amber-500/35 bg-amber-500/8 p-3 space-y-3">
-              <p className="text-[11px] font-bold text-amber-800 dark:text-amber-200 leading-snug">
+            <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 space-y-3">
+              <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                 {t('onboarding.contractCompensationNotice')}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-y-1">
@@ -3569,7 +3569,7 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 {isCurrentSelected && !isCurMonthLockedUI && curMonthOtCountUI > 0 && (
-                  <label className="flex items-start gap-2.5 rounded-control border border-[#D97706]/35 bg-[#D97706]/8 px-3 py-2.5 text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] cursor-pointer">
+                  <label className="flex items-start gap-2.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2.5 text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={confirmCurrentMonthRecalc}

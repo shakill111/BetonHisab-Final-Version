@@ -1000,7 +1000,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {result.hasExcessDeduction && (
                 <p
                   role="alert"
-                  className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
+                  className="rounded-control border border-[#E5484D] bg-[#181C24] px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
                 >
                   {t('settlement.excessDeductionWarning', {
                     excess: maskCardValue(
@@ -1018,7 +1018,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {result.hasPendingDeathRetirementBenefit && (
                 <p
                   data-field-value="breakdown"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24] bg-[#181C24] px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
                 >
                   {maskCardValue(
                     result.deathRetirementBenefitWarning ===
@@ -1036,7 +1036,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {!result.statutoryWageBasisVerified && result.wageBasisWarnings.length > 0 && (
                 <p
                   data-field-value="breakdown"
-                  className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
+                  className="rounded-control border border-[#FF8A24] bg-[#181C24] px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed"
                 >
                   {maskCardValue(
                     result.wageBasisWarnings.some((w) => w.includes('contradicts') || w.includes('amount_missing'))
@@ -1048,7 +1048,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               )}
 
               {result.isFutureProjection && (
-                <p className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed">
+                <p className="rounded-control border border-[#FF8A24] bg-[#181C24] px-2.5 py-1.5 text-[11px] font-bold text-[#FFC98B] leading-relaxed">
                   {t('settlement.futureProjectionNote')}
                 </p>
               )}

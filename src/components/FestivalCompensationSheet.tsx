@@ -445,7 +445,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'migration_pending' && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
           >
             <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -457,7 +457,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'load_failed' && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs space-y-2"
+            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs space-y-2"
           >
             <div className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
@@ -474,7 +474,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               type="button"
               disabled={retrying}
               onClick={handleRetryLoad}
-              className="btn-xs px-3 rounded-control border border-[#FF4545]/40 bg-[var(--bg-surface)] text-[#FF4545] inline-flex items-center gap-1.5 disabled:opacity-60"
+              className="btn-xs liquid-red-btn px-3 inline-flex items-center gap-1.5 disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{t('festivalComp.retryLoadBtn')}</span>
@@ -485,7 +485,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {legacyNeedsConfirmation && (
           <div
             role="status"
-            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
           >
             <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -550,7 +550,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {hasAttendanceConflict && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
@@ -568,7 +568,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {prevMonthConflict && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3 text-xs flex items-start gap-2"
+            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
@@ -994,7 +994,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {formErrors.length > 0 && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF4545]/45 bg-[#FF4545]/10 p-3 space-y-1 text-xs"
+            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 space-y-1 text-xs"
           >
             {formErrors.map((code) => (
               <p key={code} className="text-[#FF4545] font-semibold">

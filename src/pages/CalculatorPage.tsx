@@ -605,8 +605,8 @@ export const CalculatorPage: React.FC = () => {
               <span
                 className={
                   isDraftWageScheduleId(scheduleId)
-                    ? 'shrink-0 rounded-control border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 tabular-nums'
-                    : 'shrink-0 rounded-control border border-[#B8FF35]/35 bg-[#0C0E12] dark:bg-[#B8FF35]/14 px-2 py-0.5 text-[11px] font-bold text-[#B8FF35] tabular-nums'
+                    ? 'shrink-0 rounded-control bg-[#FF8A24] px-2 py-0.5 text-[11px] font-bold text-[#0C0E12] tabular-nums'
+                    : 'shrink-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35] px-2 py-0.5 text-[11px] font-bold text-[#B8FF35] dark:text-[#0C0E12] tabular-nums'
                 }
               >
                 {isDraftWageScheduleId(scheduleId)
@@ -851,7 +851,7 @@ export const CalculatorPage: React.FC = () => {
                 />
 
                 {/* Duty window readout synced with Daily Log */}
-                <div className="mt-2 rounded-control border border-[var(--border-subtle)] dark:border-[#B8FF35]/25 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/8 px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                <div className="mt-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {t('dailyLog.shiftScheduleLine', { endTime: dailySummary.shiftEndTimeLabel })}
@@ -867,7 +867,7 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setDailySnackBill((v) => !v)}
                   className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailySnackBill
-                      ? 'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08] text-[var(--text-primary)]'
+                      ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -915,7 +915,7 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setDailyNightBill((v) => !v)}
                   className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailyNightBill
-                      ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
+                      ? 'border-[#FF8A24] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
                   }`}
                 >
@@ -924,7 +924,7 @@ export const CalculatorPage: React.FC = () => {
                       className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
                           ? 'bg-[#FF8A24] text-[#0C0E12]'
-                          : 'bg-[#FF8A24]/15 text-[#A64700] dark:text-[#FFA754]'
+                          : 'bg-[var(--bg-surface)] text-[#A64700] dark:text-[#FF9E44]'
                       }`}
                     >
                       <Moon className="w-4 h-4" aria-hidden="true" />

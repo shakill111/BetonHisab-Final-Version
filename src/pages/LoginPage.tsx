@@ -380,7 +380,7 @@ export const LoginPage: React.FC = () => {
         {/* Right Auth Card */}
         <div className="rounded-card glossy-card border-0! p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {loginAnnouncement && (
-            <div className="mb-4 rounded-control bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/10 px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
+            <div className="mb-4 rounded-control bg-[var(--bg-surface-2)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
               {loginAnnouncement}
             </div>
           )}
@@ -739,7 +739,7 @@ export const LoginPage: React.FC = () => {
                   <div
                     className={`rounded-control px-3 py-2.5 text-xs font-semibold leading-relaxed ${
                       signupDisabled
-                        ? 'bg-[#FF8A24]/14 text-[var(--text-primary)]'
+                        ? 'bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FF9E44]'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                     }`}
                   >

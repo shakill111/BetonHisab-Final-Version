@@ -1323,7 +1323,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                     {/* Friday duty classification guide */}
                     {showFridayClassificationMenu && (
-                      <div className="rounded-card border border-[#38BDF8]/25 bg-[#38BDF8]/8 px-3.5 py-2.5">
+                      <div className="rounded-card border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface-2)] px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-bold text-[var(--text-primary)]">
                             {t('fridayDuty.classificationTitle')}
@@ -1410,7 +1410,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             {isSelected && choice.id === 'govt_holiday' && (
                               <div
                                 role="note"
-                                className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 px-3.5 py-2.5 flex items-start gap-2.5"
+                                className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3.5 py-2.5 flex items-start gap-2.5"
                               >
                                 <AlertTriangle
                                   className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
@@ -1441,8 +1441,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 }}
                                 className={
                                   isWeeklyOff
-                                    ? 'w-full min-h-[64px] rounded-control border border-[#0EA5E9] dark:border-[#38BDF8] bg-[#0EA5E9]/[0.08] dark:bg-[#38BDF8]/[0.08] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#0EA5E9]/[0.12] active:scale-[0.985] transition-colors'
-                                    : 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/55 px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
+                                    ? 'w-full min-h-[64px] rounded-control border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface)] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] active:scale-[0.985] transition-colors'
+                                    : 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
                                 }
                               >
                                 <div className="flex items-center gap-3.5 min-w-0">
@@ -1492,8 +1492,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 <span
                                   className={
                                     isWeeklyOff
-                                      ? 'h-8 w-8 rounded-chip bg-[#0EA5E9]/16 dark:bg-[#38BDF8]/18 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0'
-                                      : 'h-8 w-8 rounded-chip bg-[var(--bg-surface)]/70 text-[var(--text-muted)] flex items-center justify-center shrink-0'
+                                      ? 'h-8 w-8 rounded-chip bg-[#0284C7] dark:bg-[#38BDF8] text-white dark:text-[#04141D] flex items-center justify-center shrink-0'
+                                      : 'h-8 w-8 rounded-chip bg-[var(--bg-surface)] text-[var(--text-muted)] flex items-center justify-center shrink-0'
                                   }
                                   aria-hidden="true"
                                 >
@@ -1515,10 +1515,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         <button
                           type="button"
                           onClick={handleDeleteDayLog}
-                          className={`btn-md w-full rounded-control border px-3.5 py-2.5 flex items-center justify-center gap-2 active:scale-[0.985] transition-[transform,opacity,background-color,color,border-color] ${
+                          className={`btn-md w-full px-3.5 py-2.5 flex items-center justify-center gap-2 ${
                             confirmClearArmed
-                              ? 'border-[#FF4545] bg-[#FF4545]/15 text-[#DC2626] dark:text-[#FF7B7B]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-muted)] hover:text-[#DC2626] dark:hover:text-[#FF7B7B]'
+                              ? 'liquid-red-btn'
+                              : 'app-btn-secondary text-[var(--text-muted)] hover:text-[#DC2626] dark:hover:text-[#FF7B7B]'
                           }`}
                         >
                           <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1559,7 +1559,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                     {/* General Duty Mode: Alternative Holiday Date + Optional Reason */}
                     {isGeneralDutyMode && (
-                      <div className="space-y-3 rounded-card border border-[#0EA5E9]/35 bg-[#0EA5E9]/8 dark:bg-[#38BDF8]/8 p-3.5">
+                      <div className="space-y-3 rounded-card border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface-2)] p-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <label
                             htmlFor="alt-holiday-date"
@@ -1613,7 +1613,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {showValidationErrors && !generalDutyValidation.valid && (
-                          <div className="rounded-control border border-[#FF4545]/45 bg-[#FF4545]/12 px-3 py-2 text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
+                          <div className="rounded-control border border-[#E5484D] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
                             {generalDutyValidation.errors.includes('same_date_not_allowed')
                               ? t('fridayDuty.altHolidaySameDate')
                               : t('fridayDuty.altHolidayRequired')}
@@ -1621,7 +1621,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {generalDutyValidation.holidayConflictWith && (
-                          <div className="rounded-control border border-[#FF8A24]/45 bg-[#FF8A24]/12 p-3 space-y-2">
+                          <div className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] p-3 space-y-2">
                             <div className="flex items-start gap-2 text-xs font-bold text-[#B45309] dark:text-[#FDBA74]">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <span>
@@ -1655,7 +1655,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {generalDutyValidation.requiresTypeSwitchConfirmation && (
-                          <div className="rounded-control border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                          <div className="rounded-control border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface)] px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
                             {t('fridayDuty.typeSwitchToGeneralConfirm', {
                               hours: formatNumberLocalized(
                                 generalDutyValidation.existingWorkOvertime?.hours ?? 0,
@@ -1692,7 +1692,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                     {/* Overtime-Only Mode: Strict Separation Notice + Conflict Confirm */}
                     {isOvertimeOnlyMode && (
                       <div className="space-y-2.5">
-                        <div className="rounded-card border border-[#FF8A24]/35 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5">
+                        <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3.5 flex items-start gap-2.5">
                           <Flame className="w-4 h-4 text-[#C85A00] dark:text-[#FFA754] shrink-0 mt-0.5" />
                           <p className="text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
                             {t('fridayDuty.overtimeOnlyBanner')}
@@ -1700,7 +1700,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         </div>
 
                         {overtimeDutyConflict.hasExistingGeneralOrAttendance && (
-                          <div className="rounded-card border border-[#FF4545]/40 bg-[#FF4545]/10 p-3 space-y-2">
+                          <div className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 space-y-2">
                             <div className="flex items-start gap-2 text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <span>{t('fridayDuty.typeSwitchToOtConfirm')}</span>
@@ -2078,7 +2078,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                               {/* Live Duty Window Readout for non-Overtime-Only days */}
                               {!isOvertimeOnlyMode && (
-                                <div className="rounded-control border border-[var(--border-subtle)] dark:border-[#B8FF35]/25 bg-[var(--bg-surface-2)] dark:bg-[#B8FF35]/8 px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                                <div className="rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                                   <span className="truncate">
                                     {configuredShiftStartMinutes !== null || hasConfiguredShiftEnd

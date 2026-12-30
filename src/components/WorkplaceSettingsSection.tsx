@@ -553,7 +553,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
       {activeWorkplaceSettings.compensation.adhoc_interim_allowance !== null &&
         activeWorkplaceSettings.compensation.adhoc_interim_allowance > 0 && (
-          <div className="rounded-card border border-[#D97706]/35 bg-[#D97706]/10 p-3 text-xs font-semibold text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2">
+          <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {bn
@@ -642,8 +642,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 onClick={() => setEffectiveFrom(nextMonthStart)}
                 className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 ${
                   effectiveFrom === nextMonthStart
-                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <span
@@ -667,8 +667,8 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 onClick={() => setEffectiveFrom(currentMonthStart)}
                 className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   effectiveFrom === currentMonthStart
-                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#B8FF35]/10 text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <span

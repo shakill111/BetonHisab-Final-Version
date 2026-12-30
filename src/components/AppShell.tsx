@@ -50,7 +50,6 @@ import { BrandLogo, BrandWordmark } from './BrandLogo';
 import { DemoAccountBanner } from './DemoAccountBanner';
 import { HolidayAdjustmentsModal } from './HolidayAdjustmentsModal';
 import { InfoHintButton } from './InfoHintButton';
-import { LanguageToggle } from './LanguageToggle';
 import { PWAInstallPromptSheet } from './PWAInstallPromptSheet';
 import { FeaturePausedCard, MaintenanceScreen } from './PlatformStatusViews';
 import { SkeletonLoader } from './SkeletonLoader';
@@ -887,7 +886,7 @@ export const AppShell: React.FC = () => {
               setSidebarOpen(false);
               setLogoutSheetOpen(true);
             }}
-            className="btn-sm app-press w-full rounded-control bg-[#E5484D]/[0.10] hover:bg-[#E5484D] text-[#C62828] dark:text-[#FF6B6E] hover:text-white px-4 py-2 flex items-center justify-center gap-2"
+            className="btn-sm liquid-red-btn w-full px-4 py-2 flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t('auth.signOut')}</span>
@@ -1074,7 +1073,6 @@ export const AppShell: React.FC = () => {
 
             <div className="flex items-center gap-1.5 shrink-0">
               <ThemeToggle variant="compact" />
-              <LanguageToggle />
             </div>
           </header>
 

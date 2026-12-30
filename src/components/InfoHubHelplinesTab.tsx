@@ -15,13 +15,13 @@ function getDepartmentIcon(id: string, category: string) {
 function getDepartmentAccent(category: string): string {
   switch (category) {
     case 'wage_dispute':
-      return 'bg-[#75E900]/15 dark:bg-[#B8FF35]/15 text-accent-neon border-[#75E900]/35';
+      return 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] border-transparent';
     case 'emergency':
-      return 'bg-[#FF4545]/14 text-[#FF4545] border-[#FF4545]/35';
+      return 'bg-[#E5484D] text-white border-transparent';
     case 'legal_aid':
-      return 'bg-[#0C0E12] dark:bg-[#151820] text-[#B8FF35] border-[#0C0E12] dark:border-[#B8FF35]/35';
+      return 'bg-[#0C0E12] dark:bg-[#191D25] text-[#B8FF35] border-transparent dark:border-[var(--border-subtle)]';
     default:
-      return 'bg-[#FF8A24]/15 text-[#C85A00] dark:text-[#FF8A24] border-[#FF8A24]/35';
+      return 'bg-[#FF8A24] text-[#0C0E12] border-transparent';
   }
 }
 

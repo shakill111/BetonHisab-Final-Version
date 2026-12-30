@@ -1412,7 +1412,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               <button
                 type="button"
                 onClick={() => void handleDeleteDoc(previewDoc.id)}
-                className="btn-sm flex-1 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] min-h-[42px] inline-flex items-center justify-center gap-1.5"
+                className="btn-sm liquid-red-btn flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>{isBn ? 'মুছে ফেলুন' : 'Delete Document'}</span>

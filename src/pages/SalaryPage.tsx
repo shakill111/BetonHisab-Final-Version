@@ -417,7 +417,7 @@ export const SalaryPage: React.FC = () => {
 
         <div
           role="alert"
-          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-4 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] p-4 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-1">
@@ -528,7 +528,7 @@ export const SalaryPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void retryLoadFestivalCompensationInputs()}
-                  className="btn-sm px-3 rounded-control border border-[#FF4545]/40 bg-[#FF4545]/10 text-[#FF4545] shrink-0"
+                  className="btn-sm liquid-red-btn px-3 shrink-0"
                 >
                   {t('festivalComp.retryLoadBtn')}
                 </button>
@@ -655,7 +655,7 @@ export const SalaryPage: React.FC = () => {
       {slipRecon.hasConflict && (
         <div
           role="alert"
-          className="rounded-card border border-[#FF8A24]/45 bg-[#FF8A24]/10 p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
         >
           <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
