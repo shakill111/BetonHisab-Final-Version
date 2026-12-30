@@ -521,7 +521,6 @@
 
   .app-press {
     position: relative;
-    overflow: hidden;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -535,6 +534,7 @@
     content: '';
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     pointer-events: none;
     background: linear-gradient(
       180deg,
