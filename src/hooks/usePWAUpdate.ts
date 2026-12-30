@@ -2,12 +2,69 @@ import { useCallback, useEffect, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import {
   type SWLifecycleState,
+  SW_UPDATE_CHECK_INTERVAL_MS,
+  SW_UPDATE_CHECK_MIN_GAP_MS,
   createSWLifecycleController,
   hasAnyUnsavedWork,
   subscribeUnsavedWork,
 } from '../utils/pwaLifecycle';
 
 export type PWAUpdateState = SWLifecycleState;
+
+let stopUpdateChecks: (() => void) | null = null;
+
+function startActiveUpdateChecks(registration: unknown): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const reg = registration as { update?: () => Promise<void> } | null | undefined;
+  if (!reg || typeof reg.update !== 'function') return;
+
+  stopUpdateChecks?.();
+
+  let lastCheckAt = 0;
+  const checkNow = (force = false) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (!force && document.hidden) return;
+    const now = Date.now();
+    if (!force && now - lastCheckAt < SW_UPDATE_CHECK_MIN_GAP_MS) return;
+    lastCheckAt = now;
+    try {
+      void reg.update?.().catch(() => {
+        // Ignore transient offline/network errors during background update check
+      });
+    } catch {
+      // Ignore sync errors from restricted environments
+    }
+  };
+
+  // Immediate check on registration so returning users see new deployments right away
+  checkNow(true);
+
+  const intervalId = window.setInterval(() => {
+    checkNow(false);
+  }, SW_UPDATE_CHECK_INTERVAL_MS);
+
+  const handleVisibilityChange = () => {
+    if (!document.hidden) checkNow(false);
+  };
+  const handleFocus = () => {
+    checkNow(false);
+  };
+  const handleOnline = () => {
+    checkNow(true);
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('focus', handleFocus);
+  window.addEventListener('online', handleOnline);
+
+  stopUpdateChecks = () => {
+    window.clearInterval(intervalId);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.removeEventListener('focus', handleFocus);
+    window.removeEventListener('online', handleOnline);
+    stopUpdateChecks = null;
+  };
+}
 
 const swController = createSWLifecycleController({
   registerSW: (options) => registerSW(options),
@@ -26,6 +83,9 @@ const swController = createSWLifecycleController({
     }
   },
   hasUnsavedWork: hasAnyUnsavedWork,
+  onRegistered: (registration) => {
+    startActiveUpdateChecks(registration);
+  },
 });
 
 /**

@@ -14,6 +14,8 @@ export type OfflineAccessState =
   | 'hydration_error';
 
 export const SW_RELOAD_GUARD_KEY = 'betonhisab_sw_reload_guard_v1';
+export const SW_UPDATE_CHECK_INTERVAL_MS = 60_000;
+export const SW_UPDATE_CHECK_MIN_GAP_MS = 5_000;
 export const SHELL_CACHE_PREFIXES = [
   'workbox-precache',
   'google-fonts-cache',
@@ -402,6 +404,7 @@ export interface SWLifecycleControllerOptions {
   getCaches: () => CacheStorageLike | null | undefined;
   reloadPage: () => void;
   hasUnsavedWork?: () => boolean;
+  onRegistered?: (registration: unknown) => void;
 }
 
 export interface SWLifecycleController {
@@ -496,6 +499,7 @@ export function createSWLifecycleController(
             isRegistering: false,
             registrationFailureDismissed: false,
           });
+          options.onRegistered?.(registration);
         },
         onRegisterError() {
           markRegistrationFailed(attemptId);

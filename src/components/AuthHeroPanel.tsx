@@ -615,7 +615,9 @@ export const AuthHeroPanel: React.FC = () => {
   const activeIndexRef = useRef(0);
   const offsetRef = useRef(0);
   const targetOffsetRef = useRef<number | null>(null);
-  const isPausedRef = useRef(false);
+  const isHoveredRef = useRef(false);
+  const isFocusedRef = useRef(false);
+  const stageDraggingRef = useRef(false);
   const isManualHoldRef = useRef(false);
   const holdTimerRef = useRef<number | null>(null);
 
@@ -752,7 +754,13 @@ export const AuthHeroPanel: React.FC = () => {
             const ease = 1 - Math.exp(-12.5 * dt);
             offsetRef.current += diff * ease;
           }
-        } else if (!reduced && !isPausedRef.current && !isManualHoldRef.current) {
+        } else if (
+          !reduced &&
+          !isHoveredRef.current &&
+          !isFocusedRef.current &&
+          !stageDraggingRef.current &&
+          !isManualHoldRef.current
+        ) {
           autoStepElapsedRef.current += dt * 1000;
           if (autoStepElapsedRef.current >= AUTO_STEP_INTERVAL_MS) {
             autoStepElapsedRef.current = 0;
@@ -784,7 +792,7 @@ export const AuthHeroPanel: React.FC = () => {
     stageStartXRef.current = e.clientX;
     stagePointerIdRef.current = e.pointerId;
     stageDeltaXRef.current = 0;
-    isPausedRef.current = true;
+    stageDraggingRef.current = true;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -799,7 +807,7 @@ export const AuthHeroPanel: React.FC = () => {
     stageStartXRef.current = null;
     stagePointerIdRef.current = null;
     stageDeltaXRef.current = 0;
-    isPausedRef.current = false;
+    stageDraggingRef.current = false;
 
     if (Math.abs(dx) >= SWIPE_THRESHOLD_PX) {
       selectFeature(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
@@ -819,7 +827,6 @@ export const AuthHeroPanel: React.FC = () => {
     dockMovedPxRef.current = 0;
     dockCapturedRef.current = false;
     targetOffsetRef.current = null;
-    isPausedRef.current = true;
     triggerManualHold();
   };
 
@@ -870,7 +877,6 @@ export const AuthHeroPanel: React.FC = () => {
     }
     dockDraggingRef.current = false;
     dockPointerIdRef.current = null;
-    isPausedRef.current = false;
 
     if (dockMovedPxRef.current >= DRAG_CLICK_GUARD_PX) {
       const momentumItems = Math.max(-2.2, Math.min(2.2, dockVelocityRef.current * 0.2));
@@ -905,10 +911,10 @@ export const AuthHeroPanel: React.FC = () => {
     <section
       aria-label={t('auth.welcomeTitle')}
       onMouseEnter={() => {
-        isPausedRef.current = true;
+        isHoveredRef.current = true;
       }}
       onMouseLeave={() => {
-        if (!dockDraggingRef.current) isPausedRef.current = false;
+        isHoveredRef.current = false;
       }}
       className="rounded-card glossy-hero border-0! p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
     >
@@ -957,10 +963,10 @@ export const AuthHeroPanel: React.FC = () => {
           onPointerCancel={handlePointerEnd}
           onKeyDown={handleStageKeyDown}
           onFocus={() => {
-            isPausedRef.current = true;
+            isFocusedRef.current = true;
           }}
           onBlur={() => {
-            if (!dockDraggingRef.current) isPausedRef.current = false;
+            isFocusedRef.current = false;
           }}
           style={{ touchAction: 'pan-y' }}
           className="relative rounded-[14px] bg-[#090D0A] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
@@ -1049,10 +1055,10 @@ export const AuthHeroPanel: React.FC = () => {
           onPointerCancel={handleDockPointerEnd}
           onKeyDown={handleStageKeyDown}
           onFocus={() => {
-            isPausedRef.current = true;
+            isFocusedRef.current = true;
           }}
           onBlur={() => {
-            if (!dockDraggingRef.current) isPausedRef.current = false;
+            isFocusedRef.current = false;
           }}
           style={{
             perspective: '780px',
