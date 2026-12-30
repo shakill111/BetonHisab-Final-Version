@@ -662,25 +662,47 @@ export const AuthHeroPanel: React.FC = () => {
 
   const applyDockTransforms = useCallback(
     (offset: number) => {
+      const PERSPECTIVE_PX = 820;
       const w = dockWidthRef.current;
       const baseSize = dockBaseSizeRef.current;
-      // Responsive slot scales for |raw| = [0, 1, 2, 3, 4] (7 visible icons on flat midline)
       const isCompact = w < 420;
-      const scales = isCompact
-        ? [1.0, 0.8, 0.66, 0.54, 0.44]
-        : [1.0, 0.85, 0.72, 0.6, 0.48];
+
+      // Slot ratios, depth, yaw, and opacity for |raw| = [0, 1, 2, 3, 4]
+      const ratios = isCompact
+        ? [1.0, 0.82, 0.68, 0.56, 0.45]
+        : [1.0, 0.86, 0.75, 0.64, 0.52];
+      const zSlots = [0, -12, -24, -36, -48];
+      const ryDegs = [0, 6, 12, 18, 22];
       const opacities = [1.0, 0.92, 0.78, 0.58, 0];
 
-      const widths = scales.map((s) => baseSize * s);
-      const visibleSum = widths[0] + 2 * (widths[1] + widths[2] + widths[3]);
-      // Spread 7 visible icons flush to the Live Preview Card width with equal gaps (4px edge inset)
-      const gap = Math.max(4, (w - 8 - visibleSum) / 6);
-      const xAnchors = [0, 0, 0, 0, 0];
-      xAnchors[1] = (widths[0] + widths[1]) / 2 + gap;
-      xAnchors[2] = xAnchors[1] + (widths[1] + widths[2]) / 2 + gap;
-      xAnchors[3] = xAnchors[2] + (widths[2] + widths[3]) / 2 + gap;
-      xAnchors[4] = xAnchors[3] + (widths[3] + widths[4]) / 2 + gap + 6;
-      dockItemStepRef.current = xAnchors[1];
+      // Preserve the crisp inter-icon gap and expand icons flush to the Live Preview Card width
+      const targetGap = isCompact
+        ? Math.max(7, Math.min(11, w * 0.032))
+        : Math.max(12, Math.min(16, w * 0.028));
+      const edgeMargin = 1.5;
+
+      // Account for CSS perspective + rotateY foreshortening so outer icons reach the card edge
+      const projFactors = ratios.map((r, idx) => {
+        const persp = PERSPECTIVE_PX / (PERSPECTIVE_PX - zSlots[idx]);
+        const cosRy = Math.cos((ryDegs[idx] * Math.PI) / 180);
+        return r * persp * cosRy;
+      });
+      const unitSum = projFactors[0] + 2 * (projFactors[1] + projFactors[2] + projFactors[3]);
+      const rawCenterPx = (w - edgeMargin * 2 - 6 * targetGap) / unitSum;
+      const maxCenterPx = isCompact ? 60 : 72;
+      const centerPx = Math.max(44, Math.min(maxCenterPx, rawCenterPx));
+      const actualGap = Math.max(4, (w - edgeMargin * 2 - centerPx * unitSum) / 6);
+      const scaleMult = centerPx / baseSize;
+
+      const scales = ratios.map((r) => r * scaleMult);
+      const projWidths = projFactors.map((f) => f * centerPx);
+
+      const screenXAnchors = [0, 0, 0, 0, 0];
+      screenXAnchors[1] = (projWidths[0] + projWidths[1]) / 2 + actualGap;
+      screenXAnchors[2] = screenXAnchors[1] + (projWidths[1] + projWidths[2]) / 2 + actualGap;
+      screenXAnchors[3] = screenXAnchors[2] + (projWidths[2] + projWidths[3]) / 2 + actualGap;
+      screenXAnchors[4] = screenXAnchors[3] + (projWidths[3] + projWidths[4]) / 2 + actualGap + 8;
+      dockItemStepRef.current = screenXAnchors[1];
 
       for (let i = 0; i < total; i += 1) {
         const el = dockItemRefs.current[i];
@@ -691,12 +713,17 @@ export const AuthHeroPanel: React.FC = () => {
         const lo = Math.min(3, Math.floor(abs));
         const frac = abs - lo;
 
-        const xMag = xAnchors[lo] + (xAnchors[lo + 1] - xAnchors[lo]) * frac;
-        const x = Math.sign(raw) * xMag;
+        const screenXMag =
+          screenXAnchors[lo] + (screenXAnchors[lo + 1] - screenXAnchors[lo]) * frac;
+        const z = zSlots[lo] + (zSlots[lo + 1] - zSlots[lo]) * frac;
+        const ryMag = ryDegs[lo] + (ryDegs[lo + 1] - ryDegs[lo]) * frac;
+        const rotateY = -Math.sign(raw) * ryMag;
         const scale = scales[lo] + (scales[lo + 1] - scales[lo]) * frac;
         const opacity = opacities[lo] + (opacities[lo + 1] - opacities[lo]) * frac;
-        const z = Math.max(-54, -abs * 14);
-        const rotateY = Math.max(-24, Math.min(24, -raw * 8));
+
+        // Compensate translateX so projected screen edge matches Live Preview Card exactly
+        const perspComp = (PERSPECTIVE_PX - z) / PERSPECTIVE_PX;
+        const x = Math.sign(raw) * screenXMag * perspComp;
         const zIndex = Math.round(100 - abs * 20);
 
         el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
@@ -1084,15 +1111,11 @@ export const AuthHeroPanel: React.FC = () => {
             isFocusedRef.current = false;
           }}
           style={{
-            perspective: '780px',
+            perspective: '820px',
             transformStyle: 'preserve-3d',
             touchAction: 'pan-y',
-            WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%)',
-            maskImage:
-              'linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%)',
           }}
-          className="relative h-[104px] sm:h-[112px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          className="relative h-[108px] sm:h-[124px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
           {features.map((item, idx) => {
             const TileIcon = item.icon;
