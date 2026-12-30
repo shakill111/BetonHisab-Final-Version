@@ -271,12 +271,12 @@ const FeatureLiveScene: React.FC<{
           className="rounded-[10px] bg-white text-[#090D0A] overflow-hidden"
         >
           {/* Solid Emerald Top Header Strip inside A4 Paper */}
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#15803D] text-white">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 bg-[#15803D] text-white">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="h-5 w-5 rounded-[5px] bg-white text-[#15803D] flex items-center justify-center shrink-0">
+              <span className="h-[18px] w-[18px] rounded-[5px] bg-white text-[#15803D] flex items-center justify-center shrink-0">
                 <FileText className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
               </span>
-              <span className="text-[11.5px] font-bold tracking-tight truncate">
+              <span className="text-[11px] font-bold tracking-tight truncate">
                 {isBn ? 'মাসিক পে-স্লিপ' : 'Monthly Pay Slip'}
               </span>
             </div>
@@ -284,20 +284,20 @@ const FeatureLiveScene: React.FC<{
               initial={reduced ? false : { opacity: 0, x: 6 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.28, delay: 0.08, ease: SETTLE_EASE }}
-              className="text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-[4px] bg-[#090D0A] text-white shrink-0"
+              className="text-[9.5px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded-[4px] bg-[#090D0A] text-white shrink-0 leading-none"
             >
               {t('auth.heroSlipMetric')}
             </motion.span>
           </div>
 
           {/* Animated Itemized Earnings Bars */}
-          <div className="px-3.5 py-2.5 space-y-1.5">
+          <div className="px-3.5 py-2 space-y-1">
             {rows.map((row, i) => (
               <div key={row.label} className="grid grid-cols-[54px_1fr_34px] items-center gap-2">
-                <span className="text-[11px] font-semibold text-[#232C25] truncate">
+                <span className="text-[10.5px] font-semibold text-[#232C25] truncate leading-tight">
                   {row.label}
                 </span>
-                <div className="h-2 rounded-full bg-[#E5ECE0] overflow-hidden">
+                <div className="h-1.5 rounded-full bg-[#E5ECE0] overflow-hidden">
                   <motion.div
                     initial={reduced ? false : { scaleX: 0 }}
                     animate={{ scaleX: row.pct / 100 }}
@@ -310,7 +310,7 @@ const FeatureLiveScene: React.FC<{
                   initial={reduced ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.24, delay: 0.16 + i * 0.06 }}
-                  className={`${numFont} tabular-nums text-[10.5px] font-bold text-[#37433A] text-right`}
+                  className={`${numFont} tabular-nums text-[10px] font-bold text-[#37433A] text-right leading-tight`}
                 >
                   {n(row.pct)}%
                 </motion.span>
@@ -319,12 +319,12 @@ const FeatureLiveScene: React.FC<{
           </div>
 
           {/* Receipt Perforation & Animated Net Total Row */}
-          <div className="px-3.5 py-2.5 bg-[#EAF2E4] flex items-center justify-between gap-3">
-            <span className="text-[11px] font-bold text-[#090D0A] shrink-0">
+          <div className="px-3.5 py-1.5 bg-[#EAF2E4] flex items-center justify-between gap-3">
+            <span className="text-[10.5px] font-bold text-[#090D0A] shrink-0">
               {isBn ? 'নিট প্রাপ্য বেতন' : 'Net Payable'}
             </span>
             <div className="flex items-center gap-2">
-              <div className="w-[74px] sm:w-[92px] h-2 rounded-full bg-[#DCE4D5] overflow-hidden">
+              <div className="w-[74px] sm:w-[92px] h-1.5 rounded-full bg-[#DCE4D5] overflow-hidden">
                 <motion.div
                   initial={reduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
@@ -336,7 +336,7 @@ const FeatureLiveScene: React.FC<{
                 initial={reduced ? false : { opacity: 0, scale: 0.55 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.28, delay: 0.42, ease: SETTLE_EASE }}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#15803D] text-white text-[10px] font-bold leading-none shrink-0"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#15803D] text-white text-[9.5px] font-bold leading-none shrink-0"
               >
                 <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
                 PDF
@@ -489,18 +489,18 @@ const FeatureLiveScene: React.FC<{
               initial={reduced ? false : { opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: i * 0.035, ease: SETTLE_EASE }}
-              className="rounded-[10px] bg-[#161E18] px-3 py-2 flex flex-col justify-between"
+              className="rounded-[10px] bg-[#161E18] px-3 py-1.5 flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className={`${numFont} tabular-nums text-[15px] font-bold text-white leading-none`}>
+                <span className={`${numFont} tabular-nums text-[14px] font-bold text-white leading-none`}>
                   {n(line.num)}
                 </span>
-                <span className="h-6 w-6 rounded-[6px] bg-[#C83237] flex items-center justify-center shrink-0">
-                  <PhoneCall className="w-3.5 h-3.5 text-white" strokeWidth={2.2} aria-hidden="true" />
+                <span className="h-5 w-5 rounded-[5px] bg-[#C83237] flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-3 h-3 text-white" strokeWidth={2.2} aria-hidden="true" />
                 </span>
               </div>
-              <p className="mt-1.5 text-[11px] font-semibold text-white truncate">{line.title}</p>
-              <p className="text-[10px] text-[#95A498] truncate">{line.sub}</p>
+              <p className="mt-1 text-[10.5px] font-semibold text-white truncate leading-tight">{line.title}</p>
+              <p className="text-[9.5px] text-[#95A498] truncate leading-tight">{line.sub}</p>
             </motion.div>
           ))}
         </div>
@@ -1022,7 +1022,7 @@ export const AuthHeroPanel: React.FC = () => {
           className="relative rounded-[14px] bg-[#090D0A] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
         >
           {/* Solid Header Bar inside Preview Stage */}
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#151D17]">
+          <div className="flex items-center justify-between gap-3 px-4 h-[48px] bg-[#151D17]">
             <span className="inline-flex items-center gap-2.5 min-w-0">
               <motion.span
                 key={`icon-${active.key}`}
@@ -1056,8 +1056,8 @@ export const AuthHeroPanel: React.FC = () => {
             </span>
           </div>
 
-          {/* Crisp Mini-UI Canvas — fixed height band avoids jitter between scenes */}
-          <div className="p-4 sm:px-5 sm:py-4 min-h-[178px] sm:min-h-[186px] flex flex-col justify-center">
+          {/* Crisp Mini-UI Canvas — fixed locked height matches attendance & ot on every slide */}
+          <div className="px-4 py-3 sm:px-5 sm:py-3 h-[178px] sm:h-[186px] overflow-hidden flex flex-col justify-center">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div
                 key={active.key}
@@ -1082,7 +1082,7 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
 
           {/* Clean Footer Description Row with Solid Left Key Bar */}
-          <div className="px-4 py-2.5 bg-[#151D17] flex items-center gap-2.5">
+          <div className="px-4 h-[38px] bg-[#151D17] flex items-center gap-2.5 overflow-hidden">
             <span
               className="h-3.5 w-[3px] rounded-full shrink-0 transition-colors duration-150"
               style={{ backgroundColor: active.solid }}
