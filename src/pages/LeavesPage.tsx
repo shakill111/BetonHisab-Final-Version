@@ -20,6 +20,11 @@ import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
 import { FestivalCompensationSheet } from '../components/FestivalCompensationSheet';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from '../components/FilledCheckBadge';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
@@ -2051,53 +2056,65 @@ export const LeavesPage: React.FC = () => {
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.elDivisorLabel')}
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={policyDivisor}
-                  onChange={(e) => setPolicyDivisor(e.target.value)}
-                  className="app-input w-full min-w-0 tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={policyDivisor}
+                    onChange={(e) => setPolicyDivisor(e.target.value)}
+                    className={`app-input w-full min-w-0 pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(policyDivisor) && <FilledCheckBadge />}
+                </div>
               </div>
               <div className="min-w-0 flex flex-col justify-end">
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.elCapLabel')}
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={366}
-                  value={policyCap}
-                  onChange={(e) => setPolicyCap(e.target.value)}
-                  className="app-input w-full min-w-0 tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    max={366}
+                    value={policyCap}
+                    onChange={(e) => setPolicyCap(e.target.value)}
+                    className={`app-input w-full min-w-0 pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(policyCap) && <FilledCheckBadge />}
+                </div>
               </div>
               <div className="min-w-0 flex flex-col justify-end">
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.maternityDaysLabel')}
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={366}
-                  value={policyMaternityDays}
-                  onChange={(e) => setPolicyMaternityDays(e.target.value)}
-                  className="app-input w-full min-w-0 tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    max={366}
+                    value={policyMaternityDays}
+                    onChange={(e) => setPolicyMaternityDays(e.target.value)}
+                    className={`app-input w-full min-w-0 pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(policyMaternityDays) && <FilledCheckBadge />}
+                </div>
               </div>
               <div className="min-w-0 flex flex-col justify-end">
                 <label className="block text-[11px] sm:text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                   {t('leaves.festivalDaysLabel')}
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={60}
-                  value={policyFestivalDays}
-                  onChange={(e) => setPolicyFestivalDays(e.target.value)}
-                  className="app-input w-full min-w-0 tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={0}
+                    max={60}
+                    value={policyFestivalDays}
+                    onChange={(e) => setPolicyFestivalDays(e.target.value)}
+                    className={`app-input w-full min-w-0 pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(policyFestivalDays) && <FilledCheckBadge />}
+                </div>
               </div>
             </div>
 
@@ -2484,28 +2501,34 @@ export const LeavesPage: React.FC = () => {
             <label htmlFor="leave-doc" className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
               {t('leaves.docRefLabel')}
             </label>
-            <input
-              id="leave-doc"
-              type="text"
-              value={supportingDocRef}
-              onChange={(e) => setSupportingDocRef(e.target.value)}
-              placeholder={t('leaves.docRefPlaceholder')}
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                id="leave-doc"
+                type="text"
+                value={supportingDocRef}
+                onChange={(e) => setSupportingDocRef(e.target.value)}
+                placeholder={t('leaves.docRefPlaceholder')}
+                className="app-input pr-9"
+              />
+              {hasFilledValue(supportingDocRef) && <FilledCheckBadge />}
+            </div>
           </div>
 
           <div>
             <label htmlFor="leave-reason" className="block text-xs font-bold text-[var(--text-secondary)] mb-1.5">
               {t('leaves.reason')}
             </label>
-            <textarea
-              id="leave-reason"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t('leaves.reasonPlaceholder')}
-              className="app-input min-h-[84px] py-2.5"
-            />
+            <div className="relative">
+              <textarea
+                id="leave-reason"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t('leaves.reasonPlaceholder')}
+                className="app-input min-h-[84px] py-2.5 pr-9"
+              />
+              {hasFilledValue(reason) && <FilledCheckBadge positionClass="top-3 right-2.5" />}
+            </div>
           </div>
 
           {countInclusiveDays(startDate, endDate) > 0 && (
@@ -2594,23 +2617,29 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameEn')}
               </label>
-              <input
-                type="text"
-                value={holidayNameEn}
-                onChange={(e) => setHolidayNameEn(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={holidayNameEn}
+                  onChange={(e) => setHolidayNameEn(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(holidayNameEn) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameBn')}
               </label>
-              <input
-                type="text"
-                value={holidayNameBn}
-                onChange={(e) => setHolidayNameBn(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={holidayNameBn}
+                  onChange={(e) => setHolidayNameBn(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(holidayNameBn) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -2636,12 +2665,15 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.sourceRefLabel')}
               </label>
-              <input
-                type="text"
-                value={holidaySourceRef}
-                onChange={(e) => setHolidaySourceRef(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={holidaySourceRef}
+                  onChange={(e) => setHolidaySourceRef(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(holidaySourceRef) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="min-w-0 flex flex-col justify-end">
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
@@ -2677,12 +2709,15 @@ export const LeavesPage: React.FC = () => {
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('leaves.noteLabel')}
             </label>
-            <textarea
-              rows={2}
-              value={holidayNote}
-              onChange={(e) => setHolidayNote(e.target.value)}
-              className="app-input min-h-[70px] py-2"
-            />
+            <div className="relative">
+              <textarea
+                rows={2}
+                value={holidayNote}
+                onChange={(e) => setHolidayNote(e.target.value)}
+                className="app-input min-h-[70px] py-2 pr-9"
+              />
+              {hasFilledValue(holidayNote) && <FilledCheckBadge positionClass="top-3 right-2.5" />}
+            </div>
           </div>
 
           {holidayError && (
@@ -2766,13 +2801,16 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.daysLabel')}
               </label>
-              <input
-                type="number"
-                step="0.5"
-                value={adjDays}
-                onChange={(e) => setAdjDays(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.5"
+                  value={adjDays}
+                  onChange={(e) => setAdjDays(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(adjDays) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
@@ -2791,12 +2829,15 @@ export const LeavesPage: React.FC = () => {
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {t('leaves.reason')}
             </label>
-            <input
-              type="text"
-              value={adjReason}
-              onChange={(e) => setAdjReason(e.target.value)}
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={adjReason}
+                onChange={(e) => setAdjReason(e.target.value)}
+                className="app-input pr-9"
+              />
+              {hasFilledValue(adjReason) && <FilledCheckBadge />}
+            </div>
           </div>
 
           {adjError && (
@@ -2837,23 +2878,29 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameEn')}
               </label>
-              <input
-                type="text"
-                value={ruleLabelEn}
-                onChange={(e) => setRuleLabelEn(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={ruleLabelEn}
+                  onChange={(e) => setRuleLabelEn(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(ruleLabelEn) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.holidayNameBn')}
               </label>
-              <input
-                type="text"
-                value={ruleLabelBn}
-                onChange={(e) => setRuleLabelBn(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={ruleLabelBn}
+                  onChange={(e) => setRuleLabelBn(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(ruleLabelBn) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -2878,14 +2925,17 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.entitlementDaysLabel')}
               </label>
-              <input
-                type="number"
-                min={0}
-                max={366}
-                value={ruleEntitlement}
-                onChange={(e) => setRuleEntitlement(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={366}
+                  value={ruleEntitlement}
+                  onChange={(e) => setRuleEntitlement(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(ruleEntitlement) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -2894,37 +2944,46 @@ export const LeavesPage: React.FC = () => {
               <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.accrualRateLabel')}
               </label>
-              <input
-                type="number"
-                min={0}
-                value={ruleAccrualRate}
-                onChange={(e) => setRuleAccrualRate(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  value={ruleAccrualRate}
+                  onChange={(e) => setRuleAccrualRate(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(ruleAccrualRate) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.minMonthsLabel')}
               </label>
-              <input
-                type="number"
-                min={0}
-                value={ruleMinMonths}
-                onChange={(e) => setRuleMinMonths(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  value={ruleMinMonths}
+                  onChange={(e) => setRuleMinMonths(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(ruleMinMonths) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
                 {t('leaves.maxCapShortLabel')}
               </label>
-              <input
-                type="number"
-                min={0}
-                value={ruleMaxAccum}
-                onChange={(e) => setRuleMaxAccum(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  value={ruleMaxAccum}
+                  onChange={(e) => setRuleMaxAccum(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(ruleMaxAccum) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 

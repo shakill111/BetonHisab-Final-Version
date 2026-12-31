@@ -6,6 +6,11 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BrandLogo } from '../components/BrandLogo';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from '../components/FilledCheckBadge';
 import { GenderSelector } from '../components/GenderSelector';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { LanguageToggle } from '../components/LanguageToggle';
@@ -783,22 +788,25 @@ export const OnboardingPage: React.FC = () => {
                   >
                     {t('onboarding.fullName')}
                   </label>
-                  <input
-                    ref={fullNameRef}
-                    id="ob-fullname"
-                    type="text"
-                    enterKeyHint="next"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        workerIdRef.current?.focus();
-                      }
-                    }}
-                    placeholder={t('onboarding.fullNamePlaceholder')}
-                    className="app-input"
-                  />
+                  <div className="relative">
+                    <input
+                      ref={fullNameRef}
+                      id="ob-fullname"
+                      type="text"
+                      enterKeyHint="next"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          workerIdRef.current?.focus();
+                        }
+                      }}
+                      placeholder={t('onboarding.fullNamePlaceholder')}
+                      className="app-input pr-9"
+                    />
+                    {hasFilledValue(fullName) && <FilledCheckBadge />}
+                  </div>
                 </div>
 
                 <div>
@@ -808,22 +816,25 @@ export const OnboardingPage: React.FC = () => {
                   >
                     {t('onboarding.workerId')}
                   </label>
-                  <input
-                    ref={workerIdRef}
-                    id="ob-workerid"
-                    type="text"
-                    enterKeyHint="next"
-                    value={workerId}
-                    onChange={(e) => setWorkerId(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        handleNext();
-                      }
-                    }}
-                    placeholder={t('onboarding.workerIdPlaceholder')}
-                    className="app-input"
-                  />
+                  <div className="relative">
+                    <input
+                      ref={workerIdRef}
+                      id="ob-workerid"
+                      type="text"
+                      enterKeyHint="next"
+                      value={workerId}
+                      onChange={(e) => setWorkerId(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          handleNext();
+                        }
+                      }}
+                      placeholder={t('onboarding.workerIdPlaceholder')}
+                      className="app-input pr-9"
+                    />
+                    {hasFilledValue(workerId) && <FilledCheckBadge />}
+                  </div>
                 </div>
 
                 <div>
@@ -934,14 +945,17 @@ export const OnboardingPage: React.FC = () => {
                       customAddConfirmLabel={t('profile.addBtn')}
                     />
                   ) : (
-                    <input
-                      id="ob-branch"
-                      type="text"
-                      value={branch}
-                      onChange={(e) => setBranch(e.target.value)}
-                      placeholder={t('onboarding.branchPlaceholder')}
-                      className="app-input"
-                    />
+                    <div className="relative">
+                      <input
+                        id="ob-branch"
+                        type="text"
+                        value={branch}
+                        onChange={(e) => setBranch(e.target.value)}
+                        placeholder={t('onboarding.branchPlaceholder')}
+                        className="app-input pr-9"
+                      />
+                      {hasFilledValue(branch) && <FilledCheckBadge />}
+                    </div>
                   )}
                 </div>
 
@@ -1174,8 +1188,9 @@ export const OnboardingPage: React.FC = () => {
                         otRateRef.current?.focus();
                       }
                     }}
-                    className="app-input text-base font-bold tabular-nums"
+                    className={`app-input pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
                   />
+                  {hasFilledValue(baseSalary) && <FilledCheckBadge />}
                 </div>
 
                 {isUnverifiedEmployeeContract && (
@@ -1186,19 +1201,22 @@ export const OnboardingPage: React.FC = () => {
                     >
                       {t('onboarding.contractBasicWageLabel')}
                     </label>
-                    <input
-                      id="ob-contract-basic"
-                      type="number"
-                      min="0"
-                      enterKeyHint="next"
-                      placeholder={t('onboarding.contractBasicWagePlaceholder')}
-                      value={contractBasicWage}
-                      onChange={(e) => {
-                        setSalaryManuallyEdited(true);
-                        setContractBasicWage(e.target.value);
-                      }}
-                      className="app-input text-base font-bold tabular-nums"
-                    />
+                    <div className="relative">
+                      <input
+                        id="ob-contract-basic"
+                        type="number"
+                        min="0"
+                        enterKeyHint="next"
+                        placeholder={t('onboarding.contractBasicWagePlaceholder')}
+                        value={contractBasicWage}
+                        onChange={(e) => {
+                          setSalaryManuallyEdited(true);
+                          setContractBasicWage(e.target.value);
+                        }}
+                        className={`app-input pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                      />
+                      {hasFilledValue(contractBasicWage) && <FilledCheckBadge />}
+                    </div>
                     <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-snug">
                       {t('onboarding.contractBasicWageHint')}
                     </p>
@@ -1212,32 +1230,35 @@ export const OnboardingPage: React.FC = () => {
                   >
                     {t('onboarding.otRateLabel')}
                   </label>
-                  <input
-                    ref={otRateRef}
-                    id="ob-otrate"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    enterKeyHint="next"
-                    placeholder={
-                      isUnverifiedEmployeeContract
-                        ? t('profile.otRequiresContractInfoShort')
-                        : undefined
-                    }
-                    value={otRate}
-                    onChange={(e) => {
-                      setSalaryManuallyEdited(true);
-                      setOtManuallyEdited(true);
-                      setOtRate(e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        attBonusRef.current?.focus();
+                  <div className="relative">
+                    <input
+                      ref={otRateRef}
+                      id="ob-otrate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      enterKeyHint="next"
+                      placeholder={
+                        isUnverifiedEmployeeContract
+                          ? t('profile.otRequiresContractInfoShort')
+                          : undefined
                       }
-                    }}
-                    className="app-input text-base font-bold tabular-nums"
-                  />
+                      value={otRate}
+                      onChange={(e) => {
+                        setSalaryManuallyEdited(true);
+                        setOtManuallyEdited(true);
+                        setOtRate(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          attBonusRef.current?.focus();
+                        }
+                      }}
+                      className={`app-input pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                    />
+                    {hasFilledValue(otRate) && <FilledCheckBadge />}
+                  </div>
                   {isUnverifiedEmployeeContract ? (
                     <p className="mt-1.5 text-xs text-[var(--text-muted)] leading-snug">
                       {t('onboarding.otRequiresContractInfoNotice')}
@@ -1271,25 +1292,28 @@ export const OnboardingPage: React.FC = () => {
                   >
                     {t('onboarding.attendanceBonusLabel')}
                   </label>
-                  <input
-                    ref={attBonusRef}
-                    id="ob-attbonus"
-                    type="number"
-                    min="0"
-                    enterKeyHint={isUnverifiedEmployeeContract ? 'next' : 'done'}
-                    value={attendanceBonus}
-                    onChange={(e) => {
-                      setSalaryManuallyEdited(true);
-                      setAttendanceBonus(e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault();
-                        handleNext();
-                      }
-                    }}
-                    className="app-input text-base font-bold tabular-nums"
-                  />
+                  <div className="relative">
+                    <input
+                      ref={attBonusRef}
+                      id="ob-attbonus"
+                      type="number"
+                      min="0"
+                      enterKeyHint={isUnverifiedEmployeeContract ? 'next' : 'done'}
+                      value={attendanceBonus}
+                      onChange={(e) => {
+                        setSalaryManuallyEdited(true);
+                        setAttendanceBonus(e.target.value);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          handleNext();
+                        }
+                      }}
+                      className={`app-input pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                    />
+                    {hasFilledValue(attendanceBonus) && <FilledCheckBadge />}
+                  </div>
                 </div>
 
                 {isUnverifiedEmployeeContract && (
@@ -1300,19 +1324,22 @@ export const OnboardingPage: React.FC = () => {
                     >
                       {t('onboarding.contractFestivalBonusLabel')}
                     </label>
-                    <input
-                      id="ob-festival-bonus"
-                      type="number"
-                      min="0"
-                      enterKeyHint="done"
-                      placeholder={t('onboarding.contractFestivalBonusPlaceholder')}
-                      value={festivalBonus}
-                      onChange={(e) => {
-                        setSalaryManuallyEdited(true);
-                        setFestivalBonus(e.target.value);
-                      }}
-                      className="app-input text-base font-bold tabular-nums"
-                    />
+                    <div className="relative">
+                      <input
+                        id="ob-festival-bonus"
+                        type="number"
+                        min="0"
+                        enterKeyHint="done"
+                        placeholder={t('onboarding.contractFestivalBonusPlaceholder')}
+                        value={festivalBonus}
+                        onChange={(e) => {
+                          setSalaryManuallyEdited(true);
+                          setFestivalBonus(e.target.value);
+                        }}
+                        className={`app-input pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                      />
+                      {hasFilledValue(festivalBonus) && <FilledCheckBadge />}
+                    </div>
                     <p className="mt-1 text-[11px] text-[var(--text-muted)] leading-snug">
                       {t('onboarding.contractFestivalBonusHint')}
                     </p>

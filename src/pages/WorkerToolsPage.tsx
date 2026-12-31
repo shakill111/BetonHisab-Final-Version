@@ -24,6 +24,11 @@ import {
   X,
 } from 'lucide-react';
 import { BottomSheet } from '../components/BottomSheet';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from '../components/FilledCheckBadge';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
 import {
@@ -1105,15 +1110,18 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               <label className="text-xs font-bold text-[var(--text-secondary)]">
                 {isBn ? 'টাকার পরিমাণ (৳)' : 'Amount (BDT)'}
               </label>
-              <input
-                type="number"
-                min={1}
-                required
-                value={loanAmount}
-                onChange={(e) => setLoanAmount(e.target.value)}
-                placeholder="2000"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={loanAmount}
+                  onChange={(e) => setLoanAmount(e.target.value)}
+                  placeholder="2000"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(loanAmount) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-[var(--text-secondary)]">
@@ -1132,38 +1140,47 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               <label className="text-xs font-bold text-[var(--text-secondary)]">
                 {isBn ? 'মাসিক কিস্তির হার (ঐচ্ছিক)' : 'Monthly Installment (Optional)'}
               </label>
-              <input
-                type="number"
-                min={0}
-                value={loanInstallment}
-                onChange={(e) => setLoanInstallment(e.target.value)}
-                placeholder="500"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  value={loanInstallment}
+                  onChange={(e) => setLoanInstallment(e.target.value)}
+                  placeholder="500"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(loanInstallment) && <FilledCheckBadge />}
+              </div>
             </div>
           )}
           <div className="space-y-1">
             <label className="text-xs font-bold text-[var(--text-secondary)]">
               {isBn ? 'শিরোনাম / বিবরণ' : 'Title'}
             </label>
-            <input
-              type="text"
-              value={loanTitle}
-              onChange={(e) => setLoanTitle(e.target.value)}
-              placeholder={isBn ? 'যেমন: ঈদ অগ্রিম' : 'e.g. Eid Salary Advance'}
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={loanTitle}
+                onChange={(e) => setLoanTitle(e.target.value)}
+                placeholder={isBn ? 'যেমন: ঈদ অগ্রিম' : 'e.g. Eid Salary Advance'}
+                className="app-input pr-9"
+              />
+              {hasFilledValue(loanTitle) && <FilledCheckBadge />}
+            </div>
           </div>
           <div className="space-y-1">
             <label className="text-xs font-bold text-[var(--text-secondary)]">
               {isBn ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
             </label>
-            <textarea
-              rows={2}
-              value={loanNote}
-              onChange={(e) => setLoanNote(e.target.value)}
-              className="app-input py-2.5"
-            />
+            <div className="relative">
+              <textarea
+                rows={2}
+                value={loanNote}
+                onChange={(e) => setLoanNote(e.target.value)}
+                className="app-input py-2.5 pr-9"
+              />
+              {hasFilledValue(loanNote) && <FilledCheckBadge positionClass="top-3 right-2.5" />}
+            </div>
           </div>
           <button type="submit" className="btn-md w-full liquid-neon-btn py-3">
             {isBn ? 'সংরক্ষণ করুন' : 'Save Entry'}
@@ -1211,29 +1228,35 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               <label className="text-xs font-bold text-[var(--text-secondary)]">
                 {isBn ? 'অ্যাপের হিসাব (৳)' : 'Expected (BDT)'}
               </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={dispExpected}
-                onChange={(e) => setDispExpected(e.target.value)}
-                placeholder="14500"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={dispExpected}
+                  onChange={(e) => setDispExpected(e.target.value)}
+                  placeholder="14500"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(dispExpected) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-[var(--text-secondary)]">
                 {isBn ? 'কারখানা দিয়েছে (৳)' : 'Factory Paid (BDT)'}
               </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={dispPaid}
-                onChange={(e) => setDispPaid(e.target.value)}
-                placeholder="13800"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={dispPaid}
+                  onChange={(e) => setDispPaid(e.target.value)}
+                  placeholder="13800"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(dispPaid) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -1277,17 +1300,20 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
             <label className="text-xs font-bold text-[var(--text-secondary)]">
               {isBn ? 'বিস্তারিত নোট' : 'Details / Note'}
             </label>
-            <textarea
-              rows={3}
-              value={dispNote}
-              onChange={(e) => setDispNote(e.target.value)}
-              placeholder={
-                isBn
-                  ? 'যেমন: ৫ ঘণ্টার ওটি এবং ১ দিনের টিফিন বিল কম দেওয়া হয়েছে...'
-                  : 'e.g. 5 hours of OT and 1 snack allowance missing...'
-              }
-              className="app-input py-2.5"
-            />
+            <div className="relative">
+              <textarea
+                rows={3}
+                value={dispNote}
+                onChange={(e) => setDispNote(e.target.value)}
+                placeholder={
+                  isBn
+                    ? 'যেমন: ৫ ঘণ্টার ওটি এবং ১ দিনের টিফিন বিল কম দেওয়া হয়েছে...'
+                    : 'e.g. 5 hours of OT and 1 snack allowance missing...'
+                }
+                className="app-input py-2.5 pr-9"
+              />
+              {hasFilledValue(dispNote) && <FilledCheckBadge positionClass="top-3 right-2.5" />}
+            </div>
           </div>
 
           <button type="submit" className="btn-md w-full liquid-neon-btn py-3">
@@ -1350,24 +1376,30 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
             <label className="text-xs font-bold text-[var(--text-secondary)]">
               {isBn ? 'শিরোনাম' : 'Title'}
             </label>
-            <input
-              type="text"
-              value={docTitle}
-              onChange={(e) => setDocTitle(e.target.value)}
-              placeholder={isBn ? 'যেমন: ডিসেম্বর পে-স্লিপ' : 'e.g. December PaySlip'}
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder={isBn ? 'যেমন: ডিসেম্বর পে-স্লিপ' : 'e.g. December PaySlip'}
+                className="app-input pr-9"
+              />
+              {hasFilledValue(docTitle) && <FilledCheckBadge />}
+            </div>
           </div>
           <div className="space-y-1">
             <label className="text-xs font-bold text-[var(--text-secondary)]">
               {isBn ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
             </label>
-            <textarea
-              rows={2}
-              value={docNote}
-              onChange={(e) => setDocNote(e.target.value)}
-              className="app-input py-2.5"
-            />
+            <div className="relative">
+              <textarea
+                rows={2}
+                value={docNote}
+                onChange={(e) => setDocNote(e.target.value)}
+                className="app-input py-2.5 pr-9"
+              />
+              {hasFilledValue(docNote) && <FilledCheckBadge positionClass="top-3 right-2.5" />}
+            </div>
           </div>
           <button
             type="submit"

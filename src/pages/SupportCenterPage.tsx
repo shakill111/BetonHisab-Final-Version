@@ -42,6 +42,10 @@ import {
 import toast from 'react-hot-toast';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+} from '../components/FilledCheckBadge';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import {
   SupportKpiOverview,
@@ -1326,18 +1330,21 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   {subject.length}/{SUPPORT_SUBJECT_MAX}
                 </span>
               </div>
-              <input
-                id="support-subject"
-                type="text"
-                maxLength={SUPPORT_SUBJECT_MAX}
-                value={subject}
-                onChange={(e) => {
-                  setSubject(e.target.value);
-                  if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
-                }}
-                placeholder={subjectPlaceholder}
-                className={`app-input ${formErrors.subject ? '!border-[#FF4545]' : ''}`}
-              />
+              <div className="relative">
+                <input
+                  id="support-subject"
+                  type="text"
+                  maxLength={SUPPORT_SUBJECT_MAX}
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
+                  }}
+                  placeholder={subjectPlaceholder}
+                  className={`app-input pr-9 ${formErrors.subject ? '!border-[#FF4545]' : ''}`}
+                />
+                {hasFilledValue(subject) && !formErrors.subject && <FilledCheckBadge />}
+              </div>
               {formErrors.subject && (
                 <p className="text-[11px] font-bold text-[#FF4545] flex items-center gap-1">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -1358,20 +1365,25 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   {message.length}/{SUPPORT_MESSAGE_MAX}
                 </span>
               </div>
-              <textarea
-                id="support-message"
-                rows={5}
-                maxLength={SUPPORT_MESSAGE_MAX}
-                value={message}
-                onChange={(e) => {
-                  setMessage(e.target.value);
-                  if (formErrors.message) setFormErrors((p) => ({ ...p, message: undefined }));
-                }}
-                placeholder={messagePlaceholder}
-                className={`app-input min-h-[124px] py-3 resize-y ${
-                  formErrors.message ? '!border-[#FF4545]' : ''
-                }`}
-              />
+              <div className="relative">
+                <textarea
+                  id="support-message"
+                  rows={5}
+                  maxLength={SUPPORT_MESSAGE_MAX}
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (formErrors.message) setFormErrors((p) => ({ ...p, message: undefined }));
+                  }}
+                  placeholder={messagePlaceholder}
+                  className={`app-input min-h-[124px] py-3 pr-9 resize-y ${
+                    formErrors.message ? '!border-[#FF4545]' : ''
+                  }`}
+                />
+                {hasFilledValue(message) && !formErrors.message && (
+                  <FilledCheckBadge positionClass="top-3 right-2.5" />
+                )}
+              </div>
               {formErrors.message && (
                 <p className="text-[11px] font-bold text-[#FF4545] flex items-center gap-1">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />

@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import { BottomSheet } from '../components/BottomSheet';
 import { DigitalIdCard } from '../components/DigitalIdCard';
+import { FilledCheckBadge } from '../components/FilledCheckBadge';
 import { FemaleIcon, GenderSelector, MaleIcon } from '../components/GenderSelector';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
@@ -129,17 +130,6 @@ import {
 const OptionalBadge: React.FC<{ label: string }> = ({ label }) => (
   <span className="inline-flex items-center rounded-badge-sm border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-1 py-[1px] text-[9px] font-semibold text-[var(--text-muted)] leading-none shrink-0">
     {label}
-  </span>
-);
-
-const FilledCheckBadge: React.FC<{ positionClass?: string }> = ({
-  positionClass = 'top-1/2 -translate-y-1/2 right-2.5',
-}) => (
-  <span
-    className={`pointer-events-none absolute ${positionClass} flex h-4 w-4 items-center justify-center rounded-full bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]`}
-    aria-hidden="true"
-  >
-    <Check className="h-2.5 w-2.5 stroke-[3]" />
   </span>
 );
 
@@ -2790,14 +2780,17 @@ export const ProfilePage: React.FC = () => {
                   customAddConfirmLabel={t('profile.addBtn')}
                 />
               ) : (
-                <input
-                  id="edit-branch"
-                  type="text"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  placeholder={t('onboarding.branchPlaceholder')}
-                  className="app-input"
-                />
+                <div className="relative">
+                  <input
+                    id="edit-branch"
+                    type="text"
+                    value={branch}
+                    onChange={(e) => setBranch(e.target.value)}
+                    placeholder={t('onboarding.branchPlaceholder')}
+                    className="app-input pr-9"
+                  />
+                  {branch.trim().length > 0 && <FilledCheckBadge />}
+                </div>
               )}
             </div>
           </div>

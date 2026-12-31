@@ -28,6 +28,11 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from './ActionLoadingContent';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from './FilledCheckBadge';
 import { InfoHintButton } from './InfoHintButton';
 import { useApp } from '../context/AppContext';
 import { useOverlayHistory, useOverlayLayer } from '../context/OverlayHistoryContext';
@@ -1667,14 +1672,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                           >
                             {t('fridayDuty.holidayReasonLabel')}
                           </label>
-                          <input
-                            id="holiday-reason-input"
-                            type="text"
-                            value={holidayReason}
-                            onChange={(e) => setHolidayReason(e.target.value)}
-                            placeholder={t('fridayDuty.holidayReasonPlaceholder')}
-                            className="app-input"
-                          />
+                          <div className="relative">
+                            <input
+                              id="holiday-reason-input"
+                              type="text"
+                              value={holidayReason}
+                              onChange={(e) => setHolidayReason(e.target.value)}
+                              placeholder={t('fridayDuty.holidayReasonPlaceholder')}
+                              className="app-input pr-9"
+                            />
+                            {hasFilledValue(holidayReason) && <FilledCheckBadge />}
+                          </div>
                         </div>
 
                         <p className="text-[11px] font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
@@ -1722,14 +1730,19 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         >
                           {t('dailyLog.absentReasonLabel')}
                         </label>
-                        <textarea
-                          id="absent-reason"
-                          rows={3}
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          placeholder={t('dailyLog.absentReasonPlaceholder')}
-                          className="app-input min-h-[96px] py-3"
-                        />
+                        <div className="relative">
+                          <textarea
+                            id="absent-reason"
+                            rows={3}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            placeholder={t('dailyLog.absentReasonPlaceholder')}
+                            className="app-input min-h-[96px] py-3 pr-9"
+                          />
+                          {hasFilledValue(note) && (
+                            <FilledCheckBadge positionClass="top-3 right-2.5" />
+                          )}
+                        </div>
                       </div>
                     ) : (
                       /* Overtime Section (Always expanded for Overtime Duty; toggleable for Attendance/General Duty) */
@@ -1895,8 +1908,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       aria-label={t('attendance.otHours')}
                                       value={hoursInput}
                                       onChange={(e) => handleHoursChange(e.target.value)}
-                                      className="app-input pl-10 pr-4 text-base font-bold tabular-nums"
+                                      className={`app-input pl-10 pr-9 text-base font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
                                     />
+                                    {hasFilledValue(hoursInput) && <FilledCheckBadge />}
                                   </div>
                                 </div>
                               ) : inputMethod === 'endTime' && !isOvertimeOnlyMode ? (
@@ -1987,22 +2001,25 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       >
                                         {t('fridayDuty.breakMinutesLabel')}
                                       </label>
-                                      <input
-                                        id="ot-range-break"
-                                        type="number"
-                                        min="0"
-                                        max="360"
-                                        step="15"
-                                        value={breakMinutesInput}
-                                        onChange={(e) =>
-                                          handleTimeRangeChange(
-                                            startTimeInput,
-                                            rangeEndTimeInput,
-                                            e.target.value
-                                          )
-                                        }
-                                        className="app-input px-2.5 font-bold tabular-nums"
-                                      />
+                                      <div className="relative">
+                                        <input
+                                          id="ot-range-break"
+                                          type="number"
+                                          min="0"
+                                          max="360"
+                                          step="15"
+                                          value={breakMinutesInput}
+                                          onChange={(e) =>
+                                            handleTimeRangeChange(
+                                              startTimeInput,
+                                              rangeEndTimeInput,
+                                              e.target.value
+                                            )
+                                          }
+                                          className={`app-input px-2.5 pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                                        />
+                                        {hasFilledValue(breakMinutesInput) && <FilledCheckBadge />}
+                                      </div>
                                     </div>
                                   </div>
 
@@ -2234,14 +2251,17 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               {t('dailyLog.shiftNoteLabel')}
                             </label>
-                            <input
-                              id="daily-log-shift-note"
-                              type="text"
-                              value={note}
-                              onChange={(e) => setNote(e.target.value)}
-                              placeholder={t('dailyLog.shiftNotePlaceholder')}
-                              className="app-input"
-                            />
+                            <div className="relative">
+                              <input
+                                id="daily-log-shift-note"
+                                type="text"
+                                value={note}
+                                onChange={(e) => setNote(e.target.value)}
+                                placeholder={t('dailyLog.shiftNotePlaceholder')}
+                                className="app-input pr-9"
+                              />
+                              {hasFilledValue(note) && <FilledCheckBadge />}
+                            </div>
                           </div>
                         )}
                       </div>

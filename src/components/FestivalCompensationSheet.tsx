@@ -16,6 +16,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { ActionLoadingContent } from './ActionLoadingContent';
 import { BottomSheet } from './BottomSheet';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from './FilledCheckBadge';
 import { InfoHintButton } from './InfoHintButton';
 import { SmartDateInput } from './SmartDateInput';
 import { useApp } from '../context/AppContext';
@@ -607,35 +612,41 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               <label htmlFor="fci-full-wages" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.fullTimeWagesLabel')}
               </label>
-              <input
-                id="fci-full-wages"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
-                value={fullTimeWages}
-                onChange={(e) => setFullTimeWages(e.target.value)}
-                className="app-input w-full font-bold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="fci-full-wages"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                  value={fullTimeWages}
+                  onChange={(e) => setFullTimeWages(e.target.value)}
+                  className={`app-input w-full pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(fullTimeWages) && <FilledCheckBadge />}
+              </div>
             </div>
 
             <div className="flex flex-col justify-end gap-1">
               <label htmlFor="fci-days" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.actualWorkedDaysLabel')}
               </label>
-              <input
-                id="fci-days"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0.5"
-                max="31"
-                placeholder={t('festivalComp.actualWorkedDaysPlaceholder')}
-                value={actualWorkedDays}
-                onChange={(e) => setActualWorkedDays(e.target.value)}
-                className="app-input w-full font-bold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="fci-days"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0.5"
+                  max="31"
+                  placeholder={t('festivalComp.actualWorkedDaysPlaceholder')}
+                  value={actualWorkedDays}
+                  onChange={(e) => setActualWorkedDays(e.target.value)}
+                  className={`app-input w-full pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(actualWorkedDays) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -677,17 +688,20 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 <label htmlFor="fci-da" className="text-[10px] font-bold text-[var(--text-muted)]">
                   {t('festivalComp.daAmountHint')}
                 </label>
-                <input
-                  id="fci-da"
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  min="0"
-                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
-                  value={dearnessAllowance}
-                  onChange={(e) => setDearnessAllowance(e.target.value)}
-                  className="app-input w-full text-sm font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="fci-da"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min="0"
+                    placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                    value={dearnessAllowance}
+                    onChange={(e) => setDearnessAllowance(e.target.value)}
+                    className={`app-input w-full pr-9 text-sm font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(dearnessAllowance) && <FilledCheckBadge />}
+                </div>
               </div>
             )}
             {daStatus === 'confirmed_zero' && (
@@ -735,17 +749,20 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 <label htmlFor="fci-adhoc" className="text-[10px] font-bold text-[var(--text-muted)]">
                   {t('festivalComp.adhocAmountHint')}
                 </label>
-                <input
-                  id="fci-adhoc"
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  min="0"
-                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
-                  value={adhocWage}
-                  onChange={(e) => setAdhocWage(e.target.value)}
-                  className="app-input w-full text-sm font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="fci-adhoc"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min="0"
+                    placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                    value={adhocWage}
+                    onChange={(e) => setAdhocWage(e.target.value)}
+                    className={`app-input w-full pr-9 text-sm font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(adhocWage) && <FilledCheckBadge />}
+                </div>
               </div>
             )}
             {adhocStatus === 'confirmed_zero' && (
@@ -802,17 +819,20 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 <label htmlFor="fci-grain-amount" className="text-[11px] font-bold text-[var(--text-secondary)]">
                   {t('festivalComp.foodGrainAmountLabel')}
                 </label>
-                <input
-                  id="fci-grain-amount"
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  min="0"
-                  placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
-                  value={foodGrainAmount}
-                  onChange={(e) => setFoodGrainAmount(e.target.value)}
-                  className="app-input w-full text-sm font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="fci-grain-amount"
+                    type="number"
+                    inputMode="decimal"
+                    step="any"
+                    min="0"
+                    placeholder={t('festivalComp.enterFromPayrollPlaceholder')}
+                    value={foodGrainAmount}
+                    onChange={(e) => setFoodGrainAmount(e.target.value)}
+                    className={`app-input w-full pr-9 text-sm font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(foodGrainAmount) && <FilledCheckBadge />}
+                </div>
               </div>
             )}
           </div>
@@ -839,15 +859,18 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             <label htmlFor="fci-source-note" className="text-[11px] font-bold text-[var(--text-secondary)]">
               {t('festivalComp.sourceNoteLabel')}
             </label>
-            <input
-              id="fci-source-note"
-              type="text"
-              maxLength={240}
-              placeholder={t('festivalComp.sourceNotePlaceholder')}
-              value={sourceNote}
-              onChange={(e) => setSourceNote(e.target.value)}
-              className="app-input w-full font-medium"
-            />
+            <div className="relative">
+              <input
+                id="fci-source-note"
+                type="text"
+                maxLength={240}
+                placeholder={t('festivalComp.sourceNotePlaceholder')}
+                value={sourceNote}
+                onChange={(e) => setSourceNote(e.target.value)}
+                className="app-input w-full pr-9 font-medium"
+              />
+              {hasFilledValue(sourceNote) && <FilledCheckBadge />}
+            </div>
           </div>
         </div>
 
@@ -867,32 +890,38 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               <label htmlFor="fci-manual-amount" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.manualAmountLabel')}
               </label>
-              <input
-                id="fci-manual-amount"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                placeholder={t('festivalComp.enterOptionalAmountPlaceholder')}
-                value={manualAmount}
-                onChange={(e) => setManualAmount(e.target.value)}
-                className="app-input w-full font-bold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="fci-manual-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder={t('festivalComp.enterOptionalAmountPlaceholder')}
+                  value={manualAmount}
+                  onChange={(e) => setManualAmount(e.target.value)}
+                  className={`app-input w-full pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(manualAmount) && <FilledCheckBadge />}
+              </div>
             </div>
 
             <div className="flex flex-col justify-end gap-1">
               <label htmlFor="fci-manual-note" className="text-[11px] font-bold text-[var(--text-secondary)] leading-snug">
                 {t('festivalComp.manualNoteLabel')}
               </label>
-              <input
-                id="fci-manual-note"
-                type="text"
-                maxLength={240}
-                placeholder={t('festivalComp.manualNotePlaceholder')}
-                value={manualNote}
-                onChange={(e) => setManualNote(e.target.value)}
-                className="app-input w-full font-medium"
-              />
+              <div className="relative">
+                <input
+                  id="fci-manual-note"
+                  type="text"
+                  maxLength={240}
+                  placeholder={t('festivalComp.manualNotePlaceholder')}
+                  value={manualNote}
+                  onChange={(e) => setManualNote(e.target.value)}
+                  className="app-input w-full pr-9 font-medium"
+                />
+                {hasFilledValue(manualNote) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
         </div>

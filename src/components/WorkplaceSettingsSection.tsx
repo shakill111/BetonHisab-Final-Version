@@ -11,6 +11,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from './FilledCheckBadge';
 import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 import { useApp } from '../context/AppContext';
 import type { ConfigProvenance, WorkplaceSettingsVersion } from '../types/rmg';
@@ -753,30 +758,36 @@ export const WorkplaceSettingsSection: React.FC = () => {
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'দৈনিক ঘণ্টা' : 'Daily Hours'}
               </label>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                max="24"
-                value={normalHours}
-                onChange={(e) => setNormalHours(e.target.value)}
-                placeholder="8"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="24"
+                  value={normalHours}
+                  onChange={(e) => setNormalHours(e.target.value)}
+                  placeholder="8"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(normalHours) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'বিরতি (মিনিট)' : 'Break (min)'}
               </label>
-              <input
-                type="number"
-                min="0"
-                max="240"
-                value={breakMinutes}
-                onChange={(e) => setBreakMinutes(e.target.value)}
-                placeholder="60"
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min="0"
+                  max="240"
+                  value={breakMinutes}
+                  onChange={(e) => setBreakMinutes(e.target.value)}
+                  placeholder="60"
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(breakMinutes) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="min-w-0 flex flex-col justify-end">
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
@@ -816,25 +827,31 @@ export const WorkplaceSettingsSection: React.FC = () => {
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাস্তা বিল (৳)' : 'Snack Bill (৳)'}
               </label>
-              <input
-                type="number"
-                min="0"
-                value={snackAmount}
-                onChange={(e) => setSnackAmount(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min="0"
+                  value={snackAmount}
+                  onChange={(e) => setSnackAmount(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(snackAmount) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাইট বিল (৳)' : 'Night Bill (৳)'}
               </label>
-              <input
-                type="number"
-                min="0"
-                value={nightAmount}
-                onChange={(e) => setNightAmount(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min="0"
+                  value={nightAmount}
+                  onChange={(e) => setNightAmount(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(nightAmount) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -843,25 +860,31 @@ export const WorkplaceSettingsSection: React.FC = () => {
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাস্তা বিলের শর্ত' : 'Snack Trigger'}
               </label>
-              <input
-                type="text"
-                value={snackCondition}
-                onChange={(e) => setSnackCondition(e.target.value)}
-                placeholder={bn ? 'যেমন: রাত ৮টার পর' : 'e.g. after 8 PM'}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={snackCondition}
+                  onChange={(e) => setSnackCondition(e.target.value)}
+                  placeholder={bn ? 'যেমন: রাত ৮টার পর' : 'e.g. after 8 PM'}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(snackCondition) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'নাইট বিলের শর্ত' : 'Night Trigger'}
               </label>
-              <input
-                type="text"
-                value={nightCondition}
-                onChange={(e) => setNightCondition(e.target.value)}
-                placeholder={bn ? 'যেমন: রাত ১০টার পর' : 'e.g. after 10 PM'}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={nightCondition}
+                  onChange={(e) => setNightCondition(e.target.value)}
+                  placeholder={bn ? 'যেমন: রাত ১০টার পর' : 'e.g. after 10 PM'}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(nightCondition) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -870,24 +893,30 @@ export const WorkplaceSettingsSection: React.FC = () => {
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'অন্তর্বর্তীকালীন ভাতা (৳)' : 'Ad-hoc Allowance (৳)'}
               </label>
-              <input
-                type="number"
-                min="0"
-                value={adhocAllowance}
-                onChange={(e) => setAdhocAllowance(e.target.value)}
-                className="app-input tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min="0"
+                  value={adhocAllowance}
+                  onChange={(e) => setAdhocAllowance(e.target.value)}
+                  className={`app-input pr-9 tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(adhocAllowance) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1 leading-snug">
                 {bn ? 'ভাতার বিবরণ' : 'Allowance Label'}
               </label>
-              <input
-                type="text"
-                value={adhocLabel}
-                onChange={(e) => setAdhocLabel(e.target.value)}
-                className="app-input"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={adhocLabel}
+                  onChange={(e) => setAdhocLabel(e.target.value)}
+                  className="app-input pr-9"
+                />
+                {hasFilledValue(adhocLabel) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -895,12 +924,15 @@ export const WorkplaceSettingsSection: React.FC = () => {
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
               {bn ? 'উৎস / নোট (ঐচ্ছিক)' : 'Source / Note (optional)'}
             </label>
-            <input
-              type="text"
-              value={sourceNote}
-              onChange={(e) => setSourceNote(e.target.value)}
-              className="app-input"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={sourceNote}
+                onChange={(e) => setSourceNote(e.target.value)}
+                className="app-input pr-9"
+              />
+              {hasFilledValue(sourceNote) && <FilledCheckBadge />}
+            </div>
           </div>
 
           <p className="text-[11px] font-medium text-[var(--text-muted)]">

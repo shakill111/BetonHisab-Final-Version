@@ -28,6 +28,11 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../components/BrandLogo';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from '../components/FilledCheckBadge';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect } from '../components/ModernSelect';
 import { SettlementResultCard } from '../components/SettlementResultCard';
@@ -1751,14 +1756,17 @@ export const FinalSettlementPage: React.FC = () => {
                       >
                         {t('settlement.deathRetirementBenefitAmountLabel')}
                       </label>
-                      <input
-                        id="settlement-death-retirement-benefit"
-                        type="number"
-                        min="0"
-                        value={deathRetirementBenefitInput}
-                        onChange={(e) => setDeathRetirementBenefitInput(e.target.value)}
-                        className="app-input font-bold tabular-nums"
-                      />
+                      <div className="relative">
+                        <input
+                          id="settlement-death-retirement-benefit"
+                          type="number"
+                          min="0"
+                          value={deathRetirementBenefitInput}
+                          onChange={(e) => setDeathRetirementBenefitInput(e.target.value)}
+                          className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                        />
+                        {hasFilledValue(deathRetirementBenefitInput) && <FilledCheckBadge />}
+                      </div>
                     </div>
                   )}
                   {result.hasPendingDeathRetirementBenefit && (
@@ -1839,15 +1847,18 @@ export const FinalSettlementPage: React.FC = () => {
                           max: formatNumberLocalized(requiredNoticeDays, language),
                         })}
                       </label>
-                      <input
-                        id="settlement-notice-served-days"
-                        type="number"
-                        min="0"
-                        max={requiredNoticeDays}
-                        value={noticeServedDaysInput}
-                        onChange={(e) => setNoticeServedDaysInput(e.target.value)}
-                        className="app-input font-bold tabular-nums"
-                      />
+                      <div className="relative">
+                        <input
+                          id="settlement-notice-served-days"
+                          type="number"
+                          min="0"
+                          max={requiredNoticeDays}
+                          value={noticeServedDaysInput}
+                          onChange={(e) => setNoticeServedDaysInput(e.target.value)}
+                          className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                        />
+                        {hasFilledValue(noticeServedDaysInput) && <FilledCheckBadge />}
+                      </div>
                     </div>
                     <p className="text-[11px] font-bold text-[#C85A00] dark:text-[#FFB36B] leading-snug pb-2 tabular-nums">
                       {t('settlement.noticeShortfallPreview', {
@@ -1940,17 +1951,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('calculator.basicWageLabel')}
                 </label>
-                <input
-                  id="settlement-basic"
-                  type="number"
-                  min="0"
-                  value={basicWageInput}
-                  onChange={(e) => {
-                    hasManualWageEditRef.current = true;
-                    setBasicWageInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-basic"
+                    type="number"
+                    min="0"
+                    value={basicWageInput}
+                    onChange={(e) => {
+                      hasManualWageEditRef.current = true;
+                      setBasicWageInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(basicWageInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1960,17 +1974,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('calculator.grossSalaryLabel')}
                 </label>
-                <input
-                  id="settlement-gross"
-                  type="number"
-                  min="0"
-                  value={grossSalaryInput}
-                  onChange={(e) => {
-                    hasManualWageEditRef.current = true;
-                    setGrossSalaryInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-gross"
+                    type="number"
+                    min="0"
+                    value={grossSalaryInput}
+                    onChange={(e) => {
+                      hasManualWageEditRef.current = true;
+                      setGrossSalaryInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(grossSalaryInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end gap-1.5">
@@ -1980,17 +1997,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.dearnessAllowanceLabel')}
                 </label>
-                <input
-                  id="settlement-dearness"
-                  type="number"
-                  min="0"
-                  value={dearnessAllowanceInput}
-                  onChange={(e) => {
-                    hasManualWageEditRef.current = true;
-                    setDearnessAllowanceInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-dearness"
+                    type="number"
+                    min="0"
+                    value={dearnessAllowanceInput}
+                    onChange={(e) => {
+                      hasManualWageEditRef.current = true;
+                      setDearnessAllowanceInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(dearnessAllowanceInput) && <FilledCheckBadge />}
+                </div>
                 <ModernSelect
                   id="settlement-dearness-status"
                   ariaLabel={`${t('settlement.dearnessAllowanceLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
@@ -2013,17 +2033,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.adhocInterimWageLabel')}
                 </label>
-                <input
-                  id="settlement-adhoc"
-                  type="number"
-                  min="0"
-                  value={adhocInterimWageInput}
-                  onChange={(e) => {
-                    hasManualWageEditRef.current = true;
-                    setAdhocInterimWageInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-adhoc"
+                    type="number"
+                    min="0"
+                    value={adhocInterimWageInput}
+                    onChange={(e) => {
+                      hasManualWageEditRef.current = true;
+                      setAdhocInterimWageInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(adhocInterimWageInput) && <FilledCheckBadge />}
+                </div>
                 <ModernSelect
                   id="settlement-adhoc-status"
                   ariaLabel={`${t('settlement.adhocInterimWageLabel')} — ${t('settlement.wageComponentStatusLabel')}`}
@@ -2059,14 +2082,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.contractualServiceBenefitLabel')}
                 </label>
-                <input
-                  id="settlement-contractual-benefit"
-                  type="number"
-                  min="0"
-                  value={contractualBenefitInput}
-                  onChange={(e) => setContractualBenefitInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-contractual-benefit"
+                    type="number"
+                    min="0"
+                    value={contractualBenefitInput}
+                    onChange={(e) => setContractualBenefitInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(contractualBenefitInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="col-span-2 rounded-control glossy-subcard px-3 py-2 flex flex-col justify-center">
@@ -2185,14 +2211,17 @@ export const FinalSettlementPage: React.FC = () => {
                         >
                           {t('settlement.sec119Inputs.fullTimeWagesLabel')}
                         </label>
-                        <input
-                          id="settlement-sec119-wages"
-                          type="number"
-                          min="0"
-                          value={sec119FullTimeWagesInput}
-                          onChange={(e) => setSec119FullTimeWagesInput(e.target.value)}
-                          className="app-input font-bold tabular-nums"
-                        />
+                        <div className="relative">
+                          <input
+                            id="settlement-sec119-wages"
+                            type="number"
+                            min="0"
+                            value={sec119FullTimeWagesInput}
+                            onChange={(e) => setSec119FullTimeWagesInput(e.target.value)}
+                            className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                          />
+                          {hasFilledValue(sec119FullTimeWagesInput) && <FilledCheckBadge />}
+                        </div>
                       </div>
                       <div className="flex flex-col justify-end">
                         <label
@@ -2201,15 +2230,18 @@ export const FinalSettlementPage: React.FC = () => {
                         >
                           {t('settlement.sec119Inputs.workedDaysLabel')}
                         </label>
-                        <input
-                          id="settlement-sec119-days"
-                          type="number"
-                          min="0"
-                          max="31"
-                          value={sec119WorkedDaysInput}
-                          onChange={(e) => setSec119WorkedDaysInput(e.target.value)}
-                          className="app-input font-bold tabular-nums"
-                        />
+                        <div className="relative">
+                          <input
+                            id="settlement-sec119-days"
+                            type="number"
+                            min="0"
+                            max="31"
+                            value={sec119WorkedDaysInput}
+                            onChange={(e) => setSec119WorkedDaysInput(e.target.value)}
+                            className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                          />
+                          {hasFilledValue(sec119WorkedDaysInput) && <FilledCheckBadge />}
+                        </div>
                       </div>
                       <div className="flex flex-col justify-end">
                         <label
@@ -2288,14 +2320,17 @@ export const FinalSettlementPage: React.FC = () => {
                           >
                             {t('settlement.sec119Inputs.foodGrainAmountLabel')}
                           </label>
-                          <input
-                            id="settlement-sec119-food-amt"
-                            type="number"
-                            min="0"
-                            value={sec119FoodGrainAmountInput}
-                            onChange={(e) => setSec119FoodGrainAmountInput(e.target.value)}
-                            className="app-input font-bold tabular-nums"
-                          />
+                          <div className="relative">
+                            <input
+                              id="settlement-sec119-food-amt"
+                              type="number"
+                              min="0"
+                              value={sec119FoodGrainAmountInput}
+                              onChange={(e) => setSec119FoodGrainAmountInput(e.target.value)}
+                              className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                            />
+                            {hasFilledValue(sec119FoodGrainAmountInput) && <FilledCheckBadge />}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -2961,19 +2996,22 @@ export const FinalSettlementPage: React.FC = () => {
                   >
                     {t('settlement.totalWorkedDaysLabel')}
                   </label>
-                  <input
-                    id="settlement-worked-days-total"
-                    type="number"
-                    min="0"
-                    value={workedDaysForLeaveInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setAutoSyncLeaveFromTenure(false);
-                      setWorkedDaysForLeaveInput(val);
-                      syncEarnedLeaveFromInputs(val, takenAnnualLeaveInput, leaveDivisor, leaveMaxCap);
-                    }}
-                    className="app-input font-bold tabular-nums"
-                  />
+                  <div className="relative">
+                    <input
+                      id="settlement-worked-days-total"
+                      type="number"
+                      min="0"
+                      value={workedDaysForLeaveInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAutoSyncLeaveFromTenure(false);
+                        setWorkedDaysForLeaveInput(val);
+                        syncEarnedLeaveFromInputs(val, takenAnnualLeaveInput, leaveDivisor, leaveMaxCap);
+                      }}
+                      className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                    />
+                    {hasFilledValue(workedDaysForLeaveInput) && <FilledCheckBadge />}
+                  </div>
                 </div>
                 <div className="flex flex-col justify-end">
                   <label
@@ -2982,25 +3020,28 @@ export const FinalSettlementPage: React.FC = () => {
                   >
                     {t('settlement.takenEarnedLeaveLabel')}
                   </label>
-                  <input
-                    id="settlement-taken-leave-days"
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    value={takenAnnualLeaveInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      hasManualTakenLeaveEditRef.current = true;
-                      setTakenAnnualLeaveInput(val);
-                      syncEarnedLeaveFromInputs(
-                        workedDaysForLeaveInput,
-                        val,
-                        leaveDivisor,
-                        leaveMaxCap
-                      );
-                    }}
-                    className="app-input font-bold tabular-nums"
-                  />
+                  <div className="relative">
+                    <input
+                      id="settlement-taken-leave-days"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={takenAnnualLeaveInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        hasManualTakenLeaveEditRef.current = true;
+                        setTakenAnnualLeaveInput(val);
+                        syncEarnedLeaveFromInputs(
+                          workedDaysForLeaveInput,
+                          val,
+                          leaveDivisor,
+                          leaveMaxCap
+                        );
+                      }}
+                      className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                    />
+                    {hasFilledValue(takenAnnualLeaveInput) && <FilledCheckBadge />}
+                  </div>
                 </div>
               </div>
 
@@ -3065,17 +3106,20 @@ export const FinalSettlementPage: React.FC = () => {
                         ({t('settlement.voluntaryUnder1YearBadge')})
                       </span>
                     </label>
-                    <input
-                      id="settlement-voluntary-leave-benefit"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={voluntaryLeaveBenefitInput}
-                      onChange={(e) => {
-                        setVoluntaryLeaveBenefitInput(e.target.value);
-                      }}
-                      className="app-input font-bold tabular-nums"
-                    />
+                    <div className="relative">
+                      <input
+                        id="settlement-voluntary-leave-benefit"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={voluntaryLeaveBenefitInput}
+                        onChange={(e) => {
+                          setVoluntaryLeaveBenefitInput(e.target.value);
+                        }}
+                        className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                      />
+                      {hasFilledValue(voluntaryLeaveBenefitInput) && <FilledCheckBadge />}
+                    </div>
                     <p className="text-[10.5px] font-medium text-[var(--text-muted)] leading-relaxed">
                       {t('settlement.voluntaryLeaveBenefitHint')}
                     </p>
@@ -3100,24 +3144,29 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.earnedLeaveDaysLabel')}
                 </label>
-                <input
-                  id="settlement-earned-leave"
-                  type="number"
-                  min="0"
-                  max="120"
-                  step="0.5"
-                  disabled={!isStatutoryElEligible}
-                  value={isStatutoryElEligible ? earnedLeaveDaysInput : '0'}
-                  onChange={(e) => {
-                    if (!isStatutoryElEligible) {
-                      setEarnedLeaveDaysInput('0');
-                      return;
-                    }
-                    setAutoSyncLeaveFromTenure(false);
-                    setEarnedLeaveDaysInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums disabled:opacity-60 disabled:cursor-not-allowed"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-earned-leave"
+                    type="number"
+                    min="0"
+                    max="120"
+                    step="0.5"
+                    disabled={!isStatutoryElEligible}
+                    value={isStatutoryElEligible ? earnedLeaveDaysInput : '0'}
+                    onChange={(e) => {
+                      if (!isStatutoryElEligible) {
+                        setEarnedLeaveDaysInput('0');
+                        return;
+                      }
+                      setAutoSyncLeaveFromTenure(false);
+                      setEarnedLeaveDaysInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums disabled:opacity-60 disabled:cursor-not-allowed ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {isStatutoryElEligible && hasFilledValue(earnedLeaveDaysInput) && (
+                    <FilledCheckBadge />
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3127,19 +3176,22 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.pendingDaysLabel')}
                 </label>
-                <input
-                  id="settlement-pending-days"
-                  type="number"
-                  min="0"
-                  max="365"
-                  step="0.5"
-                  value={pendingDaysInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setPendingDaysInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-pending-days"
+                    type="number"
+                    min="0"
+                    max="365"
+                    step="0.5"
+                    value={pendingDaysInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setPendingDaysInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(pendingDaysInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               {!isStatutoryElEligible && (
@@ -3162,18 +3214,21 @@ export const FinalSettlementPage: React.FC = () => {
                     rate: formatCurrencyBDT(effectiveOtRate, language, 2),
                   })}
                 </label>
-                <input
-                  id="settlement-pending-ot"
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={pendingOtInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setPendingOtInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-pending-ot"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={pendingOtInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setPendingOtInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(pendingOtInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3183,17 +3238,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.pendingBonusLabel')}
                 </label>
-                <input
-                  id="settlement-pending-bonus"
-                  type="number"
-                  min="0"
-                  value={pendingBonusInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setPendingBonusInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-pending-bonus"
+                    type="number"
+                    min="0"
+                    value={pendingBonusInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setPendingBonusInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(pendingBonusInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3203,17 +3261,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.festivalBonusLabel')}
                 </label>
-                <input
-                  id="settlement-festival-bonus"
-                  type="number"
-                  min="0"
-                  value={festivalBonusInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setFestivalBonusInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-festival-bonus"
+                    type="number"
+                    min="0"
+                    value={festivalBonusInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setFestivalBonusInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(festivalBonusInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3223,17 +3284,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.providentFundLabel')}
                 </label>
-                <input
-                  id="settlement-provident-fund"
-                  type="number"
-                  min="0"
-                  value={providentFundInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setProvidentFundInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-provident-fund"
+                    type="number"
+                    min="0"
+                    value={providentFundInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setProvidentFundInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(providentFundInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3243,17 +3307,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.advanceDeductionLabel')}
                 </label>
-                <input
-                  id="settlement-advance"
-                  type="number"
-                  min="0"
-                  value={advanceInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setAdvanceInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-advance"
+                    type="number"
+                    min="0"
+                    value={advanceInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setAdvanceInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(advanceInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -3263,17 +3330,20 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.otherDeductionLabel')}
                 </label>
-                <input
-                  id="settlement-other-deduction"
-                  type="number"
-                  min="0"
-                  value={otherDeductionInput}
-                  onChange={(e) => {
-                    hasManualDuesEditRef.current = true;
-                    setOtherDeductionInput(e.target.value);
-                  }}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-other-deduction"
+                    type="number"
+                    min="0"
+                    value={otherDeductionInput}
+                    onChange={(e) => {
+                      hasManualDuesEditRef.current = true;
+                      setOtherDeductionInput(e.target.value);
+                    }}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(otherDeductionInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3283,15 +3353,18 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.alreadyEncashedLeaveLabel')}
                 </label>
-                <input
-                  id="settlement-already-encashed-leave"
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={alreadyEncashedLeaveInput}
-                  onChange={(e) => setAlreadyEncashedLeaveInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-already-encashed-leave"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={alreadyEncashedLeaveInput}
+                    onChange={(e) => setAlreadyEncashedLeaveInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(alreadyEncashedLeaveInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3301,14 +3374,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.alreadyPaidFestivalBonusLabel')}
                 </label>
-                <input
-                  id="settlement-already-paid-festival"
-                  type="number"
-                  min="0"
-                  value={alreadyPaidFestivalInput}
-                  onChange={(e) => setAlreadyPaidFestivalInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-already-paid-festival"
+                    type="number"
+                    min="0"
+                    value={alreadyPaidFestivalInput}
+                    onChange={(e) => setAlreadyPaidFestivalInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(alreadyPaidFestivalInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3318,14 +3394,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.confirmedOtherDuesLabel')}
                 </label>
-                <input
-                  id="settlement-confirmed-other-dues"
-                  type="number"
-                  min="0"
-                  value={confirmedOtherDuesInput}
-                  onChange={(e) => setConfirmedOtherDuesInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-confirmed-other-dues"
+                    type="number"
+                    min="0"
+                    value={confirmedOtherDuesInput}
+                    onChange={(e) => setConfirmedOtherDuesInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(confirmedOtherDuesInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3335,14 +3414,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.outstandingLoanLabel')}
                 </label>
-                <input
-                  id="settlement-outstanding-loan"
-                  type="number"
-                  min="0"
-                  value={outstandingLoanInput}
-                  onChange={(e) => setOutstandingLoanInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-outstanding-loan"
+                    type="number"
+                    min="0"
+                    value={outstandingLoanInput}
+                    onChange={(e) => setOutstandingLoanInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(outstandingLoanInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3352,14 +3434,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.pfEmployeeLabel')}
                 </label>
-                <input
-                  id="settlement-pf-employee"
-                  type="number"
-                  min="0"
-                  value={pfEmployeeInput}
-                  onChange={(e) => setPfEmployeeInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-pf-employee"
+                    type="number"
+                    min="0"
+                    value={pfEmployeeInput}
+                    onChange={(e) => setPfEmployeeInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(pfEmployeeInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-between">
@@ -3369,14 +3454,17 @@ export const FinalSettlementPage: React.FC = () => {
                 >
                   {t('settlement.pfEmployerLabel')}
                 </label>
-                <input
-                  id="settlement-pf-employer"
-                  type="number"
-                  min="0"
-                  value={pfEmployerInput}
-                  onChange={(e) => setPfEmployerInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="settlement-pf-employer"
+                    type="number"
+                    min="0"
+                    value={pfEmployerInput}
+                    onChange={(e) => setPfEmployerInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(pfEmployerInput) && <FilledCheckBadge />}
+                </div>
               </div>
             </div>
             <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 print:hidden">

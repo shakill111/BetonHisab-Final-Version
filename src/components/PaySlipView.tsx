@@ -2,6 +2,11 @@ import React, { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Download, FileCheck2, Loader2, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from './FilledCheckBadge';
 import { InfoHintButton } from './InfoHintButton';
 import type { LanguagePref } from '../types/rmg';
 import {
@@ -920,14 +925,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               >
                 {t('salary.manualTargetBonusInput')}
               </label>
-              <input
-                id="manual-target-bonus"
-                type="number"
-                min="0"
-                value={targetBonusInput}
-                onChange={(e) => onTargetBonusChange(e.target.value)}
-                className="app-input font-semibold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="manual-target-bonus"
+                  type="number"
+                  min="0"
+                  value={targetBonusInput}
+                  onChange={(e) => onTargetBonusChange(e.target.value)}
+                  className={`app-input pr-9 font-semibold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(targetBonusInput) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label
@@ -936,14 +944,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               >
                 {t('salary.advanceInput')}
               </label>
-              <input
-                id="advance-deduction"
-                type="number"
-                min="0"
-                value={advanceInput}
-                onChange={(e) => onAdvanceChange(e.target.value)}
-                className="app-input font-semibold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="advance-deduction"
+                  type="number"
+                  min="0"
+                  value={advanceInput}
+                  onChange={(e) => onAdvanceChange(e.target.value)}
+                  className={`app-input pr-9 font-semibold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(advanceInput) && <FilledCheckBadge />}
+              </div>
             </div>
             <div className="flex flex-col justify-end">
               <label
@@ -952,14 +963,17 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
               >
                 {t('salary.otherDeductionInput')}
               </label>
-              <input
-                id="other-deduction"
-                type="number"
-                min="0"
-                value={otherDeductionInput}
-                onChange={(e) => onOtherDeductionChange(e.target.value)}
-                className="app-input font-semibold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="other-deduction"
+                  type="number"
+                  min="0"
+                  value={otherDeductionInput}
+                  onChange={(e) => onOtherDeductionChange(e.target.value)}
+                  className={`app-input pr-9 font-semibold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(otherDeductionInput) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 

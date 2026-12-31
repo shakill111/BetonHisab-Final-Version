@@ -18,6 +18,11 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import {
+  FilledCheckBadge,
+  hasFilledValue,
+  NO_SPINNER_INPUT_CLASS,
+} from '../components/FilledCheckBadge';
 import { InfoHintButton } from '../components/InfoHintButton';
 import { ModernSelect, type ModernSelectOption } from '../components/ModernSelect';
 import { useApp } from '../context/AppContext';
@@ -668,14 +673,17 @@ export const CalculatorPage: React.FC = () => {
                   ariaLabel={t('calculator.basicInfoTitle')}
                 />
               </div>
-              <input
-                id="calc-basic"
-                type="number"
-                min="0"
-                value={basicWageInput}
-                onChange={(e) => setBasicWageInput(e.target.value)}
-                className="app-input font-bold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  id="calc-basic"
+                  type="number"
+                  min="0"
+                  value={basicWageInput}
+                  onChange={(e) => setBasicWageInput(e.target.value)}
+                  className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(basicWageInput) && <FilledCheckBadge />}
+              </div>
             </div>
           </div>
 
@@ -719,15 +727,18 @@ export const CalculatorPage: React.FC = () => {
             </div>
 
             {useCustomOtRate ? (
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                aria-label={t('calculator.otRateLabel')}
-                value={customOtInput}
-                onChange={(e) => setCustomOtInput(e.target.value)}
-                className="app-input font-bold tabular-nums"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  aria-label={t('calculator.otRateLabel')}
+                  value={customOtInput}
+                  onChange={(e) => setCustomOtInput(e.target.value)}
+                  className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                />
+                {hasFilledValue(customOtInput) && <FilledCheckBadge />}
+              </div>
             ) : (
               <p className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 ({formatCurrencyBDT(numericBasicWage + dearnessAllowance, language)} ÷{' '}
@@ -839,16 +850,19 @@ export const CalculatorPage: React.FC = () => {
                   })}
                 </div>
 
-                <input
-                  id="calc-daily-ot"
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  max="16"
-                  value={dailyOtHours}
-                  onChange={(e) => handleDailyHoursChange(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-daily-ot"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="16"
+                    value={dailyOtHours}
+                    onChange={(e) => handleDailyHoursChange(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(dailyOtHours) && <FilledCheckBadge />}
+                </div>
 
                 {/* Duty window readout synced with Daily Log */}
                 <div className="mt-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
@@ -967,15 +981,18 @@ export const CalculatorPage: React.FC = () => {
                 >
                   {t('calculator.workDaysLabel')}
                 </label>
-                <input
-                  id="calc-workdays"
-                  type="number"
-                  min="0"
-                  max="31"
-                  value={workDaysInput}
-                  onChange={(e) => setWorkDaysInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-workdays"
+                    type="number"
+                    min="0"
+                    max="31"
+                    value={workDaysInput}
+                    onChange={(e) => setWorkDaysInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(workDaysInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -992,15 +1009,18 @@ export const CalculatorPage: React.FC = () => {
                     ariaLabel={t('calculator.absentRuleInfoTitle')}
                   />
                 </div>
-                <input
-                  id="calc-absentdays"
-                  type="number"
-                  min="0"
-                  max="31"
-                  value={absentDaysInput}
-                  onChange={(e) => setAbsentDaysInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-absentdays"
+                    type="number"
+                    min="0"
+                    max="31"
+                    value={absentDaysInput}
+                    onChange={(e) => setAbsentDaysInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(absentDaysInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1010,15 +1030,18 @@ export const CalculatorPage: React.FC = () => {
                 >
                   {t('calculator.totalMonthlyOtLabel')}
                 </label>
-                <input
-                  id="calc-monthly-ot"
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={monthlyOtInput}
-                  onChange={(e) => setMonthlyOtInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-monthly-ot"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={monthlyOtInput}
+                    onChange={(e) => setMonthlyOtInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(monthlyOtInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1035,15 +1058,18 @@ export const CalculatorPage: React.FC = () => {
                     ariaLabel={t('calculator.fridayInfoTitle')}
                   />
                 </div>
-                <input
-                  id="calc-friday-days"
-                  type="number"
-                  min="0"
-                  max="10"
-                  value={fridayDaysInput}
-                  onChange={(e) => setFridayDaysInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-friday-days"
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={fridayDaysInput}
+                    onChange={(e) => setFridayDaysInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(fridayDaysInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1055,15 +1081,18 @@ export const CalculatorPage: React.FC = () => {
                     rate: formatCurrencyBDT(snackRate, language),
                   })}
                 </label>
-                <input
-                  id="calc-snack-count"
-                  type="number"
-                  min="0"
-                  max="31"
-                  value={snackCountInput}
-                  onChange={(e) => setSnackCountInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-snack-count"
+                    type="number"
+                    min="0"
+                    max="31"
+                    value={snackCountInput}
+                    onChange={(e) => setSnackCountInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(snackCountInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1075,15 +1104,18 @@ export const CalculatorPage: React.FC = () => {
                     rate: formatCurrencyBDT(nightRate, language),
                   })}
                 </label>
-                <input
-                  id="calc-night-count"
-                  type="number"
-                  min="0"
-                  max="31"
-                  value={nightCountInput}
-                  onChange={(e) => setNightCountInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-night-count"
+                    type="number"
+                    min="0"
+                    max="31"
+                    value={nightCountInput}
+                    onChange={(e) => setNightCountInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(nightCountInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1093,14 +1125,17 @@ export const CalculatorPage: React.FC = () => {
                 >
                   {t('calculator.extraBonusLabel')}
                 </label>
-                <input
-                  id="calc-extra-bonus"
-                  type="number"
-                  min="0"
-                  value={extraBonusInput}
-                  onChange={(e) => setExtraBonusInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-extra-bonus"
+                    type="number"
+                    min="0"
+                    value={extraBonusInput}
+                    onChange={(e) => setExtraBonusInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(extraBonusInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               <div className="flex flex-col justify-end">
@@ -1110,14 +1145,17 @@ export const CalculatorPage: React.FC = () => {
                 >
                   {t('calculator.advanceLabel')}
                 </label>
-                <input
-                  id="calc-advance"
-                  type="number"
-                  min="0"
-                  value={advanceInput}
-                  onChange={(e) => setAdvanceInput(e.target.value)}
-                  className="app-input font-bold tabular-nums"
-                />
+                <div className="relative">
+                  <input
+                    id="calc-advance"
+                    type="number"
+                    min="0"
+                    value={advanceInput}
+                    onChange={(e) => setAdvanceInput(e.target.value)}
+                    className={`app-input pr-9 font-bold tabular-nums ${NO_SPINNER_INPUT_CLASS}`}
+                  />
+                  {hasFilledValue(advanceInput) && <FilledCheckBadge />}
+                </div>
               </div>
 
               {profileFestivalBonus > 0 && (
