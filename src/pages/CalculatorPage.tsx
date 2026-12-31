@@ -859,7 +859,7 @@ export const CalculatorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Snack & Night Bill Toggles — Always side-by-side on the same row with distinct category colors */}
+              {/* Snack & Night Bill Toggles — Neutral card container matching GenderSelector / DailyLogBottomSheet */}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -867,16 +867,16 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setDailySnackBill((v) => !v)}
                   className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailySnackBill
-                      ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <span
                       className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
-                          ? 'bg-[#0C0E12] text-[#B8FF35]'
-                          : 'bg-[var(--bg-surface)] text-accent-neon'
+                          ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]'
+                          : 'bg-[var(--bg-surface-2)] text-accent-neon'
                       }`}
                     >
                       <Coffee className="w-4 h-4" aria-hidden="true" />
@@ -901,7 +901,7 @@ export const CalculatorPage: React.FC = () => {
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       dailySnackBill
                         ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
-                        : 'border border-[var(--border-strong)] bg-transparent'
+                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
                     }`}
                     aria-hidden="true"
                   >
@@ -915,8 +915,8 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setDailyNightBill((v) => !v)}
                   className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
                     dailyNightBill
-                      ? 'border-[#FF8A24] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -924,7 +924,7 @@ export const CalculatorPage: React.FC = () => {
                       className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
                           ? 'bg-[#FF8A24] text-[#0C0E12]'
-                          : 'bg-[var(--bg-surface)] text-[#A64700] dark:text-[#FF9E44]'
+                          : 'bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FF9E44]'
                       }`}
                     >
                       <Moon className="w-4 h-4" aria-hidden="true" />
@@ -949,7 +949,7 @@ export const CalculatorPage: React.FC = () => {
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                       dailyNightBill
                         ? 'bg-[#FF8A24] text-[#0C0E12] border border-[#E37412]'
-                        : 'border border-[var(--border-strong)] bg-transparent'
+                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
                     }`}
                     aria-hidden="true"
                   >

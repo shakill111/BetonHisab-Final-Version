@@ -601,7 +601,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             )}
                           </div>
 
-                          {isSelected && (
+                          {isSelected ? (
                             <span
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                                 isAdmin
@@ -614,6 +614,14 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             >
                               <Check className="h-3.5 w-3.5 stroke-[2.75]" />
                             </span>
+                          ) : (
+                            !isAdmin &&
+                            accent && (
+                              <span
+                                className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
+                                aria-hidden="true"
+                              />
+                            )
                           )}
                         </button>
                       );
