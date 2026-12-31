@@ -33,7 +33,7 @@
           root.classList.toggle('dark', isDark);
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#08090C' : '#F7F7F7');
+          if (meta) meta.setAttribute('content', isDark ? '#08090C' : '#F4F5F8');
           var rawPrefs = localStorage.getItem('betonhisab_prefs_v1');
           var savedLang = 'bn';
           if (rawPrefs) {
@@ -68,7 +68,7 @@
         align-items: center;
         justify-content: center;
         padding: 24px;
-        background-color: #F7F7F7;
+        background-color: #F4F5F8;
         color: #0B0D10;
         font-family: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
       }
