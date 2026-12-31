@@ -928,7 +928,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="btn-xs shrink-0 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 font-bold text-[var(--text-primary)] hover:border-[#75E900]/50"
+                  className="btn-xs shrink-0 rounded-control bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2.5 py-1.5 font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
                 >
                   {isBn ? 'সব পড়া হয়েছে' : 'Mark all read'}
                 </button>
@@ -1069,8 +1069,8 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                       onClick={() => handleOpenTicket(tk)}
                       className={`w-full text-left rounded-card glossy-card p-4 transition-colors space-y-2 ${
                         isUnread
-                          ? '!border-[#75E900]/70 hover:!border-[#75E900]'
-                          : 'hover:border-[#75E900]/55'
+                          ? '!border-[var(--border-strong)] hover:!border-[var(--text-muted)]'
+                          : 'hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -1518,7 +1518,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/info?tab=helplines"
-          className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[#75E900]/50 transition-colors"
+          className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[#0C0E12] text-[#B8FF35]">
@@ -1538,7 +1538,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
 
         <Link
           to="/privacy-policy"
-          className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[#75E900]/50 transition-colors"
+          className="rounded-card glossy-card p-4 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors"
         >
           <span className="flex items-center gap-3 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-accent-neon">

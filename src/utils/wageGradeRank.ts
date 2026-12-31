@@ -39,7 +39,7 @@ const RANK_THEMES: Record<
       'grade-metal-gold text-[#3B2100] border border-[#D99B00]/50',
     checkClass: 'grade-metal-gold text-[#3B2100]',
     triggerClass:
-      'border-[#D99B00]/45 dark:border-[#FFD54F]/35 bg-[var(--bg-surface-2)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     openTriggerClass:
       'border-[#D99B00] dark:border-[#FFD54F] bg-[var(--bg-surface)]',
     textClass: 'text-[#8A5A00] dark:text-[#FFD84D]',
@@ -59,7 +59,7 @@ const RANK_THEMES: Record<
       'grade-metal-silver text-[#0F172A] border border-[#94A3B8]/60',
     checkClass: 'grade-metal-silver text-[#0F172A]',
     triggerClass:
-      'border-[#94A3B8]/50 dark:border-[#CBD5E1]/35 bg-[var(--bg-surface-2)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     openTriggerClass:
       'border-[#64748B] dark:border-[#E2E8F0] bg-[var(--bg-surface)]',
     textClass: 'text-[#334155] dark:text-[#E2E8F0]',
@@ -79,7 +79,7 @@ const RANK_THEMES: Record<
       'grade-metal-bronze text-[#FFF7ED] border border-[#A65E1E]/60',
     checkClass: 'grade-metal-bronze text-[#FFF7ED]',
     triggerClass:
-      'border-[#CD7F32]/45 dark:border-[#F4A261]/35 bg-[var(--bg-surface-2)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     openTriggerClass:
       'border-[#B45309] dark:border-[#F4A261] bg-[var(--bg-surface)]',
     textClass: 'text-[#8C3D0E] dark:text-[#F4A261]',
@@ -99,7 +99,7 @@ const RANK_THEMES: Record<
       'grade-metal-emerald text-[#090D0A] border border-[#67C500]/55',
     checkClass: 'grade-metal-emerald text-[#090D0A]',
     triggerClass:
-      'border-[#67C500]/45 dark:border-[#B8FF35]/30 bg-[var(--bg-surface-2)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     openTriggerClass:
       'border-[#67C500] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[#3F6B00] dark:text-[#B8FF35]',
@@ -119,7 +119,7 @@ const RANK_THEMES: Record<
       'grade-metal-custom text-[#04141D] border border-[#0284C7]/50',
     checkClass: 'grade-metal-custom text-[#04141D]',
     triggerClass:
-      'border-[#0EA5E9]/45 dark:border-[#38BDF8]/35 bg-[var(--bg-surface-2)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     openTriggerClass:
       'border-[#0EA5E9] dark:border-[#38BDF8] bg-[var(--bg-surface)]',
     textClass: 'text-[#0369A1] dark:text-[#38BDF8]',

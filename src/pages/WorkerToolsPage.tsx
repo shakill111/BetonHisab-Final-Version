@@ -857,7 +857,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                   key={doc.id}
                   type="button"
                   onClick={() => setPreviewDoc(doc)}
-                  className="rounded-card glossy-card overflow-hidden text-left hover:border-[#75E900]/60 transition-colors"
+                  className="rounded-card glossy-card overflow-hidden text-left hover:border-[var(--border-strong)] transition-colors"
                 >
                   <div className="aspect-[4/3] w-full bg-[#0C0E12] overflow-hidden">
                     <img

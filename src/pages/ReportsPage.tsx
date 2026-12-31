@@ -100,7 +100,7 @@ const MonthChartTooltip: React.FC<CustomTooltipProps> = ({
         : labels.estimated;
 
   return (
-    <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs min-w-[168px] border border-[#75E900]/35 dark:border-[#B8FF35]/30">
+    <div className="rounded-card glossy-card px-3.5 py-2.5 text-xs min-w-[168px]">
       <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[var(--border-subtle)]">
         <span className="font-bold text-[var(--text-primary)]">{row.monthFull}</span>
         <span
@@ -169,7 +169,7 @@ const BreakdownTooltip: React.FC<BreakdownTooltipProps> = ({ active, payload, la
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded-card glossy-card px-3.5 py-2.5 shadow-xl text-xs border border-[#75E900]/35 dark:border-[#B8FF35]/30">
+    <div className="rounded-card glossy-card px-3.5 py-2.5 text-xs">
       <p className="font-bold text-[var(--text-primary)]">{item.name}</p>
       <p className="mt-1 font-bold text-accent-neon tabular-nums">
         {formatCurrencyBDT(item.value, language, 0)} (
@@ -408,7 +408,7 @@ export const ReportsPage: React.FC = () => {
       {(report.uncertainOtDaysCount > 0 ||
         report.festivalCompensationPendingDaysTotal > 0 ||
         report.targetBonusUnverifiedTotal > 0) && (
-        <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+        <div className="rounded-card glossy-card px-3.5 py-2.5 text-[11px] sm:text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
           {report.uncertainOtDaysCount > 0 && (
             <span>
               {t('reports.uncertainOtNote', {
@@ -444,7 +444,7 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card border border-[#67C500]/35 dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card glossy-card p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
@@ -497,7 +497,7 @@ export const ReportsPage: React.FC = () => {
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.22, delay: 0.1, ease: [0.2, 0, 0, 1] }}
-          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card border border-[#FF8A24]/35 bg-[var(--bg-surface)] p-4"
+          className="min-w-[220px] snap-start shrink-0 sm:min-w-0 rounded-card glossy-card p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-secondary)] truncate">
@@ -578,7 +578,7 @@ export const ReportsPage: React.FC = () => {
                 </Link>
                 <Link
                   to="/payslip"
-                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[#75E900]/50 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>

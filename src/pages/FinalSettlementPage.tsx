@@ -1289,7 +1289,7 @@ export const FinalSettlementPage: React.FC = () => {
             onClick={() => markStepInteracted(1)}
             onFocusCapture={() => markStepInteracted(1)}
             className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
-              activeStep === 1 ? 'border-[#67C500]/55 dark:border-[#B8FF35]/45' : ''
+              activeStep === 1 ? 'border-[var(--border-strong)]' : ''
             }`}
           >
             <div className="space-y-1.5">
@@ -1481,7 +1481,7 @@ export const FinalSettlementPage: React.FC = () => {
             onClick={() => markStepInteracted(2)}
             onFocusCapture={() => markStepInteracted(2)}
             className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
-              activeStep === 2 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+              activeStep === 2 ? 'border-[var(--border-strong)]' : ''
             }`}
           >
             <div className="space-y-1.5">
@@ -1895,7 +1895,7 @@ export const FinalSettlementPage: React.FC = () => {
             onClick={() => markStepInteracted(3)}
             onFocusCapture={() => markStepInteracted(3)}
             className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
-              activeStep === 3 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+              activeStep === 3 ? 'border-[var(--border-strong)]' : ''
             }`}
           >
             <div className="space-y-1.5">
@@ -2388,7 +2388,7 @@ export const FinalSettlementPage: React.FC = () => {
             onClick={() => markStepInteracted(4)}
             onFocusCapture={() => markStepInteracted(4)}
             className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-4 transition-colors ${
-              activeStep === 4 ? 'border-[#75E900]/55 dark:border-[#B8FF35]/45' : ''
+              activeStep === 4 ? 'border-[var(--border-strong)]' : ''
             }`}
           >
             <div className="space-y-2">
@@ -3643,7 +3643,7 @@ export const FinalSettlementPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 to="/info?tab=helplines"
-                className="btn-sm rounded-control glossy-subcard px-3 py-2 text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
+                className="btn-sm rounded-control glossy-subcard px-3 py-2 text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center gap-1.5 transition-colors"
               >
                 <PhoneCall className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('settlement.difeHelplineBtn')}</span>
@@ -3651,7 +3651,7 @@ export const FinalSettlementPage: React.FC = () => {
 
               <Link
                 to="/info?tab=laws"
-                className="btn-sm rounded-control glossy-subcard px-3 py-2 text-[var(--text-primary)] hover:border-[#75E900]/50 flex items-center justify-center gap-1.5 transition-colors"
+                className="btn-sm rounded-control glossy-subcard px-3 py-2 text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Scale className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('settlement.readLawBtn')}</span>

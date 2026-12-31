@@ -1100,7 +1100,7 @@ export const HistoryPage: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[#75E900]/50 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -1258,7 +1258,7 @@ export const HistoryPage: React.FC = () => {
                     icon: <Lock className="h-4 w-4 text-[#B8FF35] shrink-0" aria-hidden="true" />,
                   });
                 }}
-                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-[#0C0E12] dark:bg-[var(--bg-surface)] border text-xs font-semibold text-white inline-flex items-center justify-center gap-2 ${
+                className={`hold-unlock-target relative overflow-hidden select-none touch-none w-full sm:w-auto sm:min-w-[248px] min-h-[42px] px-4 rounded-control bg-gradient-to-b from-[#1B1F28] to-[#0E1117] dark:from-[#252B37] dark:to-[#161A22] border text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(0,0,0,0.3)] inline-flex items-center justify-center gap-2 ${
                   holdingTarget === 'banner'
                     ? 'border-[#B8FF35] ring-1 ring-[#B8FF35]/60 scale-[0.99]'
                     : 'border-[#FF8A24]/45 hover:border-[#FF8A24]'
