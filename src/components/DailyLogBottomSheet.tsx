@@ -119,7 +119,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
     selectedCardClass:
-      'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
@@ -136,7 +136,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#0EA5E9]/12 dark:bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#38BDF8] border-[#0EA5E9]/25',
     selectedCardClass:
-      'border-[#0EA5E9] dark:border-[#38BDF8] bg-[#0EA5E9]/[0.08] dark:bg-[#38BDF8]/[0.08]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] border-[#0284C7] dark:border-[#38BDF8]',
     selectedLabelClass: 'text-[var(--text-primary)]',
@@ -153,7 +153,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/25',
     selectedCardClass:
-      'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
@@ -170,7 +170,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/22',
     selectedCardClass:
-      'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
     selectedLabelClass: 'text-[var(--text-primary)]',
@@ -186,12 +186,12 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-[var(--border-subtle)]',
     selectedCardClass:
-      'border-[#0C0E12] dark:border-[#B8FF35] bg-[#0C0E12] text-white',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
-      'bg-[#B8FF35] text-[#0C0E12] border-[#B8FF35]',
-    selectedLabelClass: 'text-white',
+      'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] border-[#0C0E12] dark:border-[#B8FF35]',
+    selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
-      'bg-[#B8FF35] text-[#0C0E12]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
   },
   govt_holiday: {
     id: 'govt_holiday',
@@ -202,7 +202,7 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
     selectedCardClass:
-      'border-[#67C500] dark:border-[#B8FF35] bg-[#7CE600]/[0.08] dark:bg-[#B8FF35]/[0.08]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
     selectedLabelClass: 'text-[var(--text-primary)]',
@@ -218,10 +218,10 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     idleIconClass:
       'bg-[#E5484D]/10 text-[#C62828] dark:text-[#FF7B7B] border-[#E5484D]/22',
     selectedCardClass:
-      'border-[#E5484D] bg-[#E5484D]/[0.08] dark:bg-[#E5484D]/[0.10]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
     selectedIconClass:
       'bg-[#E5484D] text-white border-[#CC363C]',
-    selectedLabelClass: 'text-[#B91C1C] dark:text-[#FF8585]',
+    selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#E5484D] text-white',
   },
@@ -1358,7 +1358,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               aria-pressed={isSelected}
                               className={`w-full min-h-[64px] rounded-control border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                 isSelected
-                                  ? `border-[1.5px] ${choice.selectedCardClass}`
+                                  ? choice.selectedCardClass
                                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
                               }`}
                             >
@@ -1379,13 +1379,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     {t(choice.labelKey)}
                                   </span>
                                   {choice.descKey && (
-                                    <span
-                                      className={`block text-[11px] leading-snug mt-0.5 ${
-                                        isSelected && choice.id === 'holiday_adjust'
-                                          ? 'text-white/75'
-                                          : 'text-[var(--text-muted)]'
-                                      }`}
-                                    >
+                                    <span className="block text-[11px] leading-snug mt-0.5 text-[var(--text-muted)]">
                                       {t(choice.descKey)}
                                     </span>
                                   )}
