@@ -7,7 +7,7 @@ import {
   BarChart3,
   Bug,
   CalendarOff,
-  CheckCircle2,
+  Check,
   ChevronRight,
   Clock3,
   Database,
@@ -939,10 +939,15 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <button
                   type="button"
                   onClick={() => handleJumpToTicketsWithFilter('replied')}
-                  className="app-press w-full text-left rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
+                  className="app-press w-full text-left rounded-card border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <CheckCircle2 className="h-4 w-4 text-accent-neon shrink-0" />
+                    <span
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      aria-hidden="true"
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
                     <span>
                       {isBn
                         ? `আপনার ${formatNumberLocalized(repliedCount, language)}টি টিকেটে অ্যাডমিনের উত্তর এসেছে।`
@@ -1128,8 +1133,13 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                               {isBn ? 'আপডেট হয়েছে' : 'Updated'}
                             </span>
                           ) : hasReply ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2E7D00] dark:text-[#B8FF35]">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2E7D00] dark:text-[#B8FF35]">
+                              <span
+                                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                                aria-hidden="true"
+                              >
+                                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              </span>
                               {isBn ? 'উত্তর এসেছে' : 'Replied'}
                             </span>
                           ) : null}
@@ -1214,17 +1224,17 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleApplyPreset(preset)}
-                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] border ${
+                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] border active:scale-[0.985] ${
                           isSelected
-                            ? 'bg-[#0C0E12] border-[#B8FF35]/60 text-white shadow-sm dark:bg-[#151820]'
-                            : 'bg-[var(--bg-surface-2)]/55 border-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] hover:border-[var(--border-subtle)]'
+                            ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/55'
                         }`}
                       >
                         <span
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
                             isSelected
-                              ? 'bg-[#B8FF35] text-[#0C0E12]'
-                              : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                              ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]'
+                              : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                           }`}
                           aria-hidden="true"
                         >
@@ -1234,11 +1244,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                           <span className="block text-[13px] font-bold leading-snug truncate">
                             {isBn ? preset.labelBn : preset.labelEn}
                           </span>
-                          <span
-                            className={`mt-0.5 flex items-center gap-1.5 text-[11px] truncate ${
-                              isSelected ? 'text-white/75' : 'text-[var(--text-muted)]'
-                            }`}
-                          >
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] truncate text-[var(--text-muted)]">
                             <span className="truncate">
                               {localizedPage || getTicketCategoryLabel(preset.category, isBn)}
                             </span>
@@ -1249,13 +1255,15 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                           </span>
                         </span>
                         {isSelected ? (
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0 text-[#B8FF35]"
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
                             aria-hidden="true"
-                          />
+                          >
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </span>
                         ) : (
-                          <ChevronRight
-                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] opacity-55 group-hover:opacity-100 group-hover:translate-x-0.5 transition-[transform,opacity,background-color,color,border-color]"
+                          <span
+                            className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
                             aria-hidden="true"
                           />
                         )}
@@ -1631,7 +1639,12 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               {activeTicket.admin_response?.trim() ? (
                 <div className="space-y-1.5">
                   <p className="text-xs font-bold text-accent-neon flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      aria-hidden="true"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
                     <span>{isBn ? 'অ্যাডমিন টিমের উত্তর' : 'Admin Team Response'}</span>
                   </p>
                   <div className="rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)] p-3.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-text">

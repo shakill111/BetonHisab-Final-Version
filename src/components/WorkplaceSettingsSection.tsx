@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   CalendarClock,
   Check,
-  CheckCircle2,
   Clock,
   Plus,
   ShieldAlert,
@@ -574,7 +573,12 @@ export const WorkplaceSettingsSection: React.FC = () => {
               <li key={ver.id} className="py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-bold text-[var(--text-primary)] tabular-nums flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-accent-neon shrink-0" aria-hidden="true" />
+                    <span
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      aria-hidden="true"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
                     <span>
                       {formatDateLocalized(ver.effective_from, language)}
                       {ver.effective_to ? ` → ${formatDateLocalized(ver.effective_to, language)}` : bn ? ' → চলমান' : ' → Current'}
@@ -642,20 +646,23 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 onClick={() => setEffectiveFrom(nextMonthStart)}
                 className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 ${
                   effectiveFrom === nextMonthStart
-                    ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <span
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                    effectiveFrom === nextMonthStart
-                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
-                      : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                  }`}
-                  aria-hidden="true"
-                >
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                </span>
+                {effectiveFrom === nextMonthStart ? (
+                  <span
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3 w-3 stroke-[3]" />
+                  </span>
+                ) : (
+                  <span
+                    className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="truncate">
                   {bn ? `আগামী মাস (${formatDateLocalized(nextMonthStart, language)})` : `Next Month (${formatDateLocalized(nextMonthStart, language)})`}
                 </span>
@@ -667,20 +674,23 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 onClick={() => setEffectiveFrom(currentMonthStart)}
                 className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   effectiveFrom === currentMonthStart
-                    ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <span
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                    effectiveFrom === currentMonthStart
-                      ? 'border-[#75E900] dark:border-[#B8FF35] bg-[#75E900] dark:bg-[#B8FF35] text-[#0C0E12]'
-                      : 'border-[var(--border-strong)] bg-transparent text-transparent'
-                  }`}
-                  aria-hidden="true"
-                >
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                </span>
+                {effectiveFrom === currentMonthStart ? (
+                  <span
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3 w-3 stroke-[3]" />
+                  </span>
+                ) : (
+                  <span
+                    className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="truncate">
                   {bn ? `বর্তমান মাস (${formatDateLocalized(currentMonthStart, language)})` : `Current Month (${formatDateLocalized(currentMonthStart, language)})`}
                 </span>

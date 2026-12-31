@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { motion } from 'motion/react';
-import { CalendarHeart, CheckCircle2, Minus, Plus } from 'lucide-react';
+import { CalendarHeart, Check, Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet } from './BottomSheet';
 import { InfoHintButton } from './InfoHintButton';
@@ -164,7 +164,12 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
                   className="rounded-control glossy-subcard px-3 py-2 flex items-center justify-between text-xs"
                 >
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] tabular-nums">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-accent-neon" aria-hidden="true" />
+                    <span
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      aria-hidden="true"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
                     {formatDateLocalized(item.date, language)}
                   </span>
                   <span className="text-[var(--text-muted)]">{t('dashboard.holidayAdjust')}</span>

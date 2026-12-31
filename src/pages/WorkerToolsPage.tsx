@@ -8,7 +8,7 @@ import {
   Award,
   CalendarClock,
   Camera,
-  CheckCircle2,
+  Check,
   CloudOff,
   FileText,
   FolderLock,
@@ -749,14 +749,24 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                             }}
                             className="btn-xs min-h-[38px] glossy-subcard px-3 inline-flex items-center gap-1.5 text-[var(--text-primary)]"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-accent-neon" />
+                            <span
+                              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                              aria-hidden="true"
+                            >
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
                             <span>{isBn ? 'সমাধান হয়েছে' : 'Mark Resolved'}</span>
                           </button>
                         </>
                       )}
                       {isResolved && (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-accent-neon">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-neon">
+                          <span
+                            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                            aria-hidden="true"
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
                           <span>{isBn ? 'সমাধানকৃত' : 'Resolved'}</span>
                         </span>
                       )}

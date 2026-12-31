@@ -1127,8 +1127,8 @@ export const CalculatorPage: React.FC = () => {
                   onClick={() => setIncludeFestivalBonus((prev) => !prev)}
                   className={`btn-md col-span-2 rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
                     includeFestivalBonus
-                      ? 'border-[#FF8A24] bg-[#FF8A24]/[0.08] dark:bg-[#FF8A24]/[0.10] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#FF8A24]/50'
+                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -1150,7 +1150,7 @@ export const CalculatorPage: React.FC = () => {
                     className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                       includeFestivalBonus
                         ? 'bg-[#FF8A24] text-[#0C0E12]'
-                        : 'border border-[var(--border-strong)] bg-transparent'
+                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
                     }`}
                     aria-hidden="true"
                   >
