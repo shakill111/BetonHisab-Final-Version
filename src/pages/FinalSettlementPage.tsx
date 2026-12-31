@@ -2456,9 +2456,9 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleFillFromUnpaidReconciliation}
-                  className="btn-xs app-btn-dark shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1"
+                  className="btn-xs shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-accent-neon" aria-hidden="true" />
                   <span>{t('settlement.fillMonthLogBtn')}</span>
                 </button>
               </div>
