@@ -1226,7 +1226,7 @@ export const FinalSettlementPage: React.FC = () => {
           {/* Connecting Progress Rail */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-[18px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
+            className="pointer-events-none absolute top-[17px] sm:top-[19px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
           >
             <div
               className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-[width] duration-200"
@@ -1298,8 +1298,8 @@ export const FinalSettlementPage: React.FC = () => {
             }`}
           >
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                       activeStep === 1
@@ -1311,14 +1311,16 @@ export const FinalSettlementPage: React.FC = () => {
                     {formatNumberLocalized(1, language)}
                   </span>
                   <CalendarDays className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
-                    {t('settlement.tenureHeading')}
+                  <h2 className="text-sm sm:text-base font-bold leading-snug tracking-tight text-[var(--text-primary)] min-w-0">
+                    {t('settlement.tenureHeading')}{' '}
+                    <span className="inline-flex items-center align-middle -translate-y-[1px]">
+                      <InfoHintButton
+                        title={t('settlement.sixMonthRuleTitle')}
+                        body={t('settlement.sixMonthRuleBody')}
+                        ariaLabel={t('settlement.sixMonthRuleTitle')}
+                      />
+                    </span>
                   </h2>
-                  <InfoHintButton
-                    title={t('settlement.sixMonthRuleTitle')}
-                    body={t('settlement.sixMonthRuleBody')}
-                    ariaLabel={t('settlement.sixMonthRuleTitle')}
-                  />
                 </div>
 
                 <button
@@ -1328,7 +1330,7 @@ export const FinalSettlementPage: React.FC = () => {
                     handleResetWageFromProfile();
                   }}
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
-                  className={`btn-sm inline-flex items-center gap-1.5 rounded-control border px-2.5 py-1 whitespace-nowrap shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
+                  className={`btn-xs shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                     isSyncingVisual
                       ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
@@ -1358,7 +1360,7 @@ export const FinalSettlementPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="settlement-join-date"
@@ -1502,7 +1504,7 @@ export const FinalSettlementPage: React.FC = () => {
                   {formatNumberLocalized(2, language)}
                 </span>
                 <Briefcase className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+                <h2 className="text-sm sm:text-base font-bold leading-snug tracking-tight text-[var(--text-primary)]">
                   {t('settlement.reasonHeading')}
                 </h2>
                 <InfoHintButton
@@ -1618,7 +1620,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setLegalCoverage(cov)}
                         aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                        className={`btn-sm h-full inline-flex items-center justify-center text-center rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
                           selected
                             ? 'app-btn-selected'
                             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -1922,7 +1924,7 @@ export const FinalSettlementPage: React.FC = () => {
                   {formatNumberLocalized(3, language)}
                 </span>
                 <Banknote className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+                <h2 className="text-sm sm:text-base font-bold leading-snug tracking-tight text-[var(--text-primary)]">
                   {t('settlement.wageHeading')}
                 </h2>
                 <InfoHintButton
@@ -2427,8 +2429,8 @@ export const FinalSettlementPage: React.FC = () => {
             }`}
           >
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                       activeStep === 4
@@ -2439,20 +2441,22 @@ export const FinalSettlementPage: React.FC = () => {
                   >
                     {formatNumberLocalized(4, language)}
                   </span>
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
-                    {t('settlement.duesHeading')}
+                  <h2 className="text-sm sm:text-base font-bold leading-snug tracking-tight text-[var(--text-primary)] min-w-0">
+                    {t('settlement.duesHeading')}{' '}
+                    <span className="inline-flex items-center align-middle -translate-y-[1px]">
+                      <InfoHintButton
+                        title={t('settlement.earnedLeaveInfoTitle')}
+                        body={t('settlement.earnedLeaveInfoBody')}
+                        ariaLabel={t('settlement.earnedLeaveInfoTitle')}
+                      />
+                    </span>
                   </h2>
-                  <InfoHintButton
-                    title={t('settlement.earnedLeaveInfoTitle')}
-                    body={t('settlement.earnedLeaveInfoBody')}
-                    ariaLabel={t('settlement.earnedLeaveInfoTitle')}
-                  />
                 </div>
 
                 <button
                   type="button"
                   onClick={handleFillFromUnpaidReconciliation}
-                  className="btn-xs app-btn-dark inline-flex items-center gap-1.5 px-2.5 py-1"
+                  className="btn-xs app-btn-dark shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('settlement.fillMonthLogBtn')}</span>
@@ -3728,7 +3732,7 @@ export const FinalSettlementPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-2.5">
               <Link
                 to="/info?tab=helplines"
                 className="btn-sm rounded-control glossy-subcard px-3 py-2 text-[var(--text-primary)] hover:border-[var(--border-strong)] flex items-center justify-center gap-1.5 transition-colors"

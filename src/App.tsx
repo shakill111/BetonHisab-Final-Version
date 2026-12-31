@@ -2,7 +2,8 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { type ComponentType, Suspense, lazy, useEffect, useState } from 'react';
+import { retryDynamicImport } from './utils/pwaLifecycle';
 import { MotionConfig } from 'motion/react';
 import toast, { type DefaultToastOptions, ToastBar, Toaster, useToasterStore } from 'react-hot-toast';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
@@ -59,77 +60,84 @@ const TOAST_OPTIONS: DefaultToastOptions = {
   },
 };
 
-const CalculatorPage = lazy(() =>
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyWithRetry<T extends ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(() => retryDynamicImport(importer));
+}
+
+const CalculatorPage = lazyWithRetry(() =>
   import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage }))
 );
-const DashboardPage = lazy(() =>
+const DashboardPage = lazyWithRetry(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
-const FinalSettlementPage = lazy(() =>
+const FinalSettlementPage = lazyWithRetry(() =>
   import('./pages/FinalSettlementPage').then((m) => ({ default: m.FinalSettlementPage }))
 );
-const HistoryPage = lazy(() =>
+const HistoryPage = lazyWithRetry(() =>
   import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
 );
-const InfoHubPage = lazy(() =>
+const InfoHubPage = lazyWithRetry(() =>
   import('./pages/InfoHubPage').then((m) => ({ default: m.InfoHubPage }))
 );
-const LeavesPage = lazy(() =>
+const LeavesPage = lazyWithRetry(() =>
   import('./pages/LeavesPage').then((m) => ({ default: m.LeavesPage }))
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyWithRetry(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
-const NotFound404Page = lazy(() =>
+const NotFound404Page = lazyWithRetry(() =>
   import('./pages/NotFound404Page').then((m) => ({ default: m.NotFound404Page }))
 );
-const OnboardingPage = lazy(() =>
+const OnboardingPage = lazyWithRetry(() =>
   import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
 );
-const PrivacyPolicyPage = lazy(() =>
+const PrivacyPolicyPage = lazyWithRetry(() =>
   import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
-const ProfilePage = lazy(() =>
+const ProfilePage = lazyWithRetry(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
-const ReportsPage = lazy(() =>
+const ReportsPage = lazyWithRetry(() =>
   import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
 );
-const SalaryPage = lazy(() =>
+const SalaryPage = lazyWithRetry(() =>
   import('./pages/SalaryPage').then((m) => ({ default: m.SalaryPage }))
 );
-const SupportCenterPage = lazy(() =>
+const SupportCenterPage = lazyWithRetry(() =>
   import('./pages/SupportCenterPage').then((m) => ({ default: m.SupportCenterPage }))
 );
-const WorkerToolsPage = lazy(() =>
+const WorkerToolsPage = lazyWithRetry(() =>
   import('./pages/WorkerToolsPage').then((m) => ({ default: m.WorkerToolsPage }))
 );
 
-const AdminDashboardPage = lazy(() =>
+const AdminDashboardPage = lazyWithRetry(() =>
   import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
-const AdminUsersPage = lazy(() =>
+const AdminUsersPage = lazyWithRetry(() =>
   import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
 );
-const AdminSettingsPage = lazy(() =>
+const AdminSettingsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
-const AdminRmgPayrollPage = lazy(() =>
+const AdminRmgPayrollPage = lazyWithRetry(() =>
   import('./pages/admin/AdminRmgPayrollPage').then((m) => ({ default: m.AdminRmgPayrollPage }))
 );
-const AdminCommunicationPage = lazy(() =>
+const AdminCommunicationPage = lazyWithRetry(() =>
   import('./pages/admin/AdminCommunicationPage').then((m) => ({ default: m.AdminCommunicationPage }))
 );
-const AdminAdsPage = lazy(() =>
+const AdminAdsPage = lazyWithRetry(() =>
   import('./pages/admin/AdminAdsPage').then((m) => ({ default: m.AdminAdsPage }))
 );
-const AdminSupportPage = lazy(() =>
+const AdminSupportPage = lazyWithRetry(() =>
   import('./pages/admin/AdminSupportPage').then((m) => ({ default: m.AdminSupportPage }))
 );
-const AdminSystemPage = lazy(() =>
+const AdminSystemPage = lazyWithRetry(() =>
   import('./pages/admin/AdminSystemPage').then((m) => ({ default: m.AdminSystemPage }))
 );
-const AdminAccountPage = lazy(() =>
+const AdminAccountPage = lazyWithRetry(() =>
   import('./pages/admin/AdminAccountPage').then((m) => ({ default: m.AdminAccountPage }))
 );
 

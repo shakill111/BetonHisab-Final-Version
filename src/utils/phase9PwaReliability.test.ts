@@ -8,6 +8,7 @@ import {
   getNetworkHealthSnapshot,
   hasAnyUnsavedWork,
   isChunkLoadError,
+  retryDynamicImport,
   isIOSDevice,
   isPrivateSupabaseUrl,
   isShellCacheName,
@@ -352,4 +353,65 @@ test('Phase 9 (23, 24, 25, 26, 27 & 28): Lazy routes, dynamic PDF imports, owner
     ['3', '4']
   );
   assert.deepEqual(selectOwnerScopedReplayQueue(queue, null), []);
+});
+
+test('Phase 9.2: retryDynamicImport recovers from transient dynamic import failures and fast-fails non-chunk errors', async () => {
+  // 1) Succeeds on first attempt without retrying
+  let calls = 0;
+  const ok = await retryDynamicImport(
+    async () => {
+      calls += 1;
+      return 'loaded';
+    },
+    { retries: 2, delayMs: 0 }
+  );
+  assert.equal(ok, 'loaded');
+  assert.equal(calls, 1);
+
+  // 2) Recovers after transient dynamic import failure
+  let flakyCalls = 0;
+  const recovered = await retryDynamicImport(
+    async () => {
+      flakyCalls += 1;
+      if (flakyCalls < 2) {
+        throw new TypeError(
+          'Failed to fetch dynamically imported module: /src/pages/SalaryPage.tsx'
+        );
+      }
+      return 'salary-module';
+    },
+    { retries: 2, delayMs: 0 }
+  );
+  assert.equal(recovered, 'salary-module');
+  assert.equal(flakyCalls, 2);
+
+  // 3) Does NOT retry non-chunk errors
+  let logicCalls = 0;
+  await assert.rejects(
+    () =>
+      retryDynamicImport(
+        async () => {
+          logicCalls += 1;
+          throw new Error('Unexpected syntax bug');
+        },
+        { retries: 2, delayMs: 0 }
+      ),
+    /Unexpected syntax bug/
+  );
+  assert.equal(logicCalls, 1);
+
+  // 4) Rethrows after exhausting retries
+  let exhaustedCalls = 0;
+  await assert.rejects(
+    () =>
+      retryDynamicImport(
+        async () => {
+          exhaustedCalls += 1;
+          throw new TypeError('Failed to fetch dynamically imported module: /assets/chunk.js');
+        },
+        { retries: 2, delayMs: 0 }
+      ),
+    /Failed to fetch dynamically imported module/
+  );
+  assert.equal(exhaustedCalls, 3);
 });

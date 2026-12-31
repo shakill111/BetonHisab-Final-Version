@@ -119,6 +119,35 @@ export function isChunkLoadError(error: unknown): boolean {
   );
 }
 
+/**
+ * Retries transient dynamic `import()` failures (e.g., brief network drop or
+ * dev-server restart) with short progressive backoff. Non-chunk errors are
+ * rethrown immediately without retrying.
+ */
+export async function retryDynamicImport<T>(
+  importer: () => Promise<T>,
+  options?: { retries?: number; delayMs?: number }
+): Promise<T> {
+  const maxRetries = Math.max(0, options?.retries ?? 2);
+  const baseDelayMs = Math.max(0, options?.delayMs ?? 350);
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return await importer();
+    } catch (error) {
+      lastError = error;
+      if (attempt >= maxRetries || !isChunkLoadError(error)) {
+        throw error;
+      }
+      if (baseDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
 export function isShellCacheName(cacheName: string): boolean {
   return SHELL_CACHE_PREFIXES.some((prefix) => cacheName.startsWith(prefix));
 }
