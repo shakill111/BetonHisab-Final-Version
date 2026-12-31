@@ -812,11 +812,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWorkplaceSettingsVersions(nextVersions);
     workplaceSettingsRef.current = nextVersions;
     const storedDob = loadUserDobFromStorage(activeUserIdForSettings);
-    if (stateRef.current.profile.date_of_birth !== storedDob) {
+    const resolvedDob =
+      storedDob ??
+      (isDemoUserId(activeUserIdForSettings)
+        ? stateRef.current.profile.date_of_birth ?? null
+        : null);
+    if (stateRef.current.profile.date_of_birth !== resolvedDob) {
       setState((prev) =>
-        prev.profile.date_of_birth === storedDob
+        prev.profile.date_of_birth === resolvedDob
           ? prev
-          : { ...prev, profile: { ...prev.profile, date_of_birth: storedDob } }
+          : { ...prev, profile: { ...prev.profile, date_of_birth: resolvedDob } }
       );
     }
   }, [activeUserIdForSettings]);

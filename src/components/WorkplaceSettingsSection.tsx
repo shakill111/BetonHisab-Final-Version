@@ -579,7 +579,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 <div className="min-w-0">
                   <p className="font-bold text-[var(--text-primary)] tabular-nums flex items-center gap-1.5">
                     <span
-                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
                       aria-hidden="true"
                     >
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -657,7 +657,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               >
                 {effectiveFrom === nextMonthStart ? (
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
                     aria-hidden="true"
                   >
                     <Check className="h-3 w-3 stroke-[3]" />
@@ -685,7 +685,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
               >
                 {effectiveFrom === currentMonthStart ? (
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
                     aria-hidden="true"
                   >
                     <Check className="h-3 w-3 stroke-[3]" />

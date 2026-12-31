@@ -1016,6 +1016,7 @@ export function createInitialSeedData(
       branch: 'Gazipur Unit-1',
       worker_id: 'DKL-2024-4082',
       join_date: '2024-02-01',
+      date_of_birth: '1996-05-15',
       wage_schedule_id: 'rmg-2026',
       grade_id: 'grade-4',
       designation: 'general-helper',

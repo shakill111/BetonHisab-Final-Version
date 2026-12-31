@@ -165,7 +165,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
                 >
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] tabular-nums">
                     <span
-                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border border-[#67C500] dark:border-[#9BE01C]"
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
                       aria-hidden="true"
                     >
                       <Check className="h-2.5 w-2.5 stroke-[3]" />

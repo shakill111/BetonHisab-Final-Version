@@ -2881,14 +2881,25 @@ export const FinalSettlementPage: React.FC = () => {
                             ? language === 'bn'
                               ? `দ্বন্দ্বপূর্ণ মাস (${conflictSummary || conflictMonths.join(', ')}): কোনো মান স্বয়ংক্রিয়ভাবে বাছাই, যোগ বা গড় করা হয়নি। স্পষ্ট ওভাররাইডও এই অমীমাংসিত দ্বন্দ্ব লুকায় না।${hasOverlap ? ` মিশ্র হাজিরা/পে-স্লিপ ওভারল্যাপও আছে (${overlapMonths.join(', ')})।` : ''}`
                               : `Conflicting month(s) (${conflictSummary || conflictMonths.join(', ')}): no value was automatically selected, summed, or averaged. Explicit overrides do not conceal this conflict.${hasOverlap ? ` Mixed attendance/PaySlip overlap also exists (${overlapMonths.join(', ')}).` : ''}`
-                            : hasOverlap
+                            : status === 'UNVERIFIED_AGE'
                               ? language === 'bn'
-                                ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
-                                : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`
-                              : language === 'bn'
-                                ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
-                                : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
+                                ? 'সঠিক জন্মতারিখ প্রোফাইল সেটিংসে যোগ করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট অর্জনের হার/সীমা নির্বাচন করুন।'
+                                : 'Add your date of birth in Profile Settings, or explicitly select a divisor/cap override below.'
+                              : hasOverlap
+                                ? language === 'bn'
+                                  ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
+                                  : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`
+                                : language === 'bn'
+                                  ? 'সঠিক যোগদানের তারিখ/জন্মতারিখ ও তারিখভিত্তিক হাজিরা নিশ্চিত করুন, অথবা নিচ থেকে নিজ দায়িত্বে স্পষ্ট ওভাররাইড নির্বাচন করুন।'
+                                  : 'Ensure valid join date, DOB, and date-level attendance logs, or explicitly select a divisor/cap override below.'}
                         </p>
+                        {!hasDuplicateConflict && status === 'UNVERIFIED_AGE' && hasOverlap && (
+                          <p className="text-[var(--text-muted)]">
+                            {language === 'bn'
+                              ? `মিশ্র মাস (${overlapMonths.join(', ')}): আংশিক হাজিরার কারণে পে-স্লিপের মোট ${formatNumberLocalized(overlapDays, language)} দিন বাদ বা যোগ করা হয়নি।`
+                              : `Mixed month(s) (${overlapMonths.join(', ')}): ${formatNumberLocalized(overlapDays, language)} PaySlip aggregate day(s) were neither discarded nor added due to potential partial-attendance overlap.`}
+                          </p>
+                        )}
                       </>
                     )}
                     {aggDays > 0 && (
