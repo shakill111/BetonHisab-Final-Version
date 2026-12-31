@@ -1606,12 +1606,21 @@ export const LeavesPage: React.FC = () => {
 
           {/* Section 118(3) & 119(1) Festival Duty Compensation Manager */}
           <section className="rounded-card glossy-card p-5 space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <Scale className="w-4 h-4 text-[#75E900] dark:text-[#B8FF35]" aria-hidden="true" />
-                  {t('festivalComp.panelTitle')}
-                </h2>
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="flex items-start gap-1.5">
+                  <Scale className="w-4 h-4 mt-0.5 text-[#75E900] dark:text-[#B8FF35] shrink-0" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
+                    {t('festivalComp.panelTitle')}
+                  </h2>
+                  <span className="mt-0.5 shrink-0 inline-flex">
+                    <InfoHintButton
+                      title={t('festivalComp.formulaInfoTitle')}
+                      body={t('festivalComp.formulaInfoBody')}
+                      ariaLabel={t('festivalComp.formulaInfoTitle')}
+                    />
+                  </span>
+                </div>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
                   {t('festivalComp.panelSubtitle')}
                 </p>
@@ -1622,7 +1631,7 @@ export const LeavesPage: React.FC = () => {
                   setCompSheetDate(yearFestivalCompensationRecords[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 self-start shrink-0 whitespace-nowrap hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -1754,10 +1763,17 @@ export const LeavesPage: React.FC = () => {
           {/* Existing Friday General Duty Alternative Holiday Links (Read-only mirror) */}
           <section className="rounded-card glossy-card p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                <Link2 className="w-4 h-4 text-[#A855F7]" aria-hidden="true" />
-                {t('leaves.generalDutyAltLinksTitle')}
-              </h2>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                  <Link2 className="w-4 h-4 text-[#A855F7] shrink-0" aria-hidden="true" />
+                  {t('leaves.generalDutyAltLinksTitle')}
+                </h2>
+                <InfoHintButton
+                  title={t('leaves.altHolidayLinksInfoTitle')}
+                  body={t('leaves.altHolidayLinksInfoBody')}
+                  ariaLabel={t('leaves.altHolidayLinksInfoTitle')}
+                />
+              </div>
               <span className="text-[11px] font-bold text-[var(--text-muted)] tabular-nums">
                 {formatNumberLocalized(altHolidayLinks.links.length, language)}
               </span>
@@ -1801,9 +1817,16 @@ export const LeavesPage: React.FC = () => {
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  {t('leaves.elEngineTitle')}
-                </h2>
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                    {t('leaves.elEngineTitle')}
+                  </h2>
+                  <InfoHintButton
+                    title={t('leaves.elEngineInfoTitle')}
+                    body={t('leaves.elEngineInfoBody')}
+                    ariaLabel={t('leaves.elEngineInfoTitle')}
+                  />
+                </div>
                 <p className="text-xs text-[var(--text-muted)]">{t('leaves.elEngineSubtitle')}</p>
               </div>
               <span
@@ -2010,9 +2033,16 @@ export const LeavesPage: React.FC = () => {
 
           {/* Leave & Holiday Policy Settings */}
           <section className="rounded-card glossy-card p-5 space-y-4">
-            <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-              {t('leaves.policySettingsTitle')}
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                {t('leaves.policySettingsTitle')}
+              </h2>
+              <InfoHintButton
+                title={t('leaves.policySettingsInfoTitle')}
+                body={t('leaves.policySettingsInfoBody')}
+                ariaLabel={t('leaves.policySettingsInfoTitle')}
+              />
+            </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <div className="min-w-0 flex flex-col justify-end">
@@ -2152,12 +2182,19 @@ export const LeavesPage: React.FC = () => {
           {/* Year-End Carry-Forward Review & Idempotent Rollover */}
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                {t('leaves.yearTransitionTitle', {
-                  fromYear: language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear),
-                  toYear: language === 'bn' ? toBengaliDigits(String(selectedYear + 1)) : String(selectedYear + 1),
-                })}
-              </h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                  {t('leaves.yearTransitionTitle', {
+                    fromYear: language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear),
+                    toYear: language === 'bn' ? toBengaliDigits(String(selectedYear + 1)) : String(selectedYear + 1),
+                  })}
+                </h2>
+                <InfoHintButton
+                  title={t('leaves.yearTransitionInfoTitle')}
+                  body={t('leaves.yearTransitionInfoBody')}
+                  ariaLabel={t('leaves.yearTransitionInfoTitle')}
+                />
+              </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {t('leaves.yearTransitionSubtitle')}
               </p>
@@ -2250,9 +2287,16 @@ export const LeavesPage: React.FC = () => {
           {/* Balance Ledger Adjustments */}
           <section className="rounded-card glossy-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                {t('leaves.ledgerTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
-              </h2>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+                  {t('leaves.ledgerTitle')} ({language === 'bn' ? toBengaliDigits(String(selectedYear)) : String(selectedYear)})
+                </h2>
+                <InfoHintButton
+                  title={t('leaves.adjustmentInfoTitle')}
+                  body={t('leaves.adjustmentInfoBody')}
+                  ariaLabel={t('leaves.adjustmentInfoTitle')}
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -2462,9 +2506,16 @@ export const LeavesPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0 flex flex-col justify-end">
-              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
-                {t('leaves.dayPortionLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.dayPortionLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.dayPortionInfoTitle')}
+                  body={t('leaves.dayPortionInfoBody')}
+                  ariaLabel={t('leaves.dayPortionInfoTitle')}
+                />
+              </div>
               <ModernSelect
                 ariaLabel={t('leaves.dayPortionLabel')}
                 value={singleDaySelected ? dayPortion : 'full_day'}
@@ -2480,9 +2531,16 @@ export const LeavesPage: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex flex-col justify-end">
-              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1.5">
-                {t('leaves.statusLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.statusLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.leaveStatusInfoTitle')}
+                  body={t('leaves.leaveStatusInfoBody')}
+                  ariaLabel={t('leaves.leaveStatusInfoTitle')}
+                />
+              </div>
               <ModernSelect
                 ariaLabel={t('leaves.statusLabel')}
                 value={leaveStatus}
@@ -2595,9 +2653,16 @@ export const LeavesPage: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex flex-col justify-end">
-              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
-                {t('leaves.holidayTypeLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.holidayTypeLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.holidayDistinctionTitle')}
+                  body={t('leaves.holidayDistinctionBody')}
+                  ariaLabel={t('leaves.holidayDistinctionTitle')}
+                />
+              </div>
               <ModernSelect
                 ariaLabel={t('leaves.holidayTypeLabel')}
                 value={holidayType}
@@ -2695,15 +2760,22 @@ export const LeavesPage: React.FC = () => {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={holidayIsPaid}
-              onChange={(e) => setHolidayIsPaid(e.target.checked)}
-              className="rounded accent-[#75E900]"
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={holidayIsPaid}
+                onChange={(e) => setHolidayIsPaid(e.target.checked)}
+                className="rounded accent-[#75E900]"
+              />
+              <span>{t('leaves.paidLabel')}</span>
+            </label>
+            <InfoHintButton
+              title={t('leaves.holidayPaidInfoTitle')}
+              body={t('leaves.holidayPaidInfoBody')}
+              ariaLabel={t('leaves.holidayPaidInfoTitle')}
             />
-            <span>{t('leaves.paidLabel')}</span>
-          </label>
+          </div>
 
           <div>
             <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
@@ -2779,9 +2851,16 @@ export const LeavesPage: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex flex-col justify-end">
-              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
-                {t('leaves.adjustmentTypeLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.adjustmentTypeLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.adjustmentInfoTitle')}
+                  body={t('leaves.adjustmentInfoBody')}
+                  ariaLabel={t('leaves.adjustmentInfoTitle')}
+                />
+              </div>
               <ModernSelect
                 ariaLabel={t('leaves.adjustmentTypeLabel')}
                 value={adjType}
@@ -2906,9 +2985,16 @@ export const LeavesPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="min-w-0 flex flex-col justify-end">
-              <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)] mb-1">
-                {t('leaves.accrualMethodLabel')}
-              </label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <label className="block text-xs font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.accrualMethodLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.accrualMethodInfoTitle')}
+                  body={t('leaves.accrualMethodInfoBody')}
+                  ariaLabel={t('leaves.accrualMethodInfoTitle')}
+                />
+              </div>
               <ModernSelect
                 ariaLabel={t('leaves.accrualMethodLabel')}
                 value={ruleAccrualMethod}
@@ -2971,9 +3057,16 @@ export const LeavesPage: React.FC = () => {
               </div>
             </div>
             <div className="flex flex-col justify-end">
-              <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)] mb-1">
-                {t('leaves.maxCapShortLabel')}
-              </label>
+              <div className="flex items-center gap-1 mb-1">
+                <label className="block text-[11px] font-bold leading-snug text-[var(--text-secondary)]">
+                  {t('leaves.maxCapShortLabel')}
+                </label>
+                <InfoHintButton
+                  title={t('leaves.ruleCapInfoTitle')}
+                  body={t('leaves.ruleCapInfoBody')}
+                  ariaLabel={t('leaves.ruleCapInfoTitle')}
+                />
+              </div>
               <div className="relative">
                 <input
                   type="number"

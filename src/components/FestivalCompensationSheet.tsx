@@ -776,9 +776,16 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-[11px] font-bold text-[var(--text-primary)] block leading-snug">
-                  {t('festivalComp.foodGrainToggleLabel')}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-[var(--text-primary)] leading-snug">
+                    {t('festivalComp.foodGrainToggleLabel')}
+                  </span>
+                  <InfoHintButton
+                    title={t('festivalComp.foodGrainInfoTitle')}
+                    body={t('festivalComp.foodGrainInfoBody')}
+                    ariaLabel={t('festivalComp.foodGrainInfoTitle')}
+                  />
+                </div>
                 <span className="text-[10px] font-medium text-[var(--text-muted)] block mt-0.5">
                   {t('festivalComp.foodGrainToggleHint')}
                 </span>
@@ -877,9 +884,16 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {/* Separate Manual / Company-Confirmed Amount */}
         <div className="rounded-card glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
           <div>
-            <h3 className="text-xs font-bold text-[var(--text-primary)]">
-              {t('festivalComp.manualSectionTitle')}
-            </h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                {t('festivalComp.manualSectionTitle')}
+              </h3>
+              <InfoHintButton
+                title={t('festivalComp.manualSectionInfoTitle')}
+                body={t('festivalComp.manualSectionInfoBody')}
+                ariaLabel={t('festivalComp.manualSectionInfoTitle')}
+              />
+            </div>
             <p className="text-[10px] font-medium text-[var(--text-muted)] mt-0.5 leading-relaxed">
               {t('festivalComp.manualSectionHint')}
             </p>
