@@ -26,8 +26,8 @@ export default defineConfig(() => {
           short_name: 'BetonHisab',
           description:
             'Personal salary, attendance, overtime, leave, payslip, and employment-record PWA for Bangladesh garment and factory workers.',
-          theme_color: '#090D0A',
-          background_color: '#090D0A',
+          theme_color: '#08090C',
+          background_color: '#08090C',
           display: 'standalone',
           start_url: '/',
           scope: '/',

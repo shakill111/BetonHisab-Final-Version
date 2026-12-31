@@ -41,7 +41,7 @@ interface HeroFeatureItem {
 }
 
 const SETTLE_EASE = [0.16, 1, 0.3, 1] as const;
-const AUTO_STEP_INTERVAL_MS = 1000; // Crisp 1-by-1 step every 1 second
+const AUTO_STEP_INTERVAL_MS = 3200; // Comfortable pace so users can read Bengali/English copy & see full scene animation
 const MANUAL_HOLD_MS = 5000;
 const SWIPE_THRESHOLD_PX = 36;
 const DRAG_CLICK_GUARD_PX = 8;
@@ -642,6 +642,17 @@ export const AuthHeroPanel: React.FC = () => {
   const dockVelocityRef = useRef(0); // items per sec
   const dockMovedPxRef = useRef(0);
   const dockCapturedRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
+  const lastFrameTimeRef = useRef(0);
+  const wakeLoopRef = useRef<() => void>(() => {});
+  const autoStepTimerRef = useRef<number | null>(null);
+
+  const clearAutoStepTimer = useCallback(() => {
+    if (autoStepTimerRef.current !== null) {
+      window.clearTimeout(autoStepTimerRef.current);
+      autoStepTimerRef.current = null;
+    }
+  }, []);
 
   const clearHoldTimer = useCallback(() => {
     if (holdTimerRef.current !== null) {
@@ -652,13 +663,15 @@ export const AuthHeroPanel: React.FC = () => {
 
   const triggerManualHold = useCallback(() => {
     clearHoldTimer();
+    clearAutoStepTimer();
     autoStepElapsedRef.current = 0;
     isManualHoldRef.current = true;
     holdTimerRef.current = window.setTimeout(() => {
       autoStepElapsedRef.current = 0;
       isManualHoldRef.current = false;
+      wakeLoopRef.current();
     }, MANUAL_HOLD_MS);
-  }, [clearHoldTimer]);
+  }, [clearHoldTimer, clearAutoStepTimer]);
 
   const applyDockTransforms = useCallback(
     (offset: number) => {
@@ -679,7 +692,7 @@ export const AuthHeroPanel: React.FC = () => {
       const targetGap = isCompact
         ? Math.max(7, Math.min(11, w * 0.032))
         : Math.max(12, Math.min(16, w * 0.028));
-      const edgeMargin = 1.5;
+      const edgeMargin = isCompact ? 8 : 4;
 
       // Account for CSS perspective + rotateY foreshortening so outer icons reach the card edge
       const projFactors = ratios.map((r, idx) => {
@@ -719,7 +732,8 @@ export const AuthHeroPanel: React.FC = () => {
         const ryMag = ryDegs[lo] + (ryDegs[lo + 1] - ryDegs[lo]) * frac;
         const rotateY = -Math.sign(raw) * ryMag;
         const scale = scales[lo] + (scales[lo + 1] - scales[lo]) * frac;
-        const opacity = opacities[lo] + (opacities[lo + 1] - opacities[lo]) * frac;
+        const rawOpacity = opacities[lo] + (opacities[lo + 1] - opacities[lo]) * frac;
+        const opacity = abs > 3 ? rawOpacity * Math.max(0, 1 - (abs - 3) * 1.15) : rawOpacity;
 
         // Compensate translateX so projected screen edge matches Live Preview Card exactly
         const perspComp = (PERSPECTIVE_PX - z) / PERSPECTIVE_PX;
@@ -729,7 +743,7 @@ export const AuthHeroPanel: React.FC = () => {
         el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = abs > 3.25 ? 'none' : 'auto';
+        el.style.pointerEvents = abs > 3.15 ? 'none' : 'auto';
       }
     },
     [total]
@@ -760,11 +774,18 @@ export const AuthHeroPanel: React.FC = () => {
         clearHoldTimer();
         isManualHoldRef.current = false;
       }
+      wakeLoopRef.current();
     },
     [total, commitActiveIndex, triggerManualHold, clearHoldTimer]
   );
 
-  useEffect(() => () => clearHoldTimer(), [clearHoldTimer]);
+  useEffect(
+    () => () => {
+      clearHoldTimer();
+      clearAutoStepTimer();
+    },
+    [clearHoldTimer, clearAutoStepTimer]
+  );
 
   // Measure dock width cleanly so 3D icons span the exact width of the card above
   useEffect(() => {
@@ -785,40 +806,70 @@ export const AuthHeroPanel: React.FC = () => {
     return () => ro.disconnect();
   }, [applyDockTransforms]);
 
-  // Dedicated 120fps requestAnimationFrame loop: steps 1-by-1 every 1s with crisp ease
+  // Demand-driven 120fps requestAnimationFrame loop: runs only while dragging or settling,
+  // and schedules auto-step via a lightweight timer (zero idle CPU/battery drain on mobile).
   useEffect(() => {
-    let rafId = 0;
-    let lastTime = performance.now();
+    let unmounted = false;
+
+    const scheduleAutoStep = () => {
+      clearAutoStepTimer();
+      if (unmounted || reduced) return;
+      if (
+        typeof document !== 'undefined' &&
+        document.hidden
+      ) {
+        return;
+      }
+      if (
+        isHoveredRef.current ||
+        isFocusedRef.current ||
+        stageDraggingRef.current ||
+        dockDraggingRef.current ||
+        isManualHoldRef.current
+      ) {
+        return;
+      }
+      autoStepTimerRef.current = window.setTimeout(() => {
+        autoStepTimerRef.current = null;
+        if (unmounted || reduced) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (
+          isHoveredRef.current ||
+          isFocusedRef.current ||
+          stageDraggingRef.current ||
+          dockDraggingRef.current ||
+          isManualHoldRef.current
+        ) {
+          return;
+        }
+        const nextIdx = positiveMod(activeIndexRef.current + 1, total);
+        const delta = shortestSignedDelta(offsetRef.current, nextIdx, total);
+        targetOffsetRef.current = offsetRef.current + delta;
+        commitActiveIndex(nextIdx);
+        wakeLoop();
+      }, AUTO_STEP_INTERVAL_MS);
+    };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+      rafIdRef.current = null;
+      if (unmounted) return;
 
-      if (!dockDraggingRef.current) {
-        if (targetOffsetRef.current !== null) {
-          const diff = targetOffsetRef.current - offsetRef.current;
-          if (Math.abs(diff) < 0.0025) {
-            offsetRef.current = positiveMod(Math.round(targetOffsetRef.current), total);
-            targetOffsetRef.current = null;
-          } else {
-            const ease = 1 - Math.exp(-12.5 * dt);
-            offsetRef.current += diff * ease;
-          }
-        } else if (
-          !reduced &&
-          !isHoveredRef.current &&
-          !isFocusedRef.current &&
-          !stageDraggingRef.current &&
-          !isManualHoldRef.current
-        ) {
-          autoStepElapsedRef.current += dt * 1000;
-          if (autoStepElapsedRef.current >= AUTO_STEP_INTERVAL_MS) {
-            autoStepElapsedRef.current = 0;
-            const nextIdx = positiveMod(activeIndexRef.current + 1, total);
-            const delta = shortestSignedDelta(offsetRef.current, nextIdx, total);
-            targetOffsetRef.current = offsetRef.current + delta;
-            commitActiveIndex(nextIdx);
-          }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
+      lastFrameTimeRef.current = now;
+
+      let keepRunning = false;
+
+      if (dockDraggingRef.current) {
+        keepRunning = true;
+      } else if (targetOffsetRef.current !== null) {
+        const diff = targetOffsetRef.current - offsetRef.current;
+        if (Math.abs(diff) < 0.0025) {
+          offsetRef.current = positiveMod(Math.round(targetOffsetRef.current), total);
+          targetOffsetRef.current = null;
+        } else {
+          const ease = 1 - Math.exp(-12.5 * dt);
+          offsetRef.current += diff * ease;
+          keepRunning = true;
         }
 
         const nearest = positiveMod(Math.round(offsetRef.current), total);
@@ -828,13 +879,47 @@ export const AuthHeroPanel: React.FC = () => {
       }
 
       applyDockTransforms(offsetRef.current);
-      rafId = window.requestAnimationFrame(tick);
+
+      if (keepRunning) {
+        rafIdRef.current = window.requestAnimationFrame(tick);
+      } else {
+        scheduleAutoStep();
+      }
     };
 
+    const wakeLoop = () => {
+      if (unmounted) return;
+      if (rafIdRef.current !== null) return;
+      lastFrameTimeRef.current = performance.now();
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    wakeLoopRef.current = wakeLoop;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        clearAutoStepTimer();
+      } else if (rafIdRef.current === null && targetOffsetRef.current === null && !dockDraggingRef.current) {
+        scheduleAutoStep();
+      } else {
+        wakeLoop();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     applyDockTransforms(offsetRef.current);
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [applyDockTransforms, commitActiveIndex, reduced, total]);
+    scheduleAutoStep();
+
+    return () => {
+      unmounted = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearAutoStepTimer();
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, [applyDockTransforms, commitActiveIndex, clearAutoStepTimer, reduced, total]);
 
   // Live Preview Stage swipe handlers
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -861,6 +946,8 @@ export const AuthHeroPanel: React.FC = () => {
 
     if (Math.abs(dx) >= SWIPE_THRESHOLD_PX) {
       selectFeature(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
+    } else {
+      wakeLoopRef.current();
     }
   };
 
@@ -878,6 +965,7 @@ export const AuthHeroPanel: React.FC = () => {
     dockCapturedRef.current = false;
     targetOffsetRef.current = null;
     triggerManualHold();
+    wakeLoopRef.current();
   };
 
   const handleDockPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -935,6 +1023,7 @@ export const AuthHeroPanel: React.FC = () => {
       commitActiveIndex(landing);
     }
     triggerManualHold();
+    wakeLoopRef.current();
   };
 
   const handleStageKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -962,9 +1051,11 @@ export const AuthHeroPanel: React.FC = () => {
       aria-label={t('auth.welcomeTitle')}
       onMouseEnter={() => {
         isHoveredRef.current = true;
+        clearAutoStepTimer();
       }}
       onMouseLeave={() => {
         isHoveredRef.current = false;
+        wakeLoopRef.current();
       }}
       className="rounded-card glossy-hero border-0! p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
     >
@@ -1014,9 +1105,11 @@ export const AuthHeroPanel: React.FC = () => {
           onKeyDown={handleStageKeyDown}
           onFocus={() => {
             isFocusedRef.current = true;
+            clearAutoStepTimer();
           }}
           onBlur={() => {
             isFocusedRef.current = false;
+            wakeLoopRef.current();
           }}
           style={{ touchAction: 'pan-y' }}
           className="relative rounded-[14px] bg-[#0C0E12] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
@@ -1106,14 +1199,18 @@ export const AuthHeroPanel: React.FC = () => {
           onKeyDown={handleStageKeyDown}
           onFocus={() => {
             isFocusedRef.current = true;
+            clearAutoStepTimer();
           }}
           onBlur={() => {
             isFocusedRef.current = false;
+            wakeLoopRef.current();
           }}
           style={{
             perspective: '820px',
             transformStyle: 'preserve-3d',
             touchAction: 'pan-y',
+            maskImage: 'linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)',
           }}
           className="relative h-[108px] sm:h-[124px] w-full overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >

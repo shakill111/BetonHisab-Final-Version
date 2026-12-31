@@ -661,7 +661,7 @@ export const DashboardPage: React.FC = () => {
         <motion.button
           type="button"
           onClick={() => navigate('/history')}
-          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3.5 text-left hover:border-[var(--border-strong)]"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3 sm:p-3.5 text-left hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -673,20 +673,20 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-1">
-              <div className="shrink-0 leading-none">
-                <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
+            <div className="mt-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-1.5">
+              <div className="shrink-0 leading-none flex items-baseline gap-1 sm:block">
+                <p className="text-[21px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(payroll.totalOtHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                <p className="sm:mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
 
-              {/* Clean right-aligned breakdown with cohesive tonal category tags */}
-              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
+              {/* Clean breakdown rows with full width on narrow mobile and right-aligned on sm+ */}
+              <div className="w-full sm:w-auto min-w-0 flex flex-col items-stretch sm:items-end gap-1.5 sm:gap-1 text-[9px] sm:text-[10px] leading-none tabular-nums">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
+                  <span className={`${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -703,8 +703,8 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {payroll.snackBillCount > 0 && (
-                  <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
+                  <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -724,8 +724,8 @@ export const DashboardPage: React.FC = () => {
                 )}
 
                 {payroll.nightBillCount > 0 && (
-                  <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.caution}`}>
+                  <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${APP_BADGE_TONES.caution}`}>
                       {t('dashboard.nightTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -1099,20 +1099,20 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-1">
-              <div className="shrink-0 leading-none">
-                <p className="text-[20px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
+            <div className="mt-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-1.5">
+              <div className="shrink-0 leading-none flex items-baseline gap-1 sm:block">
+                <p className="text-[21px] sm:text-[24px] font-bold text-[var(--text-primary)] tabular-nums tracking-tight">
                   {formatCompactMetric(lifetimeOtSummary.totalHours, 1)}
                 </p>
-                <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                <p className="sm:mt-0.5 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
                   {t('attendance.hoursSuffix')}
                 </p>
               </div>
 
-              {/* Clean right-aligned lines matching Card 1 badges */}
-              <div className="min-w-0 flex flex-col items-end gap-1 text-[8.5px] sm:text-[10px] leading-none tabular-nums">
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
+              {/* Clean breakdown rows with full width on narrow mobile and right-aligned on sm+ */}
+              <div className="w-full sm:w-auto min-w-0 flex flex-col items-stretch sm:items-end gap-1.5 sm:gap-1 text-[9px] sm:text-[10px] leading-none tabular-nums">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
+                  <span className={`${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${APP_BADGE_TONES.verified}`}>
                     {t('dashboard.otTag')}
                   </span>
                   <span className="font-medium text-[var(--text-secondary)]">
@@ -1129,8 +1129,8 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {lifetimeOtSummary.snackCount > 0 && (
-                  <div className="flex items-center gap-1 whitespace-nowrap">
-                    <span className={`${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
+                  <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
+                    <span className={`${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${APP_BADGE_TONES.neutral}`}>
                       {t('dashboard.snackTag')}
                     </span>
                     <span className="font-medium text-[var(--text-secondary)]">
@@ -1149,9 +1149,9 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex items-center gap-1 whitespace-nowrap">
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 whitespace-nowrap">
                   <span
-                    className={`gap-0.5 ${APP_BADGE_COMPACT_BASE} text-[7.5px] sm:text-[8.5px] ${
+                    className={`gap-0.5 ${APP_BADGE_COMPACT_BASE} text-[8px] sm:text-[8.5px] ${
                       lifetimeOtSummary.nightCount > 0
                         ? APP_BADGE_TONES.caution
                         : APP_BADGE_TONES.neutral
