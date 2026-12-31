@@ -570,7 +570,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="app-press relative min-h-[44px] min-w-[44px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_5px_rgba(0,0,0,0.42)] flex items-center justify-center text-[var(--text-primary)]"
+            className="app-press relative min-h-[44px] min-w-[44px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] shadow-[inset_0_1px_0_var(--specular-top),inset_0_-1px_0_rgba(10,12,18,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(0,0,0,0.3)] flex items-center justify-center text-[var(--text-primary)]"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {totalNotificationBadgeCount > 0 && (

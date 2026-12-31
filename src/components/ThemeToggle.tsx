@@ -72,8 +72,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       transition={{ duration: 0.12, ease: 'easeOut' }}
       className={`relative inline-flex h-[36px] w-[68px] shrink-0 cursor-pointer items-center overflow-hidden rounded-full border select-none transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67C500] dark:focus-visible:ring-[#B8FF35] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] ${
         isDark
-          ? 'border-white/15 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.65),0_1px_2px_rgba(0,0,0,0.28)]'
-          : 'border-[#D85600]/35 shadow-[inset_0_1.5px_3px_rgba(146,52,0,0.24),0_2px_8px_-2px_rgba(234,88,12,0.42)]'
+          ? 'border-white/15 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.65)]'
+          : 'border-[#D85600]/35 shadow-[inset_0_1.5px_3px_rgba(146,52,0,0.24)]'
       }`}
     >
       {/* Night Track (Graphite Black) */}
@@ -181,8 +181,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
         transition={{ type: 'spring', stiffness: 470, damping: 31, mass: 0.82 }}
         className={`pointer-events-none absolute left-[3px] top-[3px] h-[28px] w-[28px] rounded-full bg-white will-change-transform ${
           isDark
-            ? 'shadow-[0_2px_6px_rgba(0,0,0,0.55),inset_0_-1.5px_2px_rgba(12,14,18,0.12)]'
-            : 'shadow-[0_2px_6px_rgba(146,52,0,0.34),inset_0_-1.5px_2px_rgba(234,88,12,0.1)]'
+            ? 'shadow-[0_1px_2px_rgba(0,0,0,0.45),inset_0_-1px_1px_rgba(12,14,18,0.12)]'
+            : 'shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_-1px_1px_rgba(12,14,18,0.08)]'
         }`}
       />
     </motion.button>
