@@ -7,7 +7,6 @@ import {
   ArrowDown,
   ArrowRight,
   Banknote,
-  Briefcase,
   Building2,
   Calculator,
   CalendarCheck,
@@ -1487,24 +1486,24 @@ export const FinalSettlementPage: React.FC = () => {
             id="settlement-step-2"
             onClick={() => markStepInteracted(2)}
             onFocusCapture={() => markStepInteracted(2)}
-            className={`scroll-mt-20 rounded-card glossy-card p-5 space-y-3.5 transition-colors ${
+            className={`scroll-mt-20 rounded-card glossy-card p-4 sm:p-5 transition-colors ${
               activeStep === 2 ? 'border-[var(--border-strong)]' : ''
             }`}
           >
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 min-w-0">
+            {/* Header */}
+            <div className="space-y-1 pb-4 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-[11px] font-bold tabular-nums ${
                     activeStep === 2
                       ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
-                      : 'bg-[var(--bg-surface-2)] text-accent-neon border border-[var(--border-subtle)]'
+                      : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                   }`}
                   aria-hidden="true"
                 >
                   {formatNumberLocalized(2, language)}
                 </span>
-                <Briefcase className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
-                <h2 className="text-sm sm:text-base font-bold leading-snug tracking-tight text-[var(--text-primary)]">
+                <h2 className="text-[15px] sm:text-base font-bold leading-snug text-[var(--text-primary)]">
                   {t('settlement.reasonHeading')}
                 </h2>
                 <InfoHintButton
@@ -1513,51 +1512,72 @@ export const FinalSettlementPage: React.FC = () => {
                   ariaLabel={t('settlement.reasonInfoTitle')}
                 />
               </div>
-              <p className="text-[11.5px] font-medium text-[var(--text-muted)] leading-snug">
+              <p className="pl-[34px] text-xs font-medium text-[var(--text-muted)] leading-relaxed">
                 {t('settlement.steps.2.desc')}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-              {REASON_OPTIONS.map(({ key, icon: Icon }) => {
+            {/* Reason Selector — Inset hairline rows with machined graphite+lime selection */}
+            <div className="pt-2.5" role="group" aria-label={t('settlement.reasonHeading')}>
+              {REASON_OPTIONS.map(({ key, icon: Icon }, idx) => {
                 const selected = reason === key;
+                const nextSelected = REASON_OPTIONS[idx + 1]?.key === reason;
+                const showDivider = idx < REASON_OPTIONS.length - 1 && !selected && !nextSelected;
                 return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setReason(key)}
-                    aria-pressed={selected}
-                    className={`btn-lg rounded-control border px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] flex items-center gap-2 sm:gap-3 ${
-                      selected
-                        ? 'liquid-neon-btn'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[#75E900]/50'
-                    }`}
-                  >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        selected ? 'text-[#0C0E12]' : 'text-accent-neon'
+                  <div key={key}>
+                    <button
+                      type="button"
+                      onClick={() => setReason(key)}
+                      aria-pressed={selected}
+                      className={`w-full min-h-[54px] px-2.5 py-2.5 text-left rounded-control transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.99] flex items-center gap-3 ${
+                        selected
+                          ? 'my-1 bg-[#0C0E12] text-white dark:bg-[#0B0D0E] dark:text-[#F4F6FA] shadow-sm ring-1 ring-[#0C0E12]/10 dark:ring-[#B8FF35]/45'
+                          : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/65'
                       }`}
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11.5px] sm:text-[13px] font-bold leading-tight">
-                        {t(`settlement.reasons.${key}`)}
-                      </p>
-                      <p
-                        className={`mt-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight ${
-                          selected ? 'text-[#0C0E12]/75' : 'text-[var(--text-muted)]'
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control transition-colors ${
+                          selected
+                            ? 'bg-[#B8FF35] text-[#0C0E12]'
+                            : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Icon className="w-[17px] h-[17px]" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13.5px] font-bold leading-snug">
+                          {t(`settlement.reasons.${key}`)}
+                        </p>
+                        <p
+                          className={`mt-0.5 text-[11px] font-medium leading-snug ${
+                            selected ? 'text-white/70 dark:text-[#B1BAC9]' : 'text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {t(`settlement.reasonLaw.${key}`)}
+                        </p>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className={`shrink-0 mr-0.5 flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
+                          selected
+                            ? 'bg-[#B8FF35] text-[#0C0E12]'
+                            : 'border-[1.5px] border-[var(--border-strong)] bg-transparent'
                         }`}
                       >
-                        {t(`settlement.reasonLaw.${key}`)}
-                      </p>
-                    </div>
-                  </button>
+                        {selected && <Check className="w-3 h-3" strokeWidth={2.75} />}
+                      </span>
+                    </button>
+                    {showDivider && (
+                      <div className="ml-[58px] mr-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
+                    )}
+                  </div>
                 );
               })}
             </div>
 
             {/* Worker Category Selector (BLA Sec. 4, 20, 26, 27) */}
-            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
+            <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[var(--text-primary)]">
                   {t('settlement.workerCategoryLabel')}
@@ -1568,7 +1588,7 @@ export const FinalSettlementPage: React.FC = () => {
                   ariaLabel={t('settlement.workerCategoryInfoTitle')}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                 {WORKER_CATEGORY_OPTIONS.map((cat) => {
                   const selected = workerCategory === cat;
                   return (
@@ -1580,16 +1600,20 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ workerCategory: cat });
                       }}
                       aria-pressed={selected}
-                      className={`btn-md rounded-control border px-2.5 py-2 text-left transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                      className={`min-h-[48px] rounded-[calc(var(--radius-control)-4px)] px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] flex flex-col justify-start ${
                         selected
-                          ? 'app-btn-selected'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                          ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                          : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                       }`}
                     >
-                      <span className="block text-[11px] font-bold leading-tight">
+                      <span className="block text-[11.5px] font-bold leading-snug">
                         {t(`settlement.workerCategories.${cat}`)}
                       </span>
-                      <span className="block mt-0.5 text-[10px] font-semibold opacity-75 leading-tight">
+                      <span
+                        className={`block mt-0.5 text-[10.5px] font-medium leading-[1.35] ${
+                          selected ? 'text-white/75 dark:text-[#F4F6FA]/70' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
                         {t(`settlement.workerCategoryHints.${cat}`)}
                       </span>
                     </button>
@@ -1597,7 +1621,7 @@ export const FinalSettlementPage: React.FC = () => {
                 })}
               </div>
               {isTemporaryWorkerCategory(workerCategory) && result.tenure.years >= 1 && (
-                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">
+                <p className="text-[11px] font-semibold text-[#C85A00] dark:text-[#FFB36B] leading-relaxed">
                   {reason === 'retrenchment' || reason === 'discharge' || reason === 'death'
                     ? t('settlement.temporaryRetrenchmentNote')
                     : t('settlement.temporaryServiceNote')}
@@ -1606,11 +1630,11 @@ export const FinalSettlementPage: React.FC = () => {
             </div>
 
             {/* Legal Coverage (BLA Sec. 2(65) Worker Definition) */}
-            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
+            <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
               <span className="block text-xs font-bold text-[var(--text-primary)]">
                 {t('settlement.legalCoverageLabel')}
               </span>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                 {(['labour_act_worker', 'contract_employee', 'unverified'] as SettlementLegalCoverage[]).map(
                   (cov) => {
                     const selected = legalCoverage === cov;
@@ -1620,10 +1644,10 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setLegalCoverage(cov)}
                         aria-pressed={selected}
-                        className={`btn-sm h-full inline-flex items-center justify-center text-center rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                        className={`min-h-[44px] inline-flex items-center justify-center text-center rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                            ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                            : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                         }`}
                       >
                         {t(`settlement.legalCoverages.${cov}`)}
@@ -1646,25 +1670,27 @@ export const FinalSettlementPage: React.FC = () => {
 
             {/* Contextual Sec. 16(7) exception toggle for retrenchment */}
             {reason === 'retrenchment' && (
-              <label className="flex items-start gap-2.5 rounded-control glossy-subcard p-3.5 text-[11.5px] font-bold text-[var(--text-secondary)] cursor-pointer select-none">
-                <input
-                  id="settlement-sec16-7-toggle"
-                  type="checkbox"
-                  checked={noticeExceptionSec16_7}
-                  onChange={(e) => setNoticeExceptionSec16_7(e.target.checked)}
-                  className="mt-0.5 rounded border-[var(--border-subtle)] accent-[#75E900]"
-                />
-                <span>{t('settlement.sec16_7ToggleLabel')}</span>
-              </label>
+              <div className="mt-5 pt-5 border-t border-[var(--border-subtle)]">
+                <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer select-none">
+                  <input
+                    id="settlement-sec16-7-toggle"
+                    type="checkbox"
+                    checked={noticeExceptionSec16_7}
+                    onChange={(e) => setNoticeExceptionSec16_7(e.target.checked)}
+                    className="mt-0.5 rounded border-[var(--border-subtle)] accent-[#75E900]"
+                  />
+                  <span className="leading-relaxed">{t('settlement.sec16_7ToggleLabel')}</span>
+                </label>
+              </div>
             )}
 
             {/* Contextual dismissal gross misconduct gate (BLA Act 43/2026 Sec. 23(3) / 23(4)) */}
             {reason === 'dismissal' && (
-              <div className="rounded-card glossy-subcard p-3.5 space-y-2">
+              <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
                 <span className="block text-xs font-bold text-[var(--text-primary)]">
                   {t('settlement.dismissalStatusLabel')}
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                   {(['pending', 'eligible', 'excluded'] as const).map((mode) => {
                     const selected = dismissalMisconductMode === mode;
                     return (
@@ -1673,10 +1699,10 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDismissalMisconductMode(mode)}
                         aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                        className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                           selected
-                            ? 'app-btn-selected'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                            ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                            : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                         }`}
                       >
                         {t(`settlement.dismissalStatuses.${mode}`)}
@@ -1694,40 +1720,44 @@ export const FinalSettlementPage: React.FC = () => {
 
             {/* Contextual death-in-service selector (BLA Sec. 19) */}
             {reason === 'death' && (
-              <div className="rounded-card glossy-subcard p-3.5 space-y-2">
-                <span className="block text-xs font-bold text-[var(--text-primary)]">
-                  {t('settlement.deathTypeLabel')}
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {([false, true] as const).map((isOnDuty) => {
-                    const selected = deathOnDuty === isOnDuty;
-                    return (
-                      <button
-                        key={String(isOnDuty)}
-                        type="button"
-                        onClick={() => setDeathOnDuty(isOnDuty)}
-                        aria-pressed={selected}
-                        className={`btn-sm rounded-control border px-2.5 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
-                          selected
-                            ? 'app-btn-selected'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {t(`settlement.deathTypes.${isOnDuty ? 'on_duty' : 'normal'}`)}
-                      </button>
-                    );
-                  })}
+              <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] space-y-4">
+                <div className="space-y-2.5">
+                  <span className="block text-xs font-bold text-[var(--text-primary)]">
+                    {t('settlement.deathTypeLabel')}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                    {([false, true] as const).map((isOnDuty) => {
+                      const selected = deathOnDuty === isOnDuty;
+                      return (
+                        <button
+                          key={String(isOnDuty)}
+                          type="button"
+                          onClick={() => setDeathOnDuty(isOnDuty)}
+                          aria-pressed={selected}
+                          className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-1.5 text-[11.5px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                            selected
+                              ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                              : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
+                          }`}
+                        >
+                          {t(`settlement.deathTypes.${isOnDuty ? 'on_duty' : 'normal'}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Sec. 19 Additional Retirement Benefit (separate from death compensation) */}
-                <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
-                  <span className="block text-xs font-bold text-[var(--text-primary)]">
-                    {t('settlement.deathRetirementBenefitLabel')}
-                  </span>
-                  <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
-                    {t('settlement.deathRetirementBenefitHint')}
-                  </p>
-                  <div className="grid grid-cols-3 gap-1.5">
+                <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+                  <div className="space-y-0.5">
+                    <span className="block text-xs font-bold text-[var(--text-primary)]">
+                      {t('settlement.deathRetirementBenefitLabel')}
+                    </span>
+                    <p className="text-[11px] font-medium text-[var(--text-muted)] leading-relaxed">
+                      {t('settlement.deathRetirementBenefitHint')}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                     {(['unknown', 'confirmed_zero', 'amount_entered'] as SettlementWageComponentStatus[]).map(
                       (statusOpt) => {
                         const selected = deathRetirementBenefitStatus === statusOpt;
@@ -1737,10 +1767,10 @@ export const FinalSettlementPage: React.FC = () => {
                             type="button"
                             onClick={() => setDeathRetirementBenefitStatus(statusOpt)}
                             aria-pressed={selected}
-                            className={`btn-sm rounded-control border px-2 py-1.5 leading-tight transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                            className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                               selected
-                                ? 'app-btn-selected'
-                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                                ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                                : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                             }`}
                           >
                             {t(`settlement.wageComponentStatuses.${statusOpt}`)}
@@ -1751,7 +1781,7 @@ export const FinalSettlementPage: React.FC = () => {
                   </div>
                   {(deathRetirementBenefitStatus === 'amount_entered' ||
                     (Number(deathRetirementBenefitInput) || 0) > 0) && (
-                    <div>
+                    <div className="pt-1">
                       <label
                         htmlFor="settlement-death-retirement-benefit"
                         className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1"
@@ -1790,37 +1820,36 @@ export const FinalSettlementPage: React.FC = () => {
             )}
 
             {showNoticeToggle && (
-              <div className="rounded-card glossy-subcard p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-bold text-[var(--text-primary)]">
-                        {t(`settlement.noticeQuestion.${reason}`, {
-                          days: formatNumberLocalized(requiredNoticeDays, language),
-                        })}
-                      </p>
-                      <InfoHintButton
-                        title={t('settlement.noticeInfoTitle')}
-                        body={t(`settlement.noticeInfoBody.${reason}`)}
-                        ariaLabel={t('settlement.noticeInfoTitle')}
-                      />
-                    </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-[var(--text-muted)]">
-                      {t(`settlement.noticeHint.${reason}`, {
+              <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-[var(--text-primary)] leading-snug">
+                      {t(`settlement.noticeQuestion.${reason}`, {
                         days: formatNumberLocalized(requiredNoticeDays, language),
                       })}
                     </p>
+                    <InfoHintButton
+                      title={t('settlement.noticeInfoTitle')}
+                      body={t(`settlement.noticeInfoBody.${reason}`)}
+                      ariaLabel={t('settlement.noticeInfoTitle')}
+                    />
                   </div>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)] leading-relaxed">
+                    {t(`settlement.noticeHint.${reason}`, {
+                      days: formatNumberLocalized(requiredNoticeDays, language),
+                    })}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(true)}
-                    className={`btn-sm rounded-control border px-3 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                    aria-pressed={noticeServedOrGiven}
+                    className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-3 text-xs font-bold transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                       noticeServedOrGiven
-                        ? 'app-btn-selected'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
+                        : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                     }`}
                   >
                     {t('settlement.noticeYes')}
@@ -1828,10 +1857,11 @@ export const FinalSettlementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(false)}
-                    className={`btn-sm rounded-control border px-3 transition-[transform,opacity,background-color,color,border-color] active:scale-[0.98] ${
+                    aria-pressed={!noticeServedOrGiven}
+                    className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-3 text-xs font-bold transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                       !noticeServedOrGiven
-                        ? 'app-btn-selected-orange'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                        ? 'bg-[#FF8A24] text-[#0C0E12] shadow-xs'
+                        : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
                     }`}
                   >
                     {t('settlement.noticeNo')}
@@ -1839,7 +1869,7 @@ export const FinalSettlementPage: React.FC = () => {
                 </div>
 
                 {!noticeServedOrGiven && (
-                  <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+                  <div className="pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
                     <div>
                       <label
                         htmlFor="settlement-notice-served-days"
@@ -1872,9 +1902,11 @@ export const FinalSettlementPage: React.FC = () => {
                 )}
               </div>
             )}
-            <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 print:hidden">
+
+            {/* Single Primary Focal CTA */}
+            <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 print:hidden">
               <div className="min-w-0">
-                <p className="text-[10.5px] font-bold text-[var(--text-muted)] truncate">
+                <p className="text-[10.5px] font-semibold text-[var(--text-muted)] truncate">
                   {t('settlement.nextStepBtn')}
                 </p>
                 <p className="text-xs font-bold text-[var(--text-primary)] truncate">
@@ -1887,10 +1919,10 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   goToStep(3);
                 }}
-                className="btn-sm inline-flex items-center justify-center gap-1.5 liquid-neon-btn px-4 py-2 whitespace-nowrap shrink-0"
+                className="btn-md inline-flex items-center justify-center gap-1.5 liquid-neon-btn px-4 whitespace-nowrap shrink-0"
               >
                 <span>{t('settlement.nextStepBtn')}</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </section>
