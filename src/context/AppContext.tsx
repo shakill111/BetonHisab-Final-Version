@@ -2951,7 +2951,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const allowOverrideUnlockedMonth =
           options?.recalculateUnlockedMonth &&
           requestedTargetMonth &&
-          !scopedSlipsForComp.some((s) => s.locked && s.month_year === requestedTargetMonth)
+          !scopedSlipsForComp.some((s) => s.locked !== false && s.month_year === requestedTargetMonth)
             ? requestedTargetMonth
             : null;
         compResult = createCompensationVersionFromProfileChange({

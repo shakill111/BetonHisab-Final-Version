@@ -2311,6 +2311,96 @@ test('Test AG: schedule/grade defaults sync automatically when not overridden an
   assert.equal(noScheduleDefaults.wage_schedule_id, 'rmg-2023');
 });
 
+// ============================================================================
+// TEST AH: Legacy PaySlip rows with locked === undefined are consistently
+//          treated as locked (locked !== false) across override and OT recalc
+// ============================================================================
+test('Test AH: legacy PaySlips without explicit locked field block override and OT recalculation while locked: false stays unlocked', () => {
+  const janBase = makeProfile({ base_salary: 18000, custom_ot_rate: 110 });
+  const decBase = makeProfile({ base_salary: 16000, custom_ot_rate: 100 });
+  const initial = createCompensationVersionFromProfileChange({
+    existing: [],
+    prevProfile: decBase,
+    nextProfile: janBase,
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+  });
+  const janVersion = initial.versions.find((v) => v.effective_from === '2027-01-01')!;
+  const janOt = makeSnapshotOt({
+    id: 'ot-jan-legacy',
+    date: '2027-01-05',
+    hours: 2,
+    rate: 110,
+    versionId: janVersion.id,
+  });
 
+  // Legacy slip missing `locked` property (undefined) must be treated as LOCKED
+  const legacyLockedSlip: PaySlip = {
+    id: 'ps-jan-legacy',
+    user_id: 'user-a',
+    month_year: '2027-01',
+    basic_salary: 18000,
+    ot_hours: 2,
+    ot_amount: 220,
+    allowances: 0,
+    festival_bonus: 0,
+    attendance_bonus: 0,
+    deductions: 0,
+    net_salary: 18220,
+  };
 
+  const blockedOverride = createCompensationVersionFromProfileChange({
+    existing: initial.versions,
+    prevProfile: janBase,
+    nextProfile: makeProfile({ base_salary: 19000, custom_ot_rate: 120 }),
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+    overtimeRecords: [janOt],
+    paySlips: [legacyLockedSlip],
+    allowOverrideUnlockedMonth: '2027-01',
+  });
+  assert.equal(blockedOverride.protectedSameDayBlocked, true);
+  assert.deepEqual(blockedOverride.blockedLockedPaySlipMonths, ['2027-01']);
 
+  const blockedRecalc = recalculateUnlockedMonthOvertimeSnapshots({
+    overtimeRecords: [janOt],
+    monthYear: '2027-01',
+    userId: 'user-a',
+    hourlyOtRate: 120,
+    snackRate: 40,
+    nightRate: 100,
+    compensationVersionId: janVersion.id,
+    paySlips: [legacyLockedSlip],
+  });
+  assert.equal(blockedRecalc.blockedByLockedPaySlip, true);
+  assert.equal(blockedRecalc.changedRecords.length, 0);
+
+  // Explicitly unlocked slip (locked: false) must remain editable & recalculable
+  const unlockedSlip: PaySlip = { ...legacyLockedSlip, locked: false };
+  const allowedOverride = createCompensationVersionFromProfileChange({
+    existing: initial.versions,
+    prevProfile: janBase,
+    nextProfile: makeProfile({ base_salary: 19000, custom_ot_rate: 120 }),
+    effectiveFrom: '2027-01-01',
+    userId: 'user-a',
+    overtimeRecords: [janOt],
+    paySlips: [unlockedSlip],
+    allowOverrideUnlockedMonth: '2027-01',
+  });
+  assert.equal(allowedOverride.protectedSameDayBlocked, undefined);
+  assert.equal(allowedOverride.createdVersion?.compensation.custom_ot_rate, 120);
+
+  const allowedRecalc = recalculateUnlockedMonthOvertimeSnapshots({
+    overtimeRecords: [janOt],
+    monthYear: '2027-01',
+    userId: 'user-a',
+    hourlyOtRate: 120,
+    snackRate: 40,
+    nightRate: 100,
+    compensationVersionId: janVersion.id,
+    paySlips: [unlockedSlip],
+  });
+  assert.equal(allowedRecalc.blockedByLockedPaySlip, false);
+  assert.equal(allowedRecalc.changedRecords.length, 1);
+  assert.equal(allowedRecalc.changedRecords[0].applied_hourly_ot_rate, 120);
+});

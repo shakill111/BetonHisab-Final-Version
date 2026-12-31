@@ -576,7 +576,7 @@ export const ProfilePage: React.FC = () => {
       (o) => (!o.user_id || o.user_id === activeUid) && o.date.startsWith(`${curMonthYear}-`)
     );
     const isCurMonthLocked = paySlips.some(
-      (s) => s.locked && s.month_year === curMonthYear && (!s.user_id || s.user_id === activeUid)
+      (s) => s.locked !== false && s.month_year === curMonthYear && (!s.user_id || s.user_id === activeUid)
     );
     const initialScope: 'next_month' | 'current_month' =
       isCurMonthLocked || hasCurMonthOt ? 'next_month' : 'current_month';
@@ -1001,7 +1001,7 @@ export const ProfilePage: React.FC = () => {
       ).length;
       const isCurMonthLockedForSave = paySlips.some(
         (s) =>
-          s.locked &&
+          s.locked !== false &&
           s.month_year === curMonthYearForSave &&
           (!s.user_id || s.user_id === activeUidForSave)
       );
@@ -1018,7 +1018,7 @@ export const ProfilePage: React.FC = () => {
         const customMonth = effectiveFromToUse.slice(0, 7);
         const isCustomMonthLocked = paySlips.some(
           (s) =>
-            s.locked &&
+            s.locked !== false &&
             s.month_year === customMonth &&
             (!s.user_id || s.user_id === activeUidForSave)
         );
@@ -1055,7 +1055,7 @@ export const ProfilePage: React.FC = () => {
       const targetMonthForLock = effectiveFromToUse.slice(0, 7);
       const isNextMonthLockedForSave = paySlips.some(
         (s) =>
-          s.locked &&
+          s.locked !== false &&
           s.month_year === targetMonthForLock &&
           (!s.user_id || s.user_id === activeUidForSave)
       );
@@ -3428,7 +3428,7 @@ export const ProfilePage: React.FC = () => {
             ).length;
             const isCurMonthLockedUI = paySlips.some(
               (s) =>
-                s.locked &&
+                s.locked !== false &&
                 s.month_year === curMonthYearUI &&
                 (!s.user_id || s.user_id === activeUidUI)
             );

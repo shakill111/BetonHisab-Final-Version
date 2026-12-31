@@ -92,7 +92,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
     () =>
       paySlips.some(
         (s) =>
-          s.locked &&
+          s.locked !== false &&
           s.month_year === currentMonthYear &&
           (!s.user_id || s.user_id === activeUid)
       ),

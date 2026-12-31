@@ -1445,7 +1445,7 @@ export function createCompensationVersionFromProfileChange(params: {
     allowOverrideUnlockedMonth &&
     /^\d{4}-(0[1-9]|1[0-2])$/.test(allowOverrideUnlockedMonth) &&
     effectiveFrom === `${allowOverrideUnlockedMonth}-01` &&
-    !paySlips.some((s) => s.locked && s.month_year === allowOverrideUnlockedMonth)
+    !paySlips.some((s) => s.locked !== false && s.month_year === allowOverrideUnlockedMonth)
       ? allowOverrideUnlockedMonth
       : null;
 
@@ -2115,7 +2115,7 @@ export function recalculateUnlockedMonthOvertimeSnapshots(params: {
 
   const isLocked = paySlips.some(
     (s) =>
-      s.locked &&
+      s.locked !== false &&
       s.month_year === monthYear &&
       (!userId || !s.user_id || s.user_id === userId)
   );
