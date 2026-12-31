@@ -36,7 +36,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
     return (
       <section
         aria-label={t('demo.stripTitle')}
-        className="mb-3.5 rounded-control border border-[var(--border-subtle)] dark:border-[#FF8A24] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        className="mb-3.5 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
       >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <span className="h-8 w-8 rounded-chip bg-[#FF8A24] text-[#0C0E12] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
@@ -68,7 +68,7 @@ export const DemoAccountBanner: React.FC<DemoAccountBannerProps> = ({ variant })
   return (
     <section
       aria-label={t('demo.bannerTitle')}
-      className="rounded-card border border-[var(--border-subtle)] dark:border-[#FF8A24]/35 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none p-4 sm:p-5 space-y-3"
+      className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] p-4 sm:p-5 space-y-3"
     >
       <div className="flex items-start gap-3">
         <span className="h-10 w-10 rounded-chip bg-[#FF8A24] text-[#0C0E12] flex items-center justify-center shrink-0 mt-0.5">

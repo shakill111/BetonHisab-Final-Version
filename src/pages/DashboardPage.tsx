@@ -570,7 +570,7 @@ export const DashboardPage: React.FC = () => {
             type="button"
             onClick={() => setNotificationsOpen(true)}
             aria-label={t('dashboard.notificationsTitle')}
-            className="app-press relative min-h-[44px] min-w-[44px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)]"
+            className="app-press relative min-h-[44px] min-w-[44px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_5px_rgba(0,0,0,0.42)] flex items-center justify-center text-[var(--text-primary)]"
           >
             <Bell className="w-5 h-5 text-accent-neon" aria-hidden="true" />
             {totalNotificationBadgeCount > 0 && (
@@ -617,7 +617,7 @@ export const DashboardPage: React.FC = () => {
       {!profile.worker_id?.trim() && !profilePromptDismissed && (
         <section
           aria-label={t('profile.incompleteBannerTitle')}
-          className="rounded-card border border-[var(--border-subtle)] dark:border-[#B8FF35]/28 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none px-4 py-3 flex items-center justify-between gap-2.5"
+          className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] px-4 py-3 flex items-center justify-between gap-2.5"
         >
           <Link to="/profile" className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className="h-9 w-9 rounded-chip bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] flex items-center justify-center shrink-0">
@@ -661,7 +661,7 @@ export const DashboardPage: React.FC = () => {
         <motion.button
           type="button"
           onClick={() => navigate('/history')}
-          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] dark:border-[#B8FF35]/28 p-3.5 text-left hover:border-[var(--border-strong)] dark:hover:border-[#B8FF35]/60"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3.5 text-left hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -755,7 +755,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] dark:border-[#B8FF35]/20 w-full space-y-0.5">
+          <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full space-y-0.5">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[8.5px] sm:text-[10px] font-bold tracking-tight text-[var(--text-secondary)] leading-tight">
                 {t('dashboard.totalOtCombinedLabel')}
@@ -778,11 +778,7 @@ export const DashboardPage: React.FC = () => {
         <motion.button
           type="button"
           onClick={() => navigate('/history')}
-          className={`app-kpi-card h-full flex flex-col justify-between rounded-card p-3.5 text-left ${
-            payroll.absentDays > 0
-              ? 'border border-[var(--border-subtle)] hover:border-[var(--border-strong)] dark:border-[#E5484D]/45 dark:hover:border-[#E5484D]'
-              : 'border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-          }`}
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card p-3.5 text-left border border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -966,7 +962,7 @@ export const DashboardPage: React.FC = () => {
         <motion.button
           type="button"
           onClick={() => navigate('/payslip')}
-          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] dark:border-[#FF8A24]/35 p-3.5 text-left hover:border-[var(--border-strong)] dark:hover:border-[#FF8A24]"
+          className="app-kpi-card h-full flex flex-col justify-between rounded-card border border-[var(--border-subtle)] p-3.5 text-left hover:border-[var(--border-strong)]"
         >
           <div className="w-full min-w-0">
             <div className="flex items-center justify-between gap-1">
@@ -1054,7 +1050,7 @@ export const DashboardPage: React.FC = () => {
             )}
           </div>
 
-          <p className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] dark:border-[#FF8A24]/20 w-full text-[8.5px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
+          <p className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] w-full text-[8.5px] sm:text-[10px] font-bold text-[#C85A00] dark:text-[#FF8A24] leading-tight">
             {currentMonthSlipState.isConflict
               ? t('dashboard.conflictSlipHint')
               : lockedCardMetrics
@@ -1249,7 +1245,7 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <Link
             to="/calculator"
-            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[var(--border-strong)] dark:hover:border-[#75E900]/50"
+            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[var(--border-strong)]"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="app-icon-gloss h-9 w-9 rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0 border border-white/10">
@@ -1264,7 +1260,7 @@ export const DashboardPage: React.FC = () => {
 
           <Link
             to="/settlement"
-            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[var(--border-strong)] dark:hover:border-[#75E900]/50"
+            className="min-h-[var(--btn-h-lg)] rounded-control app-kpi-card app-press px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 hover:border-[var(--border-strong)]"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="app-icon-gloss h-9 w-9 rounded-chip bg-gradient-to-b from-[#1C2029] to-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0 border border-white/10">
@@ -1285,7 +1281,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setHolidayModalOpen(true)}
-            className="w-full rounded-card app-kpi-card app-press p-4 text-left hover:border-[var(--border-strong)] dark:hover:border-[#75E900]/50 space-y-2.5"
+            className="w-full rounded-card app-kpi-card app-press p-4 text-left hover:border-[var(--border-strong)] space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)] min-w-0">

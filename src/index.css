@@ -247,48 +247,22 @@
   .glossy-card {
     position: relative;
     background-color: var(--bg-surface);
-    background-image: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.04) 0%,
-      rgba(255, 255, 255, 0) 36%
-    );
+    background-image: none;
     border: 1px solid var(--border-subtle);
     box-shadow: var(--card-shadow);
     transition: border-color 140ms ease, box-shadow 140ms ease;
   }
 
   .dark .glossy-card {
-    background-image: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.045) 0%,
-      rgba(255, 255, 255, 0) 36%
-    );
+    background-image: none;
   }
 
   .glossy-card::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 1px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent 6%,
-      rgba(255, 255, 255, 0.72) 50%,
-      transparent 94%
-    );
-    opacity: 0.75;
+    content: none;
   }
 
   .dark .glossy-card::before {
-    background: linear-gradient(
-      90deg,
-      transparent 6%,
-      rgba(255, 255, 255, 0.18) 50%,
-      transparent 94%
-    );
-    opacity: 0.9;
+    content: none;
   }
 
   .glossy-subcard {
@@ -362,12 +336,7 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     background-color: var(--bg-surface);
-    background-image: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0.01) 38%,
-      rgba(255, 255, 255, 0) 60%
-    );
+    background-image: none;
     border: 1px solid var(--border-subtle);
     box-shadow: var(--card-shadow);
     transition:
@@ -377,37 +346,15 @@
   }
 
   .dark .app-kpi-card {
-    background-image: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0.01) 38%,
-      transparent 60%
-    );
+    background-image: none;
   }
 
   .app-kpi-card::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent 4%,
-      rgba(255, 255, 255, 0.85) 50%,
-      transparent 96%
-    );
-    opacity: 0.75;
+    content: none;
   }
 
   .dark .app-kpi-card::before {
-    background: linear-gradient(
-      90deg,
-      transparent 5%,
-      rgba(255, 255, 255, 0.22) 50%,
-      transparent 95%
-    );
-    opacity: 0.72;
+    content: none;
   }
 
   .app-kpi-card::after {
@@ -569,17 +516,6 @@
     transition: transform 70ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
   }
 
-  .dark .liquid-neon-btn,
-  .dark .liquid-orange-btn,
-  .dark .liquid-red-btn,
-  .dark .liquid-blue-btn,
-  .dark .app-btn-dark,
-  .dark .app-btn-secondary {
-    border: 0 !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
-
   .liquid-neon-btn::before,
   .liquid-orange-btn::before,
   .liquid-red-btn::before,
@@ -669,8 +605,13 @@
   }
 
   .dark .liquid-neon-btn {
-    background: linear-gradient(180deg, #C7FF59 0%, #A9F51C 100%);
+    background: linear-gradient(180deg, #C7FF59 0%, #9FE816 100%);
     color: #0C0E12;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.56),
+      0 3px 10px -2px rgba(184, 255, 53, 0.24),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   .liquid-orange-btn {
@@ -681,6 +622,14 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.42),
       0 2px 6px -1px rgba(234, 88, 12, 0.28),
       0 1px 2px rgba(10, 12, 18, 0.08);
+  }
+
+  .dark .liquid-orange-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.44),
+      0 3px 10px -2px rgba(249, 115, 22, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   .liquid-red-btn {
@@ -694,8 +643,13 @@
   }
 
   .dark .liquid-red-btn {
-    background: linear-gradient(180deg, #F05257 0%, #D9383E 100%);
+    background: linear-gradient(180deg, #FF3B57 0%, #E01E3A 100%);
     color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 3px 10px -2px rgba(255, 46, 76, 0.38),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   .liquid-blue-btn {
@@ -706,6 +660,14 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.34),
       0 2px 6px -1px rgba(2, 132, 199, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .dark .liquid-blue-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      0 3px 10px -2px rgba(14, 165, 233, 0.34),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   .app-control {
@@ -731,7 +693,15 @@
 
   .dark .app-btn-secondary {
     background-color: var(--bg-surface-2);
-    background-image: none;
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.065) 0%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--specular-top),
+      0 2px 6px -1px rgba(0, 0, 0, 0.48);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -744,8 +714,11 @@
     }
 
     .dark .app-btn-secondary:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.24);
       background-color: #232833;
-      box-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 4px 12px -3px rgba(0, 0, 0, 0.58);
     }
   }
 
@@ -762,7 +735,11 @@
   }
 
   .dark .app-btn-dark {
-    background: linear-gradient(180deg, #222732 0%, #161A22 100%);
+    background: linear-gradient(180deg, #252B37 0%, #161A22 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 3px 10px -2px rgba(0, 0, 0, 0.58);
   }
 
   .app-btn-selected {
@@ -775,11 +752,13 @@
   }
 
   .dark .app-btn-selected {
-    background: linear-gradient(180deg, #C7FF59 0%, #A9F51C 100%);
+    background: linear-gradient(180deg, #C7FF59 0%, #9FE816 100%);
     color: #0C0E12;
-    border: 0 !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.56),
+      0 3px 10px -2px rgba(184, 255, 53, 0.24),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   .app-btn-selected-orange {
@@ -794,9 +773,11 @@
   .dark .app-btn-selected-orange {
     background: linear-gradient(180deg, #FF9D42 0%, #F27912 100%);
     color: #0C0E12;
-    border: 0 !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.44),
+      0 3px 10px -2px rgba(249, 115, 22, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -900,7 +881,9 @@
 
   .dark .app-input:focus {
     border-color: #B8FF35;
-    box-shadow: none;
+    box-shadow:
+      0 0 0 3px rgba(184, 255, 53, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 }
 

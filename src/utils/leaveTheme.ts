@@ -33,7 +33,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#B8FF35]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#84CC16]/16 dark:bg-[#B8FF35]/14',
     cardValueClass: 'text-[#3F6212] dark:text-[#B8FF35]',
     cardCodeClass: 'text-[#4D7C0F] dark:text-[#B8FF35]',
@@ -51,7 +51,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#38BDF8]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#0EA5E9]/16 dark:bg-[#38BDF8]/14',
     cardValueClass: 'text-[#0369A1] dark:text-[#7DD3FC]',
     cardCodeClass: 'text-[#0284C7] dark:text-[#7DD3FC]',
@@ -69,7 +69,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#34D399]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#10B981]/16 dark:bg-[#34D399]/14',
     cardValueClass: 'text-[#047857] dark:text-[#6EE7B7]',
     cardCodeClass: 'text-[#059669] dark:text-[#6EE7B7]',
@@ -87,7 +87,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#FB7185]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#F43F5E]/15 dark:bg-[#FB7185]/14',
     cardValueClass: 'text-[#BE123C] dark:text-[#FDA4AF]',
     cardCodeClass: 'text-[#E11D48] dark:text-[#FDA4AF]',
@@ -105,7 +105,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#FBBF24]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#F59E0B]/16 dark:bg-[#FBBF24]/14',
     cardValueClass: 'text-[#B45309] dark:text-[#FCD34D]',
     cardCodeClass: 'text-[#D97706] dark:text-[#FCD34D]',
@@ -123,7 +123,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#A78BFA]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#8B5CF6]/16 dark:bg-[#A78BFA]/14',
     cardValueClass: 'text-[#6D28D9] dark:text-[#C4B5FD]',
     cardCodeClass: 'text-[#7C3AED] dark:text-[#C4B5FD]',
@@ -141,7 +141,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#FB923C]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#F97316]/16 dark:bg-[#FB923C]/14',
     cardValueClass: 'text-[#C2410C] dark:text-[#FDBA74]',
     cardCodeClass: 'text-[#EA580C] dark:text-[#FDBA74]',
@@ -159,7 +159,7 @@ export const LEAVE_CATEGORY_THEMES: Record<LeaveType, LeaveCategoryTheme> = {
     glowFilter: '',
     spotlightClass: 'bg-white/[0.07] border border-white/12',
     cardClass:
-      'border border-[var(--border-subtle)] dark:border-[#2DD4BF]/30 bg-[var(--bg-surface)] shadow-[var(--card-shadow)] dark:shadow-none',
+      'border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)]',
     cardBarTrackClass: 'bg-[#14B8A6]/16 dark:bg-[#2DD4BF]/14',
     cardValueClass: 'text-[#0F766E] dark:text-[#5EEAD4]',
     cardCodeClass: 'text-[#0D9488] dark:text-[#5EEAD4]',

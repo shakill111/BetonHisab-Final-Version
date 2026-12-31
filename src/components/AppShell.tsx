@@ -1049,7 +1049,7 @@ export const AppShell: React.FC = () => {
                     : t('nav.openMenu')
                 }
                 aria-expanded={sidebarOpen}
-                className="app-press relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] shrink-0"
+                className="app-press relative min-h-[38px] min-w-[38px] flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] shadow-[inset_0_1px_0_var(--specular-top),0_1px_2px_rgba(10,12,18,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_5px_rgba(0,0,0,0.42)] text-[var(--text-primary)] shrink-0"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
                 {supportUnreadCount > 0 && (
@@ -1120,7 +1120,7 @@ export const AppShell: React.FC = () => {
                           <motion.span
                             layoutId="bottom-nav-active-pill"
                             transition={{ type: 'spring', stiffness: 760, damping: 42, mass: 0.6 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-control bg-gradient-to-b from-[#1C2029] to-[#0C0E12] dark:from-[#C7FF59] dark:to-[#A8F21D]"
+                            className="absolute inset-x-0.5 inset-y-1 rounded-control border border-white/15 bg-gradient-to-b from-[#1C2029] to-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_6px_-2px_rgba(10,12,18,0.3)] dark:border-white/25 dark:from-[#C7FF59] dark:to-[#9FE816] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.52),0_3px_10px_-2px_rgba(184,255,53,0.28)]"
                             aria-hidden="true"
                           />
                         )}

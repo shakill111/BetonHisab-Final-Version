@@ -462,7 +462,7 @@ export const SalaryPage: React.FC = () => {
         </div>
 
         {isEmptyMonthPreview && (
-          <div className="rounded-card glossy-card border-[#75E900]/35 dark:border-[#B8FF35]/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-card glossy-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <Info className="w-4 h-4 text-accent-neon shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-xs font-medium text-[var(--text-secondary)] leading-relaxed">
@@ -471,7 +471,7 @@ export const SalaryPage: React.FC = () => {
             </div>
             <Link
               to="/history"
-              className="btn-sm px-3 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/35 inline-flex items-center justify-center gap-1.5 shrink-0 hover:border-[#B8FF35] transition-colors"
+              className="btn-sm app-btn-dark px-3 inline-flex items-center justify-center gap-1.5 shrink-0"
             >
               <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t('salary.logAttendanceLink')}</span>
