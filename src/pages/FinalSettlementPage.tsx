@@ -2765,7 +2765,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-control bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
+                      className="app-btn-selected rounded-control px-3 py-2 text-[11px] font-bold active:scale-[0.98]"
                     >
                       {t('settlement.legacyDivisorSwitch18Btn')}
                     </button>
@@ -2825,7 +2825,7 @@ export const FinalSettlementPage: React.FC = () => {
                           policyDefaultCap
                         );
                       }}
-                      className="rounded-control bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] px-2.5 py-1.5 text-[11px] font-bold active:scale-[0.98]"
+                      className="app-btn-selected rounded-control px-3 py-2 text-[11px] font-bold active:scale-[0.98]"
                     >
                       {t('settlement.legacyCapSwitchBtn', {
                         policyCap: formatNumberLocalized(policyDefaultCap, language),

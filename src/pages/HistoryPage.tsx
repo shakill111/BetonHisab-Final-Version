@@ -1081,10 +1081,10 @@ export const HistoryPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
               {t('history.title')}
             </h1>
             <InfoHintButton
@@ -1097,10 +1097,10 @@ export const HistoryPage: React.FC = () => {
             {t('history.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="btn-md px-3.5 rounded-control glossy-subcard text-[var(--text-primary)] flex items-center gap-1.5 hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+            className="btn-md px-3.5 rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -1108,7 +1108,7 @@ export const HistoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openEditorForDate(today, 'daily_log')}
-            className="btn-md px-4 liquid-neon-btn flex items-center gap-1.5"
+            className="btn-md px-4 liquid-neon-btn flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.addLogBtn')}</span>
@@ -1361,10 +1361,10 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`btn-xs px-2.5 rounded-control border inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
+              className={`btn-xs px-2.5 rounded-control inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                 monthYear !== todayMonth
-                  ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#9BE01C]'
-                  : 'glossy-subcard border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  ? 'app-btn-selected'
+                  : 'glossy-subcard border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2431,7 +2431,7 @@ export const HistoryPage: React.FC = () => {
           <div className="space-y-4">
             {/* Linked Alternative Holiday Info Banner */}
             {inspectedSummary.linkedWork && (
-              <div className="rounded-card border border-[#A855F7]/35 bg-[#A855F7]/10 p-4 space-y-2">
+              <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#A855F7] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                     <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC]" aria-hidden="true" />
@@ -2476,7 +2476,7 @@ export const HistoryPage: React.FC = () => {
                       const workDate = inspectedSummary.linkedWork!.workDate;
                       setInspectedDate(workDate);
                     }}
-                    className="btn-sm px-3 rounded-control border border-[#A855F7]/40 bg-[var(--bg-surface)] text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]"
+                    className="btn-sm px-3 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[#7E22CE] dark:text-[#D8B4FE] inline-flex items-center gap-1.5 hover:border-[#A855F7]/60"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -2518,7 +2518,7 @@ export const HistoryPage: React.FC = () => {
             )}
 
             {(inspectedSummary.isApprovedLeave || inspectedSummary.dayLeaves.length > 0) && (
-              <div className="rounded-card border border-[#14B8A6]/40 bg-[#14B8A6]/10 px-4 py-2.5 space-y-1 text-xs text-[#0F766E] dark:text-[#5EEAD4]">
+              <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#14B8A6] px-4 py-2.5 space-y-1 text-xs text-[#0F766E] dark:text-[#5EEAD4]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold">{t('fridayDuty.approvedLeaveTitle')}</span>
                   <Link

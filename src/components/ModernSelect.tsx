@@ -551,7 +551,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                   ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
                                   : `border ${accent.idleRowClass} text-[var(--text-primary)]`
                                 : isSelected
-                                  ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] border border-[#0C0E12] dark:border-[#B8FF35]'
+                                  ? 'app-btn-selected'
                                   : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
                           }`}
                         >
@@ -592,7 +592,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                       ? 'text-white/75'
                                       : 'text-[#647082] dark:text-[#A9B2C1]'
                                     : !accent && isSelected
-                                      ? 'text-[#B8FF35]/80 dark:text-[#0C0E12]/75'
+                                      ? 'text-[#B8FF35]/80'
                                       : 'text-[var(--text-muted)]'
                                 }`}
                               >

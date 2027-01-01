@@ -1659,7 +1659,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {!profile.worker_id?.trim() && (
-        <div className="rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="rounded-card glossy-card border-l-[3px] border-l-[#5EC200] dark:border-l-[#B8FF35] px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-bold text-[var(--text-primary)]">
               {t('profile.incompleteBannerTitle')}
@@ -4057,8 +4057,8 @@ export const ProfilePage: React.FC = () => {
           ))}
 
           {/* Honest Web Push (VAPID) Background Subscription Card */}
-          <div className="pt-3 mt-1 space-y-2.5">
-            <div className="rounded-card glossy-subcard p-3.5 space-y-2">
+          <div className="pt-3.5 mt-1 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="space-y-2">
               <p className="text-xs font-bold text-[var(--text-primary)]">
                 {language === 'bn'
                   ? 'ব্যাকগ্রাউন্ড ওয়েব পুশ (Web Push / VAPID)'

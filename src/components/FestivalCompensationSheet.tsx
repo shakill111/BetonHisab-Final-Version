@@ -882,7 +882,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         </div>
 
         {/* Separate Manual / Company-Confirmed Amount */}
-        <div className="rounded-card glossy-card p-3.5 space-y-2.5 border border-[#FF8A24]/30">
+        <div className="rounded-control bg-[var(--bg-surface-2)] border-l-[3px] border-l-[#FF8A24] p-3.5 space-y-2.5">
           <div>
             <div className="flex items-center gap-1.5">
               <h3 className="text-xs font-bold text-[var(--text-primary)]">
@@ -1037,7 +1037,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {formErrors.length > 0 && (
           <div
             role="alert"
-            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 space-y-1 text-xs"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#E5484D] p-3 space-y-1 text-xs"
           >
             {formErrors.map((code) => (
               <p key={code} className="text-[#FF4545] font-semibold">

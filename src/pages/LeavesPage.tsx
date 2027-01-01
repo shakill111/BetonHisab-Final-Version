@@ -1784,11 +1784,11 @@ export const LeavesPage: React.FC = () => {
                 {t('leaves.emptyAltLinks')}
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-[var(--border-subtle)]">
                 {altHolidayLinks.links.map((lk) => (
                   <li
                     key={lk.workDate}
-                    className="rounded-card border border-[#A855F7]/30 bg-[#A855F7]/10 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    className="border-l-2 border-l-[#A855F7] pl-3 py-2.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="font-bold text-[var(--text-primary)] tabular-nums">
                       <span>{formatDateLocalized(lk.workDate, language)}</span>

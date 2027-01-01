@@ -101,7 +101,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
 
       {/* Latest published CMS Notice banner */}
       {latestNotice && !noticeDismissed && activeTab !== 'guides' && (
-        <div className="rounded-card border border-[#5EC200]/45 dark:border-[#B8FF35]/35 bg-[var(--bg-surface)] dark:bg-[#12151B] px-4 py-3 flex items-start justify-between gap-3">
+        <div className="rounded-card glossy-card border-l-[3px] border-l-[#5EC200] dark:border-l-[#B8FF35] px-4 py-3 flex items-start justify-between gap-3">
           <button
             type="button"
             onClick={() => handleSelectTab('guides')}

@@ -823,10 +823,10 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
             <button
               type="button"
               onClick={() => setVaultFilter('all')}
-              className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold border transition-colors ${
+              className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold transition-colors ${
                 vaultFilter === 'all'
-                  ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#0C0E12]'
-                  : 'glossy-subcard text-[var(--text-secondary)]'
+                  ? 'app-btn-selected'
+                  : 'bg-[var(--bg-surface-2)] border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {isBn ? 'সব' : 'All'} ({formatNumberLocalized(vaultDocs.length, language)})
@@ -836,10 +836,10 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 key={key}
                 type="button"
                 onClick={() => setVaultFilter(key)}
-                className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold border transition-colors whitespace-nowrap ${
+                className={`shrink-0 min-h-[38px] rounded-control px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                   vaultFilter === key
-                    ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/50 dark:bg-[#B8FF35] dark:text-[#0C0E12]'
-                    : 'glossy-subcard text-[var(--text-secondary)]'
+                    ? 'app-btn-selected'
+                    : 'bg-[var(--bg-surface-2)] border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {labels[language]}
@@ -932,9 +932,9 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
             </div>
 
             {milestones.hasValidJoinDate && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--border-subtle)]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] pt-3 border-t border-[var(--border-subtle)]">
                 {/* 5% Annual Increment */}
-                <div className="rounded-card glossy-subcard p-4 space-y-1.5">
+                <div className="pb-3.5 sm:pb-0 sm:pr-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-accent-neon">
                     <TrendingUp className="h-4 w-4" />
                     <span>{isBn ? 'পরবর্তী ৫% বার্ষিক ইনক্রিমেন্ট' : 'Next 5% Annual Increment'}</span>
@@ -959,7 +959,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 </div>
 
                 {/* Eid / Festival Bonus Readiness */}
-                <div className="rounded-card glossy-subcard p-4 space-y-1.5">
+                <div className="pt-3.5 sm:pt-0 sm:pl-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-bold text-accent-neon">
                     <Gift className="h-4 w-4" aria-hidden="true" />
                     <span>{isBn ? 'ঈদ / উৎসব বোনাস যোগ্যতা' : 'Eid / Festival Bonus Tier'}</span>

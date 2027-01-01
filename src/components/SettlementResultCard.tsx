@@ -1000,7 +1000,7 @@ export const SettlementResultCard: React.FC<SettlementResultCardProps> = ({
               {result.hasExcessDeduction && (
                 <p
                   role="alert"
-                  className="rounded-control border border-[#E5484D] bg-[#181C24] px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
+                  className="rounded-control bg-[#181C24] border-l-2 border-l-[#E5484D] px-2.5 py-2 text-[11px] font-bold text-[#FF9E9E] leading-relaxed"
                 >
                   {t('settlement.excessDeductionWarning', {
                     excess: maskCardValue(

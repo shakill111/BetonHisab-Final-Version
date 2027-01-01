@@ -1304,7 +1304,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                     {/* Linked Alternative Holiday Info if this date is an off day for a General Duty */}
                     {linkedFromGeneralDuty && (
-                      <div className="rounded-card border border-[#A855F7]/35 bg-[#A855F7]/10 px-3.5 py-2.5 flex items-start gap-2.5">
+                      <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#A855F7] px-3.5 py-2.5 flex items-start gap-2.5">
                         <Link2 className="w-4 h-4 text-[#9333EA] dark:text-[#C084FC] shrink-0 mt-0.5" />
                         <div className="min-w-0 text-xs">
                           <p className="font-bold text-[var(--text-primary)]">
@@ -1328,7 +1328,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                     {/* Friday duty classification guide */}
                     {showFridayClassificationMenu && (
-                      <div className="rounded-card border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface-2)] px-3.5 py-2.5">
+                      <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#0284C7] dark:border-l-[#38BDF8] px-3.5 py-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-bold text-[var(--text-primary)]">
                             {t('fridayDuty.classificationTitle')}
@@ -1440,7 +1440,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 }}
                                 className={
                                   isWeeklyOff
-                                    ? 'w-full min-h-[64px] rounded-control border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface)] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] active:scale-[0.985] transition-colors'
+                                    ? 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] border-l-[3px] border-l-[#0284C7] dark:border-l-[#38BDF8] bg-[var(--bg-surface)] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] active:scale-[0.985] transition-colors'
                                     : 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
                                 }
                               >
