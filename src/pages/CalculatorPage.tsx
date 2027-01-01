@@ -572,7 +572,7 @@ export const CalculatorPage: React.FC = () => {
               onClick={() => handleSelectMode(item)}
               className={`relative min-h-[var(--btn-h-md)] rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-[length:var(--btn-text-md)] font-bold transition-colors flex items-center justify-center gap-2 ${
                 active
-                  ? 'text-[#B8FF35]'
+                  ? 'text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >

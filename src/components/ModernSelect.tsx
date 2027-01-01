@@ -592,7 +592,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                                       ? 'text-white/75'
                                       : 'text-[#647082] dark:text-[#A9B2C1]'
                                     : !accent && isSelected
-                                      ? 'text-[#B8FF35]/80'
+                                      ? 'text-[#0C0E12]/75'
                                       : 'text-[var(--text-muted)]'
                                 }`}
                               >

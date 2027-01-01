@@ -470,7 +470,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               onClick={() => setActiveTab(key)}
               className={`relative min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-2 text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#B8FF35]'
+                  ? 'text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >

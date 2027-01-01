@@ -146,7 +146,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               onClick={() => handleSelectTab(key)}
               className={`relative min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-[#B8FF35]'
+                  ? 'text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >

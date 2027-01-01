@@ -817,7 +817,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               onClick={() => handleSelectTab(key)}
               className={`relative min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#B8FF35]'
+                  ? 'text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -835,7 +835,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 <span
                   className={`relative z-10 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums shrink-0 ${
                     isActive
-                      ? 'bg-[#B8FF35] text-[#0C0E12]'
+                      ? 'bg-[#0C0E12] text-[#B8FF35]'
                       : 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                   }`}
                   aria-label={
