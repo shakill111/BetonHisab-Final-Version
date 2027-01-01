@@ -132,7 +132,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
       <div
         role="tablist"
         aria-label={t('infoHub.title')}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-card glossy-subcard p-1"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
       >
         {TABS.map(({ key, labelKey, labelBn, labelEn, icon: Icon }) => {
           const isActive = activeTab === key;
@@ -144,9 +144,9 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectTab(key)}
-              className={`relative min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`relative min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
+                  ? 'text-[#B8FF35]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -154,7 +154,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
                 <motion.span
                   layoutId="info-hub-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35] shadow-sm"
+                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
                   aria-hidden="true"
                 />
               )}

@@ -1001,7 +1001,7 @@ export const OnboardingPage: React.FC = () => {
                       : activeCategoryScheduleMeta.sourceEn}
                   </p>
                   {activeCategoryScheduleMeta.isDraft && !activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                         {t('profile.draft2026Banner')}
                       </p>
@@ -1013,7 +1013,7 @@ export const OnboardingPage: React.FC = () => {
                     </div>
                   )}
                   {activeCategoryScheduleMeta.isUnverified && (
-                    <div className="mt-1.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 space-y-1">
+                    <div className="mt-1.5 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3 py-2 space-y-1">
                       <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                         {t('profile.unverified2026StaffTitle')}
                       </p>
@@ -1150,7 +1150,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
 
                 {isUnverifiedEmployeeContract && (
-                  <div className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2">
+                  <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3 py-2">
                     <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                       {t('onboarding.contractCompensationNotice')}
                     </p>

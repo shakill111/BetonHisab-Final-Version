@@ -417,9 +417,9 @@ export const SalaryPage: React.FC = () => {
 
         <div
           role="alert"
-          className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] p-4 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card glossy-card border-l-[3px] border-l-[#FF8A24] p-4 flex items-start gap-2.5 text-xs leading-relaxed"
         >
-          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-1">
             <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
               {t('payslipConflict.bannerTitle', {
@@ -655,11 +655,11 @@ export const SalaryPage: React.FC = () => {
       {slipRecon.hasConflict && (
         <div
           role="alert"
-          className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface)] p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
+          className="rounded-card glossy-card border-l-[3px] border-l-[#FF8A24] p-3.5 flex items-start gap-2.5 text-xs leading-relaxed"
         >
-          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
-            <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+            <p className="font-bold text-[#C85A00] dark:text-[#FF9E44]">
               {t('payslipConflict.bannerTitle', {
                 count: formatNumberLocalized(slipRecon.conflictingMonths.length, language),
               })}

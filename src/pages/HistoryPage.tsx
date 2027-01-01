@@ -2494,7 +2494,7 @@ export const HistoryPage: React.FC = () => {
                 {inspectedSummary.dayHolidays.map((h) => (
                   <div
                     key={h.id}
-                    className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-4 py-2.5 space-y-1 text-xs"
+                    className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3.5 py-2.5 space-y-1 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[var(--text-primary)]">
@@ -2841,14 +2841,14 @@ export const HistoryPage: React.FC = () => {
                             <div
                               role="note"
                               data-notice-type="legacy-duty-bonus"
-                              className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                              className="pt-2.5 border-t border-[var(--border-subtle)] flex items-start gap-2 text-[11.5px] leading-relaxed"
                             >
                               <AlertTriangle
-                                className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                                className="w-3.5 h-3.5 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5"
                                 aria-hidden="true"
                               />
                               <div className="min-w-0">
-                                <p className="font-bold text-[var(--text-primary)]">
+                                <p className="font-bold text-[#C85A00] dark:text-[#FF9E44]">
                                   {t('festivalDuty.legacyBonusDistinctTitle')}
                                 </p>
                                 <p className="text-[var(--text-secondary)] mt-0.5">
@@ -2861,10 +2861,10 @@ export const HistoryPage: React.FC = () => {
                             <div
                               role="note"
                               data-notice-type="statutory-sec118-unverified"
-                              className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 flex items-start gap-2 text-[11px] leading-relaxed"
+                              className="pt-2.5 border-t border-[var(--border-subtle)] flex items-start gap-2 text-[11.5px] leading-relaxed"
                             >
                               <AlertTriangle
-                                className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
+                                className="w-3.5 h-3.5 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5"
                                 aria-hidden="true"
                               />
                               <div className="min-w-0">

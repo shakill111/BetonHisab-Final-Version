@@ -446,7 +446,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
       <div
         role="tablist"
         aria-label={isBn ? 'কর্মী টুলস বিভাগ' : 'Worker tools sections'}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-card glossy-subcard p-1"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
       >
         {(
           [
@@ -468,9 +468,9 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(key)}
-              className={`relative min-h-[44px] rounded-control px-2.5 py-2 text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`relative min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-2 text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
+                  ? 'text-[#B8FF35]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -478,7 +478,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
                 <motion.span
                   layoutId="worker-tools-active-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="absolute inset-0 rounded-control bg-[#0C0E12] dark:bg-[#B8FF35]"
+                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
                   aria-hidden="true"
                 />
               )}

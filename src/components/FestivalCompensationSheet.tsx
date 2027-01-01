@@ -450,9 +450,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'migration_pending' && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3 text-xs flex items-start gap-2"
           >
-            <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
               {t('festivalComp.migrationPendingNotice')}
             </p>
@@ -462,7 +462,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {festivalCompensationLoadStatus === 'load_failed' && (
           <div
             role="alert"
-            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs space-y-2"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#E5484D] p-3 text-xs space-y-2"
           >
             <div className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
@@ -490,9 +490,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {legacyNeedsConfirmation && (
           <div
             role="status"
-            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3 text-xs flex items-start gap-2"
           >
-            <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-[var(--text-secondary)] leading-relaxed">
               {t('festivalComp.legacyConfirmationNotice')}
             </p>
@@ -555,7 +555,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {hasAttendanceConflict && (
           <div
             role="alert"
-            className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#E5484D] p-3 text-xs flex items-start gap-2"
           >
             <AlertTriangle className="w-4 h-4 text-[#FF4545] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
@@ -573,11 +573,11 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         {prevMonthConflict && (
           <div
             role="alert"
-            className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs flex items-start gap-2"
+            className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3 text-xs flex items-start gap-2"
           >
-            <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FFB36B] shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="font-bold text-[#C85A00] dark:text-[#FFB36B]">
+              <p className="font-bold text-[#C85A00] dark:text-[#FF9E44]">
                 {t('festivalComp.prevSlipConflictTitle')}
               </p>
               <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -651,7 +651,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Dearness Allowance (DA) */}
-          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[var(--text-primary)]">
                 {t('festivalComp.daLabel')}
@@ -662,17 +662,17 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t(getWageStatusBadgeKey(daStatus))}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t('festivalComp.daLabel')}>
+            <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1" role="radiogroup" aria-label={t('festivalComp.daLabel')}>
               {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => handleDaStatusChange(option)}
                   aria-pressed={daStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
+                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                     daStatus === option
                       ? 'app-btn-selected'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {option === 'unknown'
@@ -712,7 +712,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Ad-hoc / Interim Wage */}
-          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[var(--text-primary)]">
                 {t('festivalComp.adhocLabel')}
@@ -723,17 +723,17 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t(getWageStatusBadgeKey(adhocStatus))}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t('festivalComp.adhocLabel')}>
+            <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1" role="radiogroup" aria-label={t('festivalComp.adhocLabel')}>
               {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => handleAdhocStatusChange(option)}
                   aria-pressed={adhocStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
+                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                     adhocStatus === option
                       ? 'app-btn-selected'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {option === 'unknown'
@@ -773,7 +773,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
 
           {/* Explicit Tri-State: Statutory Food-Grain Proviso */}
-          <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-2 border border-[var(--border-subtle)]">
+          <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -797,7 +797,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               </span>
             </div>
             <div
-              className="grid grid-cols-3 gap-1.5"
+              className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
               role="radiogroup"
               aria-label={t('festivalComp.foodGrainToggleLabel')}
             >
@@ -807,10 +807,10 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleFoodGrainStatusChange(option)}
                   aria-pressed={foodGrainStatus === option}
-                  className={`btn-xs px-2 rounded-control border transition-[transform,opacity,background-color,color,border-color] ${
+                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                     foodGrainStatus === option
                       ? 'app-btn-selected'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {option === 'unknown'

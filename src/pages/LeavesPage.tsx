@@ -1135,7 +1135,7 @@ export const LeavesPage: React.FC = () => {
       <div
         role="tablist"
         aria-label={t('leaves.title')}
-        className="grid grid-cols-3 gap-1.5 rounded-card bg-[var(--bg-surface-2)] p-1.5 border border-[var(--border-subtle)]"
+        className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
       >
         {(
           [
@@ -1152,14 +1152,14 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`min-h-[var(--btn-h-sm)] rounded-control px-2 py-2 text-[length:var(--btn-text-sm)] font-bold flex items-center justify-center gap-1.5 transition-[transform,opacity,background-color,color,border-color] ${
+              className={`min-h-[46px] sm:min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-1.5 sm:px-2 py-2 text-[11px] sm:text-[length:var(--btn-text-sm)] font-bold leading-tight text-center flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                 isActive
-                  ? 'liquid-neon-btn'
+                  ? 'app-btn-selected'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-2 sm:truncate">{label}</span>
             </button>
           );
         })}
@@ -1640,7 +1640,7 @@ export const LeavesPage: React.FC = () => {
             {festivalCompensationLoadStatus === 'migration_pending' && (
               <div
                 role="alert"
-                className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs text-[var(--text-secondary)] leading-relaxed"
+                className="pt-3 border-t border-[var(--border-subtle)] text-xs font-medium text-[#C85A00] dark:text-[#FF9E44] leading-relaxed"
               >
                 {t('festivalComp.migrationPendingNotice')}
               </div>
@@ -1649,7 +1649,7 @@ export const LeavesPage: React.FC = () => {
             {festivalCompensationLoadStatus === 'load_failed' && (
               <div
                 role="alert"
-                className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#E5484D] p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="space-y-0.5 min-w-0">
                   <p className="font-bold text-[#FF4545]">
@@ -1682,7 +1682,7 @@ export const LeavesPage: React.FC = () => {
                 {t('festivalComp.emptyPanelHint')}
               </p>
             ) : (
-              <ul className="space-y-2.5">
+              <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
                 {yearFestivalCompensationRecords.map((rec) => {
                   const isConflict = rec.dutyStatus === 'conflicting_attendance_needs_review';
                   const isQualified = rec.dutyStatus === 'qualified_duty';
@@ -1691,12 +1691,12 @@ export const LeavesPage: React.FC = () => {
                   return (
                     <li
                       key={rec.date}
-                      className={`rounded-card border p-3.5 space-y-2 ${
+                      className={`py-3.5 pl-3 space-y-2 border-l-2 ${
                         isConflict
-                          ? 'border-[#E5484D] bg-[var(--bg-surface-2)]'
+                          ? 'border-l-[#E5484D]'
                           : isVerifiedStat
-                            ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)]'
+                            ? 'border-l-[#5EC200] dark:border-l-[#B8FF35]'
+                            : 'border-l-transparent pl-0'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -2465,7 +2465,7 @@ export const LeavesPage: React.FC = () => {
           </div>
 
           {leaveType === 'maternity' && (
-            <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex items-start gap-2">
+            <div className="pt-2.5 border-t border-[var(--border-subtle)] text-xs font-semibold text-[#C85A00] dark:text-[#FF9E44] flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 {!maternityCheck.serviceEligible

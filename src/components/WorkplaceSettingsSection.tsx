@@ -557,7 +557,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
 
       {activeWorkplaceSettings.compensation.adhoc_interim_allowance !== null &&
         activeWorkplaceSettings.compensation.adhoc_interim_allowance > 0 && (
-          <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 text-xs font-semibold text-[#A64700] dark:text-[#FF9E44] flex items-start gap-2">
+          <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3 text-xs font-semibold text-[#C85A00] dark:text-[#FF9E44] flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {bn

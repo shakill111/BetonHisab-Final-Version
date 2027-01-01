@@ -2084,7 +2084,7 @@ export const ProfilePage: React.FC = () => {
             </dl>
 
             {upcomingCompVersion && (
-              <div className="mt-3 rounded-card border border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface-2)] px-3.5 py-2.5 space-y-1">
+              <div className="mt-3 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#5EC200] dark:border-[#B8FF35] px-3.5 py-2.5 space-y-1">
                 <p className="text-xs font-bold text-[var(--text-primary)]">
                   {language === 'bn'
                     ? `আসন্ন বেতন/রেট পরিবর্তন (${formatDateLocalized(upcomingCompVersion.effective_from, language)} থেকে)`
@@ -2115,7 +2115,7 @@ export const ProfilePage: React.FC = () => {
             )}
 
             {(profileContractBasicMissing || profileOtNeedsContractInfo) && (
-              <div className="mt-3 rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3.5 py-2.5 space-y-1">
+              <div className="mt-3 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3.5 py-2.5 space-y-1">
                 {profileContractBasicMissing && (
                   <p className="text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] leading-relaxed">
                     {t('profile.missingContractDetailsBanner')}
@@ -2206,7 +2206,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {isDemoAccount && (
-              <div className="mt-3 rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3.5 space-y-3">
+              <div className="mt-3 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3.5 space-y-3">
                 <p className="text-xs font-bold leading-relaxed text-[#A64700] dark:text-[#FF9E44]">
                   {t('profile.demoSecurityNotice')}
                 </p>
@@ -2851,7 +2851,7 @@ export const ProfilePage: React.FC = () => {
               </div>
             )}
             {formCategoryScheduleMeta.isUnverified && (
-              <div className="mt-1.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2 space-y-1">
+              <div className="mt-1.5 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3 py-2 space-y-1">
                 <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                   {t('profile.unverified2026StaffTitle')}
                 </p>
@@ -3152,7 +3152,7 @@ export const ProfilePage: React.FC = () => {
           </div>
 
           {formIsUnverifiedEmployeeContract && (
-            <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3 space-y-3">
+            <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-3">
               <p className="text-[11px] font-bold text-[#A64700] dark:text-[#FF9E44] leading-snug">
                 {t('onboarding.contractCompensationNotice')}
               </p>
@@ -3562,7 +3562,7 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 {isCurrentSelected && !isCurMonthLockedUI && curMonthOtCountUI > 0 && (
-                  <label className="flex items-start gap-2.5 rounded-control border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3 py-2.5 text-[11px] font-semibold text-[#A64700] dark:text-[#FF9E44] cursor-pointer">
+                  <label className="flex items-start gap-2.5 pt-2.5 border-t border-[var(--border-subtle)] text-[11px] font-semibold text-[#C85A00] dark:text-[#FF9E44] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={confirmCurrentMonthRecalc}

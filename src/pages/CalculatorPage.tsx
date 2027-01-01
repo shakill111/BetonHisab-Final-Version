@@ -559,7 +559,7 @@ export const CalculatorPage: React.FC = () => {
       <div
         role="tablist"
         aria-label={t('calculator.title')}
-        className="grid grid-cols-2 gap-1 rounded-card glossy-subcard p-1"
+        className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
       >
         {(['daily', 'monthly'] as CalcMode[]).map((item) => {
           const active = mode === item;
@@ -570,9 +570,9 @@ export const CalculatorPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => handleSelectMode(item)}
-              className={`relative min-h-[var(--btn-h-md)] rounded-control px-3 py-2 text-[length:var(--btn-text-md)] font-bold transition-colors flex items-center justify-center gap-2 ${
+              className={`relative min-h-[var(--btn-h-md)] rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-[length:var(--btn-text-md)] font-bold transition-colors flex items-center justify-center gap-2 ${
                 active
-                  ? 'text-[#B8FF35] dark:text-[#0C0E12]'
+                  ? 'text-[#B8FF35]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -580,7 +580,7 @@ export const CalculatorPage: React.FC = () => {
                 <motion.span
                   layoutId="calculator-mode-tab"
                   transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="app-btn-selected absolute inset-0 rounded-control"
+                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
                   aria-hidden="true"
                 />
               )}
@@ -600,9 +600,9 @@ export const CalculatorPage: React.FC = () => {
       {/* Main Responsive Calculator Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Wage & Inputs Card */}
-        <section className="lg:col-span-7 rounded-card glossy-card p-5 space-y-4">
+        <section className="lg:col-span-7 rounded-card glossy-card p-4 sm:p-5 space-y-4">
           {/* Wage Schedule Reference & Switcher */}
-          <div className="rounded-card glossy-subcard px-3.5 py-2.5 space-y-2">
+          <div className="pb-4 border-b border-[var(--border-subtle)] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-[var(--text-muted)]">
                 {t('calculator.schedulePreset')}
@@ -688,7 +688,7 @@ export const CalculatorPage: React.FC = () => {
           </div>
 
           {/* Hourly OT Rate Bar */}
-          <div className="rounded-card glossy-subcard p-3.5 space-y-2.5">
+          <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-1.5">

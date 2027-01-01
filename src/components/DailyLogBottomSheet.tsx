@@ -1409,7 +1409,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             {isSelected && choice.id === 'govt_holiday' && (
                               <div
                                 role="note"
-                                className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] px-3.5 py-2.5 flex items-start gap-2.5"
+                                className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] px-3.5 py-2.5 flex items-start gap-2.5"
                               >
                                 <AlertTriangle
                                   className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5"
@@ -1558,7 +1558,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                     {/* General Duty Mode: Alternative Holiday Date + Optional Reason */}
                     {isGeneralDutyMode && (
-                      <div className="space-y-3 rounded-card border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface-2)] p-3.5">
+                      <div className="space-y-3 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#0284C7] dark:border-[#38BDF8] p-3.5">
                         <div className="flex items-center justify-between gap-2">
                           <label
                             htmlFor="alt-holiday-date"
@@ -1612,7 +1612,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {showValidationErrors && !generalDutyValidation.valid && (
-                          <div className="rounded-control border border-[#E5484D] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
+                          <div className="pt-2 border-t border-[var(--border-subtle)] text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
                             {generalDutyValidation.errors.includes('same_date_not_allowed')
                               ? t('fridayDuty.altHolidaySameDate')
                               : t('fridayDuty.altHolidayRequired')}
@@ -1620,8 +1620,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {generalDutyValidation.holidayConflictWith && (
-                          <div className="rounded-control border border-[#FF8A24] bg-[var(--bg-surface)] p-3 space-y-2">
-                            <div className="flex items-start gap-2 text-xs font-bold text-[#B45309] dark:text-[#FDBA74]">
+                          <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
+                            <div className="flex items-start gap-2 text-xs font-bold text-[#C85A00] dark:text-[#FF9E44]">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <span>
                                 {t('fridayDuty.altHolidayConflict', {
@@ -1654,7 +1654,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         )}
 
                         {generalDutyValidation.requiresTypeSwitchConfirmation && (
-                          <div className="rounded-control border border-[#0284C7] dark:border-[#38BDF8] bg-[var(--bg-surface)] px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                          <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]">
                             {t('fridayDuty.typeSwitchToGeneralConfirm', {
                               hours: formatNumberLocalized(
                                 generalDutyValidation.existingWorkOvertime?.hours ?? 0,
@@ -1694,15 +1694,15 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                     {/* Overtime-Only Mode: Strict Separation Notice + Conflict Confirm */}
                     {isOvertimeOnlyMode && (
                       <div className="space-y-2.5">
-                        <div className="rounded-card border border-[#FF8A24] bg-[var(--bg-surface-2)] p-3.5 flex items-start gap-2.5">
-                          <Flame className="w-4 h-4 text-[#C85A00] dark:text-[#FFA754] shrink-0 mt-0.5" />
+                        <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#FF8A24] p-3.5 flex items-start gap-2.5">
+                          <Flame className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44] shrink-0 mt-0.5" />
                           <p className="text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
                             {t('fridayDuty.overtimeOnlyBanner')}
                           </p>
                         </div>
 
                         {overtimeDutyConflict.hasExistingGeneralOrAttendance && (
-                          <div className="rounded-card border border-[#E5484D] bg-[var(--bg-surface-2)] p-3 space-y-2">
+                          <div className="rounded-control bg-[var(--bg-surface-2)] border-l-2 border-[#E5484D] p-3 space-y-2">
                             <div className="flex items-start gap-2 text-xs font-bold text-[#DC2626] dark:text-[#FF8585]">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <span>{t('fridayDuty.typeSwitchToOtConfirm')}</span>
@@ -1799,14 +1799,14 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               {/* Input Method Toggle */}
                               {isOvertimeOnlyMode ? (
-                                <div className="grid grid-cols-2 gap-1 rounded-card glossy-subcard p-1">
+                                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
+                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                                       inputMethod === 'hours'
-                                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                        ? 'app-btn-selected'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
                                     {t('fridayDuty.entryMethodHours')}
@@ -1814,24 +1814,24 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
+                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                                       inputMethod === 'timeRange'
-                                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                        ? 'app-btn-selected'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
                                     {t('fridayDuty.entryMethodTimeRange')}
                                   </button>
                                 </div>
                               ) : (
-                                <div className="grid grid-cols-3 gap-1 rounded-card glossy-subcard p-1">
+                                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
+                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                                       inputMethod === 'hours'
-                                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                        ? 'app-btn-selected'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
                                     {t('dailyLog.byHours')}
@@ -1839,10 +1839,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('endTime')}
-                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
+                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                                       inputMethod === 'endTime'
-                                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                        ? 'app-btn-selected'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
                                     {t('dailyLog.byEndTime')}
@@ -1850,10 +1850,10 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-control transition-[transform,opacity,background-color,color,border-color] ${
+                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
                                       inputMethod === 'timeRange'
-                                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
-                                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                        ? 'app-btn-selected'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
                                     {t('fridayDuty.entryMethodTimeRange')}
