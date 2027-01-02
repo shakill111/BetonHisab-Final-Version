@@ -314,7 +314,7 @@ export const AdminToggle: React.FC<{
     onClick={() => {
       if (!disabled) onChange(!checked);
     }}
-    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)] ${
+    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)] ${
       checked
         ? 'bg-gradient-to-b from-[#FF3B57] to-[#D91632] border-white/20 shadow-[inset_0_1px_2px_rgba(0,0,0,0.16),0_2px_10px_-2px_rgba(225,29,56,0.45)]'
         : 'bg-[var(--admin-surface-muted)] border-[var(--admin-border-strong)]'

@@ -61,15 +61,13 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
   const nextActionLabel = isDark ? t('profile.themeLight') : t('profile.themeDark');
 
   return (
-    <motion.button
+    <button
       type="button"
       role="switch"
       aria-checked={isDark}
       aria-label={nextActionLabel}
       title={nextActionLabel}
       onClick={toggleTheme}
-      whileTap={{ scale: 0.95 }}
-      transition={{ duration: 0.06, ease: 'easeOut' }}
       className={`relative inline-flex h-[36px] w-[68px] shrink-0 cursor-pointer items-center overflow-hidden rounded-full border select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67C500] dark:focus-visible:ring-[#B8FF35] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] ${
         isDark
           ? 'border-white/15 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.65)]'
@@ -185,7 +183,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
             : 'shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_-1px_1px_rgba(12,14,18,0.08)]'
         }`}
       />
-    </motion.button>
+    </button>
   );
 };
 

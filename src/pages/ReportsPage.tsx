@@ -347,7 +347,7 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y - 1);
               }}
               aria-label={t('reports.prevYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform"
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -362,7 +362,7 @@ export const ReportsPage: React.FC = () => {
                 setSelectedYear((y) => y + 1);
               }}
               aria-label={t('reports.nextYearAria')}
-              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+              className="min-h-[38px] min-w-[38px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform"
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -578,7 +578,7 @@ export const ReportsPage: React.FC = () => {
                 </Link>
                 <Link
                   to="/payslip"
-                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                  className="btn-sm px-4 rounded-control glossy-subcard text-[var(--text-primary)] inline-flex items-center justify-center hover:border-[var(--border-strong)] transition-[transform,opacity,background-color,color,border-color]"
                 >
                   {t('reports.openPaySlipBtn')}
                 </Link>

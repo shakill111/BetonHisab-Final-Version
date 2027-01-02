@@ -658,7 +658,7 @@ export const LeaveSummaryHeroCard: React.FC<LeaveSummaryHeroCardProps> = ({
         <button
           type="button"
           onClick={onOpenDailyLog}
-          className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold transition-colors active:opacity-75 ${
+          className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold transition-colors ${
             todayAttendance?.status === 'absent'
               ? 'text-[#FF8A8A]'
               : todayAttendance || todayOvertime

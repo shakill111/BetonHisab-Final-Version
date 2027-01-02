@@ -1100,7 +1100,7 @@ export const HistoryPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <Link
             to="/leaves"
-            className="btn-md px-3.5 rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+            className="btn-md px-3.5 rounded-control bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center gap-1.5 hover:border-[var(--border-strong)] transition-[transform,opacity,background-color,color,border-color]"
           >
             <CalendarCheck className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">{t('history.leaveAppLink')}</span>
@@ -1226,7 +1226,7 @@ export const HistoryPage: React.FC = () => {
                   setIsAllPastUnlocked(false);
                   setUnlockedDates(new Set());
                 }}
-                className="btn-sm hold-unlock-target w-full sm:w-auto px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                className="btn-sm hold-unlock-target w-full sm:w-auto px-3.5 rounded-control glossy-subcard border border-[#75E900]/40 text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 hover:border-[#75E900] transition-[transform,opacity,background-color,color,border-color]"
               >
                 <EmbossedLockIcon variant="locked" size={15} />
                 <span>{t('history.lockNowBtn')}</span>
@@ -1342,7 +1342,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(-1)}
             aria-label="Previous month"
-            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -1361,7 +1361,7 @@ export const HistoryPage: React.FC = () => {
                 date: formatDateLocalized(today, language),
               })}
               title={formatDateLocalized(today, language)}
-              className={`btn-xs px-2.5 rounded-control inline-flex items-center gap-1 shrink-0 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
+              className={`btn-xs px-2.5 rounded-control inline-flex items-center gap-1 shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
                 monthYear !== todayMonth
                   ? 'app-btn-selected'
                   : 'glossy-subcard border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -1375,7 +1375,7 @@ export const HistoryPage: React.FC = () => {
             type="button"
             onClick={() => handleShiftMonth(1)}
             aria-label="Next month"
-            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform shrink-0"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -2021,7 +2021,7 @@ export const HistoryPage: React.FC = () => {
                     type="button"
                     onClick={() => toggleMonthGroup(group.monthYear)}
                     aria-expanded={isExpanded}
-                    className={`w-full rounded-card px-4 py-4 active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color] flex items-center justify-between gap-3 text-left ${
+                    className={`w-full rounded-card px-4 py-4 transition-[transform,opacity,background-color,color,border-color] flex items-center justify-between gap-3 text-left ${
                       isCurrentMonth ? 'glossy-hero' : 'glossy-hero-red'
                     } ${
                       isExpanded
@@ -2206,7 +2206,7 @@ export const HistoryPage: React.FC = () => {
                                     ? 'border-[#67C500] dark:border-[#B8FF35] ring-1 ring-[#B8FF35]/60'
                                     : isLockedLog
                                       ? 'hover:border-[#FF8A24]/45'
-                                      : 'hover:border-[var(--border-strong)] active:scale-[0.99]'
+                                      : 'hover:border-[var(--border-strong)]'
                                 }`}
                               >
                                 {isHoldingLog && (

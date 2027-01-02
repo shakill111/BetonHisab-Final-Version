@@ -1244,7 +1244,7 @@ export const AuthHeroPanel: React.FC = () => {
                     color: item.solidInk,
                     boxShadow: `0 5px 0 0 ${item.solidDepth}, 0 12px 22px -10px rgba(0, 0, 0, 0.72)`,
                   }}
-                  className="h-12 w-12 sm:h-[54px] sm:w-[54px] rounded-[15px] flex items-center justify-center transition-transform duration-75 group-active:translate-y-[2px]"
+                  className="h-12 w-12 sm:h-[54px] sm:w-[54px] rounded-[15px] flex items-center justify-center"
                 >
                   <TileIcon
                     className="w-[22px] h-[22px] sm:w-6 sm:h-6"

@@ -136,7 +136,7 @@ export const PWAUpdateBanner: React.FC = () => {
               <button
                 type="button"
                 onClick={dismissRegistrationFailure}
-                className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 active:scale-[0.98] transition-colors"
+                className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 transition-colors"
               >
                 {t('pwa.dismissBtn')}
               </button>
@@ -222,7 +222,7 @@ export const PWAUpdateBanner: React.FC = () => {
                 setConfirmUnsaved(false);
                 dismissUpdate();
               }}
-              className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 active:scale-[0.98] transition-colors"
+              className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 transition-colors"
             >
               {t('pwa.updateLaterBtn')}
             </button>

@@ -118,7 +118,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               type="button"
               onClick={() => setTargetInput((prev) => Math.max(0, prev - 1))}
               aria-label="Decrease target"
-              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 active:scale-[0.98] transition-colors"
+              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 transition-colors"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -137,7 +137,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               type="button"
               onClick={() => setTargetInput((prev) => Math.min(30, prev + 1))}
               aria-label="Increase target"
-              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 active:scale-[0.98] transition-colors"
+              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 transition-colors"
             >
               <Plus className="w-4 h-4" />
             </button>

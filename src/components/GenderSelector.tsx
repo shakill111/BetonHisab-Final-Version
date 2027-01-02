@@ -140,7 +140,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-[var(--btn-h-lg)] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors active:scale-[0.985] ${
+            className={`min-h-[var(--btn-h-lg)] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors ${
               active
                 ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : hasError

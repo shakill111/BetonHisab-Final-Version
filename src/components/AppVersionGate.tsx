@@ -147,7 +147,7 @@ export const AppVersionGate: React.FC = () => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 active:scale-[0.98] transition-colors"
+              className="btn-sm rounded-control border border-white/15 bg-white/5 px-3 text-white/85 hover:bg-white/10 transition-colors"
             >
               {isBn ? 'পরে' : 'Later'}
             </button>

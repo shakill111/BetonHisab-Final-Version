@@ -595,7 +595,7 @@ export const SalaryPage: React.FC = () => {
                   setCompSheetDate(activeMonthFestivalEval.records[0]?.date);
                   setCompSheetOpen(true);
                 }}
-                className="btn-sm px-3.5 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+                className="btn-sm px-3.5 rounded-control bg-[#0C0E12] text-[#B8FF35] border border-[#B8FF35]/40 shrink-0 hover:border-[#B8FF35] transition-[transform,opacity,background-color,color,border-color]"
               >
                 {t('festivalComp.openEditorBtn')}
               </button>
@@ -657,7 +657,7 @@ export const SalaryPage: React.FC = () => {
             type="button"
             onClick={() => setSelectedYear((y) => y - 1)}
             aria-label="Previous year"
-            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -668,7 +668,7 @@ export const SalaryPage: React.FC = () => {
             type="button"
             onClick={() => setSelectedYear((y) => y + 1)}
             aria-label="Next year"
-            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-transform"
+            className="min-h-[36px] min-w-[36px] rounded-control flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-transform"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -679,7 +679,7 @@ export const SalaryPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/calculator"
-          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
@@ -694,7 +694,7 @@ export const SalaryPage: React.FC = () => {
 
         <Link
           to="/reports"
-          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">

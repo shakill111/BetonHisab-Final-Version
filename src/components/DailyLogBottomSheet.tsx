@@ -1337,7 +1337,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => setFridayMenuExpanded(false)}
-                              className="inline-flex items-center gap-1 rounded-control bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:opacity-90 active:scale-[0.98] transition-transform shrink-0"
+                              className="inline-flex items-center gap-1 rounded-control bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:opacity-90 transition-transform shrink-0"
                             >
                               <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                               <span>{t('fridayDuty.backToAllDutyOptions')}</span>
@@ -1578,7 +1578,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                           allowStep2PushRef.current = true;
                           setStep(1);
                         }}
-                        className="btn-sm px-2.5 rounded-control text-accent-neon hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-colors inline-flex items-center gap-1 shrink-0"
+                        className="btn-sm px-2.5 rounded-control text-accent-neon hover:bg-[var(--bg-surface-2)] transition-colors inline-flex items-center gap-1 shrink-0"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>{t('dailyLog.backToAttendance')}</span>
@@ -1913,7 +1913,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                           type="button"
                                           onClick={() => handleHoursChange(String(preset))}
                                           aria-pressed={active}
-                                          className={`btn-sm w-[calc((100%-1.125rem)/4)] shrink-0 snap-start rounded-control border tabular-nums active:scale-[0.98] transition-colors inline-flex items-center justify-center gap-1 ${
+                                          className={`btn-sm w-[calc((100%-1.125rem)/4)] shrink-0 snap-start rounded-control border tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
                                             active
                                               ? isHighOt
                                                 ? 'border-[#C2410C] bg-[#EA580C] text-white font-bold'
@@ -2179,7 +2179,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       amount: formatCurrencyBDT(snackAmount, language),
                                     })}
                                     onClick={() => setSnackBill((prev) => !prev)}
-                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
+                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
                                       snackBill
                                         ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
                                         : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'
@@ -2228,7 +2228,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                       amount: formatCurrencyBDT(nightAmount, language),
                                     })}
                                     onClick={() => setNightBill((prev) => !prev)}
-                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.94] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
+                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer select-none touch-manipulation [-webkit-tap-highlight-color:transparent] items-center rounded-full border transition-[background-color,border-color,transform] duration-[100ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)] focus:outline-none ${
                                       nightBill
                                         ? 'bg-gradient-to-b from-[#8EF21A] to-[#6ED400] dark:from-[#C7FF59] dark:to-[#A9F51C] border-black/10 dark:border-white/30'
                                         : 'bg-[var(--bg-surface-2)] border-[var(--border-strong)]'

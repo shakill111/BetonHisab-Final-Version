@@ -330,7 +330,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
         onClick={handleToggle}
         className={`${
           isAdmin
-            ? `admin-input flex items-center justify-between gap-2 text-left cursor-pointer active:scale-[0.985] transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${
+            ? `admin-input flex items-center justify-between gap-2 text-left cursor-pointer transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${
                 open ? 'border-[#E11D38] dark:border-[#FF2E4C]' : ''
               }`
             : `app-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
@@ -464,7 +464,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                               20
                             );
                           }}
-                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+                          className="min-h-[34px] min-w-[34px] shrink-0 flex items-center justify-center rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-transform"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -544,7 +544,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                             role="option"
                             aria-selected={isSelected}
                             onClick={() => handleSelect(opt.value)}
-                            className={`w-full ${isAdmin ? 'min-h-[40px] active:scale-[0.985]' : accent ? 'min-h-[48px] app-press' : 'min-h-[44px] app-press'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                            className={`w-full ${isAdmin ? 'min-h-[40px]' : accent ? 'min-h-[48px] app-press' : 'min-h-[44px] app-press'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
                               isAdmin
                                 ? isSelected
                                   ? 'bg-[#F0F2F6] text-[#0C0E12] dark:bg-white/[0.08] dark:text-[#F4F6FA]'

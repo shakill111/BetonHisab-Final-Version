@@ -247,7 +247,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
       <Link
         to={targetUrl}
         onClick={handleAdClick}
-        className="block active:scale-[0.99] transition-transform"
+        className="block transition-transform"
       >
         {content}
       </Link>
@@ -260,7 +260,7 @@ export const NativeAdBanner: React.FC<NativeAdBannerProps> = ({ placement = 'das
       target="_blank"
       rel="noopener noreferrer"
       onClick={handleAdClick}
-      className="block active:scale-[0.99] transition-transform"
+      className="block transition-transform"
     >
       {content}
     </a>

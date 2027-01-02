@@ -108,7 +108,7 @@ export const OfflineIndicator: React.FC = () => {
         <button
           type="button"
           onClick={() => void handleManualSync()}
-          className="shrink-0 rounded-control bg-[#B8FF35] px-2.5 py-1 text-[11px] font-bold text-[#0C0E12] active:scale-[0.98]"
+          className="shrink-0 rounded-control bg-[#B8FF35] px-2.5 py-1 text-[11px] font-bold text-[#0C0E12]"
         >
           {isBn ? 'সিঙ্ক' : 'Sync'}
         </button>

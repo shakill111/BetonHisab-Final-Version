@@ -1480,7 +1480,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                className="btn-md px-4 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] active:scale-[0.98] transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="btn-md px-4 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] transition-transform flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backBtn')}</span>
@@ -1524,7 +1524,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleBackToLogin}
-                className="btn-md inline-flex items-center gap-1.5 rounded-control px-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="btn-md inline-flex items-center gap-1.5 rounded-control px-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] transition-[transform,opacity,background-color,color,border-color] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{t('onboarding.backToLoginBtn')}</span>
@@ -1534,7 +1534,7 @@ export const OnboardingPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleSkip}
-                className="btn-md inline-flex items-center gap-1.5 rounded-control px-3 text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="btn-md inline-flex items-center gap-1.5 rounded-control px-3 text-accent-neon hover:bg-[#75E900]/12 dark:hover:bg-[#B8FF35]/12 transition-[transform,opacity,background-color,color,border-color] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <span>{t('onboarding.skipBtn')}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

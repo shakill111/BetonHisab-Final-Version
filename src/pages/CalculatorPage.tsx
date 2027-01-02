@@ -775,7 +775,7 @@ export const CalculatorPage: React.FC = () => {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setDutyType(dt)}
-                        className={`btn-sm rounded-control border px-2 py-2 leading-tight transition-colors active:scale-[0.985] ${
+                        className={`btn-sm rounded-control border px-2 py-2 leading-tight transition-colors ${
                           selected ? activeClass : idleClass
                         }`}
                       >
@@ -822,7 +822,7 @@ export const CalculatorPage: React.FC = () => {
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => handleDailyHoursChange(String(hr))}
-                        className={`btn-sm rounded-control border tabular-nums transition-colors active:scale-[0.98] inline-flex items-center justify-center gap-0.5 ${
+                        className={`btn-sm rounded-control border tabular-nums transition-colors inline-flex items-center justify-center gap-0.5 ${
                           isActive
                             ? isHighOt
                               ? 'border-[#C2410C] bg-[#EA580C] text-white'
@@ -1402,7 +1402,7 @@ export const CalculatorPage: React.FC = () => {
       {/* Shortcut to Final Settlement & Gratuity Calculator */}
       <Link
         to="/settlement"
-        className="btn-lg w-full rounded-card glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+        className="btn-lg w-full rounded-card glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-[transform,opacity,background-color,color,border-color]"
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="h-9 w-9 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
