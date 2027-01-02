@@ -3443,7 +3443,7 @@ export const ProfilePage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="space-y-2" role="group" aria-label={language === 'bn' ? 'কার্যকর মাস নির্বাচন' : 'Select effective month'}>
+                <div role="group" aria-label={language === 'bn' ? 'কার্যকর মাস নির্বাচন' : 'Select effective month'}>
                   {/* Option 1: Next Month */}
                   <button
                     type="button"
@@ -3453,28 +3453,15 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveFrom(nextMonthStartUI);
                       setConfirmCurrentMonthRecalc(false);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 ${
+                    className={`app-press w-full text-left rounded-control px-2.5 py-3 transition-colors flex items-center justify-between gap-3 ${
                       isNextSelected
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                        : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                        : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/45 hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {isNextSelected ? (
-                      <span
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
-                        aria-hidden="true"
-                      >
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </span>
-                    ) : (
-                      <span
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                        aria-hidden="true"
-                      />
-                    )}
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className={`text-[12.5px] leading-snug ${isNextSelected ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'}`}>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`text-[12.5px] leading-snug ${isNextSelected ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
                           {language === 'bn'
                             ? `আগামী মাস থেকে (${formatDateLocalized(nextMonthStartUI, language)})`
                             : `From Next Month (${formatDateLocalized(nextMonthStartUI, language)})`}
@@ -3491,7 +3478,7 @@ export const ProfilePage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug">
+                      <p className="text-[11px] font-medium text-[var(--text-muted)] leading-snug">
                         {nextMonthScheduledDefaults.isFromFutureScheduledVersion
                           ? language === 'bn'
                             ? 'শুধু আপনি যে ঘরগুলো পরিবর্তন করেছেন সেগুলোই আপডেট হবে; আগামী মাসের আগের বাকি সব রেট অপরিবর্তিত থাকবে।'
@@ -3501,7 +3488,21 @@ export const ProfilePage: React.FC = () => {
                             : 'Current and earlier months stay completely untouched; new rates begin on the 1st of next month.'}
                       </p>
                     </div>
+                    <span
+                      className={`mr-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        isNextSelected
+                          ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                          : 'bg-[var(--bg-surface-2)]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isNextSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                    </span>
                   </button>
+
+                  {!isNextSelected && !isCurrentSelected && (
+                    <div className="mx-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
+                  )}
 
                   {/* Option 2: Current Month (Full month from 1st) */}
                   <button
@@ -3512,27 +3513,14 @@ export const ProfilePage: React.FC = () => {
                       setCompEffectiveScope('current_month');
                       setCompEffectiveFrom(curMonthStartUI);
                     }}
-                    className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
+                    className={`app-press w-full text-left rounded-control px-2.5 py-3 transition-colors flex items-center justify-between gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
                       isCurrentSelected
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                        : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                        : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/45 hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    {isCurrentSelected ? (
-                      <span
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
-                        aria-hidden="true"
-                      >
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </span>
-                    ) : (
-                      <span
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                        aria-hidden="true"
-                      />
-                    )}
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className={`text-[12.5px] leading-snug ${isCurrentSelected ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'}`}>
                           {language === 'bn'
                             ? `বর্তমান মাস থেকে (${formatDateLocalized(curMonthStartUI, language)})`

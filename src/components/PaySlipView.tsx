@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
+  Check,
   Download,
   FileCheck2,
   ImageDown,
@@ -2119,20 +2120,35 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-card glossy-subcard px-3.5 py-2.5 cursor-pointer">
-            <span className="flex items-center gap-2.5 text-xs font-bold text-[var(--text-primary)]">
-              <input
-                type="checkbox"
-                checked={includeFestivalBonus}
-                onChange={(e) => onIncludeFestivalChange(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#75E900]"
-              />
-              <span>{t('salary.includeEid')}</span>
+          <button
+            type="button"
+            aria-pressed={includeFestivalBonus}
+            onClick={() => onIncludeFestivalChange(!includeFestivalBonus)}
+            className={`app-press w-full min-h-[48px] rounded-control px-2.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
+              includeFestivalBonus
+                ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
+            }`}
+          >
+            <span className="min-w-0 flex-1">
+              <span className={`block text-[13px] ${includeFestivalBonus ? 'font-bold' : 'font-semibold'} text-[var(--text-primary)]`}>
+                {t('salary.includeEid')}
+              </span>
+              <span className="block text-xs font-bold text-accent-neon tabular-nums">
+                +{formatCurrencyBDT(festivalBonusPreview, language)}
+              </span>
             </span>
-            <span className="text-xs font-bold text-accent-neon tabular-nums">
-              +{formatCurrencyBDT(festivalBonusPreview, language)}
+            <span
+              className={`mr-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                includeFestivalBonus
+                  ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                  : 'bg-[var(--bg-surface-2)]'
+              }`}
+              aria-hidden="true"
+            >
+              {includeFestivalBonus && <Check className="h-3 w-3 stroke-[3]" />}
             </span>
-          </label>
+          </button>
 
           <button
             type="button"

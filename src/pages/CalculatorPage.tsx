@@ -765,10 +765,10 @@ export const CalculatorPage: React.FC = () => {
                           : 'liquid-neon-btn';
                     const idleClass =
                       dt === 'friday_duty'
-                        ? 'border-[#FF8A24]/30 bg-[#FF8A24]/[0.07] text-[#A64700] dark:text-[#FFA754] hover:border-[#FF8A24]/60'
+                        ? 'border-transparent bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FFA754] hover:bg-[var(--bg-surface-2)]/75'
                         : dt === 'holiday_duty'
-                          ? 'border-[#0EA5E9]/30 bg-[#0EA5E9]/[0.07] text-[#0369A1] dark:text-[#38BDF8] hover:border-[#38BDF8]/60'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-strong)]';
+                          ? 'border-transparent bg-[var(--bg-surface-2)] text-[#0369A1] dark:text-[#38BDF8] hover:bg-[var(--bg-surface-2)]/75'
+                          : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75';
                     return (
                       <button
                         key={dt}
@@ -864,49 +864,53 @@ export const CalculatorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Snack & Night Bill Toggles — Neutral card container matching GenderSelector / DailyLogBottomSheet */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* Snack & Night Bill Toggles — Flat hairline V2 rows matching DailyLogBottomSheet & Final Settlement */}
+              <div className="pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   aria-pressed={dailySnackBill}
                   onClick={() => setDailySnackBill((v) => !v)}
-                  className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
+                  className={`app-press w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
                     dailySnackBill
-                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                      : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                   }`}
                 >
-                  <span className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-9 w-9 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailySnackBill
                           ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]'
                           : 'bg-[var(--bg-surface-2)] text-accent-neon'
                       }`}
                     >
-                      <Coffee className="w-4 h-4" aria-hidden="true" />
+                      <Coffee className="w-[17px] h-[17px]" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13px] sm:text-[13.5px] font-bold truncate text-[var(--text-primary)]">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`text-[13.5px] truncate text-[var(--text-primary)] ${
+                            dailySnackBill ? 'font-bold' : 'font-semibold'
+                          }`}
+                        >
                           {t('calculator.snackShortLabel')}
                         </span>
-                      </span>
-                      <span className="flex items-center gap-1 text-xs font-semibold text-accent-neon tabular-nums">
-                        <span>{formatCurrencyBDT(snackRate, language)}</span>
                         {dailySummary.isAutoSnack && (
                           <span className={`${APP_BADGE_COMPACT_BASE} text-[9.5px] uppercase ${APP_BADGE_TONES.verified}`}>
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
                       </span>
+                      <span className="block text-[11.5px] font-semibold text-accent-neon tabular-nums">
+                        {formatCurrencyBDT(snackRate, language)}
+                      </span>
                     </span>
                   </span>
                   <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                    className={`h-5 w-5 mr-0.5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       dailySnackBill
                         ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
-                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
+                        : 'bg-[var(--bg-surface-2)]'
                     }`}
                     aria-hidden="true"
                   >
@@ -914,47 +918,55 @@ export const CalculatorPage: React.FC = () => {
                   </span>
                 </button>
 
+                {!dailySnackBill && !dailyNightBill && (
+                  <div className="ml-[58px] mr-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
+                )}
+
                 <button
                   type="button"
                   aria-pressed={dailyNightBill}
                   onClick={() => setDailyNightBill((v) => !v)}
-                  className={`min-h-[var(--btn-h-lg)] rounded-control border px-2.5 sm:px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors active:scale-[0.985] ${
+                  className={`app-press w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
                     dailyNightBill
-                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                      : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                   }`}
                 >
-                  <span className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-3 min-w-0">
                     <span
-                      className={`h-8 w-8 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
+                      className={`h-9 w-9 rounded-chip flex items-center justify-center shrink-0 transition-colors ${
                         dailyNightBill
                           ? 'bg-[#FF8A24] text-[#0C0E12]'
                           : 'bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FF9E44]'
                       }`}
                     >
-                      <Moon className="w-4 h-4" aria-hidden="true" />
+                      <Moon className="w-[17px] h-[17px]" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="flex items-center gap-1 min-w-0">
-                        <span className="text-[13px] sm:text-[13.5px] font-bold truncate text-[var(--text-primary)]">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`text-[13.5px] truncate text-[var(--text-primary)] ${
+                            dailyNightBill ? 'font-bold' : 'font-semibold'
+                          }`}
+                        >
                           {t('calculator.nightShortLabel')}
                         </span>
-                      </span>
-                      <span className="flex items-center gap-1 text-xs font-semibold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
-                        <span>{formatCurrencyBDT(nightRate, language)}</span>
                         {dailySummary.isAutoNight && (
                           <span className={`${APP_BADGE_COMPACT_BASE} text-[9.5px] uppercase ${APP_BADGE_TONES.caution}`}>
                             {t('dailyLog.autoBadge')}
                           </span>
                         )}
                       </span>
+                      <span className="block text-[11.5px] font-semibold text-[#C85A00] dark:text-[#FFA754] tabular-nums">
+                        {formatCurrencyBDT(nightRate, language)}
+                      </span>
                     </span>
                   </span>
                   <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
+                    className={`h-5 w-5 mr-0.5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       dailyNightBill
-                        ? 'bg-[#FF8A24] text-[#0C0E12] border border-[#E37412]'
-                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
+                        ? 'bg-[#FF8A24] text-[#0C0E12]'
+                        : 'bg-[var(--bg-surface-2)]'
                     }`}
                     aria-hidden="true"
                   >
@@ -1150,42 +1162,50 @@ export const CalculatorPage: React.FC = () => {
               </div>
 
               {profileFestivalBonus > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={includeFestivalBonus}
-                  onClick={() => setIncludeFestivalBonus((prev) => !prev)}
-                  className={`btn-md col-span-2 rounded-control border px-3.5 py-2 flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
-                    includeFestivalBonus
-                      ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <Gift
-                      className={`w-4 h-4 shrink-0 ${
+                <div className="col-span-2 pt-2.5 border-t border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    aria-pressed={includeFestivalBonus}
+                    onClick={() => setIncludeFestivalBonus((prev) => !prev)}
+                    className={`app-press w-full min-h-[48px] rounded-control px-2.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors ${
+                      includeFestivalBonus
+                        ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                        : 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/45 hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-chip transition-colors ${
+                          includeFestivalBonus
+                            ? 'bg-[#FF8A24] text-[#0C0E12]'
+                            : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Gift className="w-4 h-4" />
+                      </span>
+                      <span
+                        className={`text-[13px] truncate tabular-nums ${
+                          includeFestivalBonus ? 'font-bold text-[var(--text-primary)]' : 'font-semibold'
+                        }`}
+                      >
+                        {t('calculator.includeFestivalBonusToggle', {
+                          amount: formatCurrencyBDT(profileFestivalBonus, language, 0),
+                        })}
+                      </span>
+                    </span>
+                    <span
+                      className={`h-5 w-5 mr-0.5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         includeFestivalBonus
-                          ? 'text-[#C85A00] dark:text-[#FFA754]'
-                          : 'text-[var(--text-muted)]'
+                          ? 'bg-[#FF8A24] text-[#0C0E12]'
+                          : 'bg-[var(--bg-surface-2)]'
                       }`}
                       aria-hidden="true"
-                    />
-                    <span className="truncate tabular-nums">
-                      {t('calculator.includeFestivalBonusToggle', {
-                        amount: formatCurrencyBDT(profileFestivalBonus, language, 0),
-                      })}
+                    >
+                      {includeFestivalBonus && <Check className="w-3 h-3 stroke-[3]" />}
                     </span>
-                  </span>
-                  <span
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
-                      includeFestivalBonus
-                        ? 'bg-[#FF8A24] text-[#0C0E12]'
-                        : 'border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {includeFestivalBonus && <Check className="w-3 h-3 stroke-[3]" />}
-                  </span>
-                </button>
+                  </button>
+                </div>
               )}
 
               {!monthlyPreview.valid && monthlyValidationMessages.length > 0 && (

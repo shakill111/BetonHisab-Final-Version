@@ -644,60 +644,57 @@ export const WorkplaceSettingsSection: React.FC = () => {
       >
         <form onSubmit={handleSaveVersion} className="space-y-3.5">
           {!editingId && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="pb-2 border-b border-[var(--border-subtle)]">
               <button
                 type="button"
                 aria-pressed={effectiveFrom === nextMonthStart}
                 onClick={() => setEffectiveFrom(nextMonthStart)}
-                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 ${
+                className={`app-press w-full min-h-[46px] rounded-control px-2.5 py-2 text-left text-[12.5px] transition-colors flex items-center justify-between gap-2.5 ${
                   effectiveFrom === nextMonthStart
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                    : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface-2)]/80 font-bold text-[var(--text-primary)]'
+                    : 'bg-transparent font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                 }`}
               >
-                {effectiveFrom === nextMonthStart ? (
-                  <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
-                    aria-hidden="true"
-                  >
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </span>
-                ) : (
-                  <span
-                    className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="truncate">
                   {bn ? `আগামী মাস (${formatDateLocalized(nextMonthStart, language)})` : `Next Month (${formatDateLocalized(nextMonthStart, language)})`}
                 </span>
+                <span
+                  className={`mr-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                    effectiveFrom === nextMonthStart
+                      ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                      : 'bg-[var(--bg-surface-2)]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {effectiveFrom === nextMonthStart && <Check className="h-3 w-3 stroke-[3]" />}
+                </span>
               </button>
+              {effectiveFrom !== nextMonthStart && effectiveFrom !== currentMonthStart && (
+                <div className="mx-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
+              )}
               <button
                 type="button"
                 disabled={isCurrentMonthLocked}
                 aria-pressed={effectiveFrom === currentMonthStart}
                 onClick={() => setEffectiveFrom(currentMonthStart)}
-                className={`rounded-control border px-2.5 py-2 text-left text-[11px] font-bold transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`app-press w-full min-h-[46px] rounded-control px-2.5 py-2 text-left text-[12.5px] transition-colors flex items-center justify-between gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed ${
                   effectiveFrom === currentMonthStart
-                    ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
-                    : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface-2)]/80 font-bold text-[var(--text-primary)]'
+                    : 'bg-transparent font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                 }`}
               >
-                {effectiveFrom === currentMonthStart ? (
-                  <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
-                    aria-hidden="true"
-                  >
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </span>
-                ) : (
-                  <span
-                    className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="truncate">
                   {bn ? `বর্তমান মাস (${formatDateLocalized(currentMonthStart, language)})` : `Current Month (${formatDateLocalized(currentMonthStart, language)})`}
+                </span>
+                <span
+                  className={`mr-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                    effectiveFrom === currentMonthStart
+                      ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                      : 'bg-[var(--bg-surface-2)]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {effectiveFrom === currentMonthStart && <Check className="h-3 w-3 stroke-[3]" />}
                 </span>
               </button>
             </div>

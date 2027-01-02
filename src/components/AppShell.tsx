@@ -1012,13 +1012,13 @@ export const AppShell: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+                <div className="divide-y divide-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
                   {!isIOS && (
-                    <div className="rounded-card glossy-subcard p-3">
+                    <div className="py-2.5">
                       {t('nav.installGuideAndroid')}
                     </div>
                   )}
-                  <div className="rounded-card glossy-subcard p-3">
+                  <div className="py-2.5">
                     {t('nav.installGuideIos')}
                   </div>
                 </div>

@@ -1203,61 +1203,71 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {tabPresets.map((preset) => {
+                <div role="group" aria-label={isBn ? 'দ্রুত টেমপ্লেট' : 'Quick Templates'}>
+                  {tabPresets.map((preset, idx) => {
                     const isSelected = selectedPresetId === preset.id;
+                    const nextSelected = tabPresets[idx + 1]?.id === selectedPresetId;
+                    const showDivider = idx < tabPresets.length - 1 && !isSelected && !nextSelected;
                     const PresetIcon = getPresetIcon(preset.id);
                     const localizedPage = getAffectedPageLabel(preset.affectedPage, isBn);
                     return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleApplyPreset(preset)}
-                        className={`group w-full min-h-[54px] flex items-center gap-3 rounded-card px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,border-color] border active:scale-[0.985] ${
-                          isSelected
-                            ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)]'
-                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/55'
-                        }`}
-                      >
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
+                      <div key={preset.id}>
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleApplyPreset(preset)}
+                          className={`group app-press w-full min-h-[54px] px-2.5 py-2.5 text-left rounded-control flex items-center gap-3 transition-colors ${
                             isSelected
-                              ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]'
-                              : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                              ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                              : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                           }`}
-                          aria-hidden="true"
                         >
-                          <PresetIcon className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-bold leading-snug truncate">
-                            {isBn ? preset.labelBn : preset.labelEn}
-                          </span>
-                          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] truncate text-[var(--text-muted)]">
-                            <span className="truncate">
-                              {localizedPage || getTicketCategoryLabel(preset.category, isBn)}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="shrink-0">
-                              {getTicketPriorityLabel(preset.priority, isBn)}
-                            </span>
-                          </span>
-                        </span>
-                        {isSelected ? (
                           <span
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]"
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
+                              isSelected
+                                ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
+                                : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                            }`}
                             aria-hidden="true"
                           >
-                            <Check className="h-3 w-3 stroke-[3]" />
+                            <PresetIcon className="h-[17px] w-[17px]" />
                           </span>
-                        ) : (
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={`block text-[13.5px] leading-snug truncate text-[var(--text-primary)] ${
+                                isSelected ? 'font-bold' : 'font-semibold'
+                              }`}
+                            >
+                              {isBn ? preset.labelBn : preset.labelEn}
+                            </span>
+                            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium leading-snug truncate text-[var(--text-muted)]">
+                              <span className="truncate">
+                                {localizedPage || getTicketCategoryLabel(preset.category, isBn)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="shrink-0">
+                                {getTicketPriorityLabel(preset.priority, isBn)}
+                              </span>
+                            </span>
+                          </span>
                           <span
-                            className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
+                            aria-hidden="true"
+                            className={`shrink-0 mr-0.5 flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
+                              isSelected
+                                ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                                : 'bg-[var(--bg-surface-2)]'
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </span>
+                        </button>
+                        {showDivider && (
+                          <div
+                            className="ml-[58px] mr-2.5 h-px bg-[var(--border-subtle)]"
                             aria-hidden="true"
                           />
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1391,7 +1401,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                   type="button"
                   disabled={attachments.length >= 3}
                   onClick={() => attachInputRef.current?.click()}
-                  className="btn-xs glossy-subcard px-2.5 py-1.5 text-[var(--text-primary)] disabled:opacity-45"
+                  className="btn-xs rounded-control border border-transparent bg-[var(--bg-surface-2)] px-2.5 py-1.5 font-bold text-[var(--text-primary)] hover:bg-[var(--border-subtle)] disabled:opacity-45"
                 >
                   {isBn ? 'ছবি বাছুন' : 'Add Image'}
                 </button>
@@ -1451,7 +1461,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             </div>
 
             {activeTab === 'bug_report' && (
-              <div className="rounded-card glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="pt-3.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
                 <label htmlFor="bug-attach-diag" className="min-w-0 flex-1 cursor-pointer">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
                     {isBn
@@ -1584,10 +1594,10 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 >
                   {statusMeta.label}
                 </span>
-                <span className="rounded-badge glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
+                <span className="rounded-badge bg-[var(--bg-surface-2)] px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
                   {getTicketCategoryLabel(activeTicket.category, isBn)}
                 </span>
-                <span className="rounded-badge glossy-subcard px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
+                <span className="rounded-badge bg-[var(--bg-surface-2)] px-2 py-0.5 font-semibold text-[var(--text-secondary)]">
                   {isBn ? 'গুরুত্ব:' : 'Priority:'} {getTicketPriorityLabel(activeTicket.priority, isBn)}
                 </span>
                 <span className="text-[var(--text-muted)] tabular-nums ml-auto">

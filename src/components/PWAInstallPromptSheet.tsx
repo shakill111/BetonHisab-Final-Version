@@ -154,7 +154,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             </div>
 
             {showIOSSteps ? (
-              <div className="mt-4 space-y-3 rounded-card glossy-subcard p-3.5">
+              <div className="mt-4 pt-3.5 border-t border-[var(--border-subtle)] space-y-3">
                 <p className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                   <Share className="h-4 w-4 text-accent-neon shrink-0" aria-hidden="true" />
                   <span>{t('common.installIosStep1')}</span>
