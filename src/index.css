@@ -19,7 +19,7 @@
   --color-muted-ink: #879188;
   --color-border-obsidian: #28312A;
 
-  --radius-control: 10px;
+  --radius-control: 14px;
   --radius-card: 14px;
   --radius-sheet: 16px;
   --radius-tab-rail: var(--radius-card);
