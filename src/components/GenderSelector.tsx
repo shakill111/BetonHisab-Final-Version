@@ -126,11 +126,11 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
     <div
       role="radiogroup"
       aria-label={ariaLabel ?? t('profile.genderLabel')}
-      className={`grid grid-cols-2 gap-2.5 rounded-card transition-[transform,opacity,background-color,color,border-color] ${
-        hasError ? 'ring-1 ring-[#FF4545]/60 p-0.5' : ''
+      className={`grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-control transition-[background-color,color,border-color] ${
+        hasError ? 'ring-1 ring-[#FF4545]/60 px-1' : ''
       }`}
     >
-      {GENDER_OPTIONS.map(({ id, labelKey, Icon }) => {
+      {GENDER_OPTIONS.map(({ id, labelKey, Icon }, index) => {
         const active = value === id;
 
         return (
@@ -140,20 +140,20 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(id)}
-            className={`min-h-[var(--btn-h-lg)] rounded-control border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors ${
+            className={`min-h-[var(--btn-h-lg)] bg-transparent py-2 flex items-center justify-between gap-2 text-left transition-colors ${
+              index === 0 ? 'pr-3 pl-1 rounded-l-control' : 'pl-3 pr-1 rounded-r-control'
+            } ${
               active
-                ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                : hasError
-                  ? 'border-[#E5484D]/75 bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5484D]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                ? 'text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip border transition-colors ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip transition-colors ${
                   active
-                    ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] border-[#0C0E12] dark:border-[#B8FF35]'
-                    : 'bg-[var(--bg-surface-2)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                    ? 'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]'
+                    : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                 }`}
               >
                 <Icon className="h-[19px] w-[19px]" />
@@ -176,7 +176,7 @@ export const GenderSelector: React.FC<GenderSelectorProps> = ({
               </span>
             ) : (
               <span
-                className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/65"
+                className="h-5 w-5 shrink-0 rounded-full bg-[var(--bg-surface-2)]"
                 aria-hidden="true"
               />
             )}

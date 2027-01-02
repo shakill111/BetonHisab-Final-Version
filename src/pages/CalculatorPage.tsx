@@ -864,17 +864,13 @@ export const CalculatorPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Snack & Night Bill Toggles — Flat hairline V2 rows matching DailyLogBottomSheet & Final Settlement */}
+              {/* Snack & Night Bill Toggles — Flat hairline V2 rows (no lifted background; checkmark + icon tile only) */}
               <div className="pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   aria-pressed={dailySnackBill}
                   onClick={() => setDailySnackBill((v) => !v)}
-                  className={`app-press w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
-                    dailySnackBill
-                      ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
-                      : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
-                  }`}
+                  className="w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 bg-transparent text-[var(--text-primary)] transition-colors"
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <span
@@ -918,19 +914,13 @@ export const CalculatorPage: React.FC = () => {
                   </span>
                 </button>
 
-                {!dailySnackBill && !dailyNightBill && (
-                  <div className="ml-[58px] mr-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
-                )}
+                <div className="ml-[58px] mr-2.5 h-px bg-[var(--border-subtle)]" aria-hidden="true" />
 
                 <button
                   type="button"
                   aria-pressed={dailyNightBill}
                   onClick={() => setDailyNightBill((v) => !v)}
-                  className={`app-press w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
-                    dailyNightBill
-                      ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
-                      : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
-                  }`}
+                  className="w-full min-h-[54px] rounded-control px-2.5 py-2.5 text-left flex items-center justify-between gap-3 bg-transparent text-[var(--text-primary)] transition-colors"
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <span
