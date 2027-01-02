@@ -12,13 +12,17 @@ import { useApp } from '../context/AppContext';
 import { resolveDesignationLabel } from '../data/rmgReference';
 import { evaluateFestivalHolidayDutyMonth } from '../utils/festivalHolidayEngine';
 import {
+  DEFAULT_NIGHT_BILL_BDT,
+  DEFAULT_SNACK_BILL_BDT,
   matchesScopedUser,
   reconcileMonthlyPaySlips,
   roundCurrency,
   toFiniteNumberOrNull,
   toNonNegativeFinite,
 } from '../utils/salaryCore';
+import { buildPaySlipRefId } from '../utils/paySlipHelpers';
 import { buildPaySlipMonthSummaries, calculateMonthSalary } from '../utils/salaryEngine';
+import { resolveAllowanceRatesForDate } from '../utils/workplaceSettingsResolver';
 import {
   formatCurrencyBDT,
   formatMonthYearLocalized,
@@ -263,6 +267,7 @@ export const SalaryPage: React.FC = () => {
         otHours: toNonNegativeFinite(saved.ot_hours, 0),
         otAmount,
         allowances,
+        isLegacyCombinedAllowances: true,
         attendanceBonus,
         targetBonus,
         festivalBonus,
@@ -275,6 +280,12 @@ export const SalaryPage: React.FC = () => {
         isCurrentMonth: activeMonthYear === currentMonthYear,
         presentDays: toNonNegativeFinite(saved.present_days, 26),
         absentDays: toNonNegativeFinite(saved.absent_days, 0),
+        generatedAt: saved.generated_at,
+        slipRefId: buildPaySlipRefId(
+          activeMonthYear,
+          saved.worker_id ?? profile.worker_id,
+          true
+        ),
       };
     }
 
@@ -305,6 +316,22 @@ export const SalaryPage: React.FC = () => {
       festivalCompensationInputsByDate,
     });
 
+    const profileSnackRate =
+      toFiniteNumberOrNull(profile.snack_bill_rate) ?? DEFAULT_SNACK_BILL_BDT;
+    const profileNightRate =
+      toFiniteNumberOrNull(profile.night_bill_rate) ?? DEFAULT_NIGHT_BILL_BDT;
+    const monthAllowanceRates = resolveAllowanceRatesForDate({
+      versions: workplaceSettingsVersions,
+      referenceDate: `${activeMonthYear}-01`,
+      profileSnackRate: Math.max(0, profileSnackRate),
+      profileNightRate: Math.max(0, profileNightRate),
+      defaultSnackRate: DEFAULT_SNACK_BILL_BDT,
+      defaultNightRate: DEFAULT_NIGHT_BILL_BDT,
+    });
+    const dailyBasicRate = roundCurrency(
+      (calc.basicWage + calc.dearnessAllowance) / 30
+    );
+
     return {
       monthYear: activeMonthYear,
       monthNumber: mo,
@@ -316,12 +343,34 @@ export const SalaryPage: React.FC = () => {
       gradeName: designationLabel ? `${designationLabel} · ${gradeName}` : gradeName,
       joinDate: profile.join_date,
       baseSalary: calc.baseSalary,
+      basicWage: calc.basicWage,
+      houseRent: calc.houseRent,
+      medical: calc.medical,
+      conveyance: calc.conveyance,
+      food: calc.food,
+      dearnessAllowance: calc.dearnessAllowance,
+      adhocInterimAllowance: calc.adhocInterimAllowance ?? 0,
+      dailyBasicRate,
       otHours: calc.otHours,
+      hourlyOtRate: calc.hourlyOtRate,
       otAmount: calc.otAmount,
+      hasMixedOtRates: calc.hasMixedOtRates,
+      snackBillCount: calc.snackBillCount,
+      snackRate: monthAllowanceRates.snackRate,
+      snackAllowance: calc.snackAllowance,
+      hasMixedSnackRates: calc.hasMixedSnackRates,
+      nightBillCount: calc.nightBillCount,
+      nightRate: monthAllowanceRates.nightRate,
+      nightAllowance: calc.nightAllowance,
+      hasMixedNightRates: calc.hasMixedNightRates,
       allowances: calc.snackAndNightAllowances,
+      isLegacyCombinedAllowances: false,
       holidayDutyBonus: calc.holidayDutyBonus,
+      unadjustedHolidayDutyDays: calc.unadjustedHolidayDutyDays,
       festivalCompensationConfirmed: calc.festivalCompensationConfirmed,
       attendanceBonus: calc.attendanceBonus,
+      attendanceBonusMinPresentDays: calc.attendanceBonusMinPresentDays,
+      attendanceBonusEligible: calc.attendanceBonusEligible,
       targetBonus: calc.targetBonus,
       festivalBonus: calc.festivalBonus,
       advanceDeduction: calc.advanceDeduction,
@@ -335,8 +384,15 @@ export const SalaryPage: React.FC = () => {
       netPay: calc.netPay,
       isLocked: false,
       isCurrentMonth: activeMonthYear === currentMonthYear,
+      calendarDaysInMonth: calc.calendarDaysInMonth,
       presentDays: calc.presentDays,
+      normalPresentDays: calc.normalPresentDays,
+      generalDutyDays: calc.generalDutyDays,
+      fridayDutyDays: calc.fridayDutyDays,
+      holidayDutyDays: calc.holidayDutyDays,
       absentDays: calc.absentDays,
+      generatedAt: saved?.generated_at ?? new Date().toISOString(),
+      slipRefId: buildPaySlipRefId(activeMonthYear, profile.worker_id, false),
     };
   }, [
     activeGrade,

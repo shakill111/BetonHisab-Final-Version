@@ -1589,7 +1589,7 @@ export const FinalSettlementPage: React.FC = () => {
                   ariaLabel={t('settlement.workerCategoryInfoTitle')}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+              <div className="app-tab-rail grid grid-cols-2 gap-1">
                 {WORKER_CATEGORY_OPTIONS.map((cat) => {
                   const selected = workerCategory === cat;
                   return (
@@ -1601,7 +1601,7 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ workerCategory: cat });
                       }}
                       aria-pressed={selected}
-                      className={`min-h-[48px] rounded-[calc(var(--radius-control)-4px)] px-3 py-2.5 text-left transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] flex flex-col justify-start ${
+                      className={`app-tab-btn min-h-[46px] px-3 py-2 text-left flex flex-col justify-start ${
                         selected
                           ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                           : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1635,7 +1635,7 @@ export const FinalSettlementPage: React.FC = () => {
               <span className="block text-xs font-bold text-[var(--text-primary)]">
                 {t('settlement.legalCoverageLabel')}
               </span>
-              <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+              <div className="app-tab-rail grid grid-cols-3 gap-1">
                 {(['labour_act_worker', 'contract_employee', 'unverified'] as SettlementLegalCoverage[]).map(
                   (cov) => {
                     const selected = legalCoverage === cov;
@@ -1645,7 +1645,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setLegalCoverage(cov)}
                         aria-pressed={selected}
-                        className={`min-h-[44px] inline-flex items-center justify-center text-center rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] inline-flex items-center justify-center text-center px-2 py-1.5 text-[11px] font-bold leading-snug ${
                           selected
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1691,7 +1691,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span className="block text-xs font-bold text-[var(--text-primary)]">
                   {t('settlement.dismissalStatusLabel')}
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-3 gap-1">
                   {(['pending', 'eligible', 'excluded'] as const).map((mode) => {
                     const selected = dismissalMisconductMode === mode;
                     return (
@@ -1700,7 +1700,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => setDismissalMisconductMode(mode)}
                         aria-pressed={selected}
-                        className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] px-2 py-1.5 text-[11px] font-bold leading-snug ${
                           selected
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1726,7 +1726,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <span className="block text-xs font-bold text-[var(--text-primary)]">
                     {t('settlement.deathTypeLabel')}
                   </span>
-                  <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                  <div className="app-tab-rail grid grid-cols-2 gap-1">
                     {([false, true] as const).map((isOnDuty) => {
                       const selected = deathOnDuty === isOnDuty;
                       return (
@@ -1735,7 +1735,7 @@ export const FinalSettlementPage: React.FC = () => {
                           type="button"
                           onClick={() => setDeathOnDuty(isOnDuty)}
                           aria-pressed={selected}
-                          className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-1.5 text-[11.5px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                          className={`app-tab-btn min-h-[36px] px-2.5 py-1.5 text-[11.5px] font-bold leading-snug ${
                             selected
                               ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1758,7 +1758,7 @@ export const FinalSettlementPage: React.FC = () => {
                       {t('settlement.deathRetirementBenefitHint')}
                     </p>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                  <div className="app-tab-rail grid grid-cols-3 gap-1">
                     {(['unknown', 'confirmed_zero', 'amount_entered'] as SettlementWageComponentStatus[]).map(
                       (statusOpt) => {
                         const selected = deathRetirementBenefitStatus === statusOpt;
@@ -1768,7 +1768,7 @@ export const FinalSettlementPage: React.FC = () => {
                             type="button"
                             onClick={() => setDeathRetirementBenefitStatus(statusOpt)}
                             aria-pressed={selected}
-                            className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                            className={`app-tab-btn min-h-[36px] px-2 py-1.5 text-[11px] font-bold leading-snug ${
                               selected
                                 ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                                 : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1842,12 +1842,12 @@ export const FinalSettlementPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => setNoticeServedOrGiven(true)}
                     aria-pressed={noticeServedOrGiven}
-                    className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-3 text-xs font-bold transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                    className={`app-tab-btn min-h-[36px] px-3 text-xs font-bold ${
                       noticeServedOrGiven
                         ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                         : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -1859,7 +1859,7 @@ export const FinalSettlementPage: React.FC = () => {
                     type="button"
                     onClick={() => setNoticeServedOrGiven(false)}
                     aria-pressed={!noticeServedOrGiven}
-                    className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-3 text-xs font-bold transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                    className={`app-tab-btn min-h-[36px] px-3 text-xs font-bold ${
                       !noticeServedOrGiven
                         ? 'bg-[#FF8A24] text-[#0C0E12] shadow-xs'
                         : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -2156,7 +2156,7 @@ export const FinalSettlementPage: React.FC = () => {
                   ariaLabel={t('settlement.gratuityPolicyInfoTitle')}
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+              <div className="app-tab-rail grid grid-cols-1 sm:grid-cols-3 gap-1">
                 {POLICY_OPTIONS.map((policy) => {
                   const active = gratuityPolicy === policy;
                   return (
@@ -2168,7 +2168,7 @@ export const FinalSettlementPage: React.FC = () => {
                         persistSettlementPrefs({ gratuityPolicy: policy });
                       }}
                       aria-pressed={active}
-                      className={`min-h-[46px] rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-left sm:text-center transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                      className={`app-tab-btn min-h-[46px] px-3 py-2 text-left sm:text-center ${
                         active
                           ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                           : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -2201,7 +2201,7 @@ export const FinalSettlementPage: React.FC = () => {
                     {t('settlement.sec119Tag')}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-3 gap-1">
                   {(['gross', 'basic_da', 'sec119'] as LeaveEncashmentWageMode[]).map((mode) => {
                     const active = leaveEncashmentWageMode === mode;
                     return (
@@ -2216,7 +2216,7 @@ export const FinalSettlementPage: React.FC = () => {
                           }
                         }}
                         aria-pressed={active}
-                        className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2 py-1.5 text-[11px] font-bold leading-snug transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] px-2 py-1.5 text-[11px] font-bold leading-snug ${
                           active
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -2393,7 +2393,7 @@ export const FinalSettlementPage: React.FC = () => {
                   <span className="block text-xs font-bold text-[var(--text-primary)]">
                     {t('settlement.noticeWageBaseLabel')}
                   </span>
-                  <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                  <div className="app-tab-rail grid grid-cols-2 gap-1">
                     {(['basic_da', 'gross'] as SettlementWageBase[]).map((base) => {
                       const active = noticePayWageBase === base;
                       return (
@@ -2405,7 +2405,7 @@ export const FinalSettlementPage: React.FC = () => {
                             persistSettlementPrefs({ noticePayWageBase: base });
                           }}
                           aria-pressed={active}
-                          className={`min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-1.5 text-xs font-bold transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                          className={`app-tab-btn min-h-[36px] px-2.5 py-1.5 text-xs font-bold ${
                             active
                               ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                               : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/50'
@@ -2707,7 +2707,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <span className="block text-[11px] font-bold text-[var(--text-muted)]">
                   {t('settlement.leaveSourceLabel')}
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-3 gap-1">
                   {(
                     [
                       ['hybrid', 'settlement.hybridWorkedBtn'],
@@ -2722,7 +2722,7 @@ export const FinalSettlementPage: React.FC = () => {
                         type="button"
                         onClick={() => handleSelectEarnedLeaveSource(mode)}
                         aria-pressed={isActiveSource}
-                        className={`min-h-[44px] h-full rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] font-bold leading-tight text-center flex items-center justify-center transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] h-full px-2 py-1.5 text-[length:var(--btn-text-xs)] font-bold leading-tight text-center flex items-center justify-center ${
                           isActiveSource
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -2966,7 +2966,7 @@ export const FinalSettlementPage: React.FC = () => {
                       : ' (override)'
                     : ''}
                 </span>
-                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-2 gap-1">
                   {([14, 18] as EarnedLeaveDivisor[]).map((div) => {
                     const selected = leaveDivisor === div;
                     return (
@@ -2988,7 +2988,7 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[44px] h-full flex items-center justify-center rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] h-full flex items-center justify-center px-3 py-1.5 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center ${
                           selected
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -3011,7 +3011,7 @@ export const FinalSettlementPage: React.FC = () => {
                       : ' (override)'
                     : ''}
                 </span>
-                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                <div className="app-tab-rail grid grid-cols-2 gap-1">
                   {([40, 60] as EarnedLeaveMaxCap[]).map((cap) => {
                     const selected = leaveMaxCap === cap;
                     return (
@@ -3033,7 +3033,7 @@ export const FinalSettlementPage: React.FC = () => {
                           );
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[44px] h-full flex items-center justify-center rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                        className={`app-tab-btn min-h-[36px] h-full flex items-center justify-center px-3 py-1.5 text-[length:var(--btn-text-xs)] font-bold leading-snug text-center ${
                           selected
                             ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#0B0D0E] dark:text-[#B8FF35] shadow-xs dark:ring-1 dark:ring-[#B8FF35]/40'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
