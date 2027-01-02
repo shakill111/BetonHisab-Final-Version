@@ -378,36 +378,39 @@ export const LoginPage: React.FC = () => {
         <AuthHeroPanel />
 
         {/* Right Auth Card */}
-        <div className="rounded-card glossy-card border-0! p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
+        <div className="rounded-card glossy-card p-6 sm:p-8 flex flex-col justify-center overflow-hidden">
           {loginAnnouncement && (
-            <div className="mb-4 rounded-control bg-[var(--bg-surface-2)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
+            <div className="mb-4 rounded-control bg-[var(--bg-surface-2)] border-l-2 border-l-[#5EC200] dark:border-l-[#B8FF35] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] leading-relaxed">
               {loginAnnouncement}
             </div>
           )}
           {mode !== 'forgot' && mode !== 'recovery' && (
-            <div className="grid grid-cols-2 gap-1 p-1 app-control bg-[var(--bg-surface-2)] mb-5">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className={`app-press min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] ${
-                  mode === 'login'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {t('auth.loginTab')}
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('signup')}
-                className={`app-press min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-3px)] text-[length:var(--btn-text-sm)] ${
-                  mode === 'signup'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {t('auth.signupTab')}
-              </button>
+            <div
+              role="tablist"
+              aria-label={isBn ? 'অথেনটিকেশন মোড' : 'Authentication mode'}
+              className="app-tab-rail grid grid-cols-2 gap-1 mb-5"
+            >
+              {(['login', 'signup'] as const).map((tabMode) => {
+                const isActive = mode === tabMode;
+                return (
+                  <button
+                    key={tabMode}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => switchMode(tabMode)}
+                    className={`app-tab-btn relative min-h-[36px] px-3 py-1.5 text-[13px] font-bold flex items-center justify-center ${
+                      isActive
+                        ? 'app-btn-selected text-[#0C0E12]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {tabMode === 'login' ? t('auth.loginTab') : t('auth.signupTab')}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -737,10 +740,10 @@ export const LoginPage: React.FC = () => {
 
                 {(signupDisabled || registrationNotice) && (
                   <div
-                    className={`rounded-control px-3 py-2.5 text-xs font-semibold leading-relaxed ${
+                    className={`rounded-control px-3 py-2.5 text-xs font-semibold leading-relaxed border-l-2 bg-[var(--bg-surface-2)] ${
                       signupDisabled
-                        ? 'bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FF9E44]'
-                        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
+                        ? 'border-l-[#FF8A24] text-[#A64700] dark:text-[#FF9E44]'
+                        : 'border-l-[#5EC200] dark:border-l-[#B8FF35] text-[var(--text-secondary)]'
                     }`}
                   >
                     {registrationNotice ||
@@ -1038,7 +1041,13 @@ export const LoginPage: React.FC = () => {
 
           {mode !== 'forgot' && mode !== 'recovery' && (
             <>
-              <div className="my-4" />
+              <div className="my-4 flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {isBn ? 'অথবা' : 'OR'}
+                </span>
+                <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+              </div>
 
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
@@ -1086,7 +1095,7 @@ export const LoginPage: React.FC = () => {
                     disabled={submitting}
                     aria-busy={activeAction === 'demo'}
                     onClick={handleQuickDemoWorker}
-                    className={`min-h-[var(--btn-h-md)] w-full liquid-orange-btn border-0! px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
+                    className={`min-h-[var(--btn-h-md)] w-full liquid-orange-btn px-2 sm:px-3 py-2 flex items-center justify-center gap-1.5 text-[12.5px] sm:text-[length:var(--btn-text-md)] font-[number:var(--btn-weight)] tracking-[-0.005em] leading-[1.2] disabled:opacity-60 ${
                       activeAction === 'demo' ? 'btn-loading-active' : ''
                     }`}
                   >
@@ -1112,7 +1121,7 @@ export const LoginPage: React.FC = () => {
             </p>
           )}
 
-          <div className="mt-4 text-center space-y-1.5">
+          <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] text-center space-y-1.5">
             {customFooterText && (
               <p className="text-[11px] font-medium text-[var(--text-muted)]">{customFooterText}</p>
             )}

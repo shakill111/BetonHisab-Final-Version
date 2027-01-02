@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
 import toast from 'react-hot-toast';
 import { ActionLoadingContent } from '../components/ActionLoadingContent';
 import {
@@ -446,7 +445,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
       <div
         role="tablist"
         aria-label={isBn ? 'কর্মী টুলস বিভাগ' : 'Worker tools sections'}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+        className="app-tab-rail grid grid-cols-2 sm:grid-cols-4 gap-1"
       >
         {(
           [
@@ -468,22 +467,14 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(key)}
-              className={`relative min-h-[44px] rounded-[calc(var(--radius-control)-4px)] px-2.5 py-2 text-xs sm:text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`app-tab-btn relative min-h-[34px] px-2.5 py-1.5 text-[12px] sm:text-[12.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#0C0E12]'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="worker-tools-active-tab"
-                  transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
-                  aria-hidden="true"
-                />
-              )}
-              <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="relative z-10 truncate">{label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
             </button>
           );
         })}

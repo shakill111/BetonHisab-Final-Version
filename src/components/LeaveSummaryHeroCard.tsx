@@ -164,16 +164,14 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
       aria-selected={isSelected}
       aria-label={`${shortLabel} (${codeLabel}): ${finalValueStr}`}
       onClick={onSelect}
-      className={`group relative flex flex-col items-center rounded-control py-1 px-0.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
+      className={`app-tab-btn group relative flex flex-col items-center py-1 px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 ${
         isScrollable ? 'shrink-0 w-[56px] sm:w-[74px]' : 'min-w-0'
       }`}
     >
       {/* Clean subtle flat surface behind ONLY the active dial */}
       {isSelected && (
-        <motion.span
-          layoutId="leave-dial-spotlight"
-          transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-          className={`pointer-events-none absolute inset-0 rounded-control ${item.theme.spotlightClass}`}
+        <span
+          className={`pointer-events-none absolute inset-0 rounded-[var(--radius-tab)] ${item.theme.spotlightClass}`}
           aria-hidden="true"
         />
       )}

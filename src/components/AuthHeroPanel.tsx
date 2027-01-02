@@ -1057,7 +1057,7 @@ export const AuthHeroPanel: React.FC = () => {
         isHoveredRef.current = false;
         wakeLoopRef.current();
       }}
-      className="rounded-card glossy-hero border-0! p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-5 lg:mb-0"
+      className="rounded-card glossy-hero p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-4 sm:gap-5 mb-4 lg:mb-0"
     >
       {/* Zone 1: Clean Editorial Header */}
       <div>
@@ -1112,10 +1112,10 @@ export const AuthHeroPanel: React.FC = () => {
             wakeLoopRef.current();
           }}
           style={{ touchAction: 'pan-y' }}
-          className="relative rounded-[14px] bg-[#0C0E12] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
+          className="relative rounded-[14px] bg-[#0C0E12] border border-white/[0.08] overflow-hidden select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]"
         >
           {/* Solid Header Bar inside Preview Stage */}
-          <div className="flex items-center justify-between gap-3 px-4 h-[48px] bg-[#161A22]">
+          <div className="flex items-center justify-between gap-3 px-4 h-[48px] bg-[#141820] border-b border-white/[0.07]">
             <span className="inline-flex items-center gap-2.5 min-w-0">
               <motion.span
                 key={`icon-${active.key}`}
@@ -1175,7 +1175,7 @@ export const AuthHeroPanel: React.FC = () => {
           </div>
 
           {/* Clean Footer Description Row with Solid Left Key Bar */}
-          <div className="px-4 h-[38px] bg-[#161A22] flex items-center gap-2.5 overflow-hidden">
+          <div className="px-4 h-[38px] bg-[#141820] border-t border-white/[0.07] flex items-center gap-2.5 overflow-hidden">
             <span
               className="h-3.5 w-[3px] rounded-full shrink-0 transition-colors duration-150"
               style={{ backgroundColor: active.solid }}
@@ -1269,9 +1269,9 @@ export const AuthHeroPanel: React.FC = () => {
       </div>
 
       {/* Zone 4: Bottom Factual Highlights Strip */}
-      <div className="grid grid-cols-3 gap-3 pt-2">
+      <div className="grid grid-cols-3 divide-x divide-white/[0.08] pt-3.5 border-t border-white/[0.08]">
         {facts.map((fact) => (
-          <div key={fact.value} className="min-w-0 text-center sm:text-left">
+          <div key={fact.value} className="min-w-0 px-2 first:pl-0 last:pr-0 text-center sm:text-left">
             <p
               className={`${
                 isBn

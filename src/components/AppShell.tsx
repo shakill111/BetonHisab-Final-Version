@@ -768,11 +768,11 @@ export const AppShell: React.FC = () => {
                   <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t('profile.language')}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1 rounded-control p-1 bg-[var(--bg-surface-2)]">
+                <div className="app-tab-rail grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => setLanguage('bn')}
-                    className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
+                    className={`app-tab-btn app-press min-h-[30px] text-[length:var(--btn-text-xs)] ${
                       language === 'bn'
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                         : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -783,7 +783,7 @@ export const AppShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLanguage('en')}
-                    className={`app-press min-h-[var(--btn-h-xs)] rounded-[8px] text-[length:var(--btn-text-xs)] ${
+                    className={`app-tab-btn app-press min-h-[30px] text-[length:var(--btn-text-xs)] ${
                       language === 'en'
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                         : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -1081,16 +1081,11 @@ export const AppShell: React.FC = () => {
             {isDemoAccount && location.pathname !== '/' && (
               <DemoAccountBanner variant="strip" />
             )}
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0.92 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.06, ease: 'easeOut' }}
-            >
+            <div key={location.pathname}>
               <Suspense fallback={<SkeletonLoader />}>
                 {isCurrentRoutePaused ? <FeaturePausedCard language={language} /> : <Outlet />}
               </Suspense>
-            </motion.div>
+            </div>
           </main>
 
           {/* Fixed 5-Tab Bottom Navigation Bar */}
@@ -1107,7 +1102,7 @@ export const AppShell: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `app-press relative min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-control ${
+                      `app-press relative min-h-[50px] flex flex-col items-center justify-center gap-[3px] rounded-[var(--radius-tab)] ${
                         isActive
                           ? 'text-[#B8FF35] dark:text-[#0C0E12]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1117,10 +1112,8 @@ export const AppShell: React.FC = () => {
                     {({ isActive }) => (
                       <>
                         {isActive && (
-                          <motion.span
-                            layoutId="bottom-nav-active-pill"
-                            transition={{ type: 'spring', stiffness: 760, damping: 42, mass: 0.6 }}
-                            className="absolute inset-x-0.5 inset-y-1 rounded-control border border-white/15 bg-gradient-to-b from-[#1C2029] to-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(0,0,0,0.32)] dark:border-white/24 dark:from-[#C7FF59] dark:to-[#9FE816] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.52),inset_0_-1px_0_rgba(0,0,0,0.16)]"
+                          <span
+                            className="absolute inset-x-0.5 inset-y-0.5 rounded-[var(--radius-tab)] border border-white/15 bg-gradient-to-b from-[#1C2029] to-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(0,0,0,0.32)] dark:border-white/24 dark:from-[#C7FF59] dark:to-[#9FE816] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.52),inset_0_-1px_0_rgba(0,0,0,0.16)]"
                             aria-hidden="true"
                           />
                         )}

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { BookOpen, Megaphone, PhoneCall, Scale, TableProperties, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { InfoHintButton } from '../components/InfoHintButton';
@@ -132,7 +131,7 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
       <div
         role="tablist"
         aria-label={t('infoHub.title')}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+        className="app-tab-rail grid grid-cols-2 sm:grid-cols-4 gap-1"
       >
         {TABS.map(({ key, labelKey, labelBn, labelEn, icon: Icon }) => {
           const isActive = activeTab === key;
@@ -144,40 +143,26 @@ export const InfoHubPage: React.FC<{ defaultTab?: InfoHubTabKey }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectTab(key)}
-              className={`relative min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`app-tab-btn relative min-h-[34px] px-2.5 py-1.5 text-[12px] sm:text-[12.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-[#0C0E12]'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="info-hub-active-tab"
-                  transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
-                  aria-hidden="true"
-                />
-              )}
-              <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="relative z-10 truncate">{label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Instant Animated Tab Panel */}
-      <motion.div
-        key={activeTab}
-        role="tabpanel"
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.08, ease: [0.2, 0, 0, 1] }}
-      >
+      {/* Instant Tab Panel */}
+      <div key={activeTab} role="tabpanel">
         {activeTab === 'helplines' && <InfoHubHelplinesTab />}
         {activeTab === 'laws' && <InfoHubLaborLawsTab />}
         {activeTab === 'wage-board' && <InfoHubWageBoardTab />}
         {activeTab === 'guides' && <InfoHubGuidesTab />}
-      </motion.div>
+      </div>
     </div>
   );
 };

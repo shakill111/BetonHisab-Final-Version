@@ -662,16 +662,16 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t(getWageStatusBadgeKey(daStatus))}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1" role="radiogroup" aria-label={t('festivalComp.daLabel')}>
+            <div className="app-tab-rail grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('festivalComp.daLabel')}>
               {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => handleDaStatusChange(option)}
                   aria-pressed={daStatus === option}
-                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                  className={`app-tab-btn min-h-[30px] px-2 text-xs font-semibold ${
                     daStatus === option
-                      ? 'app-btn-selected'
+                      ? 'app-btn-selected text-[#0C0E12]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -723,16 +723,16 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                 {t(getWageStatusBadgeKey(adhocStatus))}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1" role="radiogroup" aria-label={t('festivalComp.adhocLabel')}>
+            <div className="app-tab-rail grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('festivalComp.adhocLabel')}>
               {(['unknown', 'confirmed_zero', 'amount_entered'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => handleAdhocStatusChange(option)}
                   aria-pressed={adhocStatus === option}
-                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                  className={`app-tab-btn min-h-[30px] px-2 text-xs font-semibold ${
                     adhocStatus === option
-                      ? 'app-btn-selected'
+                      ? 'app-btn-selected text-[#0C0E12]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -797,7 +797,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
               </span>
             </div>
             <div
-              className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+              className="app-tab-rail grid grid-cols-3 gap-1"
               role="radiogroup"
               aria-label={t('festivalComp.foodGrainToggleLabel')}
             >
@@ -807,9 +807,9 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                   type="button"
                   onClick={() => handleFoodGrainStatusChange(option)}
                   aria-pressed={foodGrainStatus === option}
-                  className={`btn-xs px-2 rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                  className={`app-tab-btn min-h-[30px] px-2 text-xs font-semibold ${
                     foodGrainStatus === option
-                      ? 'app-btn-selected'
+                      ? 'app-btn-selected text-[#0C0E12]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >

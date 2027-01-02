@@ -1135,7 +1135,7 @@ export const LeavesPage: React.FC = () => {
       <div
         role="tablist"
         aria-label={t('leaves.title')}
-        className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+        className="app-tab-rail grid grid-cols-3 gap-1"
       >
         {(
           [
@@ -1152,13 +1152,13 @@ export const LeavesPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(id)}
-              className={`min-h-[46px] sm:min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-1.5 sm:px-2 py-2 text-[11px] sm:text-[length:var(--btn-text-sm)] font-bold leading-tight text-center flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+              className={`app-tab-btn min-h-[38px] sm:min-h-[34px] px-1.5 sm:px-2 py-1 text-[11px] sm:text-[12.5px] font-bold leading-tight text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 ${
                 isActive
-                  ? 'app-btn-selected'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="line-clamp-2 sm:truncate">{label}</span>
             </button>
           );

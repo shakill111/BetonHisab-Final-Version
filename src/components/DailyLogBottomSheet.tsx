@@ -1799,13 +1799,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             >
                               {/* Input Method Toggle */}
                               {isOvertimeOnlyMode ? (
-                                <div className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                                <div className="app-tab-rail grid grid-cols-2 gap-1">
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                                    className={`app-tab-btn min-h-[32px] px-2 text-xs font-bold ${
                                       inputMethod === 'hours'
-                                        ? 'app-btn-selected'
+                                        ? 'app-btn-selected text-[#0C0E12]'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
@@ -1814,9 +1814,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                                    className={`app-tab-btn min-h-[32px] px-2 text-xs font-bold ${
                                       inputMethod === 'timeRange'
-                                        ? 'app-btn-selected'
+                                        ? 'app-btn-selected text-[#0C0E12]'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
@@ -1824,13 +1824,13 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   </button>
                                 </div>
                               ) : (
-                                <div className="grid grid-cols-3 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1">
+                                <div className="app-tab-rail grid grid-cols-3 gap-1">
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('hours')}
-                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                                    className={`app-tab-btn min-h-[32px] px-2 text-xs font-bold ${
                                       inputMethod === 'hours'
-                                        ? 'app-btn-selected'
+                                        ? 'app-btn-selected text-[#0C0E12]'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
@@ -1839,9 +1839,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('endTime')}
-                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                                    className={`app-tab-btn min-h-[32px] px-2 text-xs font-bold ${
                                       inputMethod === 'endTime'
-                                        ? 'app-btn-selected'
+                                        ? 'app-btn-selected text-[#0C0E12]'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >
@@ -1850,9 +1850,9 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSwitchInputMethod('timeRange')}
-                                    className={`btn-sm rounded-[calc(var(--radius-control)-4px)] transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.98] ${
+                                    className={`app-tab-btn min-h-[32px] px-2 text-xs font-bold ${
                                       inputMethod === 'timeRange'
-                                        ? 'app-btn-selected'
+                                        ? 'app-btn-selected text-[#0C0E12]'
                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
                                   >

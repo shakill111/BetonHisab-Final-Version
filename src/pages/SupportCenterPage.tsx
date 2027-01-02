@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -791,7 +790,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
       <div
         role="tablist"
         aria-label={isBn ? 'সাপোর্ট বিভাগ' : 'Support sections'}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+        className="app-tab-rail grid grid-cols-2 sm:grid-cols-4 gap-1"
       >
         {(
           [
@@ -815,22 +814,14 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectTab(key)}
-              className={`relative min-h-[var(--btn-h-sm)] rounded-[calc(var(--radius-control)-4px)] px-2 py-2 text-[length:var(--btn-text-xs)] sm:text-[length:var(--btn-text-sm)] font-bold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`app-tab-btn relative min-h-[34px] px-2.5 py-1.5 text-[12px] sm:text-[12.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? 'text-[#0C0E12]'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {isActive && (
-                <motion.span
-                  layoutId="support-center-active-tab"
-                  transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
-                  aria-hidden="true"
-                />
-              )}
-              <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="relative z-10 truncate">{label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
               {key === 'my_tickets' && unreadSummary.totalUnread > 0 && (
                 <span
                   className={`relative z-10 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums shrink-0 ${
@@ -877,12 +868,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
       )}
 
       {/* Main Content */}
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.12, ease: [0.2, 0, 0, 1] }}
-      >
+      <div key={activeTab}>
         {activeTab === 'my_tickets' ? (
           <div className="space-y-3.5">
             {/* Worker Support KPI Overview */}
@@ -1532,7 +1518,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
           </form>
           </div>
         )}
-      </motion.div>
+      </div>
 
       {/* Helpful Quick Links */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

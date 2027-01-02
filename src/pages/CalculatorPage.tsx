@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
 import { APP_BADGE_COMPACT_BASE, APP_BADGE_TONES } from '../utils/badgeStyles';
 import {
   AlertTriangle,
@@ -559,7 +558,7 @@ export const CalculatorPage: React.FC = () => {
       <div
         role="tablist"
         aria-label={t('calculator.title')}
-        className="grid grid-cols-2 gap-1 rounded-control bg-[var(--bg-surface-2)] p-1"
+        className="app-tab-rail grid grid-cols-2 gap-1"
       >
         {(['daily', 'monthly'] as CalcMode[]).map((item) => {
           const active = mode === item;
@@ -570,26 +569,18 @@ export const CalculatorPage: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => handleSelectMode(item)}
-              className={`relative min-h-[var(--btn-h-md)] rounded-[calc(var(--radius-control)-4px)] px-3 py-2 text-[length:var(--btn-text-md)] font-bold transition-colors flex items-center justify-center gap-2 ${
+              className={`app-tab-btn relative min-h-[36px] px-3 py-1.5 text-[13px] font-bold flex items-center justify-center gap-1.5 ${
                 active
-                  ? 'text-[#0C0E12]'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {active && (
-                <motion.span
-                  layoutId="calculator-mode-tab"
-                  transition={{ type: 'spring', stiffness: 620, damping: 38, mass: 0.7 }}
-                  className="app-btn-selected absolute inset-0 rounded-[calc(var(--radius-control)-4px)]"
-                  aria-hidden="true"
-                />
-              )}
               {item === 'daily' ? (
-                <Clock className="relative z-10 w-4 h-4 shrink-0" aria-hidden="true" />
+                <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               ) : (
-                <Wallet className="relative z-10 w-4 h-4 shrink-0" aria-hidden="true" />
+                <Wallet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               )}
-              <span className="relative z-10 truncate">
+              <span className="truncate">
                 {item === 'daily' ? t('calculator.dailyMode') : t('calculator.monthlyMode')}
               </span>
             </button>

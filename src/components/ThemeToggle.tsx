@@ -28,7 +28,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       <div
         role="group"
         aria-label={t('profile.themeHeading')}
-        className="grid grid-cols-3 gap-1.5 rounded-card p-1 bg-[var(--bg-surface-2)]"
+        className="app-tab-rail grid grid-cols-3 gap-1"
       >
         {options.map((opt) => {
           const Icon = opt.icon;
@@ -39,9 +39,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
               type="button"
               onClick={() => setThemeMode(opt.id)}
               aria-pressed={active}
-              className={`btn-xs app-press rounded-[8px] px-2.5 flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`app-tab-btn app-press min-h-[30px] px-2 text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap ${
                 active
-                  ? 'liquid-neon-btn'
+                  ? 'app-btn-selected text-[#0C0E12]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
