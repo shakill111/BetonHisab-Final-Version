@@ -2454,7 +2454,7 @@ export const LeavesPage: React.FC = () => {
                     className={`btn-sm px-3 rounded-control border text-left active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                       selected
                         ? 'liquid-neon-btn'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
+                        : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75'
                     }`}
                   >
                     {getRuleLabel(rule)}
@@ -2487,7 +2487,7 @@ export const LeavesPage: React.FC = () => {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
             <div className="flex flex-col justify-end">
@@ -2499,7 +2499,7 @@ export const LeavesPage: React.FC = () => {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
           </div>
@@ -2649,7 +2649,7 @@ export const LeavesPage: React.FC = () => {
                 type="date"
                 value={holidayDate}
                 onChange={(e) => setHolidayDate(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
             <div className="min-w-0 flex flex-col justify-end">
@@ -2717,7 +2717,7 @@ export const LeavesPage: React.FC = () => {
                 type="date"
                 value={holidayLinkedDate}
                 onChange={(e) => setHolidayLinkedDate(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
               <p className="text-[11px] text-[var(--text-muted)] mt-1">
                 {t('leaves.cwhDistinctHint')}
@@ -2899,7 +2899,7 @@ export const LeavesPage: React.FC = () => {
                 type="date"
                 value={adjEffectiveDate}
                 onChange={(e) => setAdjEffectiveDate(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
           </div>

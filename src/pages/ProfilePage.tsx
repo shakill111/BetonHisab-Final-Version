@@ -3612,7 +3612,7 @@ export const ProfilePage: React.FC = () => {
                           setCompEffectiveScope('custom');
                           setCompEffectiveFrom(e.target.value);
                         }}
-                        className="app-input font-semibold tabular-nums dark:[color-scheme:dark]"
+                        className="app-input font-semibold tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
                       />
                       {/^\d{4}-\d{2}-\d{2}$/.test(compEffectiveFrom.trim()) &&
                         !compEffectiveFrom.trim().endsWith('-01') && (
@@ -3667,7 +3667,7 @@ export const ProfilePage: React.FC = () => {
         onRestore={() => setEmailSheetOpen(true)}
       >
         <form onSubmit={handleUpdateEmail} className="space-y-3.5">
-          <div className="rounded-card glossy-subcard px-3.5 py-2.5">
+          <div className="pb-3 border-b border-[var(--border-subtle)]">
             <p className="text-[11px] font-bold text-[var(--text-muted)]">
               {t('profile.currentEmailLabel')}
             </p>
@@ -4135,7 +4135,7 @@ export const ProfilePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setLogoutSheetOpen(false)}
-            className="btn-md rounded-control glossy-subcard px-4 text-[var(--text-primary)] active:scale-[0.98] transition-transform"
+            className="btn-md app-btn-secondary px-4 text-[var(--text-primary)]"
           >
             {t('common.cancel')}
           </button>
@@ -4202,7 +4202,7 @@ export const ProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeleteSheetOpen(false)}
-              className="btn-md rounded-control glossy-subcard px-4 text-[var(--text-primary)]"
+              className="btn-md app-btn-secondary px-4 text-[var(--text-primary)]"
             >
               {t('common.cancel')}
             </button>

@@ -2542,7 +2542,7 @@ export const HistoryPage: React.FC = () => {
 
             {!inspectedSummary.att && !inspectedSummary.ot ? (
               !inspectedSummary.linkedWork && inspectedSummary.dayHolidays.length === 0 && (
-                <div className="rounded-card glossy-subcard p-4 space-y-3">
+                <div className="pt-1 pb-2 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
                       <CalendarDays className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
@@ -2666,7 +2666,7 @@ export const HistoryPage: React.FC = () => {
                 const nightColor = 'text-[#D96500] dark:text-[#FF8A24]';
 
                 return (
-                  <div className="rounded-card glossy-subcard p-4 space-y-3">
+                  <div className="pt-1 pb-2 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2.5 text-sm">
                         {inspectedSummary.att ? (
@@ -2723,7 +2723,7 @@ export const HistoryPage: React.FC = () => {
 
                     {/* General Duty Linked Holiday Details */}
                     {inspectedSummary.linkedHoliday && (
-                      <div className="rounded-control glossy-subcard border-l-[3px] border-l-[#0284C7] dark:border-l-[#38BDF8] px-3 py-2 space-y-1 text-xs">
+                      <div className="pl-3 border-l-2 border-l-[#0284C7] dark:border-l-[#38BDF8] py-0.5 space-y-1 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
                             <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />

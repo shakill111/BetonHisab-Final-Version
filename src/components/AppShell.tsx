@@ -1309,7 +1309,7 @@ export const AppShell: React.FC = () => {
         onRestore={() => setShareSheetOpen(true)}
       >
         <div className="space-y-3">
-          <div className="rounded-card glossy-subcard px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
+          <div className="rounded-control bg-[var(--bg-surface-2)] px-3.5 py-3 text-xs font-semibold text-[var(--text-secondary)] break-all select-text">
             {typeof window !== 'undefined' ? window.location.origin : ''}
           </div>
 

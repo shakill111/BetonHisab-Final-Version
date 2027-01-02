@@ -1609,11 +1609,11 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                 </p>
               )}
 
-              <div className="space-y-1.5">
+              <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
                 <p className="text-xs font-bold text-[var(--text-secondary)]">
                   {isBn ? 'আপনার বার্তা' : 'Your Message'}
                 </p>
-                <p className="rounded-card glossy-subcard p-3.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-text">
+                <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed select-text">
                   {parsed.body || activeTicket.message}
                 </p>
               </div>
@@ -1624,7 +1624,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
                     <Smartphone className="h-3.5 w-3.5" />
                     <span>{isBn ? 'সংযুক্ত ডিভাইস তথ্য' : 'Attached Device Diagnostics'}</span>
                   </p>
-                  <div className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-3 space-y-1 text-[11px] font-mono text-[var(--text-secondary)]">
+                  <div className="rounded-control bg-[var(--bg-surface-2)] p-3 space-y-1 text-[11px] font-mono text-[var(--text-secondary)]">
                     {parsed.diagnostics.map((line, idx) => (
                       <p key={idx} className="break-words">
                         {line}

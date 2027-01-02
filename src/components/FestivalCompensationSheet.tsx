@@ -499,8 +499,8 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
         )}
 
-        {/* Festival Duty Date & Derived Preceding Month */}
-        <div className="rounded-card glossy-subcard p-3.5 space-y-3">
+        {/* Festival Duty Date & Derived Preceding Month — flat V2 section */}
+        <div className="pb-4 border-b border-[var(--border-subtle)] space-y-3">
           {activeFestivalDates.length > 0 && (
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-[var(--text-secondary)]">
@@ -591,8 +591,8 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
         )}
 
-        {/* Section 119(1) Statutory Wage Inputs */}
-        <div className="rounded-card glossy-subcard p-3.5 space-y-3">
+        {/* Section 119(1) Statutory Wage Inputs — flat V2 section */}
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-[var(--text-primary)]">
               {t('festivalComp.statutorySectionTitle')}
@@ -940,28 +940,28 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
           </div>
         </div>
 
-        {/* Transparent Live Calculation Preview */}
-        <div className="rounded-card glossy-hero p-4 space-y-2.5 text-white">
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-white inline-flex items-center gap-1.5">
+        {/* Transparent Live Calculation Preview — flat V2 hairline ledger */}
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
               {hasAttendanceConflict ? (
                 <AlertTriangle className="w-4 h-4 text-[#FF4545]" aria-hidden="true" />
               ) : previewBreakdown.status === 'verified_statutory' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#B8FF35]" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 text-accent-neon" aria-hidden="true" />
               ) : (
-                <Clock className="w-4 h-4 text-[#FFB36B]" aria-hidden="true" />
+                <Clock className="w-4 h-4 text-[#C85A00] dark:text-[#FF9E44]" aria-hidden="true" />
               )}
               {t('festivalComp.previewTitle')}
             </span>
             <span
               className={`${APP_BADGE_COMPACT_BASE} text-[10px] ${
                 hasAttendanceConflict
-                  ? APP_BADGE_ON_DARK_TONES.danger
+                  ? APP_BADGE_TONES.danger
                   : previewBreakdown.status === 'verified_statutory'
-                    ? APP_BADGE_ON_DARK_TONES.verified
+                    ? APP_BADGE_TONES.verified
                     : previewBreakdown.status === 'manual_company_confirmed'
-                      ? APP_BADGE_ON_DARK_TONES.warning
-                      : APP_BADGE_ON_DARK_TONES.caution
+                      ? APP_BADGE_TONES.warning
+                      : APP_BADGE_TONES.caution
               }`}
             >
               {hasAttendanceConflict
@@ -974,60 +974,60 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
             </span>
           </div>
 
-          <div className="relative z-10 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-white/80 pt-1">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px] text-[var(--text-secondary)] pt-1">
             <span>{t('festivalComp.previewFullTime')}</span>
-            <span className="text-right font-bold text-white tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {previewBreakdown.numeratorFullTimeWages !== null
                 ? fmtMoney(previewBreakdown.numeratorFullTimeWages)
                 : '—'}
             </span>
             <span>{t('festivalComp.previewDa')}</span>
-            <span className="text-right font-bold text-white tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {previewBreakdown.numeratorDearnessAllowance !== null
                 ? fmtMoney(previewBreakdown.numeratorDearnessAllowance)
                 : '—'}
             </span>
             <span>{t('festivalComp.previewAdhoc')}</span>
-            <span className="text-right font-bold text-white tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {previewBreakdown.numeratorAdhocInterimWage !== null
                 ? fmtMoney(previewBreakdown.numeratorAdhocInterimWage)
                 : '—'}
             </span>
             <span>{t('festivalComp.previewFoodGrain')}</span>
-            <span className="text-right font-bold text-white tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {previewBreakdown.numeratorFoodGrainCashEquivalent !== null
                 ? fmtMoney(previewBreakdown.numeratorFoodGrainCashEquivalent)
                 : '—'}
             </span>
-            <span className="font-bold text-white border-t border-white/15 pt-1">
+            <span className="font-bold text-[var(--text-primary)] border-t border-[var(--border-subtle)] pt-1.5">
               {t('festivalComp.previewNumeratorTotal')}
             </span>
-            <span className="text-right font-bold text-white border-t border-white/15 pt-1 tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] border-t border-[var(--border-subtle)] pt-1.5 tabular-nums">
               {previewBreakdown.numeratorTotal !== null
                 ? fmtMoney(previewBreakdown.numeratorTotal)
                 : '—'}
             </span>
             <span>{t('festivalComp.previewDenominator')}</span>
-            <span className="text-right font-bold text-white tabular-nums">
+            <span className="text-right font-bold text-[var(--text-primary)] tabular-nums">
               {previewBreakdown.denominatorActualWorkedDays !== null
                 ? formatNumberLocalized(previewBreakdown.denominatorActualWorkedDays, language)
                 : '—'}
             </span>
             <span>{t('festivalComp.previewDailyAvg')}</span>
-            <span className="text-right font-bold text-[#B8FF35] tabular-nums">
+            <span className="text-right font-bold text-accent-neon tabular-nums">
               {previewBreakdown.dailyAverageWage !== null
                 ? fmtMoney(previewBreakdown.dailyAverageWage)
                 : '—'}
             </span>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/15">
-            <span className="text-xs font-bold text-white">
+          <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-subtle)]">
+            <span className="text-xs font-bold text-[var(--text-primary)]">
               {previewBreakdown.status === 'manual_company_confirmed'
                 ? t('festivalComp.previewManualConfirmedLabel')
                 : t('festivalComp.previewTwoDayTotalLabel')}
             </span>
-            <span className="text-lg font-bold text-[#B8FF35] tabular-nums">
+            <span className="text-lg font-bold text-accent-neon tabular-nums">
               {fmtMoney(hasAttendanceConflict ? 0 : previewBreakdown.confirmedAmount)}
             </span>
           </div>

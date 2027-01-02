@@ -67,14 +67,14 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
       <div className="space-y-4">
         <p className="text-xs font-medium text-[var(--text-muted)] leading-relaxed">{t('holidayComp.subtitle')}</p>
 
-        {/* Live Progress Card */}
-        <div className="rounded-card glossy-hero p-4 space-y-3">
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-bold text-white">
-              <CalendarHeart className="w-4 h-4 text-[#B8FF35] shrink-0" aria-hidden="true" />
+        {/* Live Progress — flat V2 section matching Final Settlement */}
+        <div className="pb-4 border-b border-[var(--border-subtle)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+              <CalendarHeart className="w-4 h-4 text-accent-neon shrink-0" aria-hidden="true" />
               <span>{t('holidayComp.progressTitle')}</span>
             </span>
-            <span className="text-xs font-bold text-[#B8FF35] tabular-nums">
+            <span className="text-xs font-bold text-accent-neon tabular-nums">
               {t('holidayComp.progressStatus', {
                 completed: formatNumberLocalized(completedHolidayAdjustments, language),
                 target: formatNumberLocalized(targetInput, language),
@@ -83,14 +83,14 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
           </div>
 
           <div
-            className="relative z-10 h-2.5 w-full rounded-full bg-white/15 overflow-hidden"
+            className="h-2.5 w-full rounded-full bg-[var(--bg-surface-2)] overflow-hidden"
             role="progressbar"
             aria-valuenow={completedHolidayAdjustments}
             aria-valuemin={0}
             aria-valuemax={Math.max(1, targetInput)}
           >
             <motion.div
-              className="h-full rounded-full bg-[#B8FF35]"
+              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35]"
               initial={{ width: 0 }}
               animate={{ width: `${pct}%` }}
               transition={{ type: 'spring', stiffness: 260, damping: 28 }}
@@ -118,7 +118,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               type="button"
               onClick={() => setTargetInput((prev) => Math.max(0, prev - 1))}
               aria-label="Decrease target"
-              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 active:scale-[0.98] transition-colors"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -137,7 +137,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               type="button"
               onClick={() => setTargetInput((prev) => Math.min(30, prev + 1))}
               aria-label="Increase target"
-              className="min-h-[48px] min-w-[48px] rounded-control glossy-subcard flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+              className="min-h-[48px] min-w-[48px] rounded-control bg-[var(--bg-surface-2)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75 active:scale-[0.98] transition-colors"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -157,11 +157,11 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
           {adjustmentDates.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">{t('holidayComp.noDatesLogged')}</p>
           ) : (
-            <ul className="space-y-1.5 max-h-36 overflow-y-auto">
+            <ul className="divide-y divide-[var(--border-subtle)] max-h-36 overflow-y-auto">
               {adjustmentDates.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-control glossy-subcard px-3 py-2 flex items-center justify-between text-xs"
+                  className="py-2.5 flex items-center justify-between text-xs"
                 >
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)] tabular-nums">
                     <span

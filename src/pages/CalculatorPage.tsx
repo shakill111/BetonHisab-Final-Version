@@ -828,8 +828,8 @@ export const CalculatorPage: React.FC = () => {
                               ? 'border-[#C2410C] bg-[#EA580C] text-white'
                               : 'liquid-neon-btn font-bold'
                             : isHighOt
-                              ? 'border-[#FF8A24]/35 bg-[#FF8A24]/[0.07] text-[#A64700] dark:text-[#FF9E44] hover:border-[#FF8A24]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                              ? 'border-transparent bg-[var(--bg-surface-2)] text-[#A64700] dark:text-[#FF9E44] hover:bg-[var(--bg-surface-2)]/75'
+                              : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/75'
                         }`}
                       >
                         {isHighOt && (
@@ -856,7 +856,7 @@ export const CalculatorPage: React.FC = () => {
                 </div>
 
                 {/* Duty window readout synced with Daily Log */}
-                <div className="mt-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-1.5 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                <div className="mt-2 flex items-center gap-2 text-[11.5px] font-semibold text-[var(--text-secondary)] tabular-nums">
                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     {t('dailyLog.shiftScheduleLine', { endTime: dailySummary.shiftEndTimeLabel })}

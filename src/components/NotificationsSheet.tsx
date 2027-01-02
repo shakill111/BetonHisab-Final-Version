@@ -300,7 +300,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                   )}
                 </div>
 
-                <ul className="space-y-2">
+                <ul className="divide-y divide-[var(--border-subtle)]">
                   {supportNotifications.map((item) => {
                     const { Icon, badgeClass, accentBarClass, pillTone } = getSupportCategoryVisuals(
                       item.category,
@@ -319,11 +319,15 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         : `Ticket status updated to: ${statusMeta.label}`);
 
                     return (
-                      <li key={`sup-${item.id}`}>
+                      <li key={`sup-${item.id}`} className="py-1 first:pt-0 last:pb-0">
                         <button
                           type="button"
                           onClick={() => handleOpenSupportNotification(item)}
-                          className="relative overflow-hidden w-full text-left rounded-card glossy-subcard app-press p-3.5 hover:border-[var(--border-strong)]"
+                          className={`relative overflow-hidden w-full text-left rounded-control app-press px-2.5 py-3 transition-colors ${
+                            item.isUnread
+                              ? 'bg-[var(--bg-surface-2)]/75'
+                              : 'bg-transparent hover:bg-[var(--bg-surface-2)]/45'
+                          }`}
                         >
                           {item.isUnread && (
                             <span
@@ -412,7 +416,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                     {isBn ? 'অন্যান্য বিজ্ঞপ্তি' : 'Other Alerts'}
                   </h3>
                 )}
-                <ul className="space-y-2.5">
+                <ul className="divide-y divide-[var(--border-subtle)]">
                   <AnimatePresence mode="popLayout" initial={false}>
                     {notifications.map((item) => {
                       const { title, message } = getNotificationLocalizedText(item, language);
@@ -451,7 +455,11 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                           }}
                           className={`relative overflow-hidden ${
                             isDesktop ? '' : 'cursor-grab active:cursor-grabbing '
-                          }rounded-card glossy-subcard p-3.5`}
+                          }rounded-control px-2.5 py-3 transition-colors ${
+                            !item.is_read
+                              ? 'bg-[var(--bg-surface-2)]/75'
+                              : 'bg-transparent hover:bg-[var(--bg-surface-2)]/40'
+                          }`}
                         >
                           {!item.is_read && (
                             <span

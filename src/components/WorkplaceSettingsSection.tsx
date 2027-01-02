@@ -491,7 +491,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
             value={dobInput}
             max={todayIso}
             onChange={(e) => setDobInput(e.target.value)}
-            className="app-input flex-1 min-w-0 tabular-nums dark:[color-scheme:dark]"
+            className="app-input flex-1 min-w-0 tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
           />
           <button
             type="button"
@@ -712,7 +712,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 required
                 value={effectiveFrom}
                 onChange={(e) => setEffectiveFrom(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
             <div className="flex flex-col justify-end">
@@ -723,7 +723,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 type="date"
                 value={effectiveTo}
                 onChange={(e) => setEffectiveTo(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
           </div>
@@ -737,7 +737,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 type="time"
                 value={shiftStart}
                 onChange={(e) => setShiftStart(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
             <div className="flex flex-col justify-end">
@@ -748,7 +748,7 @@ export const WorkplaceSettingsSection: React.FC = () => {
                 type="time"
                 value={shiftEnd}
                 onChange={(e) => setShiftEnd(e.target.value)}
-                className="app-input tabular-nums dark:[color-scheme:dark]"
+                className="app-input tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
               />
             </div>
           </div>
