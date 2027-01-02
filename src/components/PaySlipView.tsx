@@ -2119,7 +2119,7 @@ export const PaySlipView: React.FC<PaySlipViewProps> = ({
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 rounded-control glossy-subcard px-3.5 py-2.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-3 rounded-card glossy-subcard px-3.5 py-2.5 cursor-pointer">
             <span className="flex items-center gap-2.5 text-xs font-bold text-[var(--text-primary)]">
               <input
                 type="checkbox"

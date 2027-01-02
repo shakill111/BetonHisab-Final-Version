@@ -64,7 +64,7 @@ export const PWAUpdateBanner: React.FC = () => {
       >
         <div className="flex items-start gap-3">
           <span
-            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]"
+            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]"
             aria-hidden="true"
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -101,7 +101,7 @@ export const PWAUpdateBanner: React.FC = () => {
       >
         <div className="flex items-start gap-3">
           <span
-            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#0C0E12]"
+            className="app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip bg-gradient-to-b from-[#FBBF24] to-[#F59E0B] text-[#0C0E12]"
             aria-hidden="true"
           >
             <AlertTriangle className="h-4 w-4" />
@@ -166,7 +166,7 @@ export const PWAUpdateBanner: React.FC = () => {
     >
       <div className="flex items-start gap-3">
         <span
-          className={`app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
+          className={`app-icon-gloss mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-chip ${
             isUpdateFailed
               ? 'bg-gradient-to-b from-[#F05257] to-[#DC2626] text-white'
               : 'bg-gradient-to-b from-[#C7FF59] to-[#A8F21D] text-[#0C0E12]'

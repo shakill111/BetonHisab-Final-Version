@@ -383,7 +383,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
             </span>
           )}
           <ChevronDown
-            className={`h-4 w-4 transition-transform duration-150 ${
+            className={`h-4 w-4 transition-transform duration-75 ${
               isAdmin
                 ? open
                   ? 'rotate-180 text-[#E11D38] dark:text-[#FF2E4C]'
@@ -424,7 +424,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                 className={
                   isAdmin
                     ? 'rounded-card border border-black/10 bg-white/88 backdrop-blur-xl text-[#0C0E12] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_50px_-14px_rgba(10,12,18,0.22)] dark:border-white/14 dark:bg-[#12151C]/86 dark:text-[#F4F6FA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_60px_-14px_rgba(0,0,0,0.85)] overflow-hidden'
-                    : 'rounded-card border border-[var(--border-strong)] bg-white/92 backdrop-blur-xl text-[var(--text-primary)] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_20px_48px_-14px_rgba(10,12,18,0.2)] dark:bg-[#12151B]/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_56px_-14px_rgba(0,0,0,0.84)] overflow-hidden'
+                    : 'rounded-card border border-[var(--border-subtle)] bg-white/95 backdrop-blur-xl text-[var(--text-primary)] shadow-[0_18px_44px_-12px_rgba(10,12,18,0.18)] dark:bg-[#12151B]/95 dark:border-white/12 dark:shadow-[0_22px_52px_-12px_rgba(0,0,0,0.78)] overflow-hidden'
                 }
               >
                 {searchable && (
@@ -520,7 +520,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
 
                 <div
                   style={{ maxHeight: rect.maxHeight }}
-                  className="overflow-y-auto overscroll-contain p-1.5 space-y-1"
+                  className={`overflow-y-auto overscroll-contain p-1.5 ${hasAccents && !isAdmin ? 'space-y-0.5' : 'space-y-1'}`}
                 >
                   {filteredOptions.length === 0 ? (
                     <p
@@ -531,99 +531,101 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                       {emptyText}
                     </p>
                   ) : (
-                    filteredOptions.map((opt) => {
+                    filteredOptions.map((opt, idx) => {
                       const isSelected = opt.value === value;
                       const accent = opt.accent;
+                      const nextSelected = filteredOptions[idx + 1]?.value === value;
+                      const showAccentDivider =
+                        !isAdmin && Boolean(accent) && idx < filteredOptions.length - 1 && !isSelected && !nextSelected;
                       return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => handleSelect(opt.value)}
-                          className={`w-full ${isAdmin ? 'min-h-[38px] active:scale-[0.985]' : 'min-h-[44px]'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-[transform,background-color,border-color] duration-120 cursor-pointer ${
-                            isAdmin
-                              ? isSelected
-                                ? 'bg-[#11141B] border border-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:bg-[#232936] dark:border-white/14'
-                                : 'border border-transparent hover:bg-[#F0F2F6] text-[#0C0E12] dark:hover:bg-white/[0.06] dark:text-[#F4F6FA]'
-                              : accent
+                        <React.Fragment key={opt.value}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelect(opt.value)}
+                            className={`w-full ${isAdmin ? 'min-h-[38px] active:scale-[0.985]' : accent ? 'min-h-[48px] app-press' : 'min-h-[44px] app-press'} rounded-control px-3 py-2 text-left flex items-center justify-between gap-2.5 cursor-pointer ${
+                              isAdmin
                                 ? isSelected
-                                  ? `border ${accent.selectedRowClass} text-[var(--text-primary)]`
-                                  : `border ${accent.idleRowClass} text-[var(--text-primary)]`
-                                : isSelected
-                                  ? 'app-btn-selected'
-                                  : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
-                          }`}
-                        >
-                          {accent && (
-                            <span
-                              className={`h-7 min-w-[30px] px-1.5 rounded-badge inline-flex items-center justify-center text-[11px] font-black tracking-tight shrink-0 tabular-nums ${accent.chipClass}`}
-                              aria-hidden="true"
-                            >
-                              {accent.chipText}
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
+                                  ? 'bg-[#11141B] border border-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:bg-[#232936] dark:border-white/14'
+                                  : 'border border-transparent hover:bg-[#F0F2F6] text-[#0C0E12] dark:hover:bg-white/[0.06] dark:text-[#F4F6FA]'
+                                : accent
+                                  ? isSelected
+                                    ? `${accent.selectedRowClass} text-[var(--text-primary)]`
+                                    : `${accent.idleRowClass} text-[var(--text-primary)]`
+                                  : isSelected
+                                    ? 'app-btn-selected'
+                                    : 'border border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {accent && (
                               <span
-                                className={`${isAdmin ? 'text-[13px] font-semibold' : 'text-[13px] font-bold'} leading-snug ${
-                                  !isAdmin && accent && isSelected ? accent.textClass : ''
-                                }`}
+                                className={`h-7 min-w-[30px] px-1.5 rounded-badge inline-flex items-center justify-center text-[11px] font-black tracking-tight shrink-0 tabular-nums ${accent.chipClass}`}
+                                aria-hidden="true"
                               >
-                                {opt.label}
+                                {accent.chipText}
                               </span>
-                              {opt.badge && (
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
                                 <span
-                                  className={`rounded-badge px-1.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums ${
-                                    accent
-                                      ? accent.badgeClass
-                                      : 'bg-[#0C0E12] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'
+                                  className={`${isAdmin ? 'text-[13px] font-semibold' : accent ? (isSelected ? 'text-[13px] font-bold' : 'text-[13px] font-semibold') : 'text-[13px] font-bold'} leading-snug ${
+                                    !isAdmin && accent && isSelected ? accent.textClass : ''
                                   }`}
                                 >
-                                  {opt.badge}
+                                  {opt.label}
                                 </span>
+                                {opt.badge && (
+                                  <span
+                                    className={
+                                      accent
+                                        ? `text-[12px] font-bold shrink-0 tabular-nums whitespace-nowrap ${accent.badgeClass}`
+                                        : 'rounded-badge px-1.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums bg-[#0C0E12] border border-[#B8FF35]/30 dark:bg-[var(--bg-surface-2)] dark:border-[var(--border-subtle)] text-[#B8FF35]'
+                                    }
+                                  >
+                                    {opt.badge}
+                                  </span>
+                                )}
+                              </div>
+                              {(opt.subtitle ?? opt.hint) && (
+                                <p
+                                  className={`text-[11px] font-medium leading-snug mt-0.5 tabular-nums ${
+                                    isAdmin
+                                      ? isSelected
+                                        ? 'text-white/75'
+                                        : 'text-[#647082] dark:text-[#A9B2C1]'
+                                      : !accent && isSelected
+                                        ? 'text-[#0C0E12]/75'
+                                        : 'text-[var(--text-muted)]'
+                                  }`}
+                                >
+                                  {opt.subtitle ?? opt.hint}
+                                </p>
                               )}
                             </div>
-                            {(opt.subtitle ?? opt.hint) && (
-                              <p
-                                className={`text-[11px] font-medium leading-snug mt-0.5 tabular-nums ${
-                                  isAdmin
-                                    ? isSelected
-                                      ? 'text-white/75'
-                                      : 'text-[#647082] dark:text-[#A9B2C1]'
-                                    : !accent && isSelected
-                                      ? 'text-[#0C0E12]/75'
-                                      : 'text-[var(--text-muted)]'
-                                }`}
-                              >
-                                {opt.subtitle ?? opt.hint}
-                              </p>
-                            )}
-                          </div>
 
-                          {isSelected ? (
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                                isAdmin
-                                  ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_2px_6px_rgba(225,29,56,0.4)]'
-                                  : accent
-                                    ? accent.checkClass
-                                    : 'bg-[#B8FF35] text-[#0C0E12] dark:bg-[#0C0E12] dark:text-[#B8FF35]'
-                              }`}
-                              aria-hidden="true"
-                            >
-                              <Check className="h-3.5 w-3.5 stroke-[2.75]" />
-                            </span>
-                          ) : (
-                            !isAdmin &&
-                            accent && (
+                            {isSelected ? (
                               <span
-                                className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50"
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                                  isAdmin
+                                    ? 'bg-[#E11D38] dark:bg-[#FF2E4C] text-white shadow-[0_2px_6px_rgba(225,29,56,0.4)]'
+                                    : accent
+                                      ? accent.checkClass
+                                      : 'bg-[#B8FF35] text-[#0C0E12] dark:bg-[#0C0E12] dark:text-[#B8FF35]'
+                                }`}
                                 aria-hidden="true"
-                              />
-                            )
+                              >
+                                <Check className="h-3 w-3 stroke-[3]" />
+                              </span>
+                            ) : (
+                              !isAdmin &&
+                              accent && <span className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                          {showAccentDivider && (
+                            <div className="ml-[52px] mr-3 h-px bg-[var(--border-subtle)]/70" aria-hidden="true" />
                           )}
-                        </button>
+                        </React.Fragment>
                       );
                     })
                   )}

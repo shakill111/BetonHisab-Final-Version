@@ -1154,7 +1154,7 @@ export const HistoryPage: React.FC = () => {
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
             <span
-              className={`relative h-10 w-10 rounded-control flex items-center justify-center shrink-0 border transition-colors ${
+              className={`relative h-10 w-10 rounded-chip flex items-center justify-center shrink-0 border transition-colors ${
                 holdingTarget !== null && !isAllPastUnlocked
                   ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/60'
                   : hasAnyUnlock
@@ -1614,7 +1614,7 @@ export const HistoryPage: React.FC = () => {
                 }
                 data-legend-hl={isLegendMatched ? activeLegendFilter ?? undefined : undefined}
                 data-hl-col={isLegendMatched ? gridColumnIndex : undefined}
-                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border-0 flex flex-col items-center justify-center p-0.5 sm:p-1 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] transition-[opacity,transform] duration-200 ${cellStyle} ${
+                className={`hold-unlock-target app-press relative overflow-hidden select-none touch-pan-y aspect-square w-full rounded-control border-0 flex flex-col items-center justify-center p-0.5 sm:p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${cellStyle} ${
                   isHoldingCell
                     ? 'ring-2 ring-[#B8FF35] scale-[1.03]'
                     : isLegendMatched
@@ -1876,7 +1876,7 @@ export const HistoryPage: React.FC = () => {
               onClick={handleToggleLegendOpen}
               aria-expanded={legendOpen}
               aria-label={t('history.legendTitle')}
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
+              className={`app-press flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-transform duration-75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35] ${
                 legendOpen
                   ? 'app-btn-selected rotate-180'
                   : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -1915,7 +1915,7 @@ export const HistoryPage: React.FC = () => {
                               data-testid={`calendar-legend-item-${item.key}`}
                               aria-pressed={isActive}
                               onClick={() => handleToggleLegendFilter(item.key)}
-                              className="relative min-h-[54px] w-full bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center gap-2.5 text-left transition-colors hover:bg-[var(--bg-surface-2)]/70 active:scale-[0.985] focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B8FF35]"
+                              className="app-press relative min-h-[54px] w-full bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center gap-2.5 text-left hover:bg-[var(--bg-surface-2)]/70 focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#B8FF35]"
                             >
                               {isActive && (
                                 <>
@@ -1930,7 +1930,7 @@ export const HistoryPage: React.FC = () => {
                                 </>
                               )}
                               <span
-                                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-150 ${
+                                className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-control ${
                                   isActive
                                     ? item.activeIconTileClass
                                     : hasDays
@@ -2114,7 +2114,7 @@ export const HistoryPage: React.FC = () => {
                         </p>
                       </div>
                       <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-control transition-transform duration-200 ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-control transition-transform duration-75 ${
                           isCurrentMonth
                             ? isExpanded
                               ? 'bg-[#B8FF35] text-[#0C0E12] rotate-180'
@@ -2201,7 +2201,7 @@ export const HistoryPage: React.FC = () => {
                                   e.preventDefault();
                                   e.stopPropagation();
                                 }}
-                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-control glossy-card p-4 flex items-center justify-between gap-3 text-left ${
+                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-card glossy-card p-4 flex items-center justify-between gap-3 text-left ${
                                   isHoldingLog
                                     ? 'border-[#67C500] dark:border-[#B8FF35] ring-1 ring-[#B8FF35]/60'
                                     : isLockedLog
@@ -2569,7 +2569,7 @@ export const HistoryPage: React.FC = () => {
                     >
                       <span>{t('history.rateDetailsToggle')}</span>
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-control transition-transform duration-75 ${
                           summaryDetailsOpen
                             ? 'app-btn-selected rotate-180'
                             : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'
@@ -3044,7 +3044,7 @@ export const HistoryPage: React.FC = () => {
                       >
                         <span>{t('history.rateDetailsToggle')}</span>
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-control transition-[transform,opacity,background-color,color,border-color] duration-200 ${
+                          className={`flex h-8 w-8 items-center justify-center rounded-control transition-transform duration-75 ${
                             summaryDetailsOpen
                               ? 'app-btn-selected rotate-180'
                               : 'bg-[var(--bg-surface)] text-accent-neon border border-[var(--border-subtle)]'

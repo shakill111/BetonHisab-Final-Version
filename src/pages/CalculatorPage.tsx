@@ -1382,7 +1382,7 @@ export const CalculatorPage: React.FC = () => {
       {/* Shortcut to Final Settlement & Gratuity Calculator */}
       <Link
         to="/settlement"
-        className="btn-lg w-full rounded-control glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+        className="btn-lg w-full rounded-card glossy-card px-4 py-3 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="h-9 w-9 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">

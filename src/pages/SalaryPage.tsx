@@ -679,7 +679,7 @@ export const SalaryPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Link
           to="/calculator"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">
@@ -694,7 +694,7 @@ export const SalaryPage: React.FC = () => {
 
         <Link
           to="/reports"
-          className="btn-md w-full rounded-control glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
+          className="btn-md w-full rounded-card glossy-card px-4 py-2.5 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] active:scale-[0.99] transition-[transform,opacity,background-color,color,border-color]"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="h-8 w-8 rounded-chip bg-[#0C0E12] text-[#B8FF35] flex items-center justify-center shrink-0">

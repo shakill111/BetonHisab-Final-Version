@@ -1252,7 +1252,7 @@ export const WorkerToolsPage: React.FC<{ defaultTab?: ToolsTab }> = ({
           </div>
 
           {liveDiffPreview !== null && (
-            <div className="rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
+            <div className="rounded-card glossy-subcard px-3.5 py-2.5 flex items-center justify-between text-xs font-bold">
               <span className="text-[var(--text-secondary)] flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5 text-[#FF8A24]" />
                 <span>

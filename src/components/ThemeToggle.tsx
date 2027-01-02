@@ -69,8 +69,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ variant = 'compact' })
       title={nextActionLabel}
       onClick={toggleTheme}
       whileTap={{ scale: 0.95 }}
-      transition={{ duration: 0.12, ease: 'easeOut' }}
-      className={`relative inline-flex h-[36px] w-[68px] shrink-0 cursor-pointer items-center overflow-hidden rounded-full border select-none transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67C500] dark:focus-visible:ring-[#B8FF35] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] ${
+      transition={{ duration: 0.06, ease: 'easeOut' }}
+      className={`relative inline-flex h-[36px] w-[68px] shrink-0 cursor-pointer items-center overflow-hidden rounded-full border select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67C500] dark:focus-visible:ring-[#B8FF35] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] ${
         isDark
           ? 'border-white/15 shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.65)]'
           : 'border-[#D85600]/35 shadow-[inset_0_1.5px_3px_rgba(146,52,0,0.24)]'

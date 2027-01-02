@@ -1095,7 +1095,7 @@ export const LeavesPage: React.FC = () => {
               label: language === 'bn' ? toBengaliDigits(String(yr)) : String(yr),
             }))}
             menuMinWidth={112}
-            className="min-w-[100px] min-h-[44px] rounded-card text-sm font-bold tabular-nums"
+            className="min-w-[100px] min-h-[44px] rounded-control text-sm font-bold tabular-nums"
           />
 
           {activeTab === 'leaves' && (

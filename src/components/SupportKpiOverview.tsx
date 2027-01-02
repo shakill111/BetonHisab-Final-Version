@@ -377,7 +377,7 @@ export const SupportKpiOverview: React.FC<SupportKpiOverviewProps> = ({
                 cat.count > 0 ? (
                   <div
                     key={cat.group}
-                    className={`h-full transition-[transform,opacity,background-color,color,border-color] duration-300 ${cat.barClass} ${
+                    className={`h-full transition-opacity duration-75 ${cat.barClass} ${
                       activeCategoryFilter !== 'all' && activeCategoryFilter !== cat.group
                         ? 'opacity-35'
                         : 'opacity-100'

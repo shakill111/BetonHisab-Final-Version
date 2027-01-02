@@ -2170,7 +2170,7 @@ export const ProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: 0.09 }}
-            className={`scroll-mt-20 rounded-card glossy-card p-5 transition-colors duration-200 ${
+            className={`scroll-mt-20 rounded-card glossy-card p-5 ${
               securityHighlighted
                 ? 'ring-2 ring-[#67C500] dark:ring-[#B8FF35]'
                 : ''

@@ -1451,7 +1451,7 @@ export const SupportCenterPage: React.FC<{ defaultTab?: SupportTab }> = ({
             </div>
 
             {activeTab === 'bug_report' && (
-              <div className="rounded-control glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div className="rounded-card glossy-subcard px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <label htmlFor="bug-attach-diag" className="min-w-0 flex-1 cursor-pointer">
                   <p className="text-xs font-bold text-[var(--text-primary)]">
                     {isBn

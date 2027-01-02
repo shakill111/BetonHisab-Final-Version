@@ -178,7 +178,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
       {/* Open-Arc Watch Dial (crisp flat geometry, zero glow) */}
       <div
-        className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] transition-opacity duration-150 ${
+        className={`relative flex items-center justify-center w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] ${
           isSelected ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
         }`}
       >
@@ -258,7 +258,7 @@ const AnimatedLeaveDial: React.FC<AnimatedLeaveDialProps> = ({
 
       {/* Active bottom hairline notch */}
       <span
-        className={`mt-1 h-[2px] rounded-full transition-[transform,opacity,background-color,color,border-color] duration-200 ${
+        className={`mt-1 h-[2px] rounded-full ${
           isSelected ? `w-4 ${item.theme.barClass}` : 'w-0 bg-transparent'
         }`}
         aria-hidden="true"

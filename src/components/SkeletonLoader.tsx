@@ -20,7 +20,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
               <div className={`h-3 w-20 rounded-control ${blockSub}`} />
             </div>
           </div>
-          <div className={`h-10 w-10 rounded-control ${block}`} />
+          <div className={`h-10 w-10 rounded-chip ${block}`} />
         </div>
         <div className={`h-36 rounded-card ${block}`} />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -40,7 +40,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({ variant = 'defau
       <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading history">
         <div className="flex items-center justify-between">
           <div className={`h-6 w-36 rounded-control ${block}`} />
-          <div className={`h-10 w-24 rounded-card ${neonTint}`} />
+          <div className={`h-10 w-24 rounded-control ${neonTint}`} />
         </div>
         <div className={`h-24 rounded-card ${block}`} />
         <div className={`h-64 rounded-card ${block}`} />

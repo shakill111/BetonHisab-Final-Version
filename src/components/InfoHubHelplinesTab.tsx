@@ -65,7 +65,7 @@ export const InfoHubHelplinesTab: React.FC = () => {
             >
               <div className="flex items-start gap-3.5">
                 <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-card border ${accent}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-chip border ${accent}`}
                   aria-hidden="true"
                 >
                   <DeptIcon className="h-5 w-5" />

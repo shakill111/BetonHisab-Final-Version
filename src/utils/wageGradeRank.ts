@@ -31,17 +31,12 @@ const RANK_THEMES: Record<
     chip_en: 'G1',
     chip_bn: 'গ১',
     chipClass: 'grade-metal-gold text-[#3B2100]',
-    selectedRowClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    idleRowClass:
-      'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65',
-    badgeClass:
-      'grade-metal-gold text-[#3B2100] border border-[#D99B00]/50',
+    selectedRowClass: 'bg-[var(--bg-surface-2)]',
+    idleRowClass: 'bg-transparent hover:bg-[var(--bg-surface-2)]/55',
+    badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-gold text-[#3B2100]',
-    triggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    openTriggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+    triggerClass: '',
+    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[var(--text-primary)]',
   },
   silver: {
@@ -51,17 +46,12 @@ const RANK_THEMES: Record<
     chip_en: 'G2',
     chip_bn: 'গ২',
     chipClass: 'grade-metal-silver text-[#1E293B]',
-    selectedRowClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    idleRowClass:
-      'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65',
-    badgeClass:
-      'grade-metal-silver text-[#0F172A] border border-[#94A3B8]/60',
+    selectedRowClass: 'bg-[var(--bg-surface-2)]',
+    idleRowClass: 'bg-transparent hover:bg-[var(--bg-surface-2)]/55',
+    badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-silver text-[#0F172A]',
-    triggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    openTriggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+    triggerClass: '',
+    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[var(--text-primary)]',
   },
   bronze: {
@@ -71,17 +61,12 @@ const RANK_THEMES: Record<
     chip_en: 'G3',
     chip_bn: 'গ৩',
     chipClass: 'grade-metal-bronze text-[#FFF7ED]',
-    selectedRowClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    idleRowClass:
-      'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65',
-    badgeClass:
-      'grade-metal-bronze text-[#FFF7ED] border border-[#A65E1E]/60',
+    selectedRowClass: 'bg-[var(--bg-surface-2)]',
+    idleRowClass: 'bg-transparent hover:bg-[var(--bg-surface-2)]/55',
+    badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-bronze text-[#FFF7ED]',
-    triggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    openTriggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+    triggerClass: '',
+    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[var(--text-primary)]',
   },
   emerald: {
@@ -91,17 +76,12 @@ const RANK_THEMES: Record<
     chip_en: 'G4',
     chip_bn: 'গ৪',
     chipClass: 'grade-metal-emerald text-[#090D0A]',
-    selectedRowClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    idleRowClass:
-      'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65',
-    badgeClass:
-      'grade-metal-emerald text-[#090D0A] border border-[#67C500]/55',
+    selectedRowClass: 'bg-[var(--bg-surface-2)]',
+    idleRowClass: 'bg-transparent hover:bg-[var(--bg-surface-2)]/55',
+    badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-emerald text-[#090D0A]',
-    triggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    openTriggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+    triggerClass: '',
+    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[var(--text-primary)]',
   },
   custom: {
@@ -111,17 +91,12 @@ const RANK_THEMES: Record<
     chip_en: '★',
     chip_bn: '★',
     chipClass: 'grade-metal-custom text-[#04141D]',
-    selectedRowClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    idleRowClass:
-      'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65',
-    badgeClass:
-      'grade-metal-custom text-[#04141D] border border-[#0284C7]/50',
+    selectedRowClass: 'bg-[var(--bg-surface-2)]',
+    idleRowClass: 'bg-transparent hover:bg-[var(--bg-surface-2)]/55',
+    badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-custom text-[#04141D]',
-    triggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
-    openTriggerClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+    triggerClass: '',
+    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
     textClass: 'text-[var(--text-primary)]',
   },
 };

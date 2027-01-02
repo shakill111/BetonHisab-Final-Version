@@ -269,11 +269,36 @@ export const FinalSettlementPage: React.FC = () => {
     calcTimersRef.current = [];
   };
 
+  const prefsWriteTimerRef = useRef<number | null>(null);
+  const pendingPrefsPayloadRef = useRef<PersistedSettlementPrefs | null>(null);
+  const sourceToastTimerRef = useRef<number | null>(null);
+
+  const flushPendingPrefs = () => {
+    if (prefsWriteTimerRef.current !== null) {
+      window.clearTimeout(prefsWriteTimerRef.current);
+      prefsWriteTimerRef.current = null;
+    }
+    const payload = pendingPrefsPayloadRef.current;
+    if (!payload) return;
+    pendingPrefsPayloadRef.current = null;
+    try {
+      if (typeof window === 'undefined') return;
+      backupLegacyV1SettlementPrefs(user?.id, rawInitialPrefs);
+      window.localStorage.setItem(getSettlementPrefsKey(user?.id), JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota/private mode errors safely
+    }
+  };
+
   useEffect(() => {
     return () => {
       if (syncFeedbackTimeoutRef.current !== null) {
         window.clearTimeout(syncFeedbackTimeoutRef.current);
       }
+      if (sourceToastTimerRef.current !== null) {
+        window.clearTimeout(sourceToastTimerRef.current);
+      }
+      flushPendingPrefs();
       clearCalcTimers();
     };
   }, []);
@@ -291,7 +316,7 @@ export const FinalSettlementPage: React.FC = () => {
   };
 
   const markStepInteracted = (stepNum: 1 | 2 | 3 | 4) => {
-    setActiveStep(stepNum);
+    setActiveStep((prev) => (prev === stepNum ? prev : stepNum));
   };
 
   const activeUserId = user?.id ?? profile.id;
@@ -454,7 +479,7 @@ export const FinalSettlementPage: React.FC = () => {
   const needsLegacyCapConfirmation =
     leaveMaxCapSource === 'legacy_unconfirmed' && leaveMaxCap !== policyDefaultCap;
 
-  // Persist user preferences ONLY upon explicit user action (never auto-write divisor/cap on mount)
+  // Persist user preferences ONLY upon explicit user action (deferred past click paint frame)
   const persistSettlementPrefs = (overrides?: {
     workerCategory?: WorkerCategory;
     gratuityPolicy?: GratuityPolicy;
@@ -465,34 +490,44 @@ export const FinalSettlementPage: React.FC = () => {
     leaveMaxCap?: EarnedLeaveMaxCap;
     leaveMaxCapSource?: SettlementPrefSource;
   }) => {
-    try {
-      if (typeof window === 'undefined') return;
-      backupLegacyV1SettlementPrefs(user?.id, rawInitialPrefs);
+    if (typeof window === 'undefined') return;
 
-      const nextDivSource = overrides?.leaveDivisorSource ?? leaveDivisorSource;
-      const nextDivVal = overrides?.leaveDivisor ?? leaveDivisor;
-      const nextCapSource = overrides?.leaveMaxCapSource ?? leaveMaxCapSource;
-      const nextCapVal = overrides?.leaveMaxCap ?? leaveMaxCap;
+    const nextDivSource = overrides?.leaveDivisorSource ?? leaveDivisorSource;
+    const nextDivVal = overrides?.leaveDivisor ?? leaveDivisor;
+    const nextCapSource = overrides?.leaveMaxCapSource ?? leaveMaxCapSource;
+    const nextCapVal = overrides?.leaveMaxCap ?? leaveMaxCap;
 
-      const payload: PersistedSettlementPrefs = {
-        prefsVersion: SETTLEMENT_PREFS_VERSION,
-        workerCategory: overrides?.workerCategory ?? workerCategory,
-        gratuityPolicy: overrides?.gratuityPolicy ?? gratuityPolicy,
-        noticePayWageBase: overrides?.noticePayWageBase ?? noticePayWageBase,
-        leaveEncashmentWageBase: overrides?.leaveEncashmentWageBase ?? leaveEncashmentWageBase,
-      };
-      if (nextDivSource === 'explicit' || nextDivSource === 'legacy_unconfirmed') {
-        payload.leaveDivisor = nextDivVal;
-        payload.leaveDivisorSource = nextDivSource;
-      }
-      if (nextCapSource === 'explicit' || nextCapSource === 'legacy_unconfirmed') {
-        payload.leaveMaxCap = nextCapVal;
-        payload.leaveMaxCapSource = nextCapSource;
-      }
-      window.localStorage.setItem(getSettlementPrefsKey(user?.id), JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota/private mode errors safely
+    const payload: PersistedSettlementPrefs = {
+      prefsVersion: SETTLEMENT_PREFS_VERSION,
+      workerCategory: overrides?.workerCategory ?? workerCategory,
+      gratuityPolicy: overrides?.gratuityPolicy ?? gratuityPolicy,
+      noticePayWageBase: overrides?.noticePayWageBase ?? noticePayWageBase,
+      leaveEncashmentWageBase: overrides?.leaveEncashmentWageBase ?? leaveEncashmentWageBase,
+    };
+    if (nextDivSource === 'explicit' || nextDivSource === 'legacy_unconfirmed') {
+      payload.leaveDivisor = nextDivVal;
+      payload.leaveDivisorSource = nextDivSource;
     }
+    if (nextCapSource === 'explicit' || nextCapSource === 'legacy_unconfirmed') {
+      payload.leaveMaxCap = nextCapVal;
+      payload.leaveMaxCapSource = nextCapSource;
+    }
+    pendingPrefsPayloadRef.current = payload;
+    if (prefsWriteTimerRef.current !== null) {
+      window.clearTimeout(prefsWriteTimerRef.current);
+    }
+    prefsWriteTimerRef.current = window.setTimeout(() => {
+      prefsWriteTimerRef.current = null;
+      const toWrite = pendingPrefsPayloadRef.current;
+      if (!toWrite) return;
+      pendingPrefsPayloadRef.current = null;
+      try {
+        backupLegacyV1SettlementPrefs(user?.id, rawInitialPrefs);
+        window.localStorage.setItem(getSettlementPrefsKey(user?.id), JSON.stringify(toWrite));
+      } catch {
+        // Ignore storage quota/private mode errors safely
+      }
+    }, 0);
   };
 
   const [pendingDaysInput, setPendingDaysInput] = useState<string>(
@@ -556,9 +591,10 @@ export const FinalSettlementPage: React.FC = () => {
         : leaveSourceMode === 'logs'
           ? appReconciliation.earnedLeave.appLoggedWorkedDays
           : appReconciliation.earnedLeave.hybridWorkedDays;
-    setWorkedDaysForLeaveInput(String(worked));
+    const workedStr = String(worked);
+    setWorkedDaysForLeaveInput((prev) => (prev === workedStr ? prev : workedStr));
     if (!isStatutoryElEligible) {
-      setEarnedLeaveDaysInput('0');
+      setEarnedLeaveDaysInput((prev) => (prev === '0' ? prev : '0'));
       return;
     }
     const authRes = appReconciliation.earnedLeave.authoritativeResult;
@@ -570,7 +606,7 @@ export const FinalSettlementPage: React.FC = () => {
         authRes.calculationStatus === 'UNVERIFIED_CATEGORY' ||
         authRes.calculationStatus === 'INSUFFICIENT_DATA'
       ) {
-        setEarnedLeaveDaysInput('0');
+        setEarnedLeaveDaysInput((prev) => (prev === '0' ? prev : '0'));
         return;
       }
       if (
@@ -578,7 +614,8 @@ export const FinalSettlementPage: React.FC = () => {
         authRes.calculationStatus === 'verified_statutory' &&
         !hasManualTakenLeaveEditRef.current
       ) {
-        setEarnedLeaveDaysInput(String(authRes.remainingDays));
+        const nextDaysStr = String(authRes.remainingDays);
+        setEarnedLeaveDaysInput((prev) => (prev === nextDaysStr ? prev : nextDaysStr));
         return;
       }
     }
@@ -588,7 +625,8 @@ export const FinalSettlementPage: React.FC = () => {
       divisor: leaveDivisor,
       maxCapDays: leaveMaxCap,
     });
-    setEarnedLeaveDaysInput(String(calc.remainingDays));
+    const nextDaysStr = String(calc.remainingDays);
+    setEarnedLeaveDaysInput((prev) => (prev === nextDaysStr ? prev : nextDaysStr));
   }, [
     appReconciliation.earnedLeave.appLoggedWorkedDays,
     appReconciliation.earnedLeave.authoritativeResult,
@@ -687,7 +725,7 @@ export const FinalSettlementPage: React.FC = () => {
     const daysStr = String(days);
     setLeaveSourceMode(mode);
     setAutoSyncLeaveFromTenure(true);
-    setWorkedDaysForLeaveInput(daysStr);
+    setWorkedDaysForLeaveInput((prev) => (prev === daysStr ? prev : daysStr));
     syncEarnedLeaveFromInputs(daysStr, takenAnnualLeaveInput, leaveDivisor, leaveMaxCap);
     const toastKey =
       mode === 'tenure'
@@ -695,11 +733,17 @@ export const FinalSettlementPage: React.FC = () => {
         : mode === 'logs'
           ? 'settlement.loggedWorkedDaysToast'
           : 'settlement.hybridWorkedDaysToast';
-    toast.success(
-      t(toastKey, {
-        days: formatNumberLocalized(days, language),
-      })
-    );
+    if (sourceToastTimerRef.current !== null) {
+      window.clearTimeout(sourceToastTimerRef.current);
+    }
+    sourceToastTimerRef.current = window.setTimeout(() => {
+      sourceToastTimerRef.current = null;
+      toast.success(
+        t(toastKey, {
+          days: formatNumberLocalized(days, language),
+        })
+      );
+    }, 0);
   };
 
   const requiredNoticeDays = useMemo(
@@ -1227,7 +1271,7 @@ export const FinalSettlementPage: React.FC = () => {
             className="pointer-events-none absolute top-[17px] sm:top-[19px] left-[10%] right-[10%] h-[2px] rounded-full bg-[var(--border-subtle)]"
           >
             <div
-              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-[width] duration-200"
+              className="h-full rounded-full bg-[#67C500] dark:bg-[#B8FF35] transition-[width] duration-75"
               style={{ width: `${((activeStep - 1) / 4) * 100}%` }}
             />
           </div>
@@ -1246,12 +1290,12 @@ export const FinalSettlementPage: React.FC = () => {
                 type="button"
                 onClick={() => goToStep(stepNum)}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
+                className="app-press relative z-10 flex flex-col items-center justify-start gap-1.5 min-h-[48px] px-0.5 py-0.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8FF35]/70 group"
               >
                 <span
-                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-bold tabular-nums transition-[transform,opacity,background-color,color,box-shadow] ${
+                  className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-control text-xs font-bold tabular-nums ${
                     isCurrent
-                      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12] shadow-xs'
+                      ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                       : isPast
                         ? 'bg-[var(--bg-surface)] text-accent-neon ring-1 ring-[#75E900]/45'
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
@@ -1327,7 +1371,7 @@ export const FinalSettlementPage: React.FC = () => {
                     handleResetWageFromProfile();
                   }}
                   data-syncing={isSyncingVisual ? 'true' : 'false'}
-                  className={`btn-xs shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
+                  className={`btn-xs app-press shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 ${
                     isSyncingVisual
                       ? 'border-[#5EC200] dark:border-[#B8FF35] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50'
@@ -1518,7 +1562,7 @@ export const FinalSettlementPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Reason Selector — Inset hairline rows with machined graphite+lime selection */}
+            {/* Reason Selector — Flat borderless v2 rows matching Gender & Allowance toggles */}
             <div className="pt-2.5" role="group" aria-label={t('settlement.reasonHeading')}>
               {REASON_OPTIONS.map(({ key, icon: Icon }, idx) => {
                 const selected = reason === key;
@@ -1530,16 +1574,16 @@ export const FinalSettlementPage: React.FC = () => {
                       type="button"
                       onClick={() => setReason(key)}
                       aria-pressed={selected}
-                      className={`w-full min-h-[54px] px-2.5 py-2.5 text-left rounded-control transition-[transform,opacity,background-color,color,box-shadow] active:scale-[0.99] flex items-center gap-3 ${
+                      className={`app-press w-full min-h-[54px] px-2.5 py-2.5 text-left rounded-control flex items-center gap-3 ${
                         selected
-                          ? 'my-1 bg-[#0C0E12] text-white dark:bg-[#0B0D0E] dark:text-[#F4F6FA] shadow-sm ring-1 ring-[#0C0E12]/10 dark:ring-[#B8FF35]/45'
-                          : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/65'
+                          ? 'bg-[var(--bg-surface-2)]/80 text-[var(--text-primary)]'
+                          : 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/45'
                       }`}
                     >
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control transition-colors ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-chip ${
                           selected
-                            ? 'bg-[#B8FF35] text-[#0C0E12]'
+                            ? 'bg-[#0C0E12] text-[#B8FF35] dark:bg-[#B8FF35] dark:text-[#0C0E12]'
                             : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                         }`}
                         aria-hidden="true"
@@ -1547,26 +1591,26 @@ export const FinalSettlementPage: React.FC = () => {
                         <Icon className="w-[17px] h-[17px]" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-bold leading-snug">
-                          {t(`settlement.reasons.${key}`)}
-                        </p>
                         <p
-                          className={`mt-0.5 text-[11px] font-medium leading-snug ${
-                            selected ? 'text-white/70 dark:text-[#B1BAC9]' : 'text-[var(--text-muted)]'
+                          className={`text-[13.5px] leading-snug text-[var(--text-primary)] ${
+                            selected ? 'font-bold' : 'font-semibold'
                           }`}
                         >
+                          {t(`settlement.reasons.${key}`)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-medium leading-snug text-[var(--text-muted)]">
                           {t(`settlement.reasonLaw.${key}`)}
                         </p>
                       </div>
                       <span
                         aria-hidden="true"
-                        className={`shrink-0 mr-0.5 flex h-5 w-5 items-center justify-center rounded-full transition-colors ${
+                        className={`shrink-0 mr-0.5 flex h-5 w-5 items-center justify-center rounded-full ${
                           selected
-                            ? 'bg-[#B8FF35] text-[#0C0E12]'
-                            : 'border-[1.5px] border-[var(--border-strong)] bg-transparent'
+                            ? 'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]'
+                            : 'bg-[var(--bg-surface-2)]'
                         }`}
                       >
-                        {selected && <Check className="w-3 h-3" strokeWidth={2.75} />}
+                        {selected && <Check className="w-3 h-3" strokeWidth={3} />}
                       </span>
                     </button>
                     {showDivider && (
@@ -2493,7 +2537,7 @@ export const FinalSettlementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleFillFromUnpaidReconciliation}
-                  className="btn-xs shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50"
+                  className="btn-xs app-press shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 rounded-control border px-2 sm:px-2.5 py-1 border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:border-[#75E900]/50"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-accent-neon" aria-hidden="true" />
                   <span>{t('settlement.fillMonthLogBtn')}</span>
@@ -2765,7 +2809,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="app-btn-selected rounded-control px-3 py-2 text-[11px] font-bold active:scale-[0.98]"
+                      className="app-btn-selected app-press rounded-control px-3 py-2 text-[11px] font-bold"
                     >
                       {t('settlement.legacyDivisorSwitch18Btn')}
                     </button>
@@ -2785,7 +2829,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] px-3 py-2 text-[11px] font-bold hover:text-accent-neon active:scale-[0.98] transition-colors"
+                      className="app-press rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] px-3 py-2 text-[11px] font-bold hover:text-accent-neon"
                     >
                       {t('settlement.legacyDivisorKeep14Btn')}
                     </button>
@@ -2825,7 +2869,7 @@ export const FinalSettlementPage: React.FC = () => {
                           policyDefaultCap
                         );
                       }}
-                      className="app-btn-selected rounded-control px-3 py-2 text-[11px] font-bold active:scale-[0.98]"
+                      className="app-btn-selected app-press rounded-control px-3 py-2 text-[11px] font-bold"
                     >
                       {t('settlement.legacyCapSwitchBtn', {
                         policyCap: formatNumberLocalized(policyDefaultCap, language),
@@ -2847,7 +2891,7 @@ export const FinalSettlementPage: React.FC = () => {
                           leaveMaxCap
                         );
                       }}
-                      className="rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] px-3 py-2 text-[11px] font-bold hover:text-accent-neon active:scale-[0.98] transition-colors"
+                      className="app-press rounded-control bg-[var(--bg-surface-2)] text-[var(--text-primary)] px-3 py-2 text-[11px] font-bold hover:text-accent-neon"
                     >
                       {t('settlement.legacyCapKeepBtn', {
                         savedCap: formatNumberLocalized(leaveMaxCap, language),
@@ -3555,7 +3599,7 @@ export const FinalSettlementPage: React.FC = () => {
                   e.stopPropagation();
                   handleCalculateSettlement();
                 }}
-                className={`btn-md relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 whitespace-nowrap shrink-0 transition-[transform,opacity,background-color,color,border-color] ${
+                className={`btn-md app-press relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 whitespace-nowrap shrink-0 ${
                   calcPhase === 'calculating'
                     ? 'bg-[#0C0E12] text-white border border-[#B8FF35]/50 cursor-wait'
                     : isResultReadyAndFresh
@@ -3789,16 +3833,16 @@ export const FinalSettlementPage: React.FC = () => {
             <div className="pt-2">
               <Link
                 to="/info?tab=helplines"
-                className="group flex items-center gap-3 rounded-control px-2.5 py-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.99] transition-[transform,background-color]"
+                className="app-press group flex items-center gap-3 rounded-control px-2.5 py-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-[var(--bg-surface-2)] text-accent-neon group-hover:bg-[var(--bg-surface)] transition-colors">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-accent-neon group-hover:bg-[var(--bg-surface)]">
                   <PhoneCall className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="flex-1 min-w-0 text-[13px] font-bold leading-snug truncate">
                   {t('settlement.difeHelplineBtn')}
                 </span>
                 <ArrowRight
-                  className="w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-[transform,color]"
+                  className="w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-transform"
                   aria-hidden="true"
                 />
               </Link>
@@ -3807,16 +3851,16 @@ export const FinalSettlementPage: React.FC = () => {
 
               <Link
                 to="/info?tab=laws"
-                className="group flex items-center gap-3 rounded-control px-2.5 py-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] active:scale-[0.99] transition-[transform,background-color]"
+                className="app-press group flex items-center gap-3 rounded-control px-2.5 py-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-[var(--bg-surface-2)] text-accent-neon group-hover:bg-[var(--bg-surface)] transition-colors">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-[var(--bg-surface-2)] text-accent-neon group-hover:bg-[var(--bg-surface)]">
                   <Scale className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <span className="flex-1 min-w-0 text-[13px] font-bold leading-snug truncate">
                   {t('settlement.readLawBtn')}
                 </span>
                 <ArrowRight
-                  className="w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-[transform,color]"
+                  className="w-4 h-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-transform"
                   aria-hidden="true"
                 />
               </Link>
