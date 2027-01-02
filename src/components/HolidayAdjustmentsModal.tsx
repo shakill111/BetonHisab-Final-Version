@@ -186,7 +186,7 @@ export const HolidayAdjustmentsModal: React.FC<HolidayAdjustmentsModalProps> = (
               onClose();
               onLogAdjustment();
             }}
-            className="btn-md w-full rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color]"
+            className="btn-md w-full app-btn-secondary"
           >
             {t('holidayComp.logAdjustmentBtn')}
           </button>

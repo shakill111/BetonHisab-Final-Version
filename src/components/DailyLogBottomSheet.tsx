@@ -122,11 +122,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.presentGeneral',
     icon: BadgeCheck,
     idleIconClass:
-      'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
+      'bg-[var(--bg-surface)] text-[#3E8E00] dark:text-[#B8FF35]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
@@ -139,11 +139,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.generalDutyDesc',
     icon: ArrowLeftRight,
     idleIconClass:
-      'bg-[#0EA5E9]/12 dark:bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#38BDF8] border-[#0EA5E9]/25',
+      'bg-[var(--bg-surface)] text-[#0284C7] dark:text-[#38BDF8]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] border-[#0284C7] dark:border-[#38BDF8]',
+      'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D]',
@@ -156,11 +156,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.overtimeDutyDesc',
     icon: Flame,
     idleIconClass:
-      'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/25',
+      'bg-[var(--bg-surface)] text-[#D95D00] dark:text-[#FF9E44]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
+      'bg-[#FF8A24] text-[#0C0E12]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#FF8A24] text-[#0C0E12]',
@@ -173,11 +173,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     descKey: 'fridayDuty.legacyFridayRuleNote',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#FF8A24]/12 text-[#B85000] dark:text-[#FFA754] border-[#FF8A24]/22',
+      'bg-[var(--bg-surface)] text-[#D95D00] dark:text-[#FF9E44]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#FF8A24] text-[#0C0E12] border-[#E37412]',
+      'bg-[#FF8A24] text-[#0C0E12]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#FF8A24] text-[#0C0E12]',
@@ -189,11 +189,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.holidayAdjust',
     icon: CalendarSync,
     idleIconClass:
-      'bg-[var(--bg-surface-2)] text-[var(--text-primary)] border-[var(--border-subtle)]',
+      'bg-[var(--bg-surface)] text-[var(--text-primary)]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12] border-[#0C0E12] dark:border-[#B8FF35]',
+      'bg-[#0C0E12] dark:bg-[#B8FF35] text-[#B8FF35] dark:text-[#0C0E12]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
@@ -205,11 +205,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'fridayDuty.govtHolidayDutyTitle',
     icon: CalendarClock,
     idleIconClass:
-      'bg-[#0C0E12] text-[#B8FF35] border-[#262B36]',
+      'bg-[var(--bg-surface)] text-[#3E8E00] dark:text-[#B8FF35]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12] border-[#67C500] dark:border-[#B8FF35]',
+      'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]',
@@ -221,11 +221,11 @@ const DUTY_CHOICE_META: Record<DutyChoiceId, DutyChoiceMeta> = {
     labelKey: 'dashboard.absentOption',
     icon: CalendarOff,
     idleIconClass:
-      'bg-[#E5484D]/10 text-[#C62828] dark:text-[#FF7B7B] border-[#E5484D]/22',
+      'bg-[var(--bg-surface)] text-[#D91632] dark:text-[#FF5A6E]',
     selectedCardClass:
-      'border-[var(--border-strong)] bg-[var(--bg-surface)]',
+      'border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xs',
     selectedIconClass:
-      'bg-[#E5484D] text-white border-[#CC363C]',
+      'bg-[#E5484D] text-white',
     selectedLabelClass: 'text-[var(--text-primary)]',
     checkBadgeClass:
       'bg-[#E5484D] text-white',
@@ -1298,7 +1298,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             hydrateForDate(e.target.value, 1);
                           }
                         }}
-                        className="bg-transparent text-sm font-bold text-[var(--text-primary)] focus:outline-none text-right tabular-nums dark:[color-scheme:dark]"
+                        className="bg-transparent text-sm font-bold text-[var(--text-primary)] focus:outline-none text-right tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
                       />
                     </div>
 
@@ -1337,7 +1337,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                             <button
                               type="button"
                               onClick={() => setFridayMenuExpanded(false)}
-                              className="inline-flex items-center gap-1 rounded-control border border-[#38BDF8]/30 bg-[var(--bg-surface)]/80 px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#38BDF8]/12 active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] shrink-0"
+                              className="inline-flex items-center gap-1 rounded-control bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] hover:opacity-90 active:scale-[0.98] transition-transform shrink-0"
                             >
                               <ArrowLeft className="w-3 h-3" aria-hidden="true" />
                               <span>{t('fridayDuty.backToAllDutyOptions')}</span>
@@ -1364,7 +1364,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                               className={`w-full min-h-[64px] rounded-control border px-3.5 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                 isSelected
                                   ? choice.selectedCardClass
-                                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-2)]/65'
+                                  : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/85'
                               }`}
                             >
                               <div className="flex items-center gap-3.5 min-w-0">
@@ -1400,7 +1400,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 </span>
                               ) : (
                                 <span
-                                  className="h-5 w-5 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/50 shrink-0"
+                                  className="h-5 w-5 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)] shrink-0"
                                   aria-hidden="true"
                                 />
                               )}
@@ -1440,8 +1440,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 }}
                                 className={
                                   isWeeklyOff
-                                    ? 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] border-l-[3px] border-l-[#0284C7] dark:border-l-[#38BDF8] bg-[var(--bg-surface)] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)] active:scale-[0.985] transition-colors'
-                                    : 'w-full min-h-[64px] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
+                                    ? 'w-full min-h-[64px] rounded-control border border-transparent border-l-[3px] border-l-[#0284C7] dark:border-l-[#38BDF8] bg-[var(--bg-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-surface-2)]/85 active:scale-[0.985] transition-colors'
+                                    : 'w-full min-h-[64px] rounded-control border border-transparent bg-[var(--bg-surface-2)]/70 px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-not-allowed select-none'
                                 }
                               >
                                 <div className="flex items-center gap-3.5 min-w-0">
@@ -1449,7 +1449,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     className={
                                       isWeeklyOff
                                         ? 'h-10 w-10 rounded-chip bg-[#0EA5E9] dark:bg-[#38BDF8] text-white dark:text-[#04141D] flex items-center justify-center shrink-0'
-                                        : 'h-10 w-10 rounded-chip bg-[var(--bg-surface)]/80 text-[var(--text-muted)] flex items-center justify-center shrink-0'
+                                        : 'h-10 w-10 rounded-chip bg-[var(--bg-surface)] text-[var(--text-muted)] flex items-center justify-center shrink-0'
                                     }
                                   >
                                     <CalendarClock
@@ -1600,7 +1600,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                         </p>
 
                         {altHolidayDate && altHolidayDate !== date && (
-                          <div className="rounded-control bg-[var(--bg-surface)]/80 border border-[var(--border-subtle)] px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-[var(--text-primary)] tabular-nums">
+                          <div className="rounded-control bg-[var(--bg-surface)] px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-[var(--text-primary)] tabular-nums">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8] shrink-0" />
                             <span className="truncate">
                               {t('fridayDuty.linkedPairBadge', {
@@ -1768,7 +1768,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 className={`btn-md rounded-control border active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                   hasOt
                                     ? 'liquid-neon-btn'
-                                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                    : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 {t('dailyLog.yes')}
@@ -1779,7 +1779,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                 className={`btn-md rounded-control border active:scale-[0.98] transition-[transform,opacity,background-color,color,border-color] ${
                                   !hasOt
                                     ? 'border-[#0C0E12] dark:border-[#B8FF35]/60 bg-[#0C0E12] dark:bg-[#1A1E27] text-[#B8FF35]'
-                                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                    : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 {t('dailyLog.no')}
@@ -1882,8 +1882,8 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                                 ? 'border-[#C2410C] bg-[#EA580C] text-white'
                                                 : 'liquid-neon-btn font-bold'
                                               : isHighOt
-                                                ? 'border-[#FF8A24]/35 bg-[#FF8A24]/[0.08] text-[#B85000] dark:text-[#FF9E44] hover:border-[#FF8A24]'
-                                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                                ? 'border-transparent bg-[var(--bg-surface-2)] text-[#B85000] dark:text-[#FF9E44] hover:bg-[var(--bg-surface-2)]/80'
+                                                : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/80'
                                           }`}
                                         >
                                           {isHighOt && <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
@@ -2023,7 +2023,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
                                     </div>
                                   </div>
 
-                                  <div className="rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)]/70 px-3 py-2 text-xs space-y-0.5 tabular-nums">
+                                  <div className="rounded-control glossy-subcard px-3 py-2 text-xs space-y-0.5 tabular-nums">
                                     {isOvertimeOnlyMode ? (
                                       <p className="font-bold text-[#C85A00] dark:text-[#FFA754]">
                                         {t('fridayDuty.otOnlyRangeSummary', {
@@ -2089,7 +2089,7 @@ export const DailyLogBottomSheet: React.FC<DailyLogBottomSheetProps> = ({
 
                               {/* Live Duty Window Readout for non-Overtime-Only days */}
                               {!isOvertimeOnlyMode && (
-                                <div className="rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
+                                <div className="rounded-control glossy-subcard px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-[var(--text-primary)] tabular-nums">
                                   <Clock className="w-3.5 h-3.5 text-accent-neon shrink-0" aria-hidden="true" />
                                   <span className="truncate">
                                     {configuredShiftStartMinutes !== null || hasConfiguredShiftEnd

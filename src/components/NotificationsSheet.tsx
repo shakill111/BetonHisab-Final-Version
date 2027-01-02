@@ -323,7 +323,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenSupportNotification(item)}
-                          className="relative overflow-hidden w-full text-left rounded-card app-kpi-card app-press p-3.5 hover:border-[var(--border-strong)]"
+                          className="relative overflow-hidden w-full text-left rounded-card glossy-subcard app-press p-3.5 hover:border-[var(--border-strong)]"
                         >
                           {item.isUnread && (
                             <span
@@ -451,7 +451,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
                           }}
                           className={`relative overflow-hidden ${
                             isDesktop ? '' : 'cursor-grab active:cursor-grabbing '
-                          }rounded-card glossy-card p-3.5`}
+                          }rounded-card glossy-subcard p-3.5`}
                         >
                           {!item.is_read && (
                             <span

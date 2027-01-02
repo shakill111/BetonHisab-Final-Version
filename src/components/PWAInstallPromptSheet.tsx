@@ -120,7 +120,7 @@ export const PWAInstallPromptSheet: React.FC = () => {
             dragSnapToOrigin
             dragMomentum={false}
             onDragEnd={handleDragEnd}
-            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-sheet sm:mb-4 sm:rounded-sheet glossy-card px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            className="pointer-events-auto relative z-10 w-full max-w-md rounded-t-sheet sm:mb-4 sm:rounded-sheet border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl px-5 pt-3 sm:pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
           >
             <div
               onPointerDown={isDesktop ? undefined : (e) => dragControls.start(e)}

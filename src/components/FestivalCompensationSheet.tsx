@@ -515,7 +515,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
                     className={`btn-xs px-2.5 rounded-control tabular-nums border transition-[transform,opacity,background-color,color,border-color] ${
                       festivalDate === d
                         ? 'bg-[#0C0E12] text-[#B8FF35] border-[#B8FF35]/60'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-transparent'
                     }`}
                   >
                     {formatDateLocalized(d, language)}
@@ -592,7 +592,7 @@ export const FestivalCompensationSheet: React.FC<FestivalCompensationSheetProps>
         )}
 
         {/* Section 119(1) Statutory Wage Inputs */}
-        <div className="rounded-card glossy-card p-3.5 space-y-3">
+        <div className="rounded-card glossy-subcard p-3.5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-[var(--text-primary)]">
               {t('festivalComp.statutorySectionTitle')}

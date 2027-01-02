@@ -991,7 +991,7 @@ export const AppShell: React.FC = () => {
                 exit={{ opacity: 0, y: 8, scale: 0.97, pointerEvents: 'none' }}
                 transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 style={{ willChange: 'transform, opacity' }}
-                className="relative z-10 w-full max-w-sm rounded-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
+                className="relative z-10 w-full max-w-sm rounded-sheet border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl p-5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">

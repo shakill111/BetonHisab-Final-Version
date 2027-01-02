@@ -2723,7 +2723,7 @@ export const HistoryPage: React.FC = () => {
 
                     {/* General Duty Linked Holiday Details */}
                     {inspectedSummary.linkedHoliday && (
-                      <div className="rounded-control border border-[#0EA5E9]/35 bg-[#0EA5E9]/10 px-3 py-2 space-y-1 text-xs">
+                      <div className="rounded-control glossy-subcard border-l-[3px] border-l-[#0284C7] dark:border-l-[#38BDF8] px-3 py-2 space-y-1 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-[#0369A1] dark:text-[#38BDF8] flex items-center gap-1.5">
                             <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />

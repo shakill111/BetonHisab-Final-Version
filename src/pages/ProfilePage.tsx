@@ -3455,8 +3455,8 @@ export const ProfilePage: React.FC = () => {
                     }}
                     className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 ${
                       isNextSelected
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {isNextSelected ? (
@@ -3468,7 +3468,7 @@ export const ProfilePage: React.FC = () => {
                       </span>
                     ) : (
                       <span
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/65"
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
                         aria-hidden="true"
                       />
                     )}
@@ -3514,8 +3514,8 @@ export const ProfilePage: React.FC = () => {
                     }}
                     className={`w-full text-left rounded-card border px-3.5 py-3 transition-colors active:scale-[0.99] flex items-start gap-3 disabled:opacity-55 disabled:cursor-not-allowed ${
                       isCurrentSelected
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                        : 'border-transparent bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]/85 hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {isCurrentSelected ? (
@@ -3527,7 +3527,7 @@ export const ProfilePage: React.FC = () => {
                       </span>
                     ) : (
                       <span
-                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface-2)]/65"
+                        className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-surface)]"
                         aria-hidden="true"
                       />
                     )}
