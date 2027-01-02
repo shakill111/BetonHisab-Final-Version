@@ -339,7 +339,7 @@ export const ModernSelect: React.FC<ModernSelectProps> = ({
                     ? selectedOption.accent.openTriggerClass
                     : selectedOption.accent.triggerClass
                   : open
-                    ? 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]'
+                    ? 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]'
                     : ''
               }`
         } ${className}`}

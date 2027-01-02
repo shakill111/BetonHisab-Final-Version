@@ -36,7 +36,7 @@ const RANK_THEMES: Record<
     badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-gold text-[#3B2100]',
     triggerClass: '',
-    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
+    openTriggerClass: 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]',
     textClass: 'text-[var(--text-primary)]',
   },
   silver: {
@@ -51,7 +51,7 @@ const RANK_THEMES: Record<
     badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-silver text-[#0F172A]',
     triggerClass: '',
-    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
+    openTriggerClass: 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]',
     textClass: 'text-[var(--text-primary)]',
   },
   bronze: {
@@ -66,7 +66,7 @@ const RANK_THEMES: Record<
     badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-bronze text-[#FFF7ED]',
     triggerClass: '',
-    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
+    openTriggerClass: 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]',
     textClass: 'text-[var(--text-primary)]',
   },
   emerald: {
@@ -81,7 +81,7 @@ const RANK_THEMES: Record<
     badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-emerald text-[#090D0A]',
     triggerClass: '',
-    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
+    openTriggerClass: 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]',
     textClass: 'text-[var(--text-primary)]',
   },
   custom: {
@@ -96,7 +96,7 @@ const RANK_THEMES: Record<
     badgeClass: 'bg-transparent text-[var(--text-primary)]',
     checkClass: 'grade-metal-custom text-[#04141D]',
     triggerClass: '',
-    openTriggerClass: 'border-[#75E900] dark:border-[#B8FF35] bg-[var(--bg-surface)]',
+    openTriggerClass: 'border-[#3E8E00] dark:border-[#B8FF35] shadow-[0_1px_0_0_#3E8E00] dark:shadow-[0_1px_0_0_#B8FF35]',
     textClass: 'text-[var(--text-primary)]',
   },
 };

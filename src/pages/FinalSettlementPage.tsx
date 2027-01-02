@@ -3238,7 +3238,7 @@ export const FinalSettlementPage: React.FC = () => {
               )}
             </div>
 
-            <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-3">
+            <div className="mt-5 pt-5 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-x-5 gap-y-5">
               <div className="flex flex-col justify-end">
                 <label
                   htmlFor="settlement-earned-leave"

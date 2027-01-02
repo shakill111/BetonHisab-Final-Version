@@ -758,24 +758,26 @@
 }
 
 @layer components {
+  /* V2 Flat Hairline Underline Inputs — single source of truth (easy to restore to boxed style if desired) */
   .app-input {
     width: 100%;
     min-height: var(--input-h);
-    border-radius: var(--radius-control);
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg-surface);
+    border-radius: 0;
+    border: 0 solid var(--border-strong);
+    border-bottom-width: 1px;
+    background-color: transparent;
     color: var(--text-primary);
-    padding: 0.5rem 0.875rem;
+    padding: 0.5rem 0.25rem;
     font-size: var(--input-text);
     line-height: 1.25;
     outline: none;
-    box-shadow: inset 0 1px 2px rgba(10, 12, 18, 0.04);
-    transition: border-color 45ms ease-out;
+    box-shadow: none;
+    transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
   }
 
   .dark .app-input {
-    background-color: var(--bg-surface-2);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    background-color: transparent;
+    box-shadow: none;
   }
 
   input.app-input,
@@ -784,8 +786,19 @@
     height: var(--input-h);
   }
 
+  textarea.app-input {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
   .app-input:hover:not(:disabled):not(:focus) {
-    border-color: var(--text-muted);
+    border-bottom-color: var(--text-muted);
+  }
+
+  .app-input:disabled {
+    border-bottom-style: dashed;
+    border-bottom-color: var(--border-subtle);
+    color: var(--text-muted);
   }
 
   .app-input::placeholder {
@@ -794,13 +807,14 @@
 
   .app-input:focus {
     border-color: #3E8E00;
-    background-color: var(--bg-surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    background-color: transparent;
+    box-shadow: 0 1px 0 0 #3E8E00;
   }
 
   .dark .app-input:focus {
     border-color: #B8FF35;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background-color: transparent;
+    box-shadow: 0 1px 0 0 #B8FF35;
   }
 }
 

@@ -14,7 +14,7 @@ interface FilledCheckBadgeProps {
 }
 
 export const FilledCheckBadge: React.FC<FilledCheckBadgeProps> = ({
-  positionClass = 'top-1/2 -translate-y-1/2 right-2.5',
+  positionClass = 'top-1/2 -translate-y-1/2 right-1',
 }) => (
   <span
     className={`pointer-events-none absolute ${positionClass} flex h-4 w-4 items-center justify-center rounded-full bg-[#7CE600] dark:bg-[#B8FF35] text-[#0C0E12]`}
