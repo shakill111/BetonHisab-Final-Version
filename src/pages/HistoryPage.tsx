@@ -2140,7 +2140,7 @@ export const HistoryPage: React.FC = () => {
                         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                         className="overflow-hidden"
                       >
-                        <div className="space-y-2.5">
+                        <div className="rounded-card glossy-card overflow-hidden divide-y divide-[var(--border-subtle)]">
                           {group.logs.map((item) => {
                             const weekday = getWeekdayShort(item.date, language);
                             const dateText = formatDateLocalized(item.date, language);
@@ -2201,12 +2201,10 @@ export const HistoryPage: React.FC = () => {
                                   e.preventDefault();
                                   e.stopPropagation();
                                 }}
-                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full rounded-card glossy-card p-4 flex items-center justify-between gap-3 text-left ${
+                                className={`hold-unlock-target relative overflow-hidden select-none touch-pan-y w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors ${
                                   isHoldingLog
-                                    ? 'border-[#67C500] dark:border-[#B8FF35] ring-1 ring-[#B8FF35]/60'
-                                    : isLockedLog
-                                      ? 'hover:border-[#FF8A24]/45'
-                                      : 'hover:border-[var(--border-strong)]'
+                                    ? 'bg-[var(--bg-surface-2)]/70'
+                                    : 'bg-transparent hover:bg-[var(--bg-surface-2)]/45'
                                 }`}
                               >
                                 {isHoldingLog && (
